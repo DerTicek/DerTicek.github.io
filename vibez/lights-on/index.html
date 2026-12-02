@@ -12,11 +12,10 @@
 
 <link rel="stylesheet" href="../assets/fonts/fonts.css">
 <link rel="stylesheet" href="site.css">
-<link rel="stylesheet" href="home.css">
-<link rel="modulepreload" href="../assets/vendor/three.module.min.js">
+<link rel="stylesheet" href="home-facade.css">
 <meta name="robots" content="noindex, nofollow">
 <meta property="og:title" content="VIBEZ hero: Lights On">
-<meta property="og:description" content="A ring of windows at night, a film in each; the pin lands, the lights come on across the page, and each window it hops onto opens.">
+<meta property="og:description" content="A building at night with a film in every window; the pin lands and the lights come on across the page.">
 <meta property="og:url" content="https://adros.me/vibez/lights-on/">
 <meta property="og:image" content="https://adros.me/vibez/lights-on/poster.jpg">
 <meta property="og:image:width" content="1600"><meta property="og:image:height" content="1000">
@@ -60,11 +59,10 @@ main > section:not(.hero), body > footer, main footer, .foot { display: none !im
 </nav>
 
 <main id="main">
-<!-- 01 · The ring of windows ---------------------------------------------- -->
+<!-- 01 · The Façade ------------------------------------------------------- -->
 <section class="hero" id="top" aria-label="VIBEZ, own your night">
-  <div class="hero-day" aria-hidden="true"></div>
-  <div class="hero-glow" aria-hidden="true"></div>
-  <canvas class="ring-gl" aria-hidden="true"></canvas>
+  <canvas class="facade" aria-hidden="true"></canvas>
+  <img class="facade-still" src="../assets/film/atlas.jpg" alt="" aria-hidden="true" hidden>
   <div class="hero-copy copy-night" aria-hidden="true">
     <div class="copy-in">
       <p class="display h1"><span class="pre-flick w1">Same old</span><br><span class="pre-flick w2">places?</span></p>
@@ -85,17 +83,17 @@ main > section:not(.hero), body > footer, main footer, .foot { display: none !im
       <p class="mono live">Live in London · Dubai · Istanbul</p>
     </div>
   </div>
-  <div class="ring-stage" aria-hidden="true"></div>
-  <div class="hero-caption" aria-live="polite"><p class="display cap-title"></p></div>
-  <div class="hero-label"><span class="mono num"></span><p class="cap-line"></p></div>
-  <div class="ring-index">
-    <div class="idx-buttons">
-      <button class="prev" type="button" aria-label="Previous window"><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M5 1L1 5l4 4M1 5h14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-      <button class="next" type="button" aria-label="Next window"><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  <div class="hits" role="list" aria-label="Windows: open a film"></div>
+  <div class="pin" aria-hidden="true" data-pin></div>
+  <div class="card" role="dialog" aria-label="Film" aria-hidden="true">
+    <div class="card-glass">
+      <img class="card-poster" alt="">
+      <video class="card-video" muted playsinline preload="auto"></video>
+      <p class="display card-title"></p>
+      <div class="card-foot mono"><span class="card-n"></span><span class="card-door"></span></div>
     </div>
-    <span class="mono idx-text">01 / 08 · Book a table</span>
-    <span class="idx-bar" aria-hidden="true"><i></i></span>
-    <span class="mono idx-hint">Drag to turn</span>
+    <span class="card-sill" aria-hidden="true"></span>
+    <button class="card-close mono" type="button">Close</button>
   </div>
 </section>
 
@@ -241,7 +239,7 @@ main > section:not(.hero), body > footer, main footer, .foot { display: none !im
 </footer>
 
 <script src="../assets/vendor/gsap.min.js"></script>
-<script type="module" src="home.js"></script>
+<script type="module" src="home-facade.js"></script>
 <div class="showcase-tail" aria-hidden="true" style="height:110vh"></div>
 </body>
 </html>

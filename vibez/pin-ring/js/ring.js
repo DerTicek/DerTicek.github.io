@@ -257,8 +257,9 @@ export function initRing(opts) {
   document.fonts?.load('500 15px "Red Hat Mono"').finally(() => cards.forEach((c) => { c.uniforms.uBack.value = backTexture(c.i); }));
 
   // ----- the pin -----
-  const pin = new THREE.Group(); scene.add(pin);
-  const pinInner = new THREE.Group(); pin.add(pinInner);
+  const pin = new THREE.Group(); scene.add(pin);              // at the tip: leans toward the cursor
+  const pinBody = new THREE.Group(); pin.add(pinBody);        // squash, turn, the lean of a hop
+  const pinInner = new THREE.Group(); pinBody.add(pinInner);
   {
     const s = PIN_H / 242.229, ox = 82.2, oy = 242.229;
     const ex = { depth: 22 * s, bevelEnabled: true, bevelThickness: 5 * s, bevelSize: 3.2 * s, bevelSegments: 4, curveSegments: 20 };
@@ -269,6 +270,7 @@ export function initRing(opts) {
   }
   const pinState = {
     pos: new THREE.Vector3(0, reduced ? 0 : 5.2, 0), squash: new Spring(1, 260, 10), yaw: new Spring(-0.32, 60, 9), lean: 0,
+    tx: new Spring(0, 55, 8), tz: new Spring(0, 55, 8), ty: new Spring(0, 45, 9),
     on: null, // null = on the paper; else card index it stands on
     motion: null, visible: !reduced,
   };
@@ -396,24 +398,44 @@ export function initRing(opts) {
     c.smesh.material.uniforms.uOpacity.value = (1 - zf * 0.35) * (0.35 + 0.65 * c.deal);
   }
 
+  // the pin leans toward the cursor from its tip, like a pin stuck in the ground, and turns its face a little to it
+  // (springs, so it follows with a soft wobble; mouse only; it stands up straight again when the cursor leaves)
+  const cursor = { x: 0, y: 0, on: false }, head = new THREE.Vector3(), tiltE = new THREE.Euler();
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerType !== 'mouse') return;
+    const r = hero.getBoundingClientRect(); cursor.x = e.clientX - r.left; cursor.y = e.clientY - r.top; cursor.on = true;
+  }, { passive: true });
+  document.documentElement.addEventListener('mouseleave', () => { cursor.on = false; });
+  function aimPin() {
+    const p = pinState;
+    let tx = 0, tz = 0, ty = 0;
+    if (cursor.on && p.visible && !reduced) {
+      head.set(p.pos.x, p.pos.y + PIN_H * 0.62, p.pos.z).project(camera);
+      const dx = cursor.x - (head.x * 0.5 + 0.5) * W, dy = cursor.y - (-head.y * 0.5 + 0.5) * H;
+      const R = Math.max(160, W * 0.14);
+      tz = -0.4 * Math.tanh(dx / R); tx = 0.28 * Math.tanh(dy / R); ty = 0.38 * Math.tanh(dx / (R * 1.6));
+    }
+    p.tx.target = tx; p.tz.target = tz; p.ty.target = ty;
+  }
   function posePin(dt) {
     const p = pinState;
     // (squash + yaw springs are integrated in the fixed substeps in tick)
     if (p.motion) p.motion(dt);
     else if (p.on != null) { const c = cards[p.on]; p.pos.set(c.top.x, c.top.y - 0.012, c.top.z); }
     const sy = clamp(p.squash.x, 0.55, 1.4), sx = 1 / Math.sqrt(sy);
-    pin.position.copy(p.pos);
-    pin.scale.set(sx, sy, sx);
-    pin.rotation.set(0, p.yaw.x, p.lean);
+    aimPin();
+    pin.position.copy(p.pos); pin.rotation.set(p.tx.x, 0, p.tz.x);
+    pinBody.scale.set(sx, sy, sx); pinBody.rotation.set(0, p.yaw.x + p.ty.x, p.lean);
     pin.visible = p.visible;
     // shadow: treat the pin as a little upright card facing the light
     const g = pinShadow.g, pos = g.attributes.position.array, hh = g.attributes.aH.array;
-    const base = p.pos.y;
-    const right = new THREE.Vector3(Math.cos(p.yaw.x), 0, -Math.sin(p.yaw.x));
+    const yw = p.yaw.x + p.ty.x;
+    const right = new THREE.Vector3(Math.cos(yw), 0, -Math.sin(yw));
+    tiltE.set(p.tx.x, 0, p.tz.x);                 // the shadow leans with the pin
     for (let k = 0; k < 4; k++) {
       const [u, v] = pinShadow.local[k];
       const lx = (u - 0.5) * pinShadow.w * sx, ly = v * pinShadow.h * sy;
-      tmp.copy(p.pos).addScaledVector(right, lx); tmp.y = base + ly;
+      tmp.set(right.x * lx, ly, right.z * lx).applyEuler(tiltE).add(p.pos);
       const h = tmp.y, t = h / -L.y;
       pos[k * 3] = tmp.x + L.x * t; pos[k * 3 + 1] = 0.003; pos[k * 3 + 2] = tmp.z + L.z * t;
       hh[k] = Math.max(0, h) / -L.y;
@@ -801,7 +823,7 @@ export function initRing(opts) {
         if (c.standAt && clock >= c.standAt) { c.stand.target = 1; c.standAt = 0; }
         c.stand.step(sdt); c.open.step(sdt); c.dip.step(sdt); c.hover.step(sdt);
       });
-      pinState.squash.step(sdt); pinState.yaw.step(sdt);
+      pinState.squash.step(sdt); pinState.yaw.step(sdt); pinState.tx.step(sdt); pinState.tz.step(sdt); pinState.ty.step(sdt);
     }
     cards.forEach((c) => { c.hover.target = (c.i === hovered && openIdx !== c.i) ? 1 : 0; poseCard(c); });
     posePin(dt);
@@ -858,7 +880,7 @@ export function initRing(opts) {
   const api = {
     step, bringToFront, setFold,
     playFilm() { bringToFront(frontIndex(), FILM); },
-    get state() { return { clock, pinYaw: +pinState.yaw.x.toFixed(3), pinScale: [+pin.scale.x.toFixed(3), +pin.scale.y.toFixed(3)], ring: ring.x, open: openIdx, pin: pinState.on, folded, introDone }; },
+    get state() { return { clock, pinYaw: +pinState.yaw.x.toFixed(3), pinScale: [+pinBody.scale.x.toFixed(3), +pinBody.scale.y.toFixed(3)], tilt: [+pinState.tx.x.toFixed(3), +pinState.tz.x.toFixed(3)], ring: ring.x, open: openIdx, pin: pinState.on, folded, introDone }; },
   };
   index.querySelector('.prev')?.addEventListener('click', () => step(-1));
   index.querySelector('.next')?.addEventListener('click', () => step(1));
