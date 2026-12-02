@@ -472,7 +472,7 @@ export function initLightsRing(opts) {
       head.set(p.pos.x, p.pos.y + PIN_H * 0.62, p.pos.z).project(camera);
       const dx = cursor.x - (head.x * 0.5 + 0.5) * W, dy = cursor.y - (-head.y * 0.5 + 0.5) * H;
       const R = Math.max(160, W * 0.14);
-      tz = -0.4 * Math.tanh(dx / R); tx = 0.28 * Math.tanh(dy / R); ty = 0.38 * Math.tanh(dx / (R * 1.6));
+      tz = -0.15 * Math.tanh(dx / R); tx = 0.1 * Math.tanh(dy / R); ty = 0.2 * Math.tanh(dx / (R * 1.6));   // a gentle lean: at most ~9 degrees
     }
     p.tx.target = tx; p.tz.target = tz; p.ty.target = ty;
   }
