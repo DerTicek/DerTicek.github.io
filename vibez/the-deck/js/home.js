@@ -116,7 +116,7 @@ function setFront(instant) {
   cards.forEach(c => c.el.classList.toggle('front', c.i === ci));
   if (instant) { wordLine.set(p.word); kNo.set(pad2(ci + 1)); }
   else {
-    wordLine.flip(p.word, { stagger: 30, step: 56, minSteps: 3, maxSteps: 6 });
+    wordLine.flip(p.word, { stagger: 34, step: 104, gap: 0.5, minSteps: 3, maxSteps: 6 });   // ~6 frames a leaf, one released every 52 ms
     kNo.flip(pad2(ci + 1), { stagger: 40, step: 60, minSteps: 2, maxSteps: 4 });
   }
   h1sr.textContent = `Your ${p.word} is sorted.`;

@@ -129,6 +129,33 @@ const scrMat = new THREE.ShaderMaterial({
 const screen = new THREE.Mesh(new THREE.PlaneGeometry(SCR.w, SCR.h), scrMat);
 screen.position.z = PH.d / 2 + PH.bev + 0.0015; screen.renderOrder = 2;
 phoneTilt.add(screen);
+// the Dynamic Island is part of the glass, not of the picture: it stays over the app, the film and a landing card.
+// Sized to the one baked into scr-home.jpg (196 x 58 px of 644 x 1400, centred, top at 19 px), a hair larger.
+{
+  const pxU = SCR.w / 644, iw = 199 * pxU, ih = 61 * pxU;
+  const mat = new THREE.ShaderMaterial({
+    transparent: true, toneMapped: false,
+    uniforms: { size: { value: new THREE.Vector2(iw, ih) }, lens: { value: new THREE.Vector2(68.5 * pxU, 0) }, lensR: { value: 9.5 * pxU } },
+    vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
+    fragmentShader: `
+      uniform vec2 size, lens; uniform float lensR; varying vec2 vUv;
+      float sdRR(vec2 p, vec2 b, float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
+      void main(){
+        vec2 p=(vUv-.5)*size; float d=sdRR(p,size*.5,size.y*.5); float aa=fwidth(d)*1.2;
+        float a=1.-smoothstep(-aa,aa,d); if(a<.002) discard;
+        vec3 col=vec3(.006,.007,.01);
+        float l=length(p-lens); float la=1.-smoothstep(lensR-aa,lensR+aa,l);
+        col=mix(col, vec3(.012,.018,.06), la*.9);                                   // the camera behind it
+        col+=vec3(.05,.07,.12)*(1.-smoothstep(0.,lensR*.45,length(p-lens-vec2(-.3,.3)*lensR)))*la;   // its glint
+        gl_FragColor=vec4(col,a);
+        #include <colorspace_fragment>
+      }`,
+  });
+  const island = new THREE.Mesh(new THREE.PlaneGeometry(iw, ih), mat);
+  island.position.set(0, SCR.h / 2 - 47.5 * pxU, screen.position.z + 0.0025);
+  island.renderOrder = 4;
+  phoneTilt.add(island);
+}
 
 // soft shadows on the studio floor
 function blobTex() {
@@ -261,7 +288,7 @@ addEventListener('resize', layout); layout();
 const ptr = { x: 0, y: 0, sx: 0, sy: 0 };
 const CRUISE = 1 / 32;          // one lap every 32 s: a card crosses the phone every two bars
 // start so that the first card to reach the phone is the stay (teal bed): the strongest first frame
-let vel = CRUISE, phase = -0.173, drag = null;
+let vel = CRUISE, phase = -0.173, drag = null, face = 1;
 addEventListener('pointermove', e => { ptr.x = e.clientX / W * 2 - 1; ptr.y = e.clientY / H * 2 - 1; }, { passive: true });
 addEventListener('wheel', e => { if (!RM) vel = clamp(vel + e.deltaY * 0.00011, -0.3, 0.3); }, { passive: true });
 canvas.addEventListener('pointerdown', e => {
@@ -334,10 +361,12 @@ const eul = new THREE.Euler(0, 0, 0, 'YXZ');
 function cardPose(u, pos, quat) {
   const t = tAt(u);
   p8(t, V1); p8(t + 0.004, V2); V2.sub(V1).normalize();
-  const dir = vel >= 0 ? 1 : -1;
-  // a riffled deck: each face turns a little into the direction of travel, and banks with the slope
-  const yaw = Math.atan2(0.5 * V2.x * dir, 0.8 + 0.45 * V2.z * dir);
-  const roll = 0.32 * Math.atan(V2.y / (Math.abs(V2.x) + 0.45)) * Math.sign(V2.x || 1);
+  // a riffled deck: each face turns a little into the direction of travel, and banks with the slope.
+  // `face` eases between -1 and 1 when the loop is thrown backwards (a hard sign flipped every card at once), and the
+  // bank fades through upright at the two outer tips of the 8, where the rail runs straight down and away from us
+  // (Math.sign there flipped each passing card by 37 degrees in one frame, about once a second).
+  const yaw = Math.atan2(0.5 * V2.x * face, 0.8 + 0.45 * V2.z * face);
+  const roll = 0.32 * Math.atan(V2.y / (Math.abs(V2.x) + 0.45)) * (V2.x / Math.hypot(V2.x, 0.25));
   eul.set(-0.04, yaw, roll); quat.setFromEuler(eul);
   UP.set(0, 1, 0).applyQuaternion(quat);
   pos.copy(V1).addScaledVector(UP, CH / 2 + LIFT);
@@ -388,6 +417,7 @@ function frame() {
   // the loop cruises; scroll/drag throws it faster and it eases back to cruise
   if (!RM && !drag) { vel = lerp(vel, CRUISE, 1 - Math.exp(-dt / 1.2)); phase += vel * dt; }
   if (RM) phase = 0.012;
+  face = lerp(face, clamp((drag ? drag.v : vel) / CRUISE, -1, 1), 1 - Math.exp(-dt * 4));
 
   // phone: rises into place on a spring and then holds, breathing very slightly
   const rise = RM ? 1 : smooth(0.1, 1.4, T), pr = ease.back(rise);

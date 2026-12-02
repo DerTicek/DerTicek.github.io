@@ -100,15 +100,27 @@ button { font: inherit; color: inherit; background: none; border: 0; padding: 0;
 .crop::after { top: 0; bottom: 0; left: 50%; width: 1px; }
 
 /* ---------- split-flap cell ---------- */
-.fl { position: relative; display: inline-block; vertical-align: top; width: var(--fw, .66em); height: var(--fh, 1.14em); perspective: 4.5em; margin-right: var(--fgap, .045em); }
-.fl-h { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; color: var(--fl-ink, var(--ink-teal)); backface-visibility: hidden; }
-.fl-t { top: 0; border-radius: var(--fr, .07em) var(--fr, .07em) 0 0; transform-origin: 50% 100%; background: var(--fl-top, #F9F6EF); }
-.fl-b { bottom: 0; border-radius: 0 0 var(--fr, .07em) var(--fr, .07em); transform-origin: 50% 0; background: var(--fl-bot, #F1ECE1); }
+/* Two fixed half-cards on the axle, plus leaves (js/flap.js) for the flaps in motion. --fx/--fy inset the flaps in a
+   housing, --slot is the hinge gap, --th a leaf's thickness; all 0 here (flat cards), set for the hero word. */
+.fl { position: relative; display: inline-block; vertical-align: top; width: var(--fw, .66em); height: var(--fh, 1.14em); perspective: 4.5em; margin-right: var(--fgap, .045em);
+  --fx: 0px; --fy: 0px; --slot: 0px; --th: .02em; }
+.fl-h { position: absolute; left: var(--fx); right: var(--fx); overflow: hidden; color: var(--fl-ink, var(--ink-teal)); backface-visibility: hidden; }
+.fl-t { top: var(--fy); bottom: calc(50% + var(--slot) / 2); border-radius: var(--fr, .07em) var(--fr, .07em) 0 0; background: var(--fl-top, #F9F6EF); }
+.fl-b { top: calc(50% + var(--slot) / 2); bottom: var(--fy); border-radius: 0 0 var(--fr, .07em) var(--fr, .07em); background: var(--fl-bot, #F1ECE1); }
 .fl-g { position: absolute; left: 0; right: 0; height: 200%; display: flex; align-items: center; justify-content: center; line-height: 1; padding-bottom: var(--fdy, 0); }
 .fl-t > .fl-g { top: 0; }
 .fl-b > .fl-g { bottom: 0; }
-.fl-leaf { visibility: hidden; z-index: 2; will-change: transform; }
 .fl-h > i { position: absolute; inset: 0; background: var(--fl-shade, #0a2023); opacity: 0; pointer-events: none; }
+/* a leaf: one flap, two-sided, hinged on the cell's middle line; face = old top half, back = new bottom half */
+.fl-leaf { position: absolute; left: var(--fx); right: var(--fx); top: var(--fy); bottom: calc(50% + var(--slot) / 2); z-index: 2; display: none;
+  transform-origin: 50% calc(100% + var(--slot) / 2); transform-style: preserve-3d; will-change: transform; }
+.fl-leaf.on { display: block; }
+.fl-leaf > .fl-h { top: 0; bottom: 0; left: 0; right: 0; }
+.fl-fr { transform: translateZ(calc(var(--th) / 2)); }
+.fl-fr > i { background: #fff; }
+.fl-bk { transform: rotateX(180deg) translateZ(calc(var(--th) / 2)); }
+.fl-ed { position: absolute; left: 0; right: 0; top: 0; height: var(--th); transform-origin: 50% 0; transform: translateZ(calc(var(--th) / -2)) rotateX(90deg);
+  background: var(--fl-edge, rgba(11,40,44,.3)); }
 .fl::before { /* the hinge: a hairline gap and two axle stubs */
   content: ''; position: absolute; left: 0; right: 0; top: calc(50% - .5px); height: 1px; z-index: 3; background: var(--fl-hinge, rgba(11,40,44,.32));
 }
