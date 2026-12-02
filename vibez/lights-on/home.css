@@ -1,15 +1,24 @@
 /* 02 Lights On · the app site's home */
 
-/* ---- 01 the façade ------------------------------------------------------- */
-.hero { position: relative; height: 100vh; height: 100svh; min-height: 600px; overflow: hidden; background: var(--night); isolation: isolate; }
-.facade { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-.facade-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.hero {
-  --wx: 0px; --wy: 0px; --wr: -400px; --ws: 160px;
-  --copy-top: 160px; --copy-w: 520px; --h1: clamp(54px, 7.1vw, 118px);
+/* ---- 01 the ring of windows ---------------------------------------------- */
+/* The street at night is the section's own background; the day is a layer masked by the light's circle (the same
+   circle masks the two headlines), with a band of warm light at its front. The canvas draws the windows, their light
+   on the street, their shadows by day, and the pin. */
+.hero { position: relative; height: 100vh; height: 100svh; min-height: 620px; overflow: hidden; isolation: isolate;
+  background: radial-gradient(70% 55% at 66% 78%, #0A4A51 0%, rgba(10, 74, 81, 0) 70%), linear-gradient(180deg, #021A1E 0%, #032B30 48%, #05363C 100%);
+  --wx: 0px; --wy: 0px; --wr: -400px; --ws: 150px; --wglow: 0;
+  --copy-top: 180px; --copy-w: min(44vw, 640px); --h1: clamp(52px, 6.6vw, 116px); --stage-top: var(--nav-h);
 }
-.hero-copy { position: absolute; inset: 0; z-index: 3; pointer-events: none; padding: var(--copy-top) 0 0 var(--gutter); }
-.copy-in { width: var(--copy-w); }
+.hero-day { position: absolute; inset: 0; background: radial-gradient(120% 90% at 10% -10%, rgba(255, 252, 244, .6), rgba(255, 252, 244, 0) 55%), var(--bone);
+  -webkit-mask-image: radial-gradient(circle at var(--wx) var(--wy), #000 calc(var(--wr) - var(--ws)), transparent calc(var(--wr) - var(--ws) * .5));
+          mask-image: radial-gradient(circle at var(--wx) var(--wy), #000 calc(var(--wr) - var(--ws)), transparent calc(var(--wr) - var(--ws) * .5)); }
+.hero-glow { position: absolute; inset: 0; pointer-events: none; opacity: var(--wglow);
+  background: radial-gradient(circle at var(--wx) var(--wy), rgba(242, 196, 109, 0) calc(var(--wr) - var(--ws) * 1.4), rgba(242, 196, 109, .5) calc(var(--wr) - var(--ws) * .75), rgba(255, 236, 196, .35) calc(var(--wr) - var(--ws) * .45), rgba(242, 196, 109, 0) calc(var(--wr) + var(--ws) * .15)); }
+.ring-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 1; touch-action: pan-y; }
+.hero.is-lit .ring-gl { cursor: grab; } .hero.is-dragging .ring-gl { cursor: grabbing; }
+.ring-stage { position: absolute; top: var(--stage-top); bottom: 96px; left: calc(var(--gutter) + var(--copy-w) + 2vw); right: var(--gutter); pointer-events: none; }
+
+.hero-copy { position: absolute; left: var(--gutter); top: var(--copy-top); z-index: 3; width: var(--copy-w); pointer-events: none; }
 .hero .h1 { font-size: var(--h1); line-height: .92; letter-spacing: -.032em; margin: 0; }
 .hero .h1 .serif { font-size: 1.12em; letter-spacing: -.01em; }
 .copy-night { color: #F2ECE0;
@@ -27,28 +36,41 @@
 .copy-day .btn:hover { background: #00686F; }
 .hero .live { margin: 22px 0 0; color: rgba(11, 63, 68, .55); }
 
-.hits { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
-.hit { position: absolute; pointer-events: auto; border: 0; padding: 0; margin: 0; background: transparent; cursor: pointer; border-radius: 16px; }
-.hit:focus-visible { outline: 2px solid var(--window); outline-offset: 6px; }
+/* the open window's headline, set inside it like the film's, and its label beside the sill */
+.hero-caption { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; will-change: transform; transform-origin: 0 0; }
+.hero-caption .cap-title { font-size: 1em; line-height: 1.0; letter-spacing: -.03em; color: var(--ink-teal); margin: 0; opacity: 0; text-wrap: balance; }
+.hero-caption.is-light .cap-title { color: #FFF8F0; }
+.hero-caption.is-in .cap-title { opacity: 1; }
+.hero-caption .cap-title:not(.is-flick) { transition: opacity .18s; }
+.hero-label { position: absolute; left: 0; top: 0; z-index: 4; width: 220px; pointer-events: none; will-change: transform; }
+.hero-label .num { display: block; color: var(--ink-teal); margin-bottom: 8px; font-size: 11px; }
+.hero-label .cap-line { margin: 0; font-size: 14px; line-height: 1.45; color: rgba(11, 63, 68, .7); }
+.hero-label > * { opacity: 0; transform: translateY(5px); transition: opacity .45s var(--ease-out), transform .7s var(--ease-out); }
+.hero-label.is-in > * { opacity: 1; transform: none; }
+.hero-label.is-in .num { transition-delay: .3s; } .hero-label.is-in .cap-line { transition-delay: .4s; }
 
-.pin { position: absolute; left: 0; top: 0; z-index: 7; width: var(--pin-w, 44px); transform-origin: 50% 100%; will-change: transform; pointer-events: none; opacity: 0; }
-.pin svg { width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 6px 6px rgba(4, 40, 44, .22)); }
-.pin .pin-ink { fill: var(--teal); } .pin .pin-mint { fill: var(--mint); }
-
-.card {
-  position: absolute; left: 0; top: 0; z-index: 6; width: 300px; height: 533px; padding: 9px; border-radius: 28px; background: var(--paper);
-  visibility: hidden; transform-origin: 50% 60%; will-change: transform, left, top, width, height;
-  box-shadow: inset 0 1px 0 #fff, inset 0 0 0 1px rgba(11, 63, 68, .08), 0 50px 90px -40px rgba(4, 36, 40, .55), 0 18px 34px -18px rgba(4, 36, 40, .35);
+/* the index: hidden at night, it comes in with the light */
+.ring-index { position: absolute; left: var(--gutter); right: var(--gutter); bottom: 30px; z-index: 5; display: flex; align-items: center; gap: 22px;
+  color: var(--ink-teal); opacity: 0; transition: opacity .8s ease .4s; pointer-events: none; }
+.hero.is-lit .ring-index { opacity: 1; pointer-events: auto; }
+.idx-buttons { display: flex; gap: 6px; }
+.idx-buttons button { display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; border: 0; background: transparent; color: inherit; cursor: pointer;
+  box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .25); transition: box-shadow .25s, background .25s, transform .2s; }
+.idx-buttons button:hover { box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .55); background: rgba(255, 255, 255, .35); }
+.idx-buttons button:active { transform: scale(.94); }
+.idx-buttons svg { width: 15px; height: 10px; }
+.idx-text { min-width: 16em; }
+.idx-bar { position: relative; width: 120px; height: 1px; background: rgba(11, 63, 68, .18); overflow: hidden; }
+.idx-bar i { position: absolute; inset: 0; background: var(--teal); transform-origin: 0 50%; transform: scaleX(0); }
+.idx-hint { margin-left: auto; color: rgba(11, 63, 68, .5); }
+@media (max-width: 760px) {
+  .hero { --copy-w: calc(100vw - 2 * var(--gutter)); }
+  .copy-day .lede, .hero .live { display: none; }
+  .ring-stage { left: 0; right: 0; bottom: 84px; }
+  .hero-label { display: none; }
+  .ring-index { bottom: 22px; gap: 14px; }
+  .idx-text { min-width: 0; font-size: 10.5px; } .idx-bar { flex: 1; width: auto; } .idx-hint { display: none; }
 }
-.card-glass { position: relative; width: 100%; height: 100%; border-radius: 20px; overflow: hidden; background: #E9E3D6; }
-.card-glass::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1.5px rgba(242, 196, 109, .9), inset 6px 8px 16px -8px rgba(40, 32, 18, .3); }
-.card-poster, .card-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
-.card-title { position: absolute; left: 8%; right: 8%; top: 6.5%; font-size: var(--ct, 30px); line-height: .98; letter-spacing: -.03em; color: var(--ink-teal); opacity: 0; text-wrap: balance; }
-.card-foot { position: absolute; left: 8%; right: 8%; bottom: 5%; display: flex; justify-content: space-between; color: rgba(11, 63, 68, .62); font-size: 10.5px; opacity: 0; }
-.card.ink-light .card-title { color: #FFF8F0; } .card.ink-light .card-foot { color: rgba(255, 248, 240, .8); }
-.card-sill { position: absolute; left: -14px; right: -14px; bottom: -9px; height: 10px; border-radius: 2px 2px 4px 4px; background: var(--paper); box-shadow: inset 0 1px 0 #fff, 0 12px 16px -10px rgba(4, 36, 40, .45); }
-.card-close { position: absolute; top: -34px; right: 2px; background: none; border: 0; padding: 6px 0; cursor: pointer; color: var(--ink-teal); opacity: 0; font-size: 11px; }
-.card.is-open .card-close { opacity: .7; } .card-close:hover { opacity: 1 !important; }
 
 /* ---- 02 the problem, then the answer -------------------------------------- */
 .story { position: relative; height: 330vh; }
