@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en" data-theme="night" class="pre-pin">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VIBEZ hero: Lights On</title>
+<meta name="description" content="VIBEZ: discover restaurants, clubs, events and more, book them and go out together, all in one app. Live in London, Dubai and Istanbul.">
+<meta name="theme-color" content="#021F24">
+<link rel="icon" href="../assets/brand/pin-teal.svg">
+<link rel="preload" href="../assets/fonts/RedHatDisplay-VF.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="../assets/fonts/InstrumentSerif-Italic.ttf" as="font" type="font/ttf" crossorigin>
+
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="site.css">
+<link rel="stylesheet" href="home.css">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:title" content="VIBEZ hero: Lights On">
+<meta property="og:description" content="A building at night with a film in every window; the pin lands and the lights come on across the page.">
+<meta property="og:url" content="https://adros.me/vibez/lights-on/">
+<meta property="og:image" content="https://adros.me/vibez/lights-on/poster.jpg">
+<meta property="og:image:width" content="1600"><meta property="og:image:height" content="1000">
+<meta name="twitter:card" content="summary_large_image">
+<style id="showcase">
+/* showcase: the hero only */
+main > section:not(.hero), body > footer, main footer, .foot { display: none !important; }
+</style>
+</head>
+<body>
+<a class="sr" href="#main">Skip to content</a>
+
+<header class="nav" id="nav">
+  <a class="logo" href="#top" aria-label="VIBEZ home" data-wordmark></a>
+  <ul class="nav-links">
+    <li><a href="#app">The app</a></li>
+    <li><a href="#app" data-door="1">Travel</a></li>
+    <li><a href="#app" data-door="3">Rewards</a></li>
+    <li><a href="#cities">Cities</a></li>
+    <li><a href="#venues">For venues</a></li>
+    <li><a href="#">Journal</a></li>
+  </ul>
+  <ul class="nav-2">
+    <li><a href="#">About</a></li>
+    <li><a href="#">Help</a></li>
+    <li><a href="#" data-lights>Token ↗</a></li>
+  </ul>
+  <button class="switch" type="button" aria-pressed="false" aria-label="Night: replay the lights coming on">
+    <span class="knob">
+      <svg class="moon" viewBox="0 0 16 16" aria-hidden="true"><path d="M10.9 1.4a6.6 6.6 0 1 0 3.7 10.4A5.6 5.6 0 0 1 10.9 1.4Z"/></svg>
+      <span class="pinmark" data-pin></span>
+    </span>
+    <span class="tip">Night</span>
+  </button>
+  <a class="btn" href="#download">Get the app</a>
+  <button class="nav-menu" type="button" aria-expanded="false" aria-controls="menu">Menu</button>
+</header>
+<nav class="menu-sheet" id="menu" aria-label="Menu" inert>
+  <a href="#app">The app</a><a href="#app">Travel</a><a href="#app">Rewards</a><a href="#cities">Cities</a><a href="#venues">For venues</a><a href="#">Journal</a>
+  <span class="mono">About · Help · <a href="#" style="font:inherit">Token ↗</a></span>
+</nav>
+
+<main id="main">
+<!-- 01 · The Façade ------------------------------------------------------- -->
+<section class="hero" id="top" aria-label="VIBEZ, own your night">
+  <canvas class="facade" aria-hidden="true"></canvas>
+  <img class="facade-still" src="../assets/film/atlas.jpg" alt="" aria-hidden="true" hidden>
+  <div class="hero-copy copy-night" aria-hidden="true">
+    <div class="copy-in">
+      <p class="display h1"><span class="pre-flick w1">Same old</span><br><span class="pre-flick w2">places?</span></p>
+      <p class="hero-sub pre-flick">So… what’s the plan <span class="serif">tonight</span>?</p>
+    </div>
+  </div>
+  <div class="hero-copy copy-day">
+    <div class="copy-in">
+      <h1 class="display h1">Own your <span class="serif">night</span><i class="dot"></i></h1>
+      <p class="lede">For locals and tourists, VIBEZ brings the city to life. Discover the best events, cafes and restaurants, book them and go out together, all in one app.</p>
+      <div class="cta-row">
+        <a class="btn" href="#download">Get the app</a>
+        <div class="badges">
+          <a href="#download"><img src="../assets/brand/badge-ios.svg" alt="Download on the App Store"></a>
+          <a href="#download"><img src="../assets/brand/badge-play.png" alt="Get it on Google Play"></a>
+        </div>
+      </div>
+      <p class="mono live">Live in London · Dubai · Istanbul</p>
+    </div>
+  </div>
+  <div class="hits" role="list" aria-label="Windows: open a film"></div>
+  <div class="pin" aria-hidden="true" data-pin></div>
+  <div class="card" role="dialog" aria-label="Film" aria-hidden="true">
+    <div class="card-glass">
+      <img class="card-poster" alt="">
+      <video class="card-video" muted playsinline preload="auto"></video>
+      <p class="display card-title"></p>
+      <div class="card-foot mono"><span class="card-n"></span><span class="card-door"></span></div>
+    </div>
+    <span class="card-sill" aria-hidden="true"></span>
+    <button class="card-close mono" type="button">Close</button>
+  </div>
+</section>
+
+<!-- 02 · The problem, then the answer -------------------------------------- -->
+<section class="story" id="story" aria-label="Too many apps">
+  <div class="stage">
+    <div class="story-copy">
+      <div class="beat b0">
+        <h2 class="display h2">Too many apps to manage your social and travel plans?</h2>
+      </div>
+      <div class="beat b1">
+        <h2 class="display h2">Hours of searching, <span class="soft">app after app.</span></h2>
+      </div>
+      <div class="beat b2">
+        <h2 class="display h2">It can be easier and faster<i class="bang"></i></h2>
+        <p class="lede">One app for your social life and travel: discover, book, meet up, earn.</p>
+      </div>
+    </div>
+    <div class="story-win win">
+      <div class="glass">
+        <video class="sv sv0" data-src="../assets/film/loops/window.mp4" poster="../assets/film/posters/window.jpg" muted loop playsinline preload="none"></video>
+        <video class="sv sv1" data-src="../assets/film/loops/sofa.mp4" poster="../assets/film/posters/sofa.jpg" muted loop playsinline preload="none"></video>
+        <video class="sv sv2" data-src="../assets/film/full/lightson.mp4" poster="../assets/film/posters/window.jpg" muted playsinline preload="none"></video>
+      </div>
+      <span class="sill"></span>
+      <div class="chat" aria-hidden="true">
+        <span class="bub b-a">So… what’s the plan tonight?</span>
+        <span class="bub b-b">idk, anywhere?</span>
+        <span class="bub b-c">dinner? drinks? both??</span>
+      </div>
+    </div>
+    <ol class="steps mono" aria-hidden="true"><li>01</li><li>02</li><li>03</li></ol>
+  </div>
+</section>
+
+<!-- 03 · The app's doors ---------------------------------------------------- -->
+<section class="doors" id="app" aria-labelledby="doors-h">
+  <header class="sec-head">
+    <span class="plaque"><b>01</b> The app</span>
+    <h2 class="display h2" id="doors-h">One app. Endless plans. <span class="soft">All sorted</span><i class="dot"></i></h2>
+  </header>
+  <div class="doors-row">
+    <a class="door" href="#" style="--r:30px">
+      <div class="win shape-rect"><div class="glass"><video data-src="../assets/film/loops/favourites.mp4" poster="../assets/film/posters/favourites.jpg" muted loop playsinline preload="none"></video></div><span class="sill"></span></div>
+      <div class="cap"><span class="plaque"><b>01</b> Discover</span><p>Restaurants, clubs, cafes, events and attractions, with tips from people who’ve been there.</p></div>
+    </a>
+    <a class="door" href="#">
+      <div class="win shape-arch"><div class="glass"><video data-src="../assets/film/loops/table.mp4" poster="../assets/film/posters/table.jpg" muted loop playsinline preload="none"></video></div><span class="sill"></span></div>
+      <div class="cap"><span class="plaque"><b>02</b> Book</span><p>Real-time availability for tables, venues, tickets, flights and hotels. Book it in the app.</p></div>
+    </a>
+    <a class="door" href="#">
+      <div class="win shape-double"><div class="glass"><video data-src="../assets/film/loops/friends.mp4" poster="../assets/film/posters/friends.jpg" muted loop playsinline preload="none"></video><span class="mullion"></span></div><span class="sill"></span></div>
+      <div class="cap"><span class="plaque"><b>03</b> Go out together</span><p>See who’s out, friends and new faces nearby. Invite them in one click.</p></div>
+    </a>
+    <a class="door" href="#">
+      <div class="win shape-round"><div class="glass"><video data-src="../assets/film/loops/points.mp4" poster="../assets/film/posters/points.jpg" muted loop playsinline preload="none"></video></div><span class="sill"></span></div>
+      <div class="cap"><span class="plaque"><b>04</b> Earn</span><p>Points and cashback on every visit. Spend them on free drinks, meals and more.</p></div>
+    </a>
+  </div>
+</section>
+
+<!-- 04 · Cities ----------------------------------------------------------- -->
+<section class="cities" id="cities" aria-labelledby="cities-h">
+  <header class="sec-head">
+    <span class="plaque"><b>02</b> Cities</span>
+    <h2 class="display h2" id="cities-h">Three cities, <span class="soft">lights on</span><i class="dot"></i></h2>
+    <p class="lede">Live in London, Dubai and Istanbul today. Worldwide coming soon.</p>
+  </header>
+  <div class="city-row">
+    <article class="city" data-city="london" tabindex="0">
+      <div class="win"><div class="glass"><svg class="sky" viewBox="0 0 300 380" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+        <p class="count"><span class="n display">1,000</span><span class="u">locations at your fingertips</span></p></div><span class="sill"></span></div>
+      <h3 class="display city-name">London</h3>
+    </article>
+    <article class="city" data-city="dubai" tabindex="0">
+      <div class="win"><div class="glass"><svg class="sky" viewBox="0 0 300 380" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+        <p class="count"><span class="n display">500+</span><span class="u">locations</span></p></div><span class="sill"></span></div>
+      <h3 class="display city-name">Dubai</h3>
+    </article>
+    <article class="city" data-city="istanbul" tabindex="0">
+      <div class="win"><div class="glass"><svg class="sky" viewBox="0 0 300 380" preserveAspectRatio="xMidYMax slice" aria-hidden="true"></svg>
+        <p class="count"><span class="n display">2,000+</span><span class="u">locations through our partners</span></p></div><span class="sill"></span></div>
+      <h3 class="display city-name">Istanbul</h3>
+    </article>
+    <article class="city soon" tabindex="0">
+      <div class="win"><div class="glass"><span class="reflect"></span><p class="count"><span class="n display">Soon</span><span class="u">the next window</span></p></div><span class="sill"></span></div>
+      <h3 class="display city-name">Worldwide<span class="soft">, soon</span></h3>
+    </article>
+  </div>
+</section>
+
+<!-- 05 · For venues -------------------------------------------------------- -->
+<section class="venues" id="venues" aria-labelledby="venues-h">
+  <div class="venue-win win shape-arch"><div class="glass"><video data-src="../assets/film/loops/venues.mp4" poster="../assets/film/posters/venues.jpg" muted loop playsinline preload="none"></video></div><span class="sill"></span></div>
+  <div class="venue-copy">
+    <span class="plaque"><b>03</b> For venues</span>
+    <h2 class="display h2" id="venues-h">Put your venue <span class="soft">on the map</span><i class="dot"></i></h2>
+    <p class="lede">VIBEZ works with restaurants, clubs, events and attractions to deliver top experiences, while helping venues grow visibility, engagement and repeat visits.</p>
+    <ol class="benefits">
+      <li><span class="mono">01</span><div><h3>Be seen</h3><p>More visibility and engagement with locals and tourists looking for tonight.</p></div></li>
+      <li><span class="mono">02</span><div><h3>Fill the room</h3><p>Promote events, discounts and experiences to the people nearby.</p></div></li>
+      <li><span class="mono">03</span><div><h3>Book in real time</h3><p>Live availability and reservations, straight from the app.</p></div></li>
+      <li><span class="mono">04</span><div><h3>Bring them back</h3><p>Loyalty points and cashback that reward repeat visits.</p></div></li>
+    </ol>
+    <a class="btn ghost" href="#">Partner with VIBEZ <svg class="arr" viewBox="0 0 14 10" aria-hidden="true"><path d="M1 5h11M8.5 1.5 12 5 8.5 8.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+  </div>
+</section>
+
+<!-- 06 · The city goes to sleep -------------------------------------------- -->
+<section class="download" id="download" aria-labelledby="dl-h">
+  <h2 class="display h2 dl-h" id="dl-h">What are you waiting for?<br><span class="soft">Join VIBEZ today</span><i class="dot"></i></h2>
+  <div class="dl-copy">
+    <p class="lede">Transform your social experience in just a day. Available on iOS and Android.</p>
+    <div class="cta-row">
+      <a class="btn" href="#">Get the app</a>
+      <div class="badges">
+        <a href="#"><img src="../assets/brand/badge-ios.svg" alt="Download on the App Store"></a>
+        <a href="#"><img src="../assets/brand/badge-play.png" alt="Get it on Google Play"></a>
+      </div>
+    </div>
+  </div>
+  <div class="street" aria-hidden="true">
+    <span class="sw w1"><i></i></span><span class="sw w2"><i></i></span>
+    <div class="win last"><div class="glass"><video data-src="../assets/film/loops/invite.mp4" poster="../assets/film/posters/invite.jpg" muted loop playsinline preload="none"></video></div><span class="sill"></span></div>
+    <span class="sw w3"><i></i></span><span class="sw w4"><i></i></span>
+  </div>
+</section>
+</main>
+
+<footer class="foot">
+  <div class="foot-top">
+    <a class="logo" href="#top" aria-label="VIBEZ home" data-wordmark></a>
+    <p>VIBEZ: discover restaurants, clubs, events and more, all in one app.</p>
+  </div>
+  <nav class="foot-map" aria-label="Sitemap">
+    <div><h4 class="mono">The app</h4><a href="#app">Discover</a><a href="#app">Book</a><a href="#app">Go out together</a><a href="#app">Earn</a></div>
+    <div><h4 class="mono">Travel</h4><a href="#">Flights</a><a href="#">Hotels</a><a href="#">Things to do</a></div>
+    <div><h4 class="mono">Rewards</h4><a href="#">Points and cashback</a><a href="#" data-lights>VIBEZ Token ↗</a></div>
+    <div><h4 class="mono">Cities</h4><a href="#cities">London</a><a href="#cities">Dubai</a><a href="#cities">Istanbul</a></div>
+    <div><h4 class="mono">VIBEZ</h4><a href="#venues">For venues</a><a href="#">About</a><a href="#">Journal</a><a href="#">Help</a></div>
+  </nav>
+  <div class="foot-legal mono"><span>© 2026 VIBEZ</span><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Cookies</a></div>
+</footer>
+
+<script src="../assets/vendor/gsap.min.js"></script>
+<script type="module" src="home.js"></script>
+</body>
+</html>

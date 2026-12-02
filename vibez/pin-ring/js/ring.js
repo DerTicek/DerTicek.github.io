@@ -1,0 +1,838 @@
+// VIBEZ · Paper Studio · the Pin Ring
+// Eight prints stand in a ring on the bone paper. The mint pin directs them: it drops onto the deck, the deck
+// unrolls into the ring, then the pin hops from print to print; the print it marks opens and plays its shot.
+import * as THREE from '../../assets/vendor/three.module.min.js';
+
+const ASSETS = '../assets/';
+export const CLIPS = [
+  { id: 'flight',     title: 'Book your flight',          line: '1,700+ airlines, at member prices.',            in: 0.30, out: 2.55 },
+  { id: 'stay',       title: 'And your stay',             line: '3 million+ hotels, booked in the same app.',     in: 0.45, out: 2.05 },
+  { id: 'table',      title: 'Book a table',              line: 'Find restaurants. Try something new.',           in: 0.00, out: 2.20 },
+  { id: 'venues',     title: 'Reserve in real time',      line: 'The best venues, with live availability.',       in: 0.25, out: 2.45 },
+  { id: 'favourites', title: 'Find new favourites',       line: 'Tips from people who’ve been there.',            in: 0.40, out: 5.25 },
+  { id: 'friends',    title: 'See who’s out',             line: 'Friends and new faces nearby. Meet at 9?',       in: 0.30, out: 3.75 },
+  { id: 'ticket',     title: 'Your phone is your ticket', line: 'Secure payment, the ticket in your pocket.',     in: 0.50, out: 4.25 },
+  { id: 'points',     title: 'Earn points and cashback',  line: 'Every visit brings bonuses and perks.',          in: 0.10, out: 2.35, light: true },
+];
+const FILM = { id: 'lightson', title: 'Lights on', line: 'The pin lands on the table and the night begins.', in: 0.0, out: 4.3, delay: 2.1 };
+
+const N = 8, TAU = Math.PI * 2;
+const R = 2.15, CW = 0.9, CH = 1.6, CR = 0.055, DEPTH = 0.016, BORDER = 0.022;
+const PIN_H = 0.56;
+const BONE = new THREE.Color('#EDE7DA');
+const IVORY = new THREE.Color('#F7F3EA');
+// light travels from the upper left (and a little in front) towards lower right and back
+const L = new THREE.Vector3(0.55, -1.0, -0.38).normalize();
+const TO_LIGHT = L.clone().negate();
+const SHADOW = new THREE.Color('#5E4C38');
+
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
+const lerp = (a, b, t) => a + (b - a) * t;
+const smooth = (t) => t * t * (3 - 2 * t);
+const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+const easeInOutSine = (t) => -(Math.cos(Math.PI * t) - 1) / 2;
+const wrap = (x) => ((x % N) + N) % N;
+
+class Spring {
+  constructor(x = 0, k = 170, c = 18) { this.x = x; this.v = 0; this.target = x; this.k = k; this.c = c; }
+  step(dt) { const a = -this.k * (this.x - this.target) - this.c * this.v; this.v += a * dt; this.x += this.v * dt; }
+  get settled() { return Math.abs(this.x - this.target) < 1e-3 && Math.abs(this.v) < 1e-3; }
+}
+
+// ---------- tiny SVG path parser (M L H V C Z, absolute) -> THREE.Shape, y flipped, tip at origin ----------
+function pathToShape(d, ox, oy, s) {
+  const shape = new THREE.Shape();
+  const tok = d.match(/[MLHVCZ]|-?\d*\.?\d+(?:e-?\d+)?/gi);
+  let i = 0, cmd = '', x = 0, y = 0;
+  const P = (px, py) => [(px - ox) * s, (oy - py) * s];
+  const num = () => parseFloat(tok[i++]);
+  while (i < tok.length) {
+    if (/[A-Z]/i.test(tok[i])) cmd = tok[i++];
+    if (cmd === 'M') { x = num(); y = num(); shape.moveTo(...P(x, y)); cmd = 'L'; }
+    else if (cmd === 'L') { x = num(); y = num(); shape.lineTo(...P(x, y)); }
+    else if (cmd === 'H') { x = num(); shape.lineTo(...P(x, y)); }
+    else if (cmd === 'V') { y = num(); shape.lineTo(...P(x, y)); }
+    else if (cmd === 'C') { const a = P(num(), num()), b = P(num(), num()); x = num(); y = num(); shape.bezierCurveTo(...a, ...b, ...P(x, y)); }
+    else if (cmd === 'Z' || cmd === 'z') { cmd = ''; }
+    else i++;
+  }
+  return shape;
+}
+
+function roundedRect(w, h, r) {
+  const s = new THREE.Shape(), x = -w / 2, y = 0;
+  s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r);
+  s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r);
+  s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y);
+  return s;
+}
+
+// ---------- shaders ----------
+const cardVert = /* glsl */`
+  uniform vec2 uSize;
+  varying vec2 vUv; varying vec3 vNo; varying vec3 vNw;
+  void main() {
+    vUv = vec2(position.x / uSize.x + 0.5, position.y / uSize.y);
+    vNo = normal;
+    vNw = normalize(mat3(modelMatrix) * normal);
+    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+  }`;
+const cardFrag = /* glsl */`
+  uniform sampler2D uAtlas; uniform sampler2D uFull; uniform sampler2D uBack;
+  uniform vec4 uTile; uniform float uFullMix; uniform float uFog; uniform float uBlur; uniform float uLift;
+  uniform vec3 uBg; uniform vec3 uIvory; uniform vec3 uToLight; uniform vec2 uSize; uniform float uR; uniform float uBorder;
+  varying vec2 vUv; varying vec3 vNo; varying vec3 vNw;
+  float sdRoundBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
+  vec3 atlas(vec2 iuv, float bias) {
+    vec2 lo = uTile.xy + vec2(0.004, 0.004), hi = uTile.xy + uTile.zw - vec2(0.004, 0.004);
+    vec2 uv = clamp(uTile.xy + iuv * uTile.zw, lo, hi);
+    vec3 c = texture2D(uAtlas, uv, bias).rgb;
+    if (uBlur > 0.02) {
+      vec2 o = uTile.zw * 0.012 * uBlur;
+      c = c * 0.36
+        + texture2D(uAtlas, clamp(uv + vec2(o.x, o.y * 0.6), lo, hi), bias).rgb * 0.16
+        + texture2D(uAtlas, clamp(uv + vec2(-o.x, -o.y * 0.6), lo, hi), bias).rgb * 0.16
+        + texture2D(uAtlas, clamp(uv + vec2(-o.x * 0.7, o.y), lo, hi), bias).rgb * 0.16
+        + texture2D(uAtlas, clamp(uv + vec2(o.x * 0.7, -o.y), lo, hi), bias).rgb * 0.16;
+    }
+    return c;
+  }
+  void main() {
+    vec3 col;
+    float lit = clamp(dot(normalize(vNw), uToLight), 0.0, 1.0);
+    if (vNo.z > 0.5) {
+      vec2 p = (vUv - 0.5) * uSize; p.y = (vUv.y - 0.5) * uSize.y;
+      float d = sdRoundBox(p, uSize * 0.5 - uBorder, max(uR - uBorder * 0.7, 0.004));
+      float aa = fwidth(d) * 0.9;
+      float inside = 1.0 - smoothstep(-aa, aa, d);
+      vec2 iuv = p / (uSize - 2.0 * uBorder) + 0.5;
+      iuv = 0.5 + (iuv - 0.5) * 0.985;
+      vec3 img = atlas(iuv, uBlur * 1.6);
+      if (uFullMix > 0.001) img = mix(img, texture2D(uFull, iuv).rgb, uFullMix);
+      // a print: the image sits a hair inside its ivory edge, with the faintest inner line
+      float rim = smoothstep(aa * 3.0, 0.0, abs(d + aa * 1.5)) * 0.06;
+      col = mix(uIvory, img * (1.0 - rim), inside);
+      col *= 0.95 + 0.06 * lit;
+      col *= 1.0 + 0.022 * (vUv.y - 0.5) - 0.018 * (vUv.x - 0.5) + uLift * 0.02;
+    } else if (vNo.z < -0.5) {
+      vec4 s = texture2D(uBack, vec2(1.0 - vUv.x, vUv.y));
+      col = mix(uIvory * vec3(0.985, 0.975, 0.955), s.rgb, s.a);
+      col *= 0.9 + 0.1 * lit;
+    } else {
+      col = uIvory * (0.84 + 0.15 * lit);
+    }
+    col = mix(col, uBg, uFog);
+    gl_FragColor = vec4(col, 1.0);
+  }`;
+
+const shadowVert = /* glsl */`
+  attribute vec2 aUv; attribute float aH;
+  varying vec2 vUv; varying float vH;
+  void main() { vUv = aUv; vH = aH; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+const shadowFrag = /* glsl */`
+  uniform vec2 uSize; uniform float uOpacity; uniform vec3 uColor; uniform float uShape;
+  varying vec2 vUv; varying float vH;
+  void main() {
+    float h = max(vH, 0.0);
+    float pen = 0.014 + h * 0.15;                       // penumbra grows with distance from the caster
+    float wf = 1.0;
+    if (uShape > 0.5) wf = mix(0.18, 1.0, smoothstep(0.0, 0.62, vUv.y));   // the pin: a V under a round head
+    float halfW = 0.5 * wf * uSize.x;
+    float dx = halfW - abs(vUv.x - 0.5) * uSize.x;
+    float dy0 = vUv.y * uSize.y, dy1 = (1.0 - vUv.y) * uSize.y;
+    float ax = smoothstep(-pen, pen, dx);
+    float ay = smoothstep(-pen * 0.5, pen * 0.5, dy0) * smoothstep(-pen * 1.3, pen * 1.3, dy1);
+    float castA = ax * ay * exp(-h * 0.62) * 0.30;
+    float ao = exp(-h * 10.0) * smoothstep(-0.04, 0.03, dx) * smoothstep(-0.035, 0.03, dy0) * 0.30;
+    float a = (castA + ao) * uOpacity;
+    gl_FragColor = vec4(uColor, a);
+  }`;
+
+const rippleFrag = /* glsl */`
+  uniform float uR; uniform float uW; uniform float uA; uniform vec3 uColor;
+  varying vec2 vP;
+  void main() {
+    float d = length(vP);
+    float ring = exp(-pow((d - uR) / uW, 2.0));
+    float inner = exp(-pow((d - uR * 0.72) / (uW * 1.6), 2.0)) * 0.35;
+    gl_FragColor = vec4(uColor, (ring + inner) * uA);
+  }`;
+const rippleVert = /* glsl */`
+  varying vec2 vP;
+  void main() { vP = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`;
+
+// ---------- the ring ----------
+export function initRing(opts) {
+  const { hero, canvas, stage, caption, index, reduced = false, onLand = () => {}, onFront = () => {} } = opts;
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  renderer.setClearColor(0x000000, 0);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 80);
+  const target = new THREE.Vector3(0, 0.95, 1.2);
+  const ELEV = THREE.MathUtils.degToRad(17.5);
+
+  // lights (only the pin uses them; the prints are shaded in their own shader)
+  scene.add(new THREE.HemisphereLight(0xfffaf0, 0xd9ceb8, 1.9));
+  const sun = new THREE.DirectionalLight(0xffffff, 2.3); sun.position.copy(TO_LIGHT).multiplyScalar(10); scene.add(sun);
+
+  // ----- videos -----
+  const mkVideo = (src) => {
+    const v = document.createElement('video');
+    v.muted = true; v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', ''); v.crossOrigin = 'anonymous';
+    v.preload = 'auto'; if (src) v.src = src; return v;
+  };
+  let atlasTex;
+  const atlasVideo = reduced ? null : mkVideo('media/atlas.mp4'); // derived: seamless 3 s ping-pong (see media/make_loops.py)
+  if (atlasVideo) {
+    atlasVideo.loop = true;
+    atlasTex = new THREE.VideoTexture(atlasVideo);
+    atlasTex.generateMipmaps = true; atlasTex.minFilter = THREE.LinearMipmapLinearFilter;
+  } else {
+    atlasTex = new THREE.TextureLoader().load('media/atlas.jpg');
+    atlasTex.generateMipmaps = true; atlasTex.minFilter = THREE.LinearMipmapLinearFilter;
+  }
+  atlasTex.colorSpace = THREE.NoColorSpace; atlasTex.anisotropy = 4;
+  // two full-shot players: one playing, one preloading the next
+  const players = [0, 1].map(() => { const v = mkVideo(''); const t = new THREE.VideoTexture(v); t.colorSpace = THREE.NoColorSpace; return { v, t, id: null }; });
+  const blank = new THREE.DataTexture(new Uint8Array([236, 230, 217, 255]), 1, 1); blank.needsUpdate = true;
+
+  // ----- print backs: ivory with a debossed pin and a number -----
+  const pinD = ['M164.413 80.844C164.413 51.171 142.612 15.1393 109.911 3.63344C107.792 2.72508 105.672 2.11951 103.553 1.51393C98.1028 0.302787 93.8638 0 93.8638 0V23.0118L97.4972 23.9202C101.131 24.8285 106.884 27.2508 108.7 28.1592C128.684 38.1511 141.704 58.4378 141.704 80.844C141.704 86.2942 140.796 91.1388 139.585 95.9834C138.071 102.039 141.704 108.398 148.063 110.214C148.971 110.517 149.879 110.517 150.788 110.517C155.935 110.517 160.78 107.187 161.991 102.039C163.505 95.075 164.413 88.1109 164.413 80.844Z',
+    'M125.959 126.565L69.6408 242.229H95.0749L151.696 126.565H125.959Z',
+    'M71.1548 192.27L39.0594 126.565H13.3225L50.2625 202.564C52.9876 208.014 60.2544 210.437 65.7046 207.712C71.7603 204.684 74.1826 198.325 71.1548 192.27Z'];
+  const mintD = ['M25.1313 95.9834C26.6452 102.039 23.0118 108.398 16.6533 110.214C15.7449 110.517 14.8365 110.517 13.9282 110.517C8.78081 110.517 3.93623 107.187 2.72508 102.039C0.90836 95.075 0 88.1109 0 80.844C0 46.0236 22.1034 15.1393 54.8044 3.63344C56.9239 2.72508 59.0434 2.11951 61.1629 1.51393C67.5214 5.96046e-07 73.88 3.63344 75.3939 9.99196C77.2106 16.0477 73.2744 22.4062 67.2187 23.9202C65.7047 24.5257 64.1908 24.8285 62.6768 25.4341C39.0595 33.6093 23.0118 56.0155 23.0118 80.844C23.0118 86.2942 23.9201 91.1388 25.1313 95.9834Z',
+    'M82.0552 97.8001C72.9716 97.8001 65.0991 90.2304 65.0991 80.844C65.0991 71.1549 72.9716 63.2824 82.0552 63.2824C91.7444 63.2824 99.6168 71.4577 99.6168 80.844C99.6168 90.2304 91.7444 97.8001 82.0552 97.8001Z'];
+  function backTexture(i) {
+    const c = document.createElement('canvas'); c.width = 288; c.height = 512;
+    const g = c.getContext('2d');
+    g.save(); g.translate(144 - 20, 210); g.scale(40 / 164, 40 / 164);
+    g.fillStyle = 'rgba(0,121,129,.30)'; [...pinD, ...mintD].forEach((d) => g.fill(new Path2D(d)));
+    g.restore();
+    g.fillStyle = 'rgba(11,63,68,.42)'; g.font = '500 15px "Red Hat Mono", monospace'; g.textAlign = 'center';
+    g.fillText(String(i + 1).padStart(2, '0') + ' / 08', 144, 302);
+    g.fillStyle = 'rgba(11,63,68,.28)'; g.font = '400 13px "Red Hat Mono", monospace';
+    g.fillText(CLIPS[i].title.toUpperCase(), 144, 326);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; return t;
+  }
+
+  // ----- cards -----
+  const cardGeo = new THREE.ExtrudeGeometry(roundedRect(CW, CH, CR), { depth: DEPTH, bevelEnabled: false, curveSegments: 7 });
+  cardGeo.translate(0, 0, -DEPTH / 2);
+  const shadowGroup = new THREE.Group(); scene.add(shadowGroup);
+  const cards = CLIPS.map((clip, i) => {
+    const uniforms = {
+      uAtlas: { value: atlasTex }, uFull: { value: blank }, uBack: { value: blank },
+      uTile: { value: new THREE.Vector4((i % 4) / 4, 1 - (Math.floor(i / 4) + 1) / 2, 0.25, 0.5) },
+      uFullMix: { value: 0 }, uFog: { value: 0 }, uBlur: { value: 0 }, uLift: { value: 0 },
+      uBg: { value: BONE }, uIvory: { value: IVORY }, uToLight: { value: TO_LIGHT },
+      uSize: { value: new THREE.Vector2(CW, CH) }, uR: { value: CR }, uBorder: { value: BORDER },
+    };
+    const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: cardVert, fragmentShader: cardFrag });
+    const mesh = new THREE.Mesh(cardGeo, mat);
+    const hinge = new THREE.Group(); hinge.add(mesh);
+    const pivot = new THREE.Group(); pivot.add(hinge); scene.add(pivot);
+    mesh.userData.i = i;
+    // its shadow on the paper
+    const sg = new THREE.BufferGeometry();
+    const m = 0.36;
+    sg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3).setUsage(THREE.DynamicDrawUsage));
+    sg.setAttribute('aH', new THREE.BufferAttribute(new Float32Array(4), 1).setUsage(THREE.DynamicDrawUsage));
+    const mu = m / CW, mv = m / CH;
+    sg.setAttribute('aUv', new THREE.BufferAttribute(new Float32Array([-mu, -mv, 1 + mu, -mv, 1 + mu, 1 + mv, -mu, 1 + mv]), 2));
+    sg.setIndex([0, 1, 2, 0, 2, 3]);
+    const smat = new THREE.ShaderMaterial({
+      uniforms: { uSize: { value: new THREE.Vector2(CW, CH) }, uOpacity: { value: 1 }, uColor: { value: SHADOW }, uShape: { value: 0 } },
+      vertexShader: shadowVert, fragmentShader: shadowFrag, transparent: true, depthWrite: false,
+    });
+    const smesh = new THREE.Mesh(sg, smat); smesh.frustumCulled = false; smesh.renderOrder = 2; shadowGroup.add(smesh);
+    return {
+      i, clip, mesh, hinge, pivot, uniforms, smesh, sg, local: [[-mu, -mv], [1 + mu, -mv], [1 + mu, 1 + mv], [-mu, 1 + mv]],
+      deal: reduced ? 1 : 0, stand: new Spring(reduced ? 1 : 0, 210, 15), open: new Spring(0, 125, 19),
+      dip: new Spring(0, 320, 13), hover: new Spring(0, 200, 22), fullMix: 0, fullTarget: 0, top: new THREE.Vector3(),
+    };
+  });
+  document.fonts?.load('500 15px "Red Hat Mono"').finally(() => cards.forEach((c) => { c.uniforms.uBack.value = backTexture(c.i); }));
+
+  // ----- the pin -----
+  const pin = new THREE.Group(); scene.add(pin);
+  const pinInner = new THREE.Group(); pin.add(pinInner);
+  {
+    const s = PIN_H / 242.229, ox = 82.2, oy = 242.229;
+    const ex = { depth: 22 * s, bevelEnabled: true, bevelThickness: 5 * s, bevelSize: 3.2 * s, bevelSegments: 4, curveSegments: 20 };
+    const teal = new THREE.MeshStandardMaterial({ color: 0x007981, roughness: 0.42, metalness: 0.0 });
+    const mint = new THREE.MeshStandardMaterial({ color: 0x00ffb2, roughness: 0.38, metalness: 0.0, emissive: 0x00ffb2, emissiveIntensity: 0.32 });
+    pinD.forEach((d) => { const g = new THREE.ExtrudeGeometry(pathToShape(d, ox, oy, s), ex); g.translate(0, 0, -11 * s); pinInner.add(new THREE.Mesh(g, teal)); });
+    mintD.forEach((d) => { const g = new THREE.ExtrudeGeometry(pathToShape(d, ox, oy, s), ex); g.translate(0, 0, -11 * s); pinInner.add(new THREE.Mesh(g, mint)); });
+  }
+  const pinState = {
+    pos: new THREE.Vector3(0, reduced ? 0 : 5.2, 0), squash: new Spring(1, 260, 10), yaw: new Spring(-0.32, 60, 9), lean: 0,
+    on: null, // null = on the paper; else card index it stands on
+    motion: null, visible: !reduced,
+  };
+  // pin shadow (a soft V under a round head, cast to the right and back)
+  const pinShadow = (() => {
+    const g = new THREE.BufferGeometry();
+    const m = 0.3, w = PIN_H * 0.62, h = PIN_H;
+    g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(12), 3).setUsage(THREE.DynamicDrawUsage));
+    g.setAttribute('aH', new THREE.BufferAttribute(new Float32Array(4), 1).setUsage(THREE.DynamicDrawUsage));
+    const mu = m / w, mv = m / h;
+    g.setAttribute('aUv', new THREE.BufferAttribute(new Float32Array([-mu, -mv, 1 + mu, -mv, 1 + mu, 1 + mv, -mu, 1 + mv]), 2));
+    g.setIndex([0, 1, 2, 0, 2, 3]);
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uSize: { value: new THREE.Vector2(w, h) }, uOpacity: { value: 1 }, uColor: { value: SHADOW }, uShape: { value: 1 } },
+      vertexShader: shadowVert, fragmentShader: shadowFrag, transparent: true, depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(g, mat); mesh.frustumCulled = false; mesh.renderOrder = 3; scene.add(mesh);
+    return { g, mat, mesh, w, h, local: [[-mu, -mv], [1 + mu, -mv], [1 + mu, 1 + mv], [-mu, 1 + mv]] };
+  })();
+
+  // ----- ripples on the paper (teal, low) -----
+  const ripples = [0, 1, 2, 3].map(() => {
+    const mat = new THREE.ShaderMaterial({
+      uniforms: { uR: { value: 0 }, uW: { value: 0.1 }, uA: { value: 0 }, uColor: { value: new THREE.Color('#007981') } },
+      vertexShader: rippleVert, fragmentShader: rippleFrag, transparent: true, depthWrite: false,
+    });
+    const mesh = new THREE.Mesh(new THREE.PlaneGeometry(9, 9), mat);
+    mesh.rotation.x = -Math.PI / 2; mesh.position.y = 0.001; mesh.renderOrder = 1; mesh.visible = false; scene.add(mesh);
+    return { mesh, mat, t0: -1, size: 1, a: 0.16 };
+  });
+  let rippleNext = 0;
+  function ripple(x, z, size = 1, a = 0.16) {
+    const r = ripples[rippleNext++ % ripples.length];
+    r.mesh.position.set(x, 0.001, z); r.t0 = clock; r.size = size; r.a = a; r.mesh.visible = true;
+  }
+
+  // ---------- clock, waits, cancellation ----------
+  let clock = 0, run = 0, running = false;
+  const waits = [];
+  const wait = (s) => new Promise((res) => waits.push({ t: clock + s, res }));
+  const alive = (my) => my === run;
+
+  // ---------- ring state ----------
+  const ring = { x: 0, v: 0, target: 0, mode: 'spring', k: 70, c: 13 };
+  let openIdx = -1, fold = 0, folded = false, introDone = reduced, dragging = false, hovered = -1;
+  let shot = null; // { card, player, t0, hold, clip }
+
+  function frontIndex() { return wrap(Math.round(ring.target)); }
+
+  // ---------- layout: the ring stands in the stage element; lens shift keeps perspective natural ----------
+  let W = 1, H = 1, ppu = 100, labelAbs = true, openX = 0;
+  function layout() {
+    W = hero.clientWidth; H = hero.clientHeight;
+    labelAbs = getComputedStyle(opts.label).position === 'absolute';
+    renderer.setSize(W, H, false);
+    const hr = hero.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+    const sx = sr.left - hr.left + sr.width / 2, sy = sr.top - hr.top + sr.height * (hr.width < 760 ? 0.4 : 0.42);
+    camera.aspect = W / H;
+    const fovR = THREE.MathUtils.degToRad(camera.fov);
+    ppu = Math.min(sr.width / (W < 760 ? 5.7 : 5.0), sr.height / 3.6);
+    openX = W < 760 ? 0 : -0.22;
+    const D = H / (2 * Math.tan(fovR / 2) * ppu);
+    camera.position.set(target.x, target.y + Math.sin(ELEV) * D, target.z + Math.cos(ELEV) * D);
+    camera.lookAt(target);
+    camera.updateProjectionMatrix();
+    camera.projectionMatrix.elements[8] = -(sx / W * 2 - 1);
+    camera.projectionMatrix.elements[9] = (sy / H * 2 - 1);
+    camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    if (!running) render();
+  }
+
+  // ---------- pose ----------
+  const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), proj = new THREE.Vector3();
+  function poseCard(c) {
+    const theta = (c.i - ring.x) * TAU / N;
+    const st = clamp(c.stand.x, -0.2, 1.2);
+    const stS = smooth(clamp(c.stand.x));
+    // deal: from the deck at the centre (card centred on the pin) out to the ring
+    const d = lerp(-CH / 2, R, easeOutCubic(c.deal));
+    const presentYaw = 0.46 * Math.sin(theta);
+    // while lying flat the print points outward along its spoke; standing up it turns to present itself
+    const yaw = lerp(theta, presentYaw, stS);
+    const flatLift = (1 - stS) * (DEPTH * 0.5 + (N - 1 - c.i) * DEPTH * 1.1 * (1 - c.deal) + 0.0015 * c.i);
+    let px = Math.sin(theta) * d, pz = Math.cos(theta) * d, py = flatLift;
+    let ryaw = yaw, scale = 1, tilt = (1 - st) * Math.PI / 2;
+    // hover: lift a hair
+    py += c.hover.x * 0.045;
+    // the dip when the pin lands on it
+    py += c.dip.x;
+    // opening: rise and come toward the viewer
+    const o = c.open.x;
+    if (Math.abs(o) > 1e-4) {
+      const oc = clamp(o, -0.1, 1.1);
+      px = lerp(px, openX, oc); pz = lerp(pz, R + 2.85, oc); py = lerp(py, 0.06, oc);
+      ryaw = lerp(ryaw, 0, clamp(oc)); scale = lerp(1, 1.4, oc); tilt = lerp(tilt, -0.06, clamp(oc));
+    }
+    c.pivot.position.set(px, py, pz);
+    c.pivot.rotation.set(0, ryaw, 0);
+    c.pivot.scale.setScalar(scale);
+    c.hinge.rotation.x = tilt;
+    c.pivot.updateMatrixWorld(true);
+    // top centre (where the pin stands)
+    c.top.set(0, CH, 0).applyMatrix4(c.mesh.matrixWorld);
+    // fog + softness from depth (back of the ring melts into the paper)
+    const zf = clamp((R + 0.4 - pz) / (2 * R + 0.4));
+    const others = openIdx >= 0 && openIdx !== c.i ? clamp(cards[openIdx].open.x) : 0;
+    c.uniforms.uFog.value = Math.min(0.5, Math.pow(zf, 1.4) * 0.34 + others * 0.12);
+    c.uniforms.uBlur.value = zf * 0.9 + others * 0.8;
+    c.uniforms.uLift.value = c.hover.x;
+    // full-shot crossfade
+    c.fullMix += (c.fullTarget - c.fullMix) * (1 - Math.exp(-frameDt * 16));
+    c.uniforms.uFullMix.value = c.fullMix;
+    // shadow on the paper
+    const pos = c.sg.attributes.position.array, hh = c.sg.attributes.aH.array;
+    for (let k = 0; k < 4; k++) {
+      const [u, v] = c.local[k];
+      tmp.set((u - 0.5) * CW, v * CH, 0).applyMatrix4(c.mesh.matrixWorld);
+      const h = tmp.y;
+      const t = h / -L.y;
+      pos[k * 3] = tmp.x + L.x * t; pos[k * 3 + 1] = 0.002; pos[k * 3 + 2] = tmp.z + L.z * t;
+      hh[k] = Math.max(0, h) / -L.y;
+    }
+    c.sg.attributes.position.needsUpdate = true; c.sg.attributes.aH.needsUpdate = true;
+    c.smesh.material.uniforms.uSize.value.set(CW * scale, CH * scale);
+    c.smesh.material.uniforms.uOpacity.value = (1 - zf * 0.35) * (0.35 + 0.65 * c.deal);
+  }
+
+  function posePin(dt) {
+    const p = pinState;
+    // (squash + yaw springs are integrated in the fixed substeps in tick)
+    if (p.motion) p.motion(dt);
+    else if (p.on != null) { const c = cards[p.on]; p.pos.set(c.top.x, c.top.y - 0.012, c.top.z); }
+    const sy = clamp(p.squash.x, 0.55, 1.4), sx = 1 / Math.sqrt(sy);
+    pin.position.copy(p.pos);
+    pin.scale.set(sx, sy, sx);
+    pin.rotation.set(0, p.yaw.x, p.lean);
+    pin.visible = p.visible;
+    // shadow: treat the pin as a little upright card facing the light
+    const g = pinShadow.g, pos = g.attributes.position.array, hh = g.attributes.aH.array;
+    const base = p.pos.y;
+    const right = new THREE.Vector3(Math.cos(p.yaw.x), 0, -Math.sin(p.yaw.x));
+    for (let k = 0; k < 4; k++) {
+      const [u, v] = pinShadow.local[k];
+      const lx = (u - 0.5) * pinShadow.w * sx, ly = v * pinShadow.h * sy;
+      tmp.copy(p.pos).addScaledVector(right, lx); tmp.y = base + ly;
+      const h = tmp.y, t = h / -L.y;
+      pos[k * 3] = tmp.x + L.x * t; pos[k * 3 + 1] = 0.003; pos[k * 3 + 2] = tmp.z + L.z * t;
+      hh[k] = Math.max(0, h) / -L.y;
+    }
+    g.attributes.position.needsUpdate = true; g.attributes.aH.needsUpdate = true;
+    pinShadow.mat.uniforms.uSize.value.set(pinShadow.w * sx, pinShadow.h * sy);
+    pinShadow.mat.uniforms.uOpacity.value = p.visible ? 1.25 : 0;
+    pinShadow.mesh.visible = p.visible;
+  }
+
+  // ---------- pin motions ----------
+  function cancelPinMotion() { if (pinState.motion) { const m = pinState.motion; pinState.motion = null; m.done?.(false); } }
+  // hop: anticipation squash, ballistic arc to a (possibly moving) target, squash on landing
+  function hop(dest, { dur = 0.62, peak = 0.75, antic = 0.13 } = {}) {
+    cancelPinMotion();
+    return new Promise((resolve) => {
+      const p = pinState, from = p.pos.clone();
+      let t = -antic, landed = false;
+      p.on = null;
+      p.squash.target = 0.8; // anticipation
+      const destPos = () => (typeof dest === 'number' ? tmp.set(cards[dest].top.x, cards[dest].top.y - 0.012, cards[dest].top.z) : tmp.copy(dest));
+      const m = (dt) => {
+        t += dt;
+        if (t < 0) return;
+        if (p.squash.target !== 1) { p.squash.target = 1; p.squash.x = 1.14; p.squash.v = 0; }
+        const u = clamp(t / dur);
+        const to = destPos();
+        const e = lerp(u, easeInOutSine(u), 0.35);
+        const top = Math.max(from.y, to.y) + peak;
+        // vertical: two parabolas meeting at the apex (sharper climb, gravity fall)
+        const a = 0.42;
+        let y;
+        if (u < a) { const k = u / a; y = lerp(from.y, top, 1 - (1 - k) * (1 - k)); }
+        else { const k = (u - a) / (1 - a); y = lerp(top, to.y, k * k); }
+        p.pos.set(lerp(from.x, to.x, e), y, lerp(from.z, to.z, e));
+        p.lean = -(to.x - from.x) * 0.16 * Math.sin(Math.PI * u);
+        if (u > 0.82 && p.squash.x > 1.02) p.squash.target = 1.06;
+        if (u >= 1 && !landed) {
+          landed = true; p.lean = 0; p.motion = null;
+          p.squash.x = 0.7; p.squash.v = 0; p.squash.target = 1;
+          p.yaw.v += 0.45;
+          if (typeof dest === 'number') { p.on = dest; const c = cards[dest]; c.dip.x = -0.028; c.dip.v = -0.5; }
+          else ripple(to.x, to.z, 0.7, 0.13);
+          resolve(true);
+        }
+      };
+      m.done = resolve;
+      p.motion = m;
+    });
+  }
+  // drop from above onto the deck, shadow growing as it falls
+  function drop(to, dur = 0.72) {
+    cancelPinMotion();
+    return new Promise((resolve) => {
+      const p = pinState, from = p.pos.clone();
+      let t = 0; p.visible = true; p.squash.x = 1.12;
+      const m = (dt) => {
+        t += dt; const u = clamp(t / dur);
+        p.pos.set(to.x, lerp(from.y, to.y, u * u), to.z);
+        p.yaw.target = lerp(0.45, -0.32, u);
+        if (u >= 1) {
+          p.motion = null; p.squash.x = 0.62; p.squash.v = 0; p.squash.target = 1; p.yaw.target = -0.32; p.yaw.v -= 0.6;
+          resolve(true);
+        }
+      };
+      m.done = resolve; p.motion = m;
+    });
+  }
+
+  // ---------- shots ----------
+  function preload(clip, playerIdx) {
+    const pl = players[playerIdx];
+    if (pl.id === clip.id) return;
+    pl.id = clip.id; pl.ready = false;
+    pl.v.src = ASSETS + 'film/full/' + clip.id + '.mp4';
+    pl.v.currentTime = clip.in;
+    const onReady = () => { pl.ready = true; };
+    pl.v.addEventListener('canplay', onReady, { once: true });
+    pl.v.load?.();
+  }
+  let playerIdx = 0;
+  async function playShot(c, my, clip = c.clip) {
+    if (reduced) {
+      c.uniforms.uFull.value = new THREE.TextureLoader().load(ASSETS + 'film/posters/' + clip.id + '.jpg', (t) => { t.colorSpace = THREE.NoColorSpace; });
+      c.fullTarget = 1; return true;
+    }
+    const pl = players[playerIdx];
+    preload(clip, playerIdx);
+    pl.v.currentTime = clip.in;
+    const p = pl.v.play(); p?.catch?.(() => {});
+    // wait for real frames, max 1.2 s; the atlas tile keeps playing meanwhile
+    const t0 = clock;
+    while (alive(my) && (pl.v.readyState < 3 || pl.v.currentTime < clip.in + 0.02) && clock - t0 < 1.2) await wait(0.05);
+    if (!alive(my)) return false;
+    const got = pl.v.readyState >= 3;
+    if (got) { c.uniforms.uFull.value = pl.t; c.fullTarget = 1; }
+    shot = { c, pl, clip, start: clock };
+    const hold = Math.max(clip.out - clip.in, 3.6);
+    // preload the next while this one plays
+    const nextPlayer = 1 - playerIdx;
+    preload(CLIPS[wrap(c.i + 1)], nextPlayer);
+    while (alive(my) && clock - shot.start < hold) {
+      if (got && pl.v.currentTime >= clip.out - 0.04 && c.fullTarget === 1) { c.fullTarget = 0; }
+      await wait(0.04);
+    }
+    playerIdx = nextPlayer;
+    if (!alive(my)) return false;
+    c.fullTarget = 0;
+    setTimeout(() => pl.v.pause(), 400);
+    shot = null;
+    return true;
+  }
+
+  // ---------- caption (inside the print, top left, like the film) + gallery label + index (DOM) ----------
+  const label = opts.label;
+  const capTitle = caption.querySelector('.cap-title');
+  const labNum = label.querySelector('.num'), labLine = label.querySelector('.cap-line');
+  let capFor = -1;
+  function setCaption(c, clip = c.clip) {
+    capFor = c.i;
+    caption.classList.toggle('is-light', !!clip.light);
+    capTitle.innerHTML = clip.title.split(' ').map((w, k, a) => `<span class="w"><span style="transition-delay:${(clip.delay || 0) + 0.05 + k * 0.055}s">${w}${k === a.length - 1 ? '<span class="stop">.</span>' : ''}</span></span>`).join(' ');
+    capTitle.style.setProperty('--stop-delay', ((clip.delay || 0) + 0.35 + clip.title.split(' ').length * 0.055) + 's');
+    labNum.textContent = clip === FILM ? 'The film' : `${String(c.i + 1).padStart(2, '0')} / 08`;
+    labLine.textContent = clip.line;
+    if (clip === FILM) idxText.textContent = 'The film · Lights on';
+    caption.classList.remove('is-in', 'is-out'); label.classList.remove('is-in', 'is-out');
+    capPending = true;
+  }
+  let capPending = false;
+  function hideCaption() {
+    capPending = false;
+    caption.classList.remove('is-in'); caption.classList.add('is-out');
+    label.classList.remove('is-in'); label.classList.add('is-out');
+  }
+  const idxText = index.querySelector('.idx-text'), idxBar = index.querySelector('.idx-bar i');
+  function setIndex(i) {
+    idxText.textContent = `${String(i + 1).padStart(2, '0')} / 08 · ${CLIPS[i].title}`;
+    idxBar.style.transform = 'scaleX(0)';
+    onFront(i);
+  }
+  const corner = new THREE.Vector3(), corner2 = new THREE.Vector3();
+  const toScreen = (v) => { v.project(camera); return [(v.x * 0.5 + 0.5) * W, (-v.y * 0.5 + 0.5) * H]; };
+  function placeCaption() {
+    const i = openIdx >= 0 ? openIdx : capFor;
+    if (i < 0) return;
+    const c = cards[i];
+    const inset = BORDER + CW * 0.075;
+    corner.set(-CW / 2 + inset, CH - inset * 0.95, 0).applyMatrix4(c.mesh.matrixWorld);
+    corner2.set(CW / 2 - inset, CH - inset * 0.95, 0).applyMatrix4(c.mesh.matrixWorld);
+    const [x0, y0] = toScreen(corner), [x1] = toScreen(corner2);
+    const w = Math.max(60, x1 - x0);
+    caption.style.transform = `translate3d(${x0.toFixed(1)}px, ${y0.toFixed(1)}px, 0)`;
+    caption.style.width = w.toFixed(1) + 'px';
+    caption.style.fontSize = (w * 0.128).toFixed(2) + 'px';
+    if (capPending && c.open.x > 0.82) { capPending = false; caption.classList.add('is-in'); label.classList.add('is-in'); }
+    if (labelAbs) {
+      corner.set(CW / 2, 0.02, 0).applyMatrix4(c.mesh.matrixWorld);
+      const [lx, ly] = toScreen(corner);
+      const gx = lx + Math.max(24, W * 0.018), room = W - Math.max(16, W * 0.044) - gx;
+      label.style.width = Math.max(150, Math.min(240, room)) + 'px';
+      label.style.transform = `translate3d(${Math.round(gx)}px, ${Math.round(ly - label.offsetHeight)}px, 0)`;
+    }
+  }
+
+  // ---------- choreography ----------
+  async function openCard(i, my, clip) {
+    const c = cards[i];
+    openIdx = i; c.open.target = 1;
+    setCaption(c, clip);
+    const ok = await playShot(c, my, clip);
+    return ok;
+  }
+  function closeCard(i) {
+    const c = cards[i]; c.open.target = 0; c.fullTarget = 0; hideCaption();
+    setTimeout(() => { if (openIdx === i && c.open.target === 0) openIdx = -1; }, 700);
+    // it lands back in its slot: a small ripple at its foot
+    setTimeout(() => { if (c.open.target === 0 && !folded) { ripple(c.pivot.position.x, c.pivot.position.z, 0.55, 0.09); } }, 520);
+  }
+
+  async function cycle(my, firstClip) {
+    let F = frontIndex();
+    setIndex(F);
+    if (pinState.on !== F) { const ok = await hop(F, { dur: 0.6, peak: 0.7 }); if (!ok || !alive(my)) return; }
+    await wait(0.12); if (!alive(my)) return;
+    let clip = firstClip;
+    while (alive(my)) {
+      const ok = await openCard(F, my, clip || undefined); clip = null;
+      if (!ok || !alive(my)) return;
+      // lift off, put the print back, turn the ring one step, land on the next
+      const next = wrap(F + 1);
+      hideCaption();
+      const h = hop(next, { dur: 0.84, peak: 0.42, antic: 0.14 });
+      await wait(0.16); if (!alive(my)) return;
+      closeCard(F);
+      await wait(0.12); if (!alive(my)) return;
+      ring.target += 1; ring.mode = 'spring';
+      setIndex(next);
+      const landed = await h; if (!landed || !alive(my)) return;
+      F = next;
+      await wait(0.18);
+    }
+  }
+
+  function interrupt({ home = true } = {}) {
+    run++;
+    if (openIdx >= 0) closeCard(openIdx);
+    if (shot) { shot.pl.v.pause(); shot = null; }
+    if (home && introDone && (pinState.on != null || pinState.motion)) hop(new THREE.Vector3(0, 0, 0), { dur: 0.55, peak: 0.5 });
+  }
+  let resumeTimer = 0;
+  function scheduleResume(delay = 0.9, clip) {
+    clearTimeout(resumeTimer);
+    const my = ++run;
+    (async () => {
+      await wait(delay);
+      while (alive(my) && (dragging || ring.mode !== 'spring' || Math.abs(ring.x - ring.target) > 0.02)) await wait(0.05);
+      if (!alive(my) || folded || reduced) return;
+      cycle(my, clip);
+    })();
+  }
+
+  async function intro() {
+    const my = ++run;
+    // the deck waits at the centre; the pin drops onto it
+    pinState.pos.set(0, 5.2, 0); pinState.visible = true;
+    await wait(0.35); if (!alive(my)) return;
+    const deckTop = N * DEPTH * 1.1 + 0.004;
+    await drop(new THREE.Vector3(0, deckTop, 0), 0.7);
+    ripple(0, 0, 1.25, 0.17);
+    onLand();
+    await wait(0.22); if (!alive(my)) return;
+    // the deck unrolls: prints slide out along their spokes, top print first
+    const t0 = clock;
+    const order = [...cards]; // card 0 is the top of the deck: it leaves first
+    await new Promise((res) => {
+      const tick = () => {
+        const t = clock - t0;
+        order.forEach((c, k) => { c.deal = clamp((t - k * 0.045) / 0.78); });
+        // the pin settles down onto the paper as the deck leaves from under it
+        const remaining = cards.filter((c) => c.deal < 0.25).length;
+        if (!pinState.motion) pinState.pos.y += ((remaining * DEPTH * 1.1) - pinState.pos.y) * 0.25;
+        if (t > 0.78 + 7 * 0.045) { res(); return; }
+        waits.push({ t: clock + 0.001, res: tick });
+      };
+      tick();
+    });
+    // and they stand up, one after another, sweeping round from the front
+    const sweep = [0, 1, 7, 2, 6, 3, 5, 4];
+    sweep.forEach((i, k) => { cards[i].standAt = clock + 0.02 + k * 0.085; });
+    await wait(0.9); if (!alive(my)) return;
+    pinState.pos.y = 0;
+    introDone = true;
+    await wait(0.25); if (!alive(my)) return;
+    cycle(my);
+  }
+
+  // ---------- input: drag turns the ring with inertia; click opens a print ----------
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  const meshes = cards.map((c) => c.mesh);
+  function pick(e) {
+    const r = canvas.getBoundingClientRect();
+    ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera);
+    const hit = ray.intersectObjects(meshes, false)[0];
+    return hit ? hit.object.userData.i : -1;
+  }
+  let down = null, lastX = 0, lastT = 0, velX = 0;
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!introDone || folded) return;
+    down = { x: e.clientX, y: e.clientY, t: performance.now(), ringX: ring.x, moved: false, id: e.pointerId };
+    lastX = e.clientX; lastT = performance.now(); velX = 0;
+  });
+  window.addEventListener('pointermove', (e) => {
+    if (down && e.pointerId === down.id) {
+      const dx = e.clientX - down.x;
+      if (!down.moved && Math.abs(dx) > 6 && Math.abs(dx) > Math.abs(e.clientY - down.y)) {
+        down.moved = true; dragging = true; ring.mode = 'drag'; interrupt();
+        canvas.setPointerCapture?.(e.pointerId); hero.classList.add('is-dragging');
+      }
+      if (down.moved) {
+        const pxPerCard = Math.max(120, ppu * 1.7);
+        ring.x = down.ringX - dx / pxPerCard;
+        const now = performance.now(), dt = Math.max(1, now - lastT) / 1000;
+        velX = lerp(velX, -(e.clientX - lastX) / pxPerCard / dt, 0.4); lastX = e.clientX; lastT = now;
+      }
+      return;
+    }
+    if (e.pointerType === 'mouse' && e.target === canvas && introDone) {
+      const i = pick(e);
+      if (i !== hovered) { hovered = i; canvas.style.cursor = i >= 0 ? 'pointer' : ''; }
+    }
+  }, { passive: true });
+  const up = (e) => {
+    if (!down || e.pointerId !== down.id) return;
+    const was = down; down = null;
+    if (was.moved) {
+      dragging = false; hero.classList.remove('is-dragging');
+      ring.v = clamp(velX, -6, 6); ring.mode = 'coast';
+      scheduleResume(0.7);
+      return;
+    }
+    if (performance.now() - was.t < 450) {
+      const i = pick(e);
+      if (i >= 0) bringToFront(i);
+    }
+  };
+  window.addEventListener('pointerup', up); window.addEventListener('pointercancel', (e) => { if (down && e.pointerId === down.id) { down.moved = true; up(e); } });
+  canvas.addEventListener('pointerleave', () => { if (hovered >= 0) { hovered = -1; canvas.style.cursor = ''; } });
+
+  function bringToFront(i, clip) {
+    if (!introDone || folded) return;
+    if (openIdx === i && pinState.on === i && !clip) return;
+    interrupt({ home: false });
+    // shortest way round
+    const cur = ring.target; let d = wrap(i - wrap(Math.round(cur)));
+    if (d > N / 2) d -= N;
+    ring.target = Math.round(cur) + d; ring.mode = 'spring';
+    setIndex(i);
+    scheduleResume(0.05, clip);
+  }
+  function step(dir) { bringToFront(wrap(frontIndex() + dir)); }
+
+  // ---------- scroll away: the open print closes, the ring lies down ----------
+  function setFold(p) {
+    fold = p;
+    if (p > 0.06 && !folded && introDone) {
+      folded = true; interrupt();
+      if (pinState.on != null || pinState.motion) hop(new THREE.Vector3(0, 0, 0), { dur: 0.5, peak: 0.45 });
+    } else if (p < 0.02 && folded) {
+      folded = false;
+      cards.forEach((c) => { c.stand.target = 1; });
+      scheduleResume(0.8);
+    }
+    if (folded) {
+      const sweep = [4, 3, 5, 2, 6, 1, 7, 0];
+      sweep.forEach((i, k) => { cards[i].stand.target = p > 0.1 + k * 0.045 ? 0 : 1; });
+    }
+  }
+
+  // ---------- frame ----------
+  let last = performance.now(), frameDt = 1 / 60;
+  function tick(now) {
+    let dt = (now - last) / 1000; last = now;
+    dt = Math.min(dt, 0.1); frameDt = dt;
+    clock += dt;
+    for (let k = waits.length - 1; k >= 0; k--) if (clock >= waits[k].t) { const w = waits[k]; waits.splice(k, 1); w.res(); }
+    // ring physics
+    if (ring.mode === 'coast') {
+      ring.x += ring.v * dt; ring.v *= Math.exp(-dt * 3.4);
+      if (Math.abs(ring.v) < 0.55) { ring.mode = 'spring'; ring.target = Math.round(ring.x + ring.v * 0.18); setIndex(wrap(ring.target)); }
+    }
+    const subs = Math.max(2, Math.ceil(dt / 0.008)), sdt = dt / subs;
+    for (let s = 0; s < subs; s++) {
+      if (ring.mode === 'spring') { const a = -ring.k * (ring.x - ring.target) - ring.c * ring.v; ring.v += a * sdt; ring.x += ring.v * sdt; }
+      cards.forEach((c) => {
+        if (c.standAt && clock >= c.standAt) { c.stand.target = 1; c.standAt = 0; }
+        c.stand.step(sdt); c.open.step(sdt); c.dip.step(sdt); c.hover.step(sdt);
+      });
+      pinState.squash.step(sdt); pinState.yaw.step(sdt);
+    }
+    cards.forEach((c) => { c.hover.target = (c.i === hovered && openIdx !== c.i) ? 1 : 0; poseCard(c); });
+    posePin(dt);
+    // ripples
+    ripples.forEach((r) => {
+      if (!r.mesh.visible) return;
+      const t = (clock - r.t0) / 1.5;
+      if (t >= 1) { r.mesh.visible = false; return; }
+      const e = 1 - Math.pow(1 - t, 2.4);
+      r.mat.uniforms.uR.value = e * 2.3 * r.size;
+      r.mat.uniforms.uW.value = (0.05 + 0.16 * t) * r.size;
+      r.mat.uniforms.uA.value = r.a * Math.pow(1 - t, 1.6) * smooth(clamp(t * 8));
+    });
+    // index progress
+    if (shot) idxBar.style.transform = `scaleX(${clamp((clock - shot.start) / Math.max(shot.clip.out - shot.clip.in, 3.6)).toFixed(4)})`;
+    placeCaption();
+    render();
+  }
+  function render() { renderer.render(scene, camera); }
+
+  function start() {
+    if (running) return; running = true; last = performance.now();
+    atlasVideo?.play().catch(() => {});
+    if (shot) shot.pl.v.play().catch(() => {});
+    renderer.setAnimationLoop(tick);
+  }
+  function stop() {
+    if (!running) return; running = false; renderer.setAnimationLoop(null);
+    atlasVideo?.pause(); players.forEach((p) => p.v.pause());
+  }
+
+  // ---------- boot ----------
+  new ResizeObserver(layout).observe(hero);
+  layout();
+  if (reduced) {
+    // calm and still: the ring stands, the pin marks the front print, its still is shown large
+    cards.forEach((c) => { c.deal = 1; c.stand.x = c.stand.target = 1; });
+    pinState.visible = true; introDone = true;
+    cards.forEach(poseCard);
+    pinState.on = 0; openIdx = 0; cards[0].open.x = cards[0].open.target = 1;
+    cards.forEach(poseCard);
+    playShot(cards[0], run); setCaption(cards[0]); setIndex(0);
+    posePin(0.016);
+  } else {
+    cards.forEach(poseCard); posePin(0);
+    setIndex(0);
+    intro();
+  }
+  const io = new IntersectionObserver(([en]) => { (en.isIntersecting && !document.hidden) ? start() : stop(); }, { threshold: 0.01 });
+  io.observe(hero);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else if (hero.getBoundingClientRect().bottom > 0) start(); });
+  if (reduced) { start(); }
+
+  const api = {
+    step, bringToFront, setFold,
+    playFilm() { bringToFront(frontIndex(), FILM); },
+    get state() { return { clock, pinYaw: +pinState.yaw.x.toFixed(3), pinScale: [+pin.scale.x.toFixed(3), +pin.scale.y.toFixed(3)], ring: ring.x, open: openIdx, pin: pinState.on, folded, introDone }; },
+  };
+  index.querySelector('.prev')?.addEventListener('click', () => step(-1));
+  index.querySelector('.next')?.addEventListener('click', () => step(1));
+  window.__ring = api;
+  return api;
+}

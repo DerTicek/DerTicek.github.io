@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VIBEZ hero: the Deck</title>
+<meta name="description" content="VIBEZ: one app for your social life and travel. Flights, stays, tables, venues and tickets, all sorted.">
+<link rel="icon" href="../assets/brand/pin-teal.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="css/pass.css">
+<link rel="stylesheet" href="css/home.css">
+<link rel="preload" href="../assets/fonts/RedHatMono-VF.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="../assets/fonts/RedHatDisplay-VF.ttf" as="font" type="font/ttf" crossorigin>
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:title" content="VIBEZ hero: the Deck">
+<meta property="og:description" content="A deck of passes with a film in each window; the pin punches the front pass and the headline flips to match.">
+<meta property="og:url" content="https://adros.me/vibez/the-deck/">
+<meta property="og:image" content="https://adros.me/vibez/the-deck/poster.jpg">
+<meta property="og:image:width" content="1600"><meta property="og:image:height" content="1000">
+<meta name="twitter:card" content="summary_large_image">
+<style id="showcase">
+/* showcase: the hero only */
+main > section:not(.hero), body > footer, main footer, .foot { display: none !important; }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+  <!-- rubber-stamp ink: speckled coverage, a little bleed -->
+  <filter id="ink" x="-10%" y="-10%" width="120%" height="120%">
+    <feTurbulence type="fractalNoise" baseFrequency="1.1" numOctaves="2" seed="7" result="n"/>
+    <feColorMatrix in="n" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -8 5.25" result="speck"/>
+    <feComposite in="SourceGraphic" in2="speck" operator="in" result="inked"/>
+    <feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="1" seed="3" result="w"/>
+    <feDisplacementMap in="inked" in2="w" scale="2.2" xChannelSelector="R" yChannelSelector="G"/>
+  </filter>
+</svg>
+
+<header class="nav" id="nav">
+  <a class="route" href="./" aria-label="VIBEZ, the app: home">
+    <img src="../assets/brand/wordmark-teal.svg" alt="" width="64" height="28">
+    <span class="rt" aria-hidden="true"><small>From</small><span></span><small>To</small><b>VIBEZ</b><i>→</i><b>THE APP</b></span>
+  </a>
+  <nav class="nav-links" aria-label="Main">
+    <a href="#app">The app</a><a href="#top">Travel</a><a href="#rewards">Rewards</a><a href="#cities">Cities</a><a href="#how">For venues</a><a href="#foot">Journal</a>
+  </nav>
+  <div class="nav-aux"><a href="#foot">About</a><a href="#foot">Help</a><a href="#">Token ↗</a></div>
+  <a class="btn sm" href="#get">Get the app</a>
+  <button class="nav-menu" type="button">Menu</button>
+</header>
+
+<main>
+  <!-- ============ HERO: THE DECK ============ -->
+  <section class="hero" id="top" aria-labelledby="h1sr">
+
+    <div class="hero-copy">
+      <p class="kicker cap" aria-hidden="true">
+        <span class="k-l">Pass</span><span class="k-no" id="kNo"></span><span class="k-of">/07</span>
+        <span class="k-sep"></span><span class="k-name" id="kName">Flight · LHR → DXB</span>
+      </p>
+      <h1 class="h1 hero-h1">
+        <span class="sr" id="h1sr" aria-live="polite">Your flight is sorted.</span>
+        <span class="l1" aria-hidden="true"><span class="w-your">Your</span> <span class="flapword fl-shadow" id="flapword"></span></span>
+        <span class="l2" aria-hidden="true">is <span class="nw">sorted<span class="dot"></span></span></span>
+      </h1>
+      <p class="lede hero-lede">One app for your social life and travel. Book the flight, the stay, the table and the tickets, see who's out, and earn cashback on the way.</p>
+      <div class="hero-cta">
+        <a class="btn" href="#get">Get the app <span class="arr">→</span></a>
+        <div class="badges">
+          <a href="#get" aria-label="Download on the App Store"><img class="ios" src="../assets/brand/badge-ios.svg" alt="Download on the App Store" width="120" height="40"></a>
+          <a href="#get" aria-label="Get it on Google Play"><img class="play" src="../assets/brand/badge-play.png" alt="Get it on Google Play" width="134" height="40"></a>
+        </div>
+      </div>
+    </div>
+
+    <div class="deck-slot" id="deckSlot" tabindex="0" role="group" aria-roledescription="deck" aria-label="Seven VIBEZ passes. Press the right arrow to deal the next pass, left to take one back."></div>
+    <div class="stage" id="stage"></div>
+    <div class="hero-mob">
+      <p class="lede">One app for your social life and travel. Book the flight, the stay, the table and the tickets, see who's out, and earn cashback on the way.</p>
+      <div class="hero-cta"><a class="btn" href="#get">Get the app <span class="arr">→</span></a></div>
+    </div>
+
+    <div class="hero-foot">
+      <ol class="deck-index" id="deckIndex" aria-label="Passes"></ol>
+      <p class="hint cap" aria-hidden="true"><span class="hint-k">Drag</span> <span class="hint-a">→</span> to deal <span class="hint-dim">·</span> <span class="hint-a">←</span> take back</p>
+    </div>
+  </section>
+
+  <!-- ============ CITIES: DEPARTURES BOARD ============ -->
+  <section class="cities wrap" id="cities" aria-labelledby="cities-h">
+    <div class="sec-head grid">
+      <p class="cap sec-no">02 <span>Cities</span></p>
+      <h2 class="h2" id="cities-h">London. Dubai. <span class="nw">Istanbul<span class="dot"></span></span></h2>
+      <p class="lede">For locals and tourists, VIBEZ brings the city to life. Worldwide coming soon. <span class="only-fine">Hover a city to read the board.</span></p>
+    </div>
+    <div class="board" id="board" role="table" aria-label="VIBEZ cities">
+      <div class="board-bar">
+        <span class="bb-l cap"><b>Departures</b> <span class="hide-s">VIBEZ cities</span></span>
+        <span class="bb-r cap"><span class="hide-s">London time</span> <span class="board-clock" id="clock" aria-hidden="true"></span></span>
+      </div>
+      <div class="board-cols cap" aria-hidden="true"><span data-c="dest">Destination</span><span data-c="loc">Locations</span><span data-c="st">Status</span></div>
+      <div class="board-rows" id="boardRows"></div>
+      <div class="sr" role="rowgroup">
+        <div role="row"><span role="cell">London</span><span role="cell">1,000 locations at your fingertips</span><span role="cell">Live</span></div>
+        <div role="row"><span role="cell">Dubai</span><span role="cell">Over 500 locations</span><span role="cell">Live</span></div>
+        <div role="row"><span role="cell">Istanbul</span><span role="cell">Over 2,000 locations through our partners</span><span role="cell">Live</span></div>
+        <div role="row"><span role="cell">Worldwide</span><span role="cell">More cities</span><span role="cell">Coming soon</span></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ HOW IT WORKS: FOUR TICKETS ============ -->
+  <section class="how wrap" id="how" aria-labelledby="how-h">
+    <div class="sec-head grid">
+      <p class="cap sec-no">03 <span>How it works</span></p>
+      <h2 class="h2 wide" id="how-h">Four stops. <span class="soft">Then you're <span class="nw">out<span class="dot"></span></span></span></h2>
+    </div>
+    <ol class="tickets">
+      <li class="tk4" data-stamp="Issued" data-r="-9"><div class="tk4-in">
+        <div class="tk4-top"><span class="lbl">Stop</span><span class="tk4-n mono">01</span></div>
+        <h3>Download the app</h3>
+        <p>On the App Store and Google Play.</p>
+        <div class="tk4-stub"><span class="cap">iOS · Android</span><span class="tk4-bc"></span></div>
+      </div></li>
+      <li class="tk4" data-stamp="Checked in" data-r="6"><div class="tk4-in">
+        <div class="tk4-top"><span class="lbl">Stop</span><span class="tk4-n mono">02</span></div>
+        <h3>Log in or sign up</h3>
+        <p>One account for every plan, trip and night out.</p>
+        <div class="tk4-stub"><span class="cap">One account</span><span class="tk4-bc"></span></div>
+      </div></li>
+      <li class="tk4" data-stamp="Booked" data-r="-4"><div class="tk4-in">
+        <div class="tk4-top"><span class="lbl">Stop</span><span class="tk4-n mono">03</span></div>
+        <h3>Discover</h3>
+        <p>Places and events near you, with real-time availability.</p>
+        <div class="tk4-stub"><span class="cap">Places · Events</span><span class="tk4-bc"></span></div>
+      </div></li>
+      <li class="tk4" data-stamp="Earned" data-r="8"><div class="tk4-in">
+        <div class="tk4-top"><span class="lbl">Stop</span><span class="tk4-n mono">04</span></div>
+        <h3>Earn rewards</h3>
+        <p>Every visit brings bonuses and perks.</p>
+        <div class="tk4-stub"><span class="cap">Points · Cashback</span><span class="tk4-bc"></span></div>
+      </div></li>
+    </ol>
+  </section>
+
+  <!-- ============ THE APP: FIVE PASSES THAT UNFOLD ============ -->
+  <section class="feat wrap" id="app" aria-labelledby="feat-h">
+    <div class="sec-head grid">
+      <p class="cap sec-no">04 <span>The app</span></p>
+      <h2 class="h2" id="feat-h">One app. <span class="soft">Endless <span class="nw">plans<span class="dot"></span></span></span></h2>
+      <p class="lede">Discover the best events, cafes, restaurants and more, all in one app. One thing per pass: open the one you need.</p>
+    </div>
+    <ul class="flist" id="flist">
+      <li class="fp" data-clip="favourites">
+        <button class="fp-row" type="button" aria-expanded="false" aria-controls="fp1"><span class="fp-bg" aria-hidden="true"></span>
+          <span class="fp-n mono">01</span><span class="fp-t">Detailed information and reviews</span><span class="fp-code cap">Info</span><span class="fp-tog mono" aria-hidden="true">+</span>
+        </button>
+        <div class="fp-panel" id="fp1" role="region"><div class="fp-leaf">
+          <div class="fp-copy"><p>Descriptions, high-quality photos, reviews and ratings for every place, with tips from people who've been there.</p>
+            <dl class="fp-fields"><div><dt>Includes</dt><dd>Photos · Reviews · Ratings</dd></div><div><dt>Film</dt><dd>Find new favourites</dd></div></dl></div>
+          <div class="fp-film"><img alt="A paper map with mint pins and postcards with tips" loading="lazy"><video muted playsinline loop preload="none"></video><span class="fp-cap cap">Film</span></div>
+          <div class="fp-app"><img src="../assets/img/app/scr-venue.jpg" alt="App screen: venue details for Rove at the Park with rating and posts" loading="lazy"><span class="fp-cap cap">App</span></div>
+        </div></div>
+      </li>
+      <li class="fp" data-clip="venues">
+        <button class="fp-row" type="button" aria-expanded="false" aria-controls="fp2"><span class="fp-bg" aria-hidden="true"></span>
+          <span class="fp-n mono">02</span><span class="fp-t">Real-time availability and booking</span><span class="fp-code cap">Live</span><span class="fp-tog mono" aria-hidden="true">+</span>
+        </button>
+        <div class="fp-panel" id="fp2" role="region"><div class="fp-leaf">
+          <div class="fp-copy"><p>Check real-time availability for restaurants, events and attractions, and book without leaving the app.</p>
+            <dl class="fp-fields"><div><dt>Book</dt><dd>Tables · Venues · Tickets</dd></div><div><dt>Film</dt><dd>Reserve in real time</dd></div></dl></div>
+          <div class="fp-film"><img alt="An arched door with a split-flap clock at 19:30 and a red carpet" loading="lazy"><video muted playsinline loop preload="none"></video><span class="fp-cap cap">Film</span></div>
+          <div class="fp-app"><img src="../assets/img/app/scr-events.jpg" alt="App screen: the events list with tickets to book" loading="lazy"><span class="fp-cap cap">App</span></div>
+        </div></div>
+      </li>
+      <li class="fp" data-clip="nearby">
+        <button class="fp-row" type="button" aria-expanded="false" aria-controls="fp3"><span class="fp-bg" aria-hidden="true"></span>
+          <span class="fp-n mono">03</span><span class="fp-t">Personalised recommendations</span><span class="fp-code cap">For you</span><span class="fp-tog mono" aria-hidden="true">+</span>
+        </button>
+        <div class="fp-panel" id="fp3" role="region"><div class="fp-leaf">
+          <div class="fp-copy"><p>Discover new places that match your interests, and things to do near you right now.</p>
+            <dl class="fp-fields"><div><dt>Based on</dt><dd>What you love</dd></div><div><dt>Film</dt><dd>Things to do near you</dd></div></dl></div>
+          <div class="fp-film"><img alt="A brass compass with the VIBEZ pin as its needle, a guitar, a palm and a coffee around it" loading="lazy"><video muted playsinline loop preload="none"></video><span class="fp-cap cap">Film</span></div>
+          <div class="fp-app"><img src="../assets/img/app/scr-main.jpg" alt="App screen: the discover feed with venues, events and restaurants" loading="lazy"><span class="fp-cap cap">App</span></div>
+        </div></div>
+      </li>
+      <li class="fp" data-clip="trip">
+        <button class="fp-row" type="button" aria-expanded="false" aria-controls="fp4"><span class="fp-bg" aria-hidden="true"></span>
+          <span class="fp-n mono">04</span><span class="fp-t">Works with your travel apps</span><span class="fp-code cap">Go</span><span class="fp-tog mono" aria-hidden="true">+</span>
+        </button>
+        <div class="fp-panel" id="fp4" role="region"><div class="fp-leaf">
+          <div class="fp-copy"><p>Connects with Google Maps and Uber, so it covers everything from planning to arriving.</p>
+            <dl class="fp-fields"><div><dt>Works with</dt><dd>Google Maps · Uber</dd></div><div><dt>Film</dt><dd>Planning a trip</dd></div></dl></div>
+          <div class="fp-film"><img alt="A teal suitcase with a 14 to 17 March tag and a passport" loading="lazy"><video muted playsinline loop preload="none"></video><span class="fp-cap cap">Film</span></div>
+          <div class="fp-app"><img src="../assets/img/app/scr-map.jpg" alt="App screen: the map with places around you" loading="lazy"><span class="fp-cap cap">App</span></div>
+        </div></div>
+      </li>
+      <li class="fp" data-clip="offers">
+        <button class="fp-row" type="button" aria-expanded="false" aria-controls="fp5"><span class="fp-bg" aria-hidden="true"></span>
+          <span class="fp-n mono">05</span><span class="fp-t">Favourites and lists</span><span class="fp-code cap">Saved</span><span class="fp-tog mono" aria-hidden="true">+</span>
+        </button>
+        <div class="fp-panel" id="fp5" role="region"><div class="fp-leaf">
+          <div class="fp-copy"><p>Save the places you love and make lists by genre or city, ready for the next plan.</p>
+            <dl class="fp-fields"><div><dt>Sort by</dt><dd>Genre · City</dd></div><div><dt>Film</dt><dd>Catch the best offers</dd></div></dl></div>
+          <div class="fp-film"><img alt="A teal net catching falling paper tags named after places" loading="lazy"><video muted playsinline loop preload="none"></video><span class="fp-cap cap">Film</span></div>
+          <div class="fp-app"><img src="../assets/img/app/scr-home.jpg" alt="App screen: home with tickets, favourites and saved places" loading="lazy"><span class="fp-cap cap">App</span></div>
+        </div></div>
+      </li>
+    </ul>
+  </section>
+
+  <!-- ============ REWARDS: THE HANGING TAG ============ -->
+  <section class="rewards" id="rewards" aria-labelledby="rw-h">
+    <div class="wrap grid rw-grid">
+      <div class="rw-copy">
+        <p class="cap sec-no">05 <span>Rewards</span></p>
+        <h2 class="h2" id="rw-h">Earn points and cashback.<br><span class="soft">Spend <span class="nw">them<span class="dot"></span></span></span></h2>
+        <p class="lede">Every visit brings bonuses and perks. Spend your points on free drinks, meals and more, and earn rewards with friends.</p>
+        <div class="rw-lines mono">
+          <div class="rr"><span>Earn</span><i class="lead"></i><span>Every visit</span></div>
+          <div class="rr"><span>Spend</span><i class="lead"></i><span>Drinks · Meals · More</span></div>
+          <div class="rr"><span>Powered by</span><i class="lead"></i><a href="#">VIBEZ Token ↗</a></div>
+        </div>
+      </div>
+      <div class="rw-stage" id="rwStage" aria-hidden="true">
+        <div class="rw-pass">
+          <header class="rp-head"><span>Rewards · Spend</span><span>300 pts</span></header>
+          <div class="rw-film"><img src="../assets/film/posters/spend.jpg" alt=""><video muted playsinline loop preload="none" data-src="../assets/film/loops/spend.mp4"></video></div>
+          <div class="rp-perf"></div>
+          <div class="rp-stub"><span class="lbl">Spend</span><b>Free drink</b><span class="rp-f mono">Meals · Drinks · More</span></div>
+        </div>
+      </div>
+    </div>
+    <div class="tag tag-b">
+      <svg class="tag-str" viewBox="0 0 10 300" preserveAspectRatio="none"><path d="M5 0 L5 300"/></svg>
+      <div class="tag-shell"><div class="tag-card"><i class="tag-hole"></i><span class="cap">Points</span><b>+100</b></div></div>
+    </div>
+    <div class="tag tag-a">
+      <svg class="tag-str" viewBox="0 0 10 300" preserveAspectRatio="none"><path d="M5 0 L5 300"/></svg>
+      <div class="tag-shell"><div class="tag-card"><i class="tag-hole"></i><span class="cap">Cashback</span><b>£102</b><em class="mono">+£10</em></div></div>
+    </div>
+  </section>
+
+  <!-- ============ GET THE APP: TEAR THE STUB ============ -->
+  <section class="get" id="get" aria-labelledby="get-h">
+    <div class="wrap">
+      <div class="tk" id="tk">
+        <div class="tk-film"><img src="../assets/film/posters/invite.jpg" alt="An envelope sealed with the VIBEZ pin and a 'Join VIBEZ today' card"><video muted playsinline loop preload="none" data-src="../assets/film/loops/invite.mp4"></video></div>
+        <div class="tk-body">
+          <div class="tk-head"><span class="lbl">Admit one</span><span class="lbl">All cities · iOS · Android</span></div>
+          <h2 class="h2" id="get-h">What are you waiting for? <span class="soft">Join VIBEZ <span class="nw">today<span class="dot"></span></span></span></h2>
+          <dl class="tk-f">
+            <div><dt>Cities</dt><dd>London · Dubai · Istanbul</dd></div>
+            <div><dt>Next</dt><dd>Worldwide, coming soon</dd></div>
+            <div><dt>Available</dt><dd>iOS and Android</dd></div>
+          </dl>
+        </div>
+        <div class="tk-under" id="tkUnder">
+          <div class="qr" id="qr" role="img" aria-label="QR placeholder"></div>
+          <span class="cap qr-l">QR placeholder</span>
+          <div class="badges col">
+            <a href="#get"><img class="ios" src="../assets/brand/badge-ios.svg" alt="Download on the App Store" width="120" height="40"></a>
+            <a href="#get"><img class="play" src="../assets/brand/badge-play.png" alt="Get it on Google Play" width="134" height="40"></a>
+          </div>
+        </div>
+        <button class="tk-stub" id="tkStub" type="button" aria-label="Tear off the stub to show the download links">
+          <span class="ts-perf" aria-hidden="true"></span>
+          <span class="ts-in" aria-hidden="true">
+            <span class="ts-top"><span class="lbl">Stub</span><span class="lbl">Keep this part</span></span>
+            <span class="ts-big">Get<br>the app</span>
+            <span class="ts-sub cap">iOS · Android</span>
+            <span class="ts-tear cap">Tear here <span class="ts-a">↓</span></span>
+            <span class="ts-no mono">No. 000 001</span>
+            <span class="ts-bc"></span>
+          </span>
+        </button>
+        <button class="tk-again cap" id="tkAgain" type="button" hidden>Print another</button>
+      </div>
+    </div>
+  </section>
+</main>
+
+<!-- ============ FOOTER: THE RECEIPT ============ -->
+<footer class="foot" id="foot">
+  <div class="rc-wrap"><div class="receipt">
+    <div class="rc-top"><img src="../assets/brand/wordmark-teal.svg" alt="VIBEZ" width="96" height="42"></div>
+    <div class="rr rc-meta"><span>Receipt</span><span>Your city, sorted</span></div>
+    <hr>
+    <nav aria-label="Footer">
+      <a class="rr" href="#app"><span>The app</span><i class="lead"></i><span>01</span></a>
+      <a class="rr" href="#top"><span>Travel</span><i class="lead"></i><span>02</span></a>
+      <a class="rr" href="#rewards"><span>Rewards</span><i class="lead"></i><span>03</span></a>
+      <a class="rr" href="#cities"><span>Cities</span><i class="lead"></i><span>04</span></a>
+      <a class="rr" href="#how"><span>For venues</span><i class="lead"></i><span>05</span></a>
+      <a class="rr" href="#foot"><span>Journal</span><i class="lead"></i><span>06</span></a>
+    </nav>
+    <hr>
+    <div class="rr"><a href="#foot">About</a><a href="#foot">Help</a><a href="#">Token ↗</a></div>
+    <hr>
+    <div class="rr rc-tot"><span>Apps needed</span><span>1</span></div>
+    <div class="rr rc-tot big"><span>Total</span><span>All sorted</span></div>
+    <hr>
+    <p class="rc-line">VIBEZ: discover restaurants, clubs, events and more, all in one app.</p>
+    <div class="rc-bc" aria-hidden="true"></div>
+    <div class="rr rc-meta"><span>© 2026 VIBEZ</span><span>Thank you</span></div>
+  </div></div>
+</footer>
+
+<script src="../assets/vendor/gsap.min.js"></script>
+<script type="module" src="js/home.js"></script>
+</body>
+</html>

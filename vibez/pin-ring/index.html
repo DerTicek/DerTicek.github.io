@@ -1,0 +1,236 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VIBEZ hero: the Pin Ring</title>
+<meta name="description" content="One app for going out and travel: find what's on, book it, meet your friends and earn as you go. London, Dubai, Istanbul.">
+<meta name="theme-color" content="#ECE6D9">
+<link rel="icon" href="../assets/brand/pin-teal.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/RedHatDisplay-VF.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="css/paper.css">
+<link rel="stylesheet" href="css/home.css">
+<link rel="modulepreload" href="../assets/vendor/three.module.min.js">
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:title" content="VIBEZ hero: the Pin Ring">
+<meta property="og:description" content="The films stand in a ring on the paper; the VIBEZ pin drops, the ring unrolls and the pin opens one film at a time.">
+<meta property="og:url" content="https://adros.me/vibez/pin-ring/">
+<meta property="og:image" content="https://adros.me/vibez/pin-ring/poster.jpg">
+<meta property="og:image:width" content="1600"><meta property="og:image:height" content="1000">
+<meta name="twitter:card" content="summary_large_image">
+<style id="showcase">
+/* showcase: the hero only */
+main > section:not(.hero), body > footer, main footer, .foot { display: none !important; }
+</style>
+</head>
+<body>
+<div class="ground" aria-hidden="true"></div>
+<a class="skip" href="#main">Skip to content</a>
+
+<header class="nav">
+  <a class="brand" href="./" aria-label="VIBEZ, home"><img src="../assets/brand/wordmark-teal.svg" alt="VIBEZ" width="104" height="45"></a>
+  <nav aria-label="Main">
+    <ul>
+      <li><a href="#app">The app</a></li>
+      <li><a href="#how">Travel</a></li>
+      <li><a href="#rewards">Rewards</a></li>
+      <li><a href="#cities">Cities</a></li>
+      <li><a href="#venues">For venues</a></li>
+      <li><a href="#journal">Journal</a></li>
+    </ul>
+  </nav>
+  <div class="side">
+    <a class="ext" href="#">Token ↗</a>
+    <a class="btn sm" href="#get">Get the app</a>
+    <button class="menu" type="button" aria-label="Open menu"><span></span></button>
+  </div>
+</header>
+
+<main id="main">
+  <!-- 00 · Hero: the Pin Ring -->
+  <section class="hero" id="top" aria-label="VIBEZ, own your night">
+    <canvas class="hero-gl" aria-hidden="true"></canvas>
+    <div class="hero-in wrap">
+      <div class="hero-copy">
+        <p class="label hero-eyebrow">London · Dubai · Istanbul</p>
+        <h1 class="h1">
+          <span class="line"><span>Own your night<span class="stop is-pending">.</span></span></span>
+          <span class="line lo"><span>And your next trip.</span></span>
+        </h1>
+        <p class="lede">One app for going out and travel: find what’s on, book it, meet your friends and earn as you go.</p>
+        <div class="ctas">
+          <a class="btn" href="#get">Get the app</a>
+          <button class="btn ghost" type="button" id="watch"><svg class="play" viewBox="0 0 9 10" aria-hidden="true"><path d="M0 0.8v8.4c0 .6.6.9 1.1.6l7.3-4.2c.5-.3.5-.9 0-1.2L1.1.2C.6-.1 0 .2 0 .8z" fill="currentColor"/></svg>Watch the film</button>
+        </div>
+        <div class="badges">
+          <a href="#get" aria-label="Download on the App Store"><img src="../assets/brand/badge-ios.svg" alt="Download on the App Store" width="120" height="40"></a>
+          <a href="#get" aria-label="Get it on Google Play"><img src="../assets/brand/badge-play.png" alt="Get it on Google Play" width="134" height="40"></a>
+        </div>
+      </div>
+      <div class="ring-stage" aria-hidden="true"></div>
+      <div class="hero-caption" aria-live="polite"><p class="cap-title display"></p></div>
+      <div class="hero-label"><span class="mono num"></span><p class="cap-line"></p></div>
+    </div>
+    <div class="ring-index wrap">
+      <div class="idx-buttons">
+        <button class="prev" type="button" aria-label="Previous film"><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M5 1L1 5l4 4M1 5h14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <button class="next" type="button" aria-label="Next film"><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      </div>
+      <span class="mono idx-text">01 / 08 · Book your flight</span>
+      <span class="idx-bar" aria-hidden="true"><i></i></span>
+      <span class="mono idx-hint">Drag to turn</span>
+    </div>
+  </section>
+
+  <!-- 01 · Statement + the four doors -->
+  <section class="chapter statement wrap" id="app">
+    <div class="grid">
+      <p class="label s-label">01 — The app</p>
+      <h2 class="statement-text reveal">For locals and tourists, VIBEZ brings the city to life<span class="stop">.</span> <span class="lo">Discover the best events, cafes, restaurants and more, all in one app.</span></h2>
+      <p class="statement-about">With a focus on user experience and a reward system of its own, VIBEZ is a new approach to managing your social life, for locals and tourists alike.</p>
+    </div>
+    <div class="doors grid">
+      <article class="door d1">
+        <div class="plate"><div class="print"><video muted loop playsinline preload="none" poster="media/posters/nearby.jpg" data-src="media/loops/nearby.mp4" aria-label="A brass compass with the VIBEZ pin as its needle; a guitar, a palm and a coffee around it"></video></div><span class="cast"></span><span class="contact"></span></div>
+        <div class="caption"><span class="mono">01 — Discover</span><h3>Things to do near you.</h3><p>Restaurants, clubs, cafes, events and attractions, with photos, reviews and ratings.</p><a class="link" href="#how">The app <span aria-hidden="true">→</span></a></div>
+      </article>
+      <article class="door d2">
+        <div class="plate"><div class="print"><video muted loop playsinline preload="none" poster="media/posters/venues.jpg" data-src="media/loops/venues.mp4" aria-label="An arched door with a split-flap clock at 19:30 and a red carpet marked Reserved"></video></div><span class="cast"></span><span class="contact"></span></div>
+        <div class="caption"><span class="mono">02 — Book</span><h3>Reserve in real time.</h3><p>Check live availability and book tables, venues, tickets, flights and hotels in the app.</p><a class="link" href="#how">Travel <span aria-hidden="true">→</span></a></div>
+      </article>
+      <article class="door d3">
+        <div class="plate"><div class="print"><video muted loop playsinline preload="none" poster="media/posters/friends.jpg" data-src="media/loops/friends.mp4" aria-label="A paper city block with little figures walking to a sign that says Meet at 9?"></video></div><span class="cast"></span><span class="contact"></span></div>
+        <div class="caption"><span class="mono">03 — Go out together</span><h3>See who’s out.</h3><p>Friends and new faces nearby. Invite friends in one click and meet up.</p><a class="link" href="#cities">Cities <span aria-hidden="true">→</span></a></div>
+      </article>
+      <article class="door d4">
+        <div class="plate"><div class="print"><video muted loop playsinline preload="none" poster="media/posters/offers.jpg" data-src="media/loops/offers.mp4" aria-label="A net catching falling offer tags"></video></div><span class="cast"></span><span class="contact"></span></div>
+        <div class="caption"><span class="mono">04 — Earn</span><h3>Catch the best offers.</h3><p>Points and cashback on every visit, and offers picked for you.</p><a class="link" href="#rewards">Rewards <span aria-hidden="true">→</span></a></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- 02 · How it works: the film's middle chapter, scrubbed by scroll -->
+  <section class="chapter scrub" id="how" aria-label="How it works">
+    <div class="scrub-pin">
+      <div class="wrap scrub-in">
+        <div class="scrub-copy">
+          <p class="label">02 — How it works</p>
+          <div class="scrub-titles" aria-live="polite">
+            <h2 class="st is-on" data-i="0">All in one place<span class="stop">.</span></h2>
+            <h2 class="st" data-i="1">Planning a trip<span class="stop">.</span></h2>
+            <h2 class="st" data-i="2">Book your flight<span class="stop">.</span></h2>
+            <h2 class="st" data-i="3">And your stay<span class="stop">.</span></h2>
+            <h2 class="st" data-i="4">Find restaurants<span class="stop">.</span> <span class="lo">Book a table.</span></h2>
+            <h2 class="st" data-i="5">Find new favourites<span class="stop">.</span></h2>
+            <h2 class="st" data-i="6">Reserve the best venues in real time<span class="stop">.</span></h2>
+            <h2 class="st" data-i="7">Catch the best offers<span class="stop">.</span></h2>
+          </div>
+          <div class="scrub-lines">
+            <p class="sl is-on">Social, entertainment and travel, in one app.</p>
+            <p class="sl">From planning to arriving, with Google Maps and Uber.</p>
+            <p class="sl">1,700+ airlines, at member prices.</p>
+            <p class="sl">3 million+ hotels. Earn up to 10% back on eligible bookings.</p>
+            <p class="sl">Check real-time availability and book in the app.</p>
+            <p class="sl">Tips from people who’ve been there. Save places, make lists by city.</p>
+            <p class="sl">Clubs, events and attractions, with live availability.</p>
+            <p class="sl">Recommendations and offers that match your interests.</p>
+          </div>
+          <ol class="scrub-steps mono">
+            <li class="is-on">Box</li><li>Trip</li><li>Flight</li><li>Stay</li><li>Table</li><li>Favourites</li><li>Venues</li><li>Offers</li>
+          </ol>
+        </div>
+        <div class="scrub-stage">
+          <div class="plate scrub-plate">
+            <div class="print"><video class="scrub-video" muted playsinline preload="auto" poster="../assets/film/posters/box.jpg" aria-label="The VIBEZ film, middle chapter: a box opens, a suitcase, a plane, a bed, a laid table, a map, an arched door, a net of offers"></video></div>
+            <span class="cast"></span><span class="contact"></span>
+          </div>
+          <div class="scrub-meta mono"><span class="frame">Frame 0000 / 0832</span><span class="scrub-rail" aria-hidden="true"><i></i><b style="left:17.07%"></b><b style="left:26.08%"></b><b style="left:36.9%"></b><b style="left:45.91%"></b><b style="left:56.73%"></b><b style="left:76.56%"></b><b style="left:89.18%"></b></span><span>Scroll to play</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 03 · Cities -->
+  <section class="chapter cities wrap" id="cities">
+    <div class="grid">
+      <div class="cities-head">
+        <p class="label">03 — Cities</p>
+        <h2 class="reveal">Live in three cities<span class="stop">.</span> <span class="lo">Worldwide soon.</span></h2>
+      </div>
+      <ol class="cities-list">
+        <li><span class="c-name">London</span><span class="c-num mono">1<span class="cm">,</span>000</span><span class="c-note mono">locations at your fingertips</span></li>
+        <li><span class="c-name">Dubai</span><span class="c-num mono">500+</span><span class="c-note mono">locations</span></li>
+        <li><span class="c-name">Istanbul</span><span class="c-num mono">2<span class="cm">,</span>000+</span><span class="c-note mono">locations, through our partners</span></li>
+        <li class="soon"><span class="c-name">Worldwide</span><span class="c-num mono">Soon</span><span class="c-note mono">coming soon</span></li>
+      </ol>
+      <div class="cities-plate">
+        <div class="plate"><div class="print"><video muted loop playsinline preload="none" poster="media/posters/favourites.jpg" data-src="media/loops/favourites.mp4" aria-label="A paper map with mint pins and postcards with tips"></video></div><span class="cast"></span><span class="contact"></span></div>
+        <p class="mono plate-cap">Find new favourites — tips from people who’ve been there</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 04 · Rewards: the ground turns rose -->
+  <section class="chapter rewards wrap" id="rewards" data-ground="rose">
+    <div class="grid">
+      <div class="rewards-head">
+        <p class="label">04 — Rewards</p>
+        <h2 class="reveal">Earn points and cashback<span class="stop">.</span> <span class="lo">Spend them.</span></h2>
+        <p class="rewards-text">Every visit brings bonuses and perks. Spend your points on free drinks, meals and more, and earn up to 10% back in VIBEZ Tokens on eligible bookings.</p>
+        <a class="link" href="#">The VIBEZ Token <span aria-hidden="true">↗</span></a>
+      </div>
+      <div class="rw rw1">
+        <div class="plate on-rose"><div class="print"><video muted loop playsinline preload="none" poster="media/posters/points.jpg" data-src="media/loops/points.mp4" aria-label="Rose-gold coin stacks and a tag: Cashback £102, +£10"></video></div><span class="cast"></span><span class="contact"></span></div>
+        <p class="mono plate-cap">01 — Earn points and cashback</p>
+      </div>
+      <div class="rw rw2">
+        <div class="plate on-rose"><div class="print"><video muted loop playsinline preload="none" poster="media/posters/spend.jpg" data-src="media/loops/spend.mp4" aria-label="A cloche, a gift box and a tag: Free drink"></video></div><span class="cast"></span><span class="contact"></span></div>
+        <p class="mono plate-cap">02 — Spend them: free drinks, meals and more</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 05 · Download: the ground turns teal -->
+  <section class="chapter get wrap" id="get" data-ground="teal">
+    <div class="grid">
+      <div class="get-head">
+        <p class="label">05 — Get the app</p>
+        <h2 class="reveal"><span class="lo">What are you waiting for?</span> Join VIBEZ today<span class="stop">.</span></h2>
+        <p class="get-text">VIBEZ helps you discover the best new places, connect with new people and explore your city like never before. Available on iOS and Android.</p>
+        <div class="badges">
+          <a href="#get" aria-label="Download on the App Store"><img src="../assets/brand/badge-ios.svg" alt="Download on the App Store" width="120" height="40"></a>
+          <a href="#get" aria-label="Get it on Google Play"><img src="../assets/brand/badge-play.png" alt="Get it on Google Play" width="134" height="40"></a>
+        </div>
+      </div>
+      <div class="get-plate">
+        <div class="plate on-teal"><div class="print"><video muted loop playsinline preload="none" poster="media/posters/invite.jpg" data-src="media/loops/invite.mp4" aria-label="An envelope sealed with the VIBEZ pin and a card: Join VIBEZ today"></video></div><span class="cast"></span><span class="contact"></span></div>
+      </div>
+    </div>
+
+    <footer class="foot">
+      <div class="foot-top">
+        <a class="foot-brand" href="#top" aria-label="VIBEZ, back to top"><img src="../assets/brand/wordmark-white.svg" alt="VIBEZ" width="150" height="65"></a>
+        <p class="foot-line">Discover restaurants, clubs, events and more, all in one app.</p>
+      </div>
+      <nav class="foot-cols" aria-label="Sitemap">
+        <div><p class="label">The app</p><ul><li><a href="#app">The app</a></li><li><a href="#how">Travel</a></li><li><a href="#rewards">Rewards</a></li><li><a href="#cities">Cities</a></li></ul></div>
+        <div><p class="label">VIBEZ</p><ul><li><a href="#venues">For venues</a></li><li><a href="#journal">Journal</a></li><li><a href="#about">About</a></li><li><a href="#help">Help</a></li></ul></div>
+        <div><p class="label">Token</p><ul><li><a href="#">The VIBEZ Token ↗</a></li><li><a href="#">Tokenomics ↗</a></li></ul></div>
+      </nav>
+      <div class="foot-legal mono">
+        <span>© 2026 VIBEZ</span>
+        <span class="legal-links"><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="#cookies">Cookies</a></span>
+        <span>London · Dubai · Istanbul</span>
+      </div>
+    </footer>
+  </section>
+</main>
+
+<script src="../assets/vendor/gsap.min.js"></script>
+<script src="../assets/vendor/ScrollTrigger.min.js"></script>
+<script src="../assets/vendor/SplitText.min.js"></script>
+<script src="../assets/vendor/lenis.min.js"></script>
+<script type="module" src="js/home.js"></script>
+</body>
+</html>
