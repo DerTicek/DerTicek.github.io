@@ -2,6 +2,7 @@
 // A phone stands in the teal studio; the film's scenes ride an endless figure-8 around it.
 // One card at a time peels off the loop and flows into the phone, where its full shot plays.
 import * as THREE from '../assets/vendor/three.module.min.js';
+import { onSideScroll } from '../assets/js/hwheel.js';
 
 const Q = new URLSearchParams(location.search);
 const TS = parseFloat(Q.get('ts') || '1');   // debug: slow motion for checking the choreography
@@ -290,9 +291,22 @@ const CRUISE = 1 / 32;          // one lap every 32 s: a card crosses the phone 
 // start so that the first card to reach the phone is the stay (teal bed): the strongest first frame
 let vel = CRUISE, phase = -0.173, drag = null, face = 1;
 addEventListener('pointermove', e => { ptr.x = e.clientX / W * 2 - 1; ptr.y = e.clientY / H * 2 - 1; }, { passive: true });
-addEventListener('wheel', e => { if (!RM) vel = clamp(vel + e.deltaY * 0.00011, -0.3, 0.3); }, { passive: true });
+// scrolling: up/down throws the loop; sideways it scrubs the loop under your fingers (smoothed, with the trackpad's
+// momentum) and switches films: the one playing gives the screen back, and as the loop settles the next card flows in
+let side = null, wantNext = false;
+onSideScroll(window, {
+  vertical(dy) { if (!RM) vel = clamp(vel + dy * 0.00011, -0.3, 0.3); },
+  start() {
+    if (RM || bigOpen || drag) return;
+    side = { to: phase };
+    if (show.state === 'play') { fullV.pause(); show.state = 'back'; show.t = 0; show.backDur = 0.5; capOut(); }
+    if (show.state !== 'lift' && show.state !== 'land') wantNext = true;
+  },
+  move(dx, { notch }) { if (side) side.to += notch ? Math.sign(dx) / N : dx / (W * 1.3); },
+  end() { if (!side) return; side = null; vel = clamp(vel, -0.16, 0.16); },
+});
 canvas.addEventListener('pointerdown', e => {
-  if (RM) return;
+  if (RM || side) return;
   drag = { x: e.clientX, t: performance.now(), v: 0, moved: 0, id: e.pointerId };
 });
 addEventListener('pointermove', e => {
@@ -415,7 +429,8 @@ function frame() {
   ribbon.rotation.set(0.07 * ptr.sy, 0.17 * ptr.sx, -0.025 * ptr.sx);
 
   // the loop cruises; scroll/drag throws it faster and it eases back to cruise
-  if (!RM && !drag) { vel = lerp(vel, CRUISE, 1 - Math.exp(-dt / 1.2)); phase += vel * dt; }
+  if (side) { const np = lerp(phase, side.to, 1 - Math.exp(-dt * 14)); if (dt > 0) vel = lerp(vel, (np - phase) / dt, 0.35); phase = np; }
+  else if (!RM && !drag) { vel = lerp(vel, CRUISE, 1 - Math.exp(-dt / 1.2)); phase += vel * dt; }
   if (RM) phase = 0.012;
   face = lerp(face, clamp((drag ? drag.v : vel) / CRUISE, -1, 1), 1 - Math.exp(-dt * 4));
 
@@ -489,7 +504,9 @@ function runShow(dt) {
   const S = show;
   if (S.state === 'idle') {
     S.wait -= dt;
-    if (S.wait > 0 || Math.abs(vel) > CRUISE * 2.5 || drag) return;
+    if (side || drag) return;
+    if (wantNext) S.wait = Math.min(S.wait, 0);          // after a sideways swipe the next film comes in as soon as the loop settles
+    if (S.wait > 0 || Math.abs(vel) > CRUISE * (wantNext ? 6 : 2.5)) return;
     // the card about to cross in front of the phone is the next one in
     let best = null, bd = 9;
     for (const c of cards) {
@@ -501,7 +518,7 @@ function runShow(dt) {
       if (ahead < bd) { bd = ahead; best = c; }
     }
     if (!best) return;
-    const c = best; S.card = c; S.feat = c.tile; S.state = 'lift'; S.ready = false;
+    const c = best; S.card = c; S.feat = c.tile; S.state = 'lift'; S.ready = false; wantNext = false;
     fullV.src = A + 'film/full/' + FEAT[c.tile].id + '.mp4'; fullV.load();
     c.m.matrixWorld.decompose(cardW.p, cardW.q, cardW.s);
     scene.attach(c.m);
@@ -527,9 +544,9 @@ function runShow(dt) {
     else if (fullV.currentTime >= f.out - 0.05 || S.t > 1e8) { fullV.pause(); S.state = 'back'; S.t = 0; capOut(); }   // freeze on the out point while the app slides back
   } else if (S.state === 'back') {
     // the app slides back down over the film
-    S.t += dt; const k = clamp(S.t / 0.85, 0, 1);
+    S.t += dt; const k = clamp(S.t / (S.backDur || 0.85), 0, 1);
     scrMat.uniforms.dir.value = -1; scrMat.uniforms.reveal.value = 1 - ease.inOut(k);
-    if (k >= 1) { S.state = 'idle'; S.wait = 1.5; S.card = null; scrMat.uniforms.reveal.value = 0; scrMat.uniforms.dir.value = 1; }
+    if (k >= 1) { S.state = 'idle'; S.wait = wantNext ? 0 : 1.5; S.backDur = 0.85; S.card = null; scrMat.uniforms.reveal.value = 0; scrMat.uniforms.dir.value = 1; }
   }
 }
 
@@ -554,4 +571,4 @@ document.addEventListener('visibilitychange', () => document.hidden ? pause() : 
 new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? play() : pause())).observe(document.getElementById('stage'));
 if (atlasV) { const p = atlasV.play(); if (p && p.catch) p.catch(() => addEventListener('pointerdown', () => atlasV.play(), { once: true })); }
 raf = requestAnimationFrame(frame);
-window.__h = { cards, show, get T() { return (performance.now() - T0) / 1000; }, atlasV, fullV };
+window.__h = { cards, show, get T() { return (performance.now() - T0) / 1000; }, get phase() { return phase; }, get vel() { return vel; }, atlasV, fullV };

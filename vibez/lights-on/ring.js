@@ -4,6 +4,7 @@
 // spreads from it, across the page and round the ring, each window switching on with its own flicker. Then the
 // pin hops from window to window, and the window it lands on opens at once and plays its shot.
 import * as THREE from '../assets/vendor/three.module.min.js';
+import { onSideScroll } from '../assets/js/hwheel.js';
 
 const ASSETS = '../assets/';
 export const CLIPS = [
@@ -713,11 +714,11 @@ export function initLightsRing(opts) {
     if (shot) { shot.pl.v.pause(); shot = null; }
     if (home && introDone && mode === 'day' && (pinState.on != null || pinState.motion)) hop(new THREE.Vector3(0, 0, 0), { dur: 0.55, peak: 0.5 });
   }
-  function scheduleResume(delay = 0.9) {
+  function scheduleResume(delay = 0.9, tol = 0.02) {   // tol: how settled the ring must be (the pin's hop follows a moving window)
     const my = ++run;
     (async () => {
       await wait(delay);
-      while (alive(my) && (dragging || ring.mode !== 'spring' || Math.abs(ring.x - ring.target) > 0.02)) await wait(0.05);
+      while (alive(my) && (dragging || ring.mode !== 'spring' || Math.abs(ring.x - ring.target) > tol)) await wait(0.05);
       if (!alive(my) || folded || reduced) return;
       if (mode === 'night') { await dropAndLight(frontIndex(), my); return; }
       cycle(my);
@@ -835,6 +836,32 @@ export function initLightsRing(opts) {
   }
   function step(dir) { bringToFront(wrap(frontIndex() + dir)); }
 
+  // ---------- sideways scroll (trackpad swipe, shift + wheel): turns the ring like a drag ----------
+  // The ring follows the fingers (smoothed, so uneven event timing never shows), carries the trackpad's own momentum,
+  // then settles on the nearest window; the pin hops onto it and it opens (at night: the pin drops in and the lights come on).
+  let side = null, wheelX = 0, sideShown = -1;
+  onSideScroll(hero, {
+    start() {
+      if (!introDone || folded || dragging || busy) return;
+      side = { x0: ring.x, engaged: false }; wheelX = ring.x;
+    },
+    move(dx, { notch }) {
+      if (!side) return;
+      wheelX = notch ? Math.round(wheelX) + Math.sign(dx) : wheelX + dx / Math.max(150, ppu * 1.9);
+      // a nudge leaves the open film alone; past an eighth of a step the ring is yours
+      if (!side.engaged) { if (!notch && Math.abs(wheelX - side.x0) < 0.12) return; side.engaged = true; interrupt(); ring.mode = 'wheel'; }
+      const f = wrap(Math.round(wheelX));
+      if (f !== sideShown) { sideShown = f; setIndex(f); }
+    },
+    end() {
+      if (!side) return;
+      const engaged = side.engaged; side = null; sideShown = -1;
+      if (!engaged) return;
+      ring.target = Math.round(wheelX); ring.mode = 'spring';
+      scheduleResume(0.12, 0.2);
+    },
+  });
+
   // ---------- scroll away: the open window closes, the ring lies down ----------
   function setFold(p) {
     if (p > 0.06 && !folded && introDone && !busy) {
@@ -865,6 +892,8 @@ export function initLightsRing(opts) {
       const g = ring.glide, u = clamp((clock - g.t0) / g.dur);
       ring.x = lerp(g.from, g.to, easeInOutSine(u)); ring.v = 0;
       if (u >= 1) ring.mode = 'spring';
+    } else if (ring.mode === 'wheel') {
+      const nx = lerp(ring.x, wheelX, 1 - Math.exp(-dt * 18)); ring.v = lerp(ring.v, (nx - ring.x) / Math.max(dt, 1e-3), 0.5); ring.x = nx;
     } else if (ring.mode === 'coast') {
       ring.x += ring.v * dt; ring.v *= Math.exp(-dt * 3.4);
       if (Math.abs(ring.v) < 0.55) { ring.mode = 'spring'; ring.target = Math.round(ring.x + ring.v * 0.18); setIndex(wrap(ring.target)); }

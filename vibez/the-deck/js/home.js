@@ -1,6 +1,7 @@
 // 03 The Pass: app home. The Deck hero, the departures board, stamped tickets, unfolding passes,
 // hanging tags and a stub you tear off. GSAP for choreography, Web Animations for the flaps.
 import { Flap, FlapLine, DRUM_LOWER, DRUM_UPPER } from './flap.js';
+import { onSideScroll } from '../../assets/js/hwheel.js';
 import { barcode, qr, PIN_SVG, PIN_MONO } from './print.js';
 import { initMenu } from './menu.js';
 
@@ -315,7 +316,7 @@ idx.addEventListener('click', e => { const b = e.target.closest('button'); if (b
 let drag = null;
 stage.addEventListener('pointerdown', e => {
   const el = e.target.closest('.pass');
-  if (!el || +el.dataset.i !== order[0] || e.button > 0 || !started) return;
+  if (!el || +el.dataset.i !== order[0] || e.button > 0 || !started || side?.on) return;
   drag = { el, id: e.pointerId, x0: e.clientX, y0: e.clientY, rest: deckPose(0), moved: false, dx: 0, hist: [[performance.now(), e.clientX]] };
   el.setPointerCapture(e.pointerId);
 });
@@ -358,6 +359,50 @@ stage.addEventListener('pointerout', e => {
   gsap.to(el, { '--lift': 0, scale: 1, duration: .45, ease: 'power2.out', overwrite: 'auto' });
 });
 function spring(el) { gsap.to(el, { ...deckPose(0), '--lift': 0, duration: .75, ease: 'elastic.out(1, .55)' }); }
+
+/* sideways scroll (trackpad swipe, shift + wheel) works the front pass like a drag. It follows the swipe, eased, from
+   wherever it is (it may still be settling onto the deck); fingers to the right past a quarter of its width throw it
+   onto the pile with the swipe's speed, to the left the last pass comes back; less than that and it springs home.
+   One swipe, one pass: the momentum after a throw is spent, and a fresh swipe on top of it starts on the next pass.
+   A mouse wheel deals one pass per notch (down deals, up takes back). */
+let side = null;
+function sideTick() {
+  const s = side; if (!s || !s.on) return;
+  const k = 1 - Math.pow(1 - .3, gsap.ticker.deltaRatio(60)), c = s.cur, t = s.tgt;
+  c.x += (t.x - c.x) * k; c.y += (t.y - c.y) * k; c.r += (t.r - c.r) * k;
+  gsap.set(s.el, { x: c.x, y: c.y, rotation: c.r });
+}
+function sideEngage(s) {
+  gsap.killTweensOf(s.el, 'x,y,rotation');
+  s.cur = { x: gsap.getProperty(s.el, 'x'), y: gsap.getProperty(s.el, 'y'), r: gsap.getProperty(s.el, 'rotation') };
+  s.tgt = { ...s.cur }; s.on = true; dragging = true;
+  gsap.to(s.el, { '--lift': .85, scale: 1.035, duration: .2, ease: 'power2.out', overwrite: 'auto' });
+  gsap.ticker.add(sideTick);
+}
+function sideLetGo(s) { if (s.on) { gsap.ticker.remove(sideTick); s.on = false; dragging = false; } }
+onSideScroll(hero, {
+  split: true,
+  start() {
+    if (!started || drag || RM) return;
+    side = { el: cards[order[0]].el, rest: deckPose(0), dx: 0, on: false, done: false, hist: [] };
+  },
+  move(dx, { notch }) {
+    const s = side; if (!s || s.done) return;
+    if (notch) { s.done = true; sideLetGo(s); if (dx > 0) deal(); else { spring(s.el); takeBack(); } return; }
+    s.dx -= dx;                                    // fingers to the right (deltaX < 0) carry the pass right, to the pile
+    const now = performance.now(); s.hist.push([now, s.dx]); if (s.hist.length > 6) s.hist.shift();
+    if (!s.on) { if (Math.abs(s.dx) < 6) return; sideEngage(s); }
+    const rx = s.dx < 0 ? s.dx * .42 : s.dx;        // left resists, as with a drag
+    s.tgt = { x: s.rest.x + rx, y: s.rest.y - Math.abs(rx) * .025, r: clamp(rx * .045, -8, 14) };
+    const h = s.hist, vx = (h[h.length - 1][1] - h[0][1]) / Math.max(16, h[h.length - 1][0] - h[0][0]);
+    if (s.dx > L.cw * .28) { s.done = true; sideLetGo(s); deal({ vx: Math.max(vx, .3) }); }
+    else if (s.dx < -L.cw * .2) { s.done = true; sideLetGo(s); spring(s.el); takeBack(); }
+  },
+  end() {
+    const s = side; side = null; if (!s) return;
+    if (s.on && !s.done) { sideLetGo(s); spring(s.el); if (pendingDeal) gsap.delayedCall(.45, () => deal()); }
+  },
+});
 
 addEventListener('keydown', e => {
   if (e.altKey || e.metaKey || e.ctrlKey || !heroVisible) return;
