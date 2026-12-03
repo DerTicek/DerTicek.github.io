@@ -65,7 +65,7 @@ button { font: inherit; color: inherit; }
 .ground::after {
   content: ''; position: absolute; inset: 0;
   background: url(../img/grain.png) repeat; background-size: 256px 256px;
-  opacity: .9;
+  opacity: .32;
 }
 
 .skip { position: absolute; left: -999px; top: 8px; z-index: 100; background: var(--teal-ink); color: #fff; padding: 10px 14px; border-radius: 999px; }

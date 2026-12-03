@@ -261,10 +261,15 @@ function layout() {
   const dist = CAM.distanceTo(LOOK);
   let ppu;   // css px per world unit at the phone
   if (mobile) {
-    // phone: the phone is the hero, the loop is smaller and runs off both edges
-    box.s = 0.8; box.ry = 0.1;
-    ppu = Math.min(H * 0.4, W * 0.9) / PH.h;
-    box.x = 0.5; box.y = Math.max(0.5, (H - 196 - PH.h / 2 * ppu) / H);
+    // phone: the phone is the hero, as big as the room between the headline and its caption allows (the caption
+    // and the store badges sit under it); the loop is smaller and runs off both edges
+    box.s = 0.76; box.ry = 0.1;
+    const copyB = document.querySelector('.copy')?.getBoundingClientRect().bottom ?? H * 0.27;
+    const footT = document.querySelector('.foot')?.getBoundingClientRect().top ?? H - 84;
+    const bottom = footT - 84, room = bottom - copyB - 18;
+    ppu = Math.max(Math.min(H * 0.52, room) / PH.h, Math.min(H * 0.34, W * 0.75) / PH.h);
+    ppu = Math.min(ppu, W * 0.6 / PH.w);
+    box.x = 0.5; box.y = (bottom - PH.h / 2 * ppu) / H;
   } else {
     box.s = 1; box.ry = 0;
     const left = Math.max(W * 0.3, 450), right = W - Math.max(60, W * 0.055);
@@ -284,6 +289,7 @@ function layout() {
   document.documentElement.style.setProperty('--px', (box.x * 100).toFixed(1) + '%');
 }
 addEventListener('resize', layout); layout();
+document.fonts?.ready.then(layout);   // the headline's height decides the phone's size on a phone
 
 // ---------- input: lean toward the pointer, scroll/drag spins the loop ----------
 const ptr = { x: 0, y: 0, sx: 0, sy: 0 };

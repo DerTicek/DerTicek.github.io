@@ -271,6 +271,7 @@ export function initRing(opts) {
   const pinState = {
     pos: new THREE.Vector3(0, reduced ? 0 : 5.2, 0), squash: new Spring(1, 260, 10), yaw: new Spring(-0.32, 60, 9), lean: 0,
     tx: new Spring(0, 55, 8), tz: new Spring(0, 55, 8), ty: new Spring(0, 45, 9),
+    k: 1,     // size (phones: grows with an open print)
     on: null, // null = on the paper; else card index it stands on
     motion: null, visible: !reduced,
   };
@@ -321,17 +322,20 @@ export function initRing(opts) {
   function frontIndex() { return wrap(Math.round(ring.target)); }
 
   // ---------- layout: the ring stands in the stage element; lens shift keeps perspective natural ----------
-  let W = 1, H = 1, ppu = 100, labelAbs = true, openX = 0;
+  // the open print: where it stands, how big it gets, how big the pin on it gets (phones: framed to fill the stage)
+  let W = 1, H = 1, ppu = 100, labelAbs = true, openX = 0, openZ = R + 2.85, openS = 1.4, pinK = 1, stageTop = -Infinity;
+  const OPEN_TILT = -0.06;
   function layout() {
     W = hero.clientWidth; H = hero.clientHeight;
+    const phone = W < 760;
     labelAbs = getComputedStyle(opts.label).position === 'absolute';
     renderer.setSize(W, H, false);
     const hr = hero.getBoundingClientRect(), sr = stage.getBoundingClientRect();
-    const sx = sr.left - hr.left + sr.width / 2, sy = sr.top - hr.top + sr.height * (hr.width < 760 ? 0.4 : 0.42);
+    const sx = sr.left - hr.left + sr.width / 2, sy = sr.top - hr.top + sr.height * (phone ? 0.36 : 0.42);
     camera.aspect = W / H;
     const fovR = THREE.MathUtils.degToRad(camera.fov);
-    ppu = Math.min(sr.width / (W < 760 ? 5.7 : 5.0), sr.height / 3.6);
-    openX = W < 760 ? 0 : -0.22;
+    ppu = Math.min(sr.width / (phone ? 5.0 : 5.0), sr.height / 3.6);
+    openX = phone ? 0 : -0.22;
     const D = H / (2 * Math.tan(fovR / 2) * ppu);
     camera.position.set(target.x, target.y + Math.sin(ELEV) * D, target.z + Math.cos(ELEV) * D);
     camera.lookAt(target);
@@ -339,7 +343,40 @@ export function initRing(opts) {
     camera.projectionMatrix.elements[8] = -(sx / W * 2 - 1);
     camera.projectionMatrix.elements[9] = (sy / H * 2 - 1);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
+    camera.updateMatrixWorld();
+    stageTop = phone ? sr.top - hr.top : -Infinity;
+    if (phone) fitOpen(sr.top - hr.top, sr.bottom - hr.top);
+    else { openZ = R + 2.85; openS = 1.4; pinK = 1; }
     if (!running) render();
+  }
+  // phones: the open print comes further forward, until it fills most of the screen's width with its foot near the
+  // stage's foot, and the pin on it (which grows a little with it) still inside the stage
+  function fitOpen(top, bottom) {
+    const v = new THREE.Vector3();
+    const P = (x, y, z) => { v.set(x, y, z).project(camera); return [(v.x * 0.5 + 0.5) * W, (-v.y * 0.5 + 0.5) * H]; };
+    const ct = Math.cos(OPEN_TILT), st = Math.sin(OPEN_TILT), y = 0.06;
+    const camZ = camera.position.z, yB = bottom - 8;
+    let s = 3, z = R + 2.85, k = 1;
+    const solve = (wT) => {       // size for the width, distance for the foot (each moves the other a little)
+      for (let n = 0; n < 8; n++) {
+        const mid = y + CH * s * 0.5 * ct, mz = z + CH * s * 0.5 * st;
+        s *= wT / (P(CW * s / 2, mid, mz)[0] - P(-CW * s / 2, mid, mz)[0]);
+        const b0 = P(0, y, z)[1], b1 = P(0, y, z + 0.05)[1];     // nearer the camera = lower on the screen
+        z = clamp(z + 0.05 * (yB - b0) / (b1 - b0), R + 1, camZ - 6);
+      }
+      k = clamp(Math.sqrt(s / 1.4), 1, 1.9);
+    };
+    // the pin's head must stay inside the stage: a smaller print if it does not
+    let wT = Math.min(W * 0.8, 360);
+    for (let n = 0; n < 6; n++) {
+      solve(wT);
+      const base = P(0, y, z)[1];
+      const head = P(0, y + (CH * s + PIN_H * k * 1.06) * ct, z + (CH * s + PIN_H * k) * st)[1];
+      const room = base - head, want = yB - (top + 6);
+      if (room <= want + 0.5) break;
+      wT *= want / room;
+    }
+    openS = Math.max(1.4, s); openZ = z; pinK = k;
   }
 
   // ---------- pose ----------
@@ -364,8 +401,8 @@ export function initRing(opts) {
     const o = c.open.x;
     if (Math.abs(o) > 1e-4) {
       const oc = clamp(o, -0.1, 1.1);
-      px = lerp(px, openX, oc); pz = lerp(pz, R + 2.85, oc); py = lerp(py, 0.06, oc);
-      ryaw = lerp(ryaw, 0, clamp(oc)); scale = lerp(1, 1.4, oc); tilt = lerp(tilt, -0.06, clamp(oc));
+      px = lerp(px, openX, oc); pz = lerp(pz, openZ, oc); py = lerp(py, 0.06, oc);
+      ryaw = lerp(ryaw, 0, clamp(oc)); scale = lerp(1, openS, oc); tilt = lerp(tilt, OPEN_TILT, clamp(oc));
     }
     c.pivot.position.set(px, py, pz);
     c.pivot.rotation.set(0, ryaw, 0);
@@ -410,7 +447,7 @@ export function initRing(opts) {
     const p = pinState;
     let tx = 0, tz = 0, ty = 0;
     if (cursor.on && p.visible && !reduced) {
-      head.set(p.pos.x, p.pos.y + PIN_H * 0.62, p.pos.z).project(camera);
+      head.set(p.pos.x, p.pos.y + PIN_H * 0.62 * p.k, p.pos.z).project(camera);
       const dx = cursor.x - (head.x * 0.5 + 0.5) * W, dy = cursor.y - (-head.y * 0.5 + 0.5) * H;
       const R = Math.max(160, W * 0.14);
       tz = -0.15 * Math.tanh(dx / R); tx = 0.1 * Math.tanh(dy / R); ty = 0.2 * Math.tanh(dx / (R * 1.6));   // a gentle lean: at most ~9 degrees
@@ -423,8 +460,12 @@ export function initRing(opts) {
     if (p.motion) p.motion(dt);
     else if (p.on != null) { const c = cards[p.on]; p.pos.set(c.top.x, c.top.y - 0.012, c.top.z); }
     const sy = clamp(p.squash.x, 0.55, 1.4), sx = 1 / Math.sqrt(sy);
+    // phones: the pin grows a little with the print it stands on, and shrinks back on its way to the next
+    const kT = p.on != null ? lerp(1, pinK, clamp(cards[p.on].open.x)) : 1;
+    p.k = lerp(p.k, kT, 1 - Math.exp(-dt * (p.on != null ? 20 : 7)));
+    const k = p.k;
     aimPin();
-    pin.position.copy(p.pos); pin.rotation.set(p.tx.x, 0, p.tz.x);
+    pin.position.copy(p.pos); pin.rotation.set(p.tx.x, 0, p.tz.x); pin.scale.setScalar(k);
     pinBody.scale.set(sx, sy, sx); pinBody.rotation.set(0, p.yaw.x + p.ty.x, p.lean);
     pin.visible = p.visible;
     // shadow: treat the pin as a little upright card facing the light
@@ -434,14 +475,14 @@ export function initRing(opts) {
     tiltE.set(p.tx.x, 0, p.tz.x);                 // the shadow leans with the pin
     for (let k = 0; k < 4; k++) {
       const [u, v] = pinShadow.local[k];
-      const lx = (u - 0.5) * pinShadow.w * sx, ly = v * pinShadow.h * sy;
+      const lx = (u - 0.5) * pinShadow.w * sx * k, ly = v * pinShadow.h * sy * k;
       tmp.set(right.x * lx, ly, right.z * lx).applyEuler(tiltE).add(p.pos);
       const h = tmp.y, t = h / -L.y;
       pos[k * 3] = tmp.x + L.x * t; pos[k * 3 + 1] = 0.003; pos[k * 3 + 2] = tmp.z + L.z * t;
       hh[k] = Math.max(0, h) / -L.y;
     }
     g.attributes.position.needsUpdate = true; g.attributes.aH.needsUpdate = true;
-    pinShadow.mat.uniforms.uSize.value.set(pinShadow.w * sx, pinShadow.h * sy);
+    pinShadow.mat.uniforms.uSize.value.set(pinShadow.w * sx * k, pinShadow.h * sy * k);
     pinShadow.mat.uniforms.uOpacity.value = p.visible ? 1.25 : 0;
     pinShadow.mesh.visible = p.visible;
   }
@@ -449,10 +490,21 @@ export function initRing(opts) {
   // ---------- pin motions ----------
   function cancelPinMotion() { if (pinState.motion) { const m = pinState.motion; pinState.motion = null; m.done?.(false); } }
   // hop: anticipation squash, ballistic arc to a (possibly moving) target, squash on landing
+  // phones: the pin's head never rises above the stage (on its way back from a big open print it moves away from
+  // the camera, which alone would carry it up the screen and behind the copy)
+  const hv = new THREE.Vector3();
+  function underStageTop(pos, k) {
+    if (stageTop === -Infinity) return;
+    const sy = (y) => { hv.set(pos.x, y, pos.z).project(camera); return (-hv.y * 0.5 + 0.5) * H; };
+    const head = pos.y + PIN_H * k * 1.04, y0 = sy(head), lim = stageTop + 6;
+    if (y0 < lim) pos.y -= (lim - y0) / (sy(head - 1) - y0);
+  }
   function hop(dest, { dur = 0.62, peak = 0.75, antic = 0.13 } = {}) {
     cancelPinMotion();
     return new Promise((resolve) => {
       const p = pinState, from = p.pos.clone();
+      // phones: off the top of a big open print the pin barely rises (it has a long way down, and the copy is above)
+      const lowHop = W < 760 && from.y > CH * 1.5 ? 0.3 : 1;
       let t = -antic, landed = false;
       p.on = null;
       p.squash.target = 0.8; // anticipation
@@ -464,13 +516,14 @@ export function initRing(opts) {
         const u = clamp(t / dur);
         const to = destPos();
         const e = lerp(u, easeInOutSine(u), 0.35);
-        const top = Math.max(from.y, to.y) + peak;
+        const top = Math.max(from.y, to.y) + peak * lowHop;
         // vertical: two parabolas meeting at the apex (sharper climb, gravity fall)
         const a = 0.42;
         let y;
         if (u < a) { const k = u / a; y = lerp(from.y, top, 1 - (1 - k) * (1 - k)); }
         else { const k = (u - a) / (1 - a); y = lerp(top, to.y, k * k); }
         p.pos.set(lerp(from.x, to.x, e), y, lerp(from.z, to.z, e));
+        if (lowHop < 1) underStageTop(p.pos, p.k);
         p.lean = -(to.x - from.x) * 0.16 * Math.sin(Math.PI * u);
         if (u > 0.82 && p.squash.x > 1.02) p.squash.target = 1.06;
         if (u >= 1 && !landed) {
@@ -880,7 +933,7 @@ export function initRing(opts) {
   const api = {
     step, bringToFront, setFold,
     playFilm() { bringToFront(frontIndex(), FILM); },
-    get state() { return { clock, pinYaw: +pinState.yaw.x.toFixed(3), pinScale: [+pinBody.scale.x.toFixed(3), +pinBody.scale.y.toFixed(3)], tilt: [+pinState.tx.x.toFixed(3), +pinState.tz.x.toFixed(3)], ring: ring.x, open: openIdx, pin: pinState.on, folded, introDone }; },
+    get state() { return { clock, openS: +openS.toFixed(3), openZ: +openZ.toFixed(3), pinK: +pinK.toFixed(3), pinSize: +pinState.k.toFixed(3), pinYaw: +pinState.yaw.x.toFixed(3), pinScale: [+pinBody.scale.x.toFixed(3), +pinBody.scale.y.toFixed(3)], tilt: [+pinState.tx.x.toFixed(3), +pinState.tz.x.toFixed(3)], ring: ring.x, open: openIdx, pin: pinState.on, folded, introDone }; },
   };
   index.querySelector('.prev')?.addEventListener('click', () => step(-1));
   index.querySelector('.next')?.addEventListener('click', () => step(1));
