@@ -1,25 +1,31 @@
-// VIBEZ · Paper Studio · the stage light: every film re-lights the whole studio, the type included.
+// VIBEZ · Paper Studio · the stage light: every film re-lights the whole studio, the type included, and its world
+// runs on out of the picture across the page.
 //
 // The room's light (roomlight.js) gives the paper each film's colour. This is the next layer: each film brings its own
-// lighting cue into the studio, the way a set is re-lit for every scene, and it falls on everything in the hero (the
-// paper, the prints, the pin, the headline, the buttons, the nav), timed to what happens in the film:
+// lighting cue into the studio, the way a set is re-lit for every scene, and the film's set carries on past the
+// print's edges on to the paper (as motionwisp's films run on into their page), timed to what happens in the film:
 //   flight      morning sky: cloud shadows drift over the paper, and the plane's shadow sweeps across the page as
 //               the plane flies into the picture
 //   stay        morning sun through the window up to the left: the curtains open, a four-paned patch of sun lies
 //               across the paper, a sheer curtain stirring in it
-//   table       candlelight: the room goes low and warm, the candle flickers, rosé caustics play on the cloth in
-//               front of the print
-//   venues      the evening: the lights go down as the clock turns to 19:30 and the door's light unrolls along the
-//               paper towards you
-//   favourites  the sea: light off the water plays across everything
-//   friends     dusk in the city: two cars pass outside and their headlights sweep through the blinds
-//   ticket      the show: the house goes dark, three spotlights hunt across the paper and find the print
-//   points      the coins: coins tumble down past the light, glinting, and a ring of gold runs out from the print
+//   table       a sunny lunch: balloons drift up out of the picture (props.js), their stripes throwing teal light;
+//               when the glasses meet, the rosé's light rings out from them
+//   venues      19:00 to 19:30: each turn of the clock drops the light a step; at 19:30 the red carpet rolls out of
+//               the picture towards you, brass posts come up along it (props.js) and the flashbulbs go
+//   favourites  the film's map unfolds out of the picture across the paper; its pins drop on to it and paper palms
+//               come up (props.js)
+//   friends     the film's white city rises out of the paper round the print; friends walk in along its streets,
+//               their routes drawn on the paper, and meet at the guitar in the square in front of it
+//   ticket      the scanner's line runs down the page as the ticket comes up; then the show: moving heads in the
+//               haze on the beat, a crowd in front with phones up, and a follow spot finds the headline
+//   points      the film's own coins fall past at every depth, tumbling, the near ones out of focus (props.js)
 // The open print is the one thing the cue never touches: it is the screen, and in a dark room it glows.
 //
 // Two full-hero canvases over the page, each a small WebGL context rendering the same shader: the shade (multiply,
 // <= 1) and the light (colour dodge: the page's colour times >= 1, so a lit patch of paper brightens and type in it
-// stays type). Rendered at most 3/4 of a css pixel (it is all soft), only while a cue is on.
+// stays type). Between them they can also paint any colour on the page (paint(): the page's colour is known, the
+// film's room), which is how the carpet, the map and the city are drawn. The city is ray-cast (a grid of boxes, the
+// ring's own camera). Rendered at most 3/4 of a css pixel, only while a cue is on.
 
 const VS = `attribute vec2 aP; void main() { gl_Position = vec4(aP, 0.0, 1.0); }`;
 const FS = `
@@ -31,8 +37,11 @@ uniform vec4 uCueA, uCueB;                                     // id, strength, 
 uniform vec4 uFoot, uAxes;                                     // the open place: foot x z, half width, scale; across, out of its face
 uniform vec2 uQ0, uQ1, uQ2, uQ3; uniform float uQK;            // the open print's picture on screen (css px), how open
 uniform vec3 uFilm;                                            // its picture's light now
-uniform vec4 uSpot0, uSpot1, uSpot2;                           // ticket: pools on the paper (x z radius strength)
-uniform vec2 uSpotS0, uSpotS1, uSpotS2;                        // and where they are on screen (css px)
+uniform vec3 uRoomA, uRoomB;                                   // the page's colour under each cue (its film's room)
+uniform vec3 uHead;                                            // the paper under the headline: x z, a radius that spans it
+uniform vec4 uPrint;                                           // the open print's picture: top centre (css px), height, width
+uniform float uLeft;                                           // the paper's x left of which the copy stands (friends' city)
+float gSolid = 0.0;                                            // a cue drew something solid in front of the print here
 
 float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -43,6 +52,7 @@ float vnoise(vec3 x) {
 }
 float fbm(vec3 p) { return 0.5 * vnoise(p) + 0.3 * vnoise(p * 2.07 + 5.3) + 0.2 * vnoise(p * 4.13 + 1.7); }
 vec2 h22(vec2 p) { p = vec2(dot(p, vec2(127.1, 311.7)), dot(p, vec2(269.5, 183.3))); return fract(sin(p) * 43758.5453); }
+float sq(float x) { return x * x; }
 float smooth01(float t) { t = clamp(t, 0.0, 1.0); return t * t * (3.0 - 2.0 * t); }
 float band(float x, float a, float b, float s) { return smoothstep(a - s, a + s, x) * (1.0 - smoothstep(b - s, b + s, x)); }
 
@@ -60,6 +70,106 @@ vec3 floorAt(vec2 css) {
   return vec3(p0.xz + normalize(d.xz + 1e-5) * 160.0, 160.0);
 }
 
+float sdSeg(vec2 p, vec2 a, vec2 b) { vec2 pa = p - a, ba = b - a; float h = clamp(dot(pa, ba) / dot(ba, ba), 0.0, 1.0); return length(pa - ba * h); }
+float sdRBox(vec2 p, vec2 b, float r) { vec2 d = abs(p) - b + r; return length(max(d, 0.0)) + min(max(d.x, d.y), 0.0) - r; }
+
+// paint a colour on the page: the shade takes it down, the light takes it up (room: the page's colour under it)
+void paint(inout vec3 M, inout vec3 F, vec3 room, vec3 T, float k) {
+  vec3 r = T / max(room, vec3(0.03));
+  M = mix(M, min(r, vec3(1.0)), k); F = mix(F, max(r, vec3(1.0)), k);
+}
+
+// the camera's ray through a css pixel (the ring's world)
+void viewRay(vec2 css, out vec3 o, out vec3 d) {
+  vec2 ndc = vec2(css.x / uSize.x * 2.0 - 1.0, 1.0 - css.y / uSize.y * 2.0);
+  vec4 a = uInvVP * vec4(ndc, -1.0, 1.0), b = uInvVP * vec4(ndc, 1.0, 1.0);
+  o = a.xyz / a.w; d = normalize(b.xyz / b.w - o);
+}
+
+float capIntersect(vec3 ro, vec3 rd, vec3 pa, vec3 pb, float ra) {
+  vec3 ba = pb - pa, oa = ro - pa;
+  float baba = dot(ba, ba), bard = dot(ba, rd), baoa = dot(ba, oa), rdoa = dot(rd, oa), oaoa = dot(oa, oa);
+  float a = baba - bard * bard, b = baba * rdoa - baoa * bard, c = baba * oaoa - baoa * baoa - ra * ra * baba;
+  float h = b * b - a * c;
+  if (h >= 0.0) {
+    float t = (-b - sqrt(h)) / a, y = baoa + t * bard;
+    if (y > 0.0 && y < baba) return t;
+    vec3 oc = y <= 0.0 ? oa : ro - pb;
+    b = dot(rd, oc); c = dot(oc, oc) - ra * ra; h = b * b - c;
+    if (h > 0.0) return -b - sqrt(h);
+  }
+  return -1.0;
+}
+
+float boxHit(vec3 o, vec3 d, vec3 b0, vec3 b1, out vec3 n) {
+  vec3 inv = 1.0 / d;
+  vec3 t0 = (b0 - o) * inv, t1 = (b1 - o) * inv, tn = min(t0, t1), tf = max(t0, t1);
+  float tN = max(max(tn.x, tn.y), tn.z), tF = min(min(tf.x, tf.y), tf.z);
+  n = vec3(0.0, 1.0, 0.0);
+  if (tN > tF || tF < 0.0) return -1.0;
+  n = tN == tn.x ? vec3(-sign(d.x), 0.0, 0.0) : (tN == tn.y ? vec3(0.0, -sign(d.y), 0.0) : vec3(0.0, 0.0, -sign(d.z)));
+  return tN;
+}
+
+// ---- friends: the city. A grid of white blocks behind and beside the print (in front of the ring, clear of the
+// copy on the left, the front left open for the friends); they rise out of the paper in a wave from it ----
+const float CC = 0.44, CG = 0.06;   // a block's cell, half a street
+float cityH(vec2 cell, float a) {
+  vec2 c = (cell + 0.5) * CC, rel = c - uFoot.xy;
+  if (c.y < 2.9 || rel.y > 0.2 || rel.x > 5.2 || c.x < uLeft) return 0.0;
+  if (abs(rel.x) < 0.95 && rel.y > -0.62) return 0.0;
+  vec2 r = h22(cell + 17.0);
+  if (r.x < 0.15) return 0.0;
+  float hgt = 0.08 + 0.26 * r.y * r.y + 0.06 * step(0.86, r.x);
+  float e = clamp((a - 0.12 - length(rel) * 0.085 - 0.05 * r.x) / 0.5, 0.0, 1.0);
+  float x = e - 1.0;
+  return hgt * (1.0 + 2.70158 * x * x * x + 1.70158 * x * x) * step(0.001, e);
+}
+float cityMarch(vec3 o, vec3 d, float a, out vec3 n) {
+  n = vec3(0.0, 1.0, 0.0);
+  d.xz += vec2(1e-5);
+  float tA = max((0.5 - o.y) / d.y, 0.0), tB = -o.y / d.y;
+  vec3 p = o + d * tA;
+  vec2 cell = floor(p.xz / CC), st = sign(d.xz), dd = abs(CC / d.xz);
+  vec2 tm = ((cell + max(st, 0.0)) * CC - p.xz) / d.xz + tA;
+  for (int i = 0; i < 9; i++) {
+    float h = cityH(cell, a);
+    if (h > 0.001) {
+      vec3 nn; float t = boxHit(o, d, vec3(cell.x * CC + CG, 0.0, cell.y * CC + CG), vec3((cell.x + 1.0) * CC - CG, h, (cell.y + 1.0) * CC - CG), nn);
+      if (t > 0.0) { n = nn; return t; }
+    }
+    if (min(tm.x, tm.y) > tB) break;
+    if (tm.x < tm.y) { cell.x += st.x; tm.x += dd.x; } else { cell.y += st.y; tm.y += dd.y; }
+  }
+  return -1.0;
+}
+float cityShadow(vec3 P, vec3 L, float a) {
+  float tEnd = 0.5 / L.y;
+  vec2 cell = floor(P.xz / CC), st = sign(L.xz), dd = abs(CC / L.xz);
+  vec2 tm = ((cell + max(st, 0.0)) * CC - P.xz) / L.xz;
+  for (int i = 0; i < 5; i++) {
+    float h = cityH(cell, a);
+    if (h > 0.001) {
+      vec3 nn; float t = boxHit(P + L * 0.002, L, vec3(cell.x * CC + CG, 0.0, cell.y * CC + CG), vec3((cell.x + 1.0) * CC - CG, h, (cell.y + 1.0) * CC - CG), nn);
+      if (t > 0.0) return 1.0;
+    }
+    if (min(tm.x, tm.y) > tEnd) break;
+    if (tm.x < tm.y) { cell.x += st.x; tm.x += dd.x; } else { cell.y += st.y; tm.y += dd.y; }
+  }
+  return 0.0;
+}
+float cityAO(vec2 q, float a) {
+  vec2 c0 = floor(q / CC); float ao = 1.0;
+  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
+    vec2 cell = c0 + vec2(float(i), float(j));
+    float h = cityH(cell, a);
+    if (h < 0.001) continue;
+    vec2 ctr = (cell + 0.5) * CC;
+    float dd = max(sdRBox(q - ctr, vec2(CC * 0.5 - CG), 0.0), 0.0);
+    ao *= 1.0 - 0.32 * exp(-dd / 0.07) * smoothstep(0.0, 0.12, h);
+  }
+  return ao;
+}
 // light through moving water or wine: cell walls of drifting points, warped, sharpened
 float cells(vec2 p, float t) {
   vec2 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
@@ -102,7 +212,7 @@ float star(vec2 d, float r) {
 }
 
 // one cue: the shade it casts (M, multiply) and the light it adds (F, >= 1)
-void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec2 sl, inout vec3 M, inout vec3 F, inout float dark) {
+void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec3 room, inout vec3 M, inout vec3 F, inout float dark) {
   vec2 q = fq.xy;
   float far = smoothstep(70.0, 18.0, fq.z);    // the far paper (towards the top) holds less detail
   float sc = uFoot.w;
@@ -134,7 +244,7 @@ void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec2 sl, inout
     float open = smooth01((a - 0.1) / 1.25);
     float patch = band(al, -3.4, 3.4, soft) * band(ac, -1.6, 1.6, soft);
     float cur = 1.0 - smoothstep(open * 1.75 - 0.3, open * 1.75 + 0.3, abs(ac));   // drawn from the middle out
-    float bars = (1.0 - exp(-pow(ac / (0.055 + soft * 0.6), 2.0))) * (1.0 - exp(-pow((al + 0.2) / (0.07 + soft * 0.6), 2.0)));
+    float bars = (1.0 - exp(-sq(ac / (0.055 + soft * 0.6)))) * (1.0 - exp(-sq((al + 0.2) / (0.07 + soft * 0.6))));
     float sheer = 0.8 + 0.2 * sin(ac * 6.5 + 1.4 * sin(uTime * 0.8 + al * 0.7));
     float lit = patch * cur * bars * sheer;
     M = mix(M, vec3(1.0), lit);
@@ -146,132 +256,218 @@ void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec2 sl, inout
     float mote = exp(-dot(dp, dp) / 3.0) * step(0.72, o.x) * (0.5 + 0.5 * sin(uTime * 1.7 + o.y * 9.0));
     F *= 1.0 + vec3(0.35, 0.3, 0.2) * mote * lit;
   } else if (id < 2.5) {
-    // ---- table: candlelight and rosé ----
-    float low = smooth01(a / 0.9);
-    vec3 dimC = vec3(0.82, 0.68, 0.62) * (1.0 - 0.24 * smoothstep(0.25, 1.0, vig));
-    float pool = exp(-dot(vec2(s * 0.75, f + 0.4), vec2(s * 0.75, f + 0.4)) / 5.5);
-    float flick = 0.9 + 0.06 * vnoise(vec3(uTime * 7.0, 0.0, 0.0)) + 0.04 * vnoise(vec3(uTime * 13.0, 2.0, 0.0));
-    M *= mix(vec3(1.0), mix(dimC, vec3(1.0), pool * flick), low);
-    F *= 1.0 + vec3(0.16, 0.08, 0.02) * pool * flick * low;
-    // the glasses arrive, then the rosé's light plays on the cloth
-    float wine = smooth01((a - 0.35) / 0.9);
-    float reg = exp(-pow(s / 1.35, 2.0)) * exp(-pow((f + 0.5) / 1.1, 2.0));
-    float c = caustic(vec2(s, f) * 3.4, uTime * 1.3, px / sc * 3.4);
-    F *= 1.0 + vec3(0.42, 0.14, 0.16) * c * reg * wine;
-    M = mix(M, vec3(1.0), c * reg * wine * 0.6);
-    dark = max(dark, 0.6 * low);
+    // ---- table: a sunny lunch. Balloons drift up out of the picture (props.js) and the sun through their stripes
+    // throws teal light on the page; when the glasses meet, the rosé's light rings out from them ----
+    float on = smooth01(a / 0.6);
+    F *= 1.0 + vec3(0.06, 0.045, 0.015) * on;
+    float tc = a - 1.32;
+    if (tc > 0.0 && uQK > 0.01) {
+      // the clink: a soft rosé glow rings out from the glasses, a few glints on it
+      vec2 C = uPrint.xy + vec2(-0.04 * uPrint.w, uPrint.z * 0.24);
+      vec2 dv = css - C; float r = length(dv) / uSize.y, R = tc * 0.7;
+      float ring = exp(-sq((r - R) / (0.05 + R * 0.25))) * exp(-tc / 0.7) * smoothstep(0.0, 0.08, tc);
+      float ang = atan(dv.y, dv.x), gl = 0.0;
+      for (int k = 0; k < 7; k++) {
+        float a0 = float(k) * 0.8976 + 0.3 * h1(float(k) + 4.0);
+        vec2 gp = C + vec2(cos(a0), sin(a0)) * R * uSize.y * (0.92 + 0.16 * h1(float(k) + 9.0));
+        gl += star(css - gp, uSize.y * 0.05) * exp(-tc / 0.5);
+      }
+      float sp = star(dv, uSize.y * 0.14) * exp(-tc / 0.22) * smoothstep(0.0, 0.03, tc);
+      F *= 1.0 + vec3(0.36, 0.16, 0.18) * ring + vec3(0.7, 0.5, 0.52) * (sp + gl * 0.6);
+      M = mix(M, vec3(1.0), clamp(ring * 0.5 + sp * 0.5, 0.0, 1.0));
+    }
   } else if (id < 3.5) {
-    // ---- venues: the evening. The lights go down with the clock; the door's light runs out across the paper ----
-    float low = smooth01((a - 0.05) / 1.1);
-    vec3 eve = vec3(0.70, 0.61, 0.64) * (1.0 - 0.26 * smoothstep(0.25, 1.0, vig));
-    vec2 dd = normalize(vec2(-1.0, -0.42)), dp = vec2(-dd.y, dd.x);
-    vec2 rr = rel + vec2(0.0, 0.25);
-    float al = dot(rr, dd), ac = dot(rr, dp);
-    float L = 8.5 * smooth01((a - 0.25) / 1.15);
-    float aa = max(al, 0.0);
-    float w = 0.2 + 0.24 * aa;
-    float soft = 0.06 + 0.1 * aa + px / sc;
-    float side = 1.0 - smoothstep(w - soft, w + soft, abs(ac));
-    float endA = L - (w - sqrt(max(w * w - ac * ac, 0.0))) * 1.6;
-    float spill = side * (1.0 - smoothstep(endA - soft * 2.0, endA + soft * 2.0, al)) * smoothstep(-0.1, 0.25, al) * step(0.01, L);
-    spill *= 1.0 - 0.55 * clamp(al / 8.5, 0.0, 1.0);
-    float carpet = exp(-pow(ac / (0.05 + 0.05 * aa), 2.0));
-    float glow = exp(-length(vec2(s, f)) / 1.3);
-    M *= mix(vec3(1.0), mix(eve, vec3(1.0), clamp(spill + glow * 0.55, 0.0, 1.0)), low);
-    F *= 1.0 + (vec3(0.34, 0.23, 0.08) * spill * smoothstep(0.0, 1.6, al) + vec3(0.08, -0.02, -0.02) * carpet * spill + vec3(0.08, 0.05, 0.02) * glow) * low;
-    dark = max(dark, low);
-  } else if (id < 4.5) {
-    // ---- favourites: light off the sea plays across everything ----
-    float on = smooth01(a / 0.8) * (1.0 - 0.35 * smooth01((a - 2.5) / 2.5));   // (its film is the longest: it settles)
-    float c = caustic(q * 0.85 + vec2(uTime * 0.05, 0.0), uTime * 0.55, px * 0.85) * (0.3 + 0.7 * far);
-    float c2 = caustic(css / 210.0 + 4.0, uTime * 0.5, 1.0 / 210.0) * (1.0 - far) * 0.6;   // up the page, where the paper is too far
-    float cc = max(c, c2);
-    M *= mix(vec3(1.0), mix(vec3(0.91, 0.96, 0.955), vec3(1.0), cc), on);
-    F *= 1.0 + vec3(0.03, 0.095, 0.08) * cc * on;
-  } else if (id < 5.5) {
-    // ---- friends: dusk in the city; headlights sweep through the blinds as cars pass ----
-    float low = smooth01(a / 1.0);
-    vec3 dusk = mix(vec3(0.80, 0.85, 0.88), vec3(0.70, 0.77, 0.84), smoothstep(0.9, 0.0, uv.y));
-    dusk *= 1.0 - 0.2 * smoothstep(0.3, 1.0, vig);
-    M *= mix(vec3(1.0), dusk, low);
-    float sweep = 0.0;
-    for (int k = 0; k < 2; k++) {
-      float t0 = k == 0 ? 0.55 : 2.55, dir = k == 0 ? 1.0 : -1.0, amp = k == 0 ? 1.0 : 0.75;
-      float e = clamp((a - t0) / 1.7, 0.0, 1.0);
-      float xc = dir > 0.0 ? mix(-0.5, 1.5, e) : mix(1.5, -0.5, e);
-      float u = (uv.x - xc) * (uSize.x / uSize.y) + (uv.y - 0.5) * 0.55 * dir;
-      sweep += exp(-u * u / 0.11) * amp * band(e, 0.0, 1.0, 0.02) * (1.0 - 0.6 * abs(e - 0.5));
-    }
-    float per = uSize.y / 22.0;
-    float slats = 0.25 + 0.75 * smoothstep(0.2, 0.8, 0.5 + 0.5 * sin((css.y + css.x * 0.18) / per * 6.2831));
-    float lit = clamp(sweep, 0.0, 1.0) * slats;
-    M = mix(M, vec3(1.0), lit * low);
-    F *= 1.0 + vec3(0.2, 0.17, 0.11) * lit * low;
-    dark = max(dark, 0.75 * low);
-  } else if (id < 6.5) {
-    // ---- ticket: the show. The house goes dark; spotlights hunt across the paper and find the print ----
-    float low = smooth01(a / 0.8);
-    vec3 house = mix(vec3(0.58, 0.47, 0.60), vec3(0.64, 0.52, 0.56), uv.y) * (1.0 - 0.32 * smoothstep(0.25, 1.0, vig));
-    float pools = 0.0; vec3 pc = vec3(0.0);
-    vec3 cols[3]; cols[0] = vec3(0.09, 0.06, 0.02); cols[1] = vec3(0.10, 0.03, 0.03); cols[2] = vec3(0.07, 0.06, 0.06);
-    vec4 sp[3]; sp[0] = uSpot0; sp[1] = uSpot1; sp[2] = uSpot2;
-    vec2 ss[3]; ss[0] = uSpotS0; ss[1] = uSpotS1; ss[2] = uSpotS2;
-    float haze = 0.0;
+    // ---- venues: 19:00 to 19:30. Each turn of the clock drops the light a step, the flap's shadow falling down the
+    // page; at 19:30 the red carpet rolls out of the picture towards you (its posts come up along it, props.js), the
+    // door's light runs down it, and the flashbulbs start ----
+    float lv = 0.0, flap = 0.0;
     for (int k = 0; k < 3; k++) {
-      float d = length(q - sp[k].xy) / sp[k].z;
-      float soft = 0.16 + px / sp[k].z;
-      float p = ((1.0 - smoothstep(1.0 - soft, 1.0 + soft, d)) * (0.8 + 0.2 * exp(-d * d * 2.0)) + 0.25 * exp(-max(d - 1.0, 0.0) * 3.0)) * sp[k].w;
-      pools = max(pools, p) + 0.15 * min(pools, p); pc = max(pc, cols[k] * p);
-      // its beam in the haze, from the rig above the page
-      vec2 src = vec2(mix(uSize.x * 0.5, ss[k].x, 0.55) + (float(k) - 1.0) * uSize.x * 0.18, -uSize.y * 0.35);
-      vec2 ab = ss[k] - src, ap = css - src;
-      float t = clamp(dot(ap, ab) / dot(ab, ab), 0.0, 1.0);
-      float wd = mix(uSize.y * 0.012, uSize.y * 0.11, t);
-      float dd = length(ap - ab * t);
-      haze += exp(-dd * dd / (wd * wd)) * t * sp[k].w;
+      float T = k == 0 ? 0.08 : (k == 1 ? 0.33 : 0.55);
+      float yf = (a - T) / 0.22 * 1.25 - 0.12;
+      lv += 1.0 - smoothstep(yf - 0.05, yf + 0.01, uv.y);
+      flap += exp(-sq((uv.y - yf - 0.05) / 0.06)) * band(a - T, 0.0, 0.3, 0.02);
     }
-    pools = clamp(pools, 0.0, 1.0);
-    float smoke = 0.6 + 0.4 * fbm(vec3(css / 160.0 + vec2(uTime * 0.05, -uTime * 0.08), uTime * 0.1));
-    haze = min(haze, 1.1);
-    M *= mix(vec3(1.0), mix(house, vec3(1.0), clamp(pools * 0.95 + haze * 0.2, 0.0, 1.0)), low);
-    F *= 1.0 + (pc + vec3(0.13, 0.11, 0.10) * haze * smoke) * low;
+    vec3 eve = vec3(0.70, 0.60, 0.66) * (1.0 - 0.28 * smoothstep(0.25, 1.0, vig));
+    vec3 c1 = vec3(0.97, 0.94, 0.90), c2 = vec3(0.87, 0.79, 0.75);
+    vec3 tone = lv < 1.0 ? mix(vec3(1.0), c1, lv) : (lv < 2.0 ? mix(c1, c2, lv - 1.0) : mix(c2, eve, lv - 2.0));
+    M *= tone * (1.0 - 0.2 * clamp(flap, 0.0, 1.0));
+    F *= 1.0 + vec3(0.07, 0.04, 0.0) * smoothstep(0.0, 1.0, lv) * (1.0 - smoothstep(2.0, 3.0, lv));
+    // the carpet: out of the print's foot, towards you
+    vec2 cp = q - uFoot.xy;
+    float hwC = 0.7 * uFoot.z;
+    float zb = floorAt(vec2(uSize.x * 0.5, uSize.y)).y - uFoot.y + 0.8;
+    float ro = smooth01((a - 0.62) / 1.0), L = 0.03 + zb * ro;
+    float soft = px * 1.3 + 0.004;
+    float across = 1.0 - smoothstep(hwC - soft, hwC + soft, abs(cp.x));
+    float inC = across * smoothstep(0.0, soft, cp.y) * (1.0 - smoothstep(L - soft, L + soft, cp.y)) * step(0.001, ro);
+    float nap = 0.95 + 0.05 * vnoise(vec3(cp * vec2(60.0, 30.0), 0.0)) * (1.0 - smoothstep(0.004, 0.02, px));
+    float bind = smoothstep(hwC - 0.07, hwC - 0.04, abs(cp.x));
+    float door = exp(-cp.y / 1.6);
+    vec3 rug = vec3(0.80, 0.40, 0.36) * nap * (1.0 - 0.16 * bind) * mix(vec3(1.0), tone, 0.75) * (1.0 + vec3(0.3, 0.2, 0.08) * door * ro);
+    float lip = exp(-sq((cp.y - L + 0.035) / 0.03)) * (1.0 - step(0.999, ro));   // the roll's lit top
+    rug *= 1.0 + 0.3 * lip;
+    paint(M, F, room, rug, inC);
+    float ahead = exp(-sq((cp.y - L - 0.05) / 0.05)) * across * step(0.001, ro) * (1.0 - step(0.999, ro));
+    M *= 1.0 - 0.3 * ahead;   // and its shadow just ahead of it
+    // the door's warm light on the paper either side of the carpet
+    float spill = exp(-sq(cp.x / (hwC * 2.2))) * exp(-max(cp.y, 0.0) / 1.3) * smoothstep(-0.3, 0.1, cp.y) * ro;
+    F *= 1.0 + vec3(0.2, 0.12, 0.03) * spill * (1.0 - inC);
+    // the flashbulbs: the photographers along the rope
+    for (int k = 0; k < 6; k++) {
+      float T = k == 0 ? 1.75 : k == 1 ? 2.1 : k == 2 ? 2.36 : k == 3 ? 2.85 : k == 4 ? 3.2 : 3.47;
+      float t = a - T;
+      if (t < 0.0 || t > 0.7) continue;
+      float sd = mod(float(k), 2.0) * 2.0 - 1.0;
+      vec2 P = vec2(uPrint.x + sd * mix(0.22, 0.4, h1(float(k) * 3.7)) * uSize.x, mix(0.7, 1.02, h1(float(k) * 5.1 + 2.0)) * uSize.y);
+      float e = smoothstep(0.0, 0.016, t) * exp(-t / 0.08);
+      float dd = length(css - P) / uSize.y;
+      float lit = e * (0.16 + 0.84 * exp(-dd / 0.3));
+      F *= 1.0 + vec3(0.55, 0.6, 0.68) * lit + vec3(0.9, 0.95, 1.0) * star(css - P, uSize.y * 0.16) * e;
+      M = mix(M, vec3(1.0), clamp(lit, 0.0, 1.0) * 0.85);
+    }
+    dark = max(dark, smoothstep(1.5, 3.0, lv) * 0.8);
+  } else if (id < 4.5) {
+    // ---- favourites: the film's map unfolds out of the picture across the paper, panel by panel; its pins drop on
+    // to it as they do in the film, and paper palms come up (props.js) ----
+    vec2 m = q - uFoot.xy;
+    float zBack = max(-2.3, 2.8 - uFoot.y);
+    float oz = smooth01((a - 0.02) / 0.25);
+    float inZ = smoothstep(zBack * oz - px, zBack * oz + px, m.y) * (1.0 - smoothstep(1.15 * oz - px, 1.15 * oz + px, m.y));
+    float Pw = 0.9, ax = abs(m.x + 0.3), n = floor(ax / Pw), fx = ax / Pw - n;
+    float tn = 0.18 + 0.1 * n, op = smooth01((a - tn) / 0.22);
+    float inX = step(fx, op) * step(n, 5.0) * step(0.001, oz);
+    float inM = inZ * inX;
+    // the paper: cream, the panels tilted as they open, creases between them
+    float shade = mix(0.82, 1.0, op) * (mod(n, 2.0) < 0.5 ? 1.0 : 0.96);
+    float crease = exp(-sq(min(fx, 1.0 - fx) * Pw / 0.014)) * 0.1 + exp(-sq((m.y - 0.3) / 0.016)) * 0.06;
+    vec3 paper = vec3(0.975, 0.962, 0.93) * shade * (1.0 - crease);
+    // the sea (left), its shore lines
+    float shore = m.x + 2.6 + 0.45 * sin(m.y * 1.4 + 0.6) + 0.15 * sin(m.y * 3.7);
+    float sea = 1.0 - smoothstep(-px, px, shore);
+    vec3 col = mix(paper, vec3(0.80, 0.93, 0.89) * shade, sea);
+    float lw = max(0.008, px * 0.9), la = 0.008 / lw;
+    float wav = sea * exp(-sq(abs(fract(shore * 4.0) - 0.5) * 0.25 / lw)) * la * smoothstep(-1.0, -0.2, shore);
+    // streets: a loose grid, three main roads
+    vec2 g = m * vec2(1.0, 1.0) + vec2(0.13 * sin(m.y * 0.9), 0.1 * sin(m.x * 0.7));
+    vec2 gd = abs(fract(g / 0.34) - 0.5) * 0.34;
+    float st = exp(-sq(min(gd.x, gd.y) / lw)) * la * (1.0 - sea);
+    float r1 = abs(m.y - 0.55 * sin(m.x * 0.45 + 1.0) - 0.25);
+    float r2 = abs(m.x - 1.4 - 0.5 * sin(m.y * 0.9));
+    float r3 = abs(m.y + m.x * 0.35 - 1.6);
+    float lw2 = max(0.02, px * 1.2);
+    float road = exp(-sq(min(min(r1, r2), r3) / lw2)) * (0.02 / lw2) * (1.0 - sea);
+    col = mix(col, vec3(0.13, 0.55, 0.52) * shade, clamp(st * 0.7 + road * 0.95 + wav * 0.6, 0.0, 1.0));
+    paint(M, F, room, col, inM);
+    // a soft shadow under the panels still lifting
+    M *= 1.0 - 0.18 * inZ * step(n, 5.0) * (1.0 - op) * step(op, fx) * step(fx, op + 0.25) * step(0.001, op);
+    F *= 1.0 + vec3(0.06, 0.05, 0.02) * smooth01(a / 0.6);   // the sunny shore
+  } else if (id < 5.5) {
+    // ---- friends: the film's white city rises out of the paper behind and beside the print, block by block, in a
+    // wave from it; the friends walk in across the front to meet at the guitar (props.js) ----
+    vec3 ro3, rd; viewRay(css, ro3, rd);
+    vec3 nb; float tb = cityMarch(ro3, rd, a, nb);
+    vec3 Ld = normalize(vec3(-0.55, 0.72, 0.42));
+    float on = smooth01(a / 0.5);
+    if (tb > 0.0) {
+      vec3 h = ro3 + rd * tb;
+      float sh = nb.y > 0.5 ? 1.0 : nb.z > 0.5 ? 0.86 : nb.x < -0.5 ? 0.93 : 0.72;
+      sh *= mix(0.8, 1.0, smoothstep(0.0, 0.08, h.y));
+      paint(M, F, room, vec3(0.975, 0.968, 0.945) * sh, 1.0);
+    } else {
+      float s = cityShadow(vec3(q.x, 0.0, q.y), Ld, a);
+      float ao = cityAO(q, a);
+      M *= mix(vec3(1.0), vec3(0.7, 0.72, 0.77), s * on) * mix(1.0, ao, on);
+    }
+    F *= 1.0 + vec3(0.04, 0.035, 0.02) * on;
+  } else if (id < 6.5) {
+    // ---- ticket: the scanner reads the ticket as it comes up out of the phone (its line runs down the page); then
+    // the house goes down and the show starts: moving heads through the haze, pumping on the beat, a crowd in front
+    // with their phones up, and a follow spot finds the headline ----
+    float ts = (a - 0.12) / 0.8;
+    if (ts > -0.1 && ts < 1.2) {
+      float ys = mix(-0.04, 1.04, ts) * uSize.y, dy = css.y - ys;
+      float line = exp(-dy * dy / (uSize.y * uSize.y * 0.00002));
+      float glow = exp(-abs(dy) / (uSize.y * 0.04));
+      float trail = dy < 0.0 ? exp(dy / (uSize.y * 0.2)) * (0.6 + 0.4 * step(0.5, fract(css.y / 3.0))) : 0.0;
+      float k = band(ts, 0.0, 1.0, 0.03);
+      F *= 1.0 + vec3(0.25, 0.85, 0.66) * (line * 1.3 + glow * 0.3 + trail * 0.08) * k;
+      M = mix(M, vec3(1.0), line * k);
+    }
+    float ok = a - 0.98;
+    F *= 1.0 + vec3(0.06, 0.22, 0.16) * (ok > 0.0 ? exp(-ok / 0.25) * smoothstep(0.0, 0.05, ok) : 0.0);
+    float low = smooth01((a - 1.05) / 0.6);
+    vec3 house = mix(vec3(0.40, 0.33, 0.48), vec3(0.52, 0.43, 0.52), uv.y) * (1.0 - 0.3 * smoothstep(0.3, 1.0, vig));
+    M *= mix(vec3(1.0), house, low);
+    float show = smooth01((a - 1.3) / 0.5);
+    float bt = max(a - 1.3, 0.0) / 0.5;
+    float pump = 0.7 + 0.3 * exp(-fract(bt) * 3.5);
+    float smoke = 0.55 + 0.45 * fbm(vec3(css / (uSize.y * 0.22) + vec2(uTime * 0.06, -uTime * 0.1), uTime * 0.15));
+    vec3 beams = vec3(0.0); float lift = 0.0;
+    for (int k = 0; k < 5; k++) {
+      float fk = float(k);
+      vec3 col = k == 0 ? vec3(0.05, 0.62, 0.55) : k == 1 ? vec3(0.78, 0.26, 0.44) : k == 2 ? vec3(0.66, 0.55, 0.4) : k == 3 ? vec3(0.3, 0.74, 0.52) : vec3(0.44, 0.26, 0.7);
+      vec2 src = vec2((0.1 + 0.2 * fk) * uSize.x, -0.05 * uSize.y);
+      float ang = 0.42 * sin(a * (0.75 + 0.13 * fk) + fk * 1.9) + (fk - 2.0) * 0.1;
+      vec2 dir = vec2(sin(ang), cos(ang)), v = css - src;
+      float al = dot(v, dir), ac = abs(v.x * dir.y - v.y * dir.x);
+      float hw = al * (0.07 + 0.015 * sin(fk * 3.0));
+      float cone = (1.0 - smoothstep(hw * 0.7, hw * 1.15, ac)) * step(0.0, al);
+      float b = cone * exp(-al / (uSize.y * 1.4)) * (0.55 + 0.45 * smoke);
+      beams += col * b; lift += b;
+    }
+    F *= 1.0 + beams * show * pump;
+    M = mix(M, vec3(1.0), clamp(lift * 0.45, 0.0, 1.0) * show);
+    float fs = smooth01((a - 2.3) / 0.45);
+    float dh = length(q - uHead.xy) / uHead.z;
+    float pool = (1.0 - smoothstep(0.85, 1.12, dh)) * fs;
+    M = mix(M, vec3(1.0), pool * 0.92);
+    F *= 1.0 + vec3(0.18, 0.15, 0.12) * pool;
+    // the crowd: two rows of silhouettes, the front one nearer and softer, bobbing on the beat; phones up
+    float rise = smooth01((a - 1.15) / 0.55);
+    float cr = 0.0, scr = 0.0;
+    for (int r = 0; r < 2; r++) {
+      float fr = float(r), s = r == 0 ? 0.78 : 1.0, u = uSize.y * s;
+      float cw = uSize.y * 0.085 * s;
+      float base = uSize.y * (1.0 + (1.0 - rise) * 0.3);
+      float ci = floor(css.x / cw + fr * 0.5);
+      for (int j = -1; j <= 1; j++) {
+        float id2 = ci + float(j);
+        float hs = h1(id2 * 7.13 + fr * 31.0);
+        float cx = (id2 + 0.5 + (hs - 0.5) * 0.4 - fr * 0.5) * cw;
+        float hgt = uSize.y * (r == 0 ? 0.115 : 0.088) * (0.9 + 0.2 * h1(id2 * 3.1 + fr));
+        float ph = fract(bt + h1(id2 * 5.7 + fr) * 0.2);
+        float jump = step(1.3, a) * sq(max(sin(ph * 6.2831), 0.0)) * u * 0.014;
+        vec2 p = css - vec2(cx, base - hgt - jump);
+        float dd = min(sdRBox(p - vec2(0.0, 0.25 * u), vec2(0.038 * u, 0.25 * u), 0.022 * u), length(p - vec2(0.0, -0.036 * u)) - 0.025 * u);
+        if (h1(id2 * 9.7 + fr * 2.0) > 0.5) {
+          float sg = h1(id2 * 4.4 + fr) > 0.5 ? 1.0 : -1.0;
+          float sw = 0.28 * sin(a * 3.14159 + id2 * 1.3);
+          vec2 s0 = vec2(sg * 0.028 * u, 0.008 * u), hand = s0 + vec2(sg * 0.02 * u + sin(sw) * 0.06 * u, -0.13 * u * cos(sw));
+          dd = min(dd, sdSeg(p, s0, hand) - 0.0075 * u);
+          if (h1(id2 * 2.9 + fr * 5.0) > 0.4) {
+            float pb = sdRBox(p - hand - vec2(0.0, -0.014 * u), vec2(0.008 * u, 0.0135 * u), 0.002 * u);
+            dd = min(dd, pb);
+            scr = max(scr, (1.0 - smoothstep(-1.0, 1.0, pb + 0.0018 * u)) * (0.75 + 0.25 * sin(uTime * 2.0 + id2)));
+          }
+        }
+        float soft = (r == 0 ? 0.004 : 0.008) * uSize.y;
+        cr = max(cr, (1.0 - smoothstep(-soft, soft, dd)) * (r == 0 ? 0.8 : 1.0));
+      }
+    }
+    cr *= rise; scr *= rise;
+    M = mix(M, vec3(0.17, 0.14, 0.21), cr * 0.85);
+    F = mix(F, vec3(1.0), cr * 0.85);
+    M = mix(M, vec3(1.0), scr);
+    F *= 1.0 + vec3(1.0, 1.6, 1.5) * scr;
     dark = max(dark, low);
   } else {
-    // ---- points: the coins. They tumble down past the light, glinting; a ring of gold runs out from the print ----
-    float on = smooth01(a / 0.6);
-    M *= mix(vec3(1.0), vec3(0.93, 0.88, 0.86) * (1.0 - 0.12 * smoothstep(0.3, 1.0, vig)), on);
-    float sh = 0.0, gl = 0.0;
-    for (int n = 0; n < 2; n++) {
-      float cols = n == 0 ? 9.0 : 14.0;
-      float cw = uSize.x / cols;
-      float ci = floor(css.x / cw);
-      float hh = h1(ci * 1.37 + float(n) * 17.1);
-      if (hh < 0.25) continue;
-      float r = cw * (n == 0 ? 0.2 : 0.14);
-      float speed = uSize.y * (0.55 + 0.45 * h1(ci + 3.3 + float(n)));
-      float t = a - 0.05 - h1(ci * 2.1 + float(n)) * 0.9;
-      float y = -r * 3.0 + speed * t + 0.5 * uSize.y * 0.6 * t * t;
-      vec2 cpos = vec2((ci + 0.5 + (h1(ci * 5.3 + float(n)) - 0.5) * 0.5) * cw, y);
-      float spin = t * (7.0 + 5.0 * hh) + hh * 6.0;
-      float ry = r * (0.12 + 0.88 * abs(cos(spin)));
-      vec2 d = css - cpos;
-      float e = length(d / vec2(r, ry));
-      float live = step(0.0, t) * (1.0 - step(uSize.y + r * 4.0, y));
-      float disc = (1.0 - smoothstep(0.8, 1.15, e)) * live * (n == 0 ? 1.0 : 0.75);
-      float catchL = pow(max(cos(spin), 0.0), 4.0);
-      sh += disc * (1.0 - catchL) * 0.5;
-      gl += disc * (0.35 + 0.65 * catchL) * 0.9 + star(d - vec2(-r * 0.3, -ry * 0.35), r * 2.6) * catchL * live;
-    }
-    M *= mix(vec3(1.0), vec3(0.66, 0.54, 0.5), clamp(sh, 0.0, 1.0) * 0.5 * on);
-    M = mix(M, vec3(1.0), clamp(gl, 0.0, 1.0));
-    float ring = 0.0;
-    float rr = max(a - 1.35, 0.0) * 5.5;
-    float dd = length(vec2(s, f) * sc);
-    ring = exp(-pow((dd - rr) / (0.45 + rr * 0.1), 2.0)) * smoothstep(1.35, 1.6, a) * exp(-max(a - 1.6, 0.0) * 0.7);
+    // ---- points: the film's coins fall past at every depth (props.js); the room takes a jeweller's light ----
+    float on = smooth01(a / 0.5);
+    float key = exp(-length((uv - vec2(0.12, -0.1)) * vec2(uSize.x / uSize.y, 1.0)) / 0.9);
+    M *= mix(vec3(1.0), vec3(0.95, 0.91, 0.9) * (1.0 - 0.14 * smoothstep(0.3, 1.1, vig)), on);
     float glow = exp(-length(vec2(s, f)) / 1.6);
-    M = mix(M, vec3(1.0), glow * 0.6 * on);
-    F *= 1.0 + vec3(0.7, 0.52, 0.26) * clamp(gl, 0.0, 2.0) + vec3(0.3, 0.2, 0.08) * ring + vec3(0.1, 0.06, 0.02) * glow * on;
-    dark = max(dark, 0.25 * on);
+    F *= 1.0 + (vec3(0.12, 0.08, 0.05) * key + vec3(0.08, 0.05, 0.02) * glow) * on;
+    dark = max(dark, 0.2 * on);
   }
 }
 
@@ -286,18 +482,18 @@ void main() {
   float dark = 0.0;
   if (uCueA.y > 0.001) {
     vec3 m = vec3(1.0), l = vec3(1.0); float dk = 0.0;
-    cue(uCueA.x, uCueA.z, css, uv, fq, px, vec2(0.0), m, l, dk);
+    cue(uCueA.x, uCueA.z, css, uv, fq, px, uRoomA, m, l, dk);
     M *= mix(vec3(1.0), m, uCueA.y); F *= mix(vec3(1.0), l, uCueA.y); dark = max(dark, dk * uCueA.y);
   }
   if (uCueB.y > 0.001) {
     vec3 m = vec3(1.0), l = vec3(1.0); float dk = 0.0;
-    cue(uCueB.x, uCueB.z, css, uv, fq, px, vec2(0.0), m, l, dk);
+    cue(uCueB.x, uCueB.z, css, uv, fq, px, uRoomB, m, l, dk);
     M *= mix(vec3(1.0), m, uCueB.y); F *= mix(vec3(1.0), l, uCueB.y); dark = max(dark, dk * uCueB.y);
   }
   // the open print is the screen: untouched by the cue, and in a dark room it glows
   if (uQK > 0.001) {
     float sd = max(max(edge(css, uQ0, uQ1), edge(css, uQ1, uQ2)), max(edge(css, uQ2, uQ3), edge(css, uQ3, uQ0)));
-    float inside = (1.0 - smoothstep(-1.5, 1.0, sd)) * uQK;
+    float inside = (1.0 - smoothstep(-1.5, 1.0, sd)) * uQK * (1.0 - gSolid);
     M = mix(M, vec3(1.0), inside); F = mix(F, vec3(1.0), inside);
     float glow = exp(-max(sd, 0.0) / (uSize.y * 0.085)) * (1.0 - inside) * uQK;
     vec3 fc = uFilm / max(max(uFilm.r, max(uFilm.g, uFilm.b)), 0.2);
@@ -328,7 +524,7 @@ function layer(hero, mode) {
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const U = {};
   ['uRes', 'uScale', 'uSize', 'uInvVP', 'uTime', 'uMode', 'uCueA', 'uCueB', 'uFoot', 'uAxes', 'uQ0', 'uQ1', 'uQ2', 'uQ3', 'uQK', 'uFilm',
-    'uSpot0', 'uSpot1', 'uSpot2', 'uSpotS0', 'uSpotS1', 'uSpotS2'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+    'uRoomA', 'uRoomB', 'uHead', 'uPrint', 'uLeft'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
   gl.uniform1f(U.uMode, mode);
   hero.appendChild(canvas);
   return { canvas, gl, U };
@@ -355,7 +551,7 @@ export function createStageLight(hero) {
   const show = (on) => { if (on === shown) return; shown = on; layers.forEach((L) => { L.canvas.style.visibility = on ? 'visible' : 'hidden'; }); };
   show(false);
   return {
-    // s: { time, invVP, a: [id, k, age], b: [id, k, age], foot, axes, quad: [8], qk, film: [3], spots: [12], spotsS: [6], fade }
+    // s: { time, invVP, a: [id, k, age], b: [id, k, age], roomA: [3], roomB: [3], foot, axes, quad: [8], qk, film: [3], head: [3], print: [4], left, fade }
     render(s) {
       const on = (s.a[1] > 0.001 || s.b[1] > 0.001) && s.fade > 0.001;
       show(on);
@@ -373,8 +569,8 @@ export function createStageLight(hero) {
         gl.uniform2f(U.uQ0, s.quad[0], s.quad[1]); gl.uniform2f(U.uQ1, s.quad[2], s.quad[3]);
         gl.uniform2f(U.uQ2, s.quad[4], s.quad[5]); gl.uniform2f(U.uQ3, s.quad[6], s.quad[7]);
         gl.uniform1f(U.uQK, s.qk); gl.uniform3fv(U.uFilm, s.film);
-        gl.uniform4f(U.uSpot0, ...s.spots.slice(0, 4)); gl.uniform4f(U.uSpot1, ...s.spots.slice(4, 8)); gl.uniform4f(U.uSpot2, ...s.spots.slice(8, 12));
-        gl.uniform2f(U.uSpotS0, s.spotsS[0], s.spotsS[1]); gl.uniform2f(U.uSpotS1, s.spotsS[2], s.spotsS[3]); gl.uniform2f(U.uSpotS2, s.spotsS[4], s.spotsS[5]);
+        gl.uniform3fv(U.uRoomA, s.roomA); gl.uniform3fv(U.uRoomB, s.roomB);
+        gl.uniform3fv(U.uHead, s.head); gl.uniform4fv(U.uPrint, s.print); gl.uniform1f(U.uLeft, s.left);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
     },

@@ -9,6 +9,7 @@ import { openPlayer } from '../../assets/js/player.js';   // tap the open print:
 import { LIGHT, LIGHT_FPS } from '../../assets/film/light.js';   // each film's light, frame by frame (tools/make_light.py)
 import { createRoomLight } from './roomlight.js';   // the paper under the grain: the room takes the film's colour
 import { createStageLight, CUE } from './stagelight.js';   // over everything: each film's lighting cue, the type included
+import { createProps } from './props.js';   // and the films' own things, carried out of the picture on to the page
 import { PIN_D as pinD, MINT_D as mintD, paintBack, paintBackFx } from './backs.js';   // the prints' backs, one per film
 
 const ASSETS = '../assets/';
@@ -479,15 +480,19 @@ export function initRing(opts) {
     light: !reduced && opts.ground && !new URLSearchParams(location.search).has('nostage')
       ? (() => { try { return createStageLight(hero); } catch (e) { console.warn('stage light', e); return null; } })() : null,
     head: [-4, 0, 1.5],   // the paper under the headline: x, z, and a radius that spans it (layout)
-    cues: [], quad: new Float32Array(8), spots: new Float32Array(12), spotsS: new Float32Array(6), film: [0.92, 0.9, 0.85], freeze: null,
+    left: -1e3,           // the paper's x left of which the copy stands, at the foot of the picture (layout; phones: none)
+    cues: [], quad: new Float32Array(8), print: new Float32Array(4), film: [0.92, 0.9, 0.85], freeze: null,
   };
+  lights.props = lights.light ? (() => { try { return createProps(hero); } catch (e) { console.warn('props', e); return null; } })() : null;
   function cueTo(id) {
     if (!lights.light || !(id in CUE)) return;
     lights.cues.forEach((q) => { q.target = 0; });
-    lights.cues.push({ id: CUE[id], t0: clock, k: 0, target: 1 });
-    if (id === 'ticket') measureHead();   // (the headline's spot: where it is now)
+    lights.cues.push({ id: CUE[id], t0: clock, k: 0, target: 1, room: rgb(TONES[id].room) });
+    measureHead();   // (the headline: where it is now)
+    lights.props?.start(id, clock);
   }
-  function cueOff() { lights.cues.forEach((q) => { q.target = 0; }); }
+  function cueOff() { lights.cues.forEach((q) => { q.target = 0; }); lights.props?.stop(clock); }
+  const NO_ROOM = [0.93, 0.9, 0.85];
   const sv = new THREE.Vector3();
   const scr = (x, y, z) => { sv.set(x, y, z).project(camera); return [(sv.x * 0.5 + 0.5) * W, (-sv.y * 0.5 + 0.5) * H]; };
   // the paper point under a hero pixel
@@ -505,6 +510,9 @@ export function initRing(opts) {
     const cx = r.left - hr.left + r.width * 0.4, cy = r.top - hr.top + r.height * 0.4;
     const c = floorAt(cx, cy), l = floorAt(r.left - hr.left, cy), rr = floorAt(r.right - hr.left, cy);
     lights.head = [c[0], c[1], Math.max(0.6, Math.hypot(rr[0] - l[0], rr[1] - l[1]) * 0.55)];
+    // the copy's right edge at the foot of the picture: the friends' city keeps to the right of it (desktop)
+    const copy = hero.querySelector('.hero-copy');
+    lights.left = W >= 760 && copy ? floorAt(copy.getBoundingClientRect().right - hr.left + 24, H * 0.97)[0] : -1e3;
   }
   function stageFrame(dt) {
     if (!lights.light) return;
@@ -515,7 +523,7 @@ export function initRing(opts) {
       lights.cues = [lights.cues.reduce((m, q) => (q.k > m.k ? q : m)), last];
     }
     let A = lights.cues.length > 1 ? lights.cues[0] : null, B = lights.cues[lights.cues.length - 1] || null;
-    if (lights.freeze) { A = null; B = { id: lights.freeze[0], k: 1, t0: clock - lights.freeze[1] }; }
+    if (lights.freeze) { A = null; B = { id: lights.freeze[0], k: 1, t0: clock - lights.freeze[1], room: rgb(TONES[Object.keys(CUE).find((n) => CUE[n] === lights.freeze[0])].room) }; }
     const fade = room.fade ?? 1;
     const cueV = (q) => (q ? [q.id, smooth(q.k), clock - q.t0] : [0, 0, 0]);
     // the open place: where the open print's foot stands, its scale, its axes (it faces the camera, a hair tilted)
@@ -527,29 +535,22 @@ export function initRing(opts) {
       const c = cards[openIdx];
       qk = clamp((c.open.x - 0.2) / 0.6);
       const pts = [[-1, BORDER], [1, BORDER], [1, CH - BORDER], [-1, CH - BORDER]].map(([sx, y]) => toScreen(corner.set(sx * (CW / 2 - BORDER), y, 0).applyMatrix4(c.mesh.matrixWorld)));
+      // its picture's top centre, height and width on screen (the cues' things come out of it)
+      const tx = (pts[2][0] + pts[3][0]) / 2, ty = (pts[2][1] + pts[3][1]) / 2, bx = (pts[0][0] + pts[1][0]) / 2, by = (pts[0][1] + pts[1][1]) / 2;
+      lights.print.set([tx, ty, Math.hypot(tx - bx, ty - by), Math.hypot(pts[2][0] - pts[3][0], pts[2][1] - pts[3][1])]);
       let area = 0; for (let k = 0; k < 4; k++) { const [x0, y0] = pts[k], [x1, y1] = pts[(k + 1) % 4]; area += x0 * y1 - x1 * y0; }
       if (area < 0) pts.reverse();
       pts.forEach(([x, y], k) => { lights.quad[k * 2] = x; lights.quad[k * 2 + 1] = y; });
       const cl = room.cols; lights.film = [0, 1, 2].map((i) => (cl[i] + cl[i + 3] + cl[i + 6] + cl[i + 9] + cl[i + 12] + cl[i + 15]) / 6);
     }
-    // ticket: three spotlights hunt across the paper; two find the print, the third finds the headline
-    const T = [A, B].find((q) => q && q.id === CUE.ticket);
-    if (T) {
-      const a = clock - T.t0;
-      for (let j = 0; j < 3; j++) {
-        const ph = j * 2.09, find = smooth(clamp((a - 1.25 - j * 0.22) / 1.1));
-        let x = -3.2 + 4.2 * Math.sin(a * 0.8 + ph) + (j - 1) * 2.0, z = 2.0 + 1.8 * Math.sin(a * 1.21 + ph * 1.6);
-        const to = j < 2 ? [openX + (j - 0.5) * 0.18 * openS, openZ + 0.2 * openS, 0.62 * openS] : lights.head;
-        x = lerp(x, to[0], find); z = lerp(z, to[1], find);
-        const r = lerp(0.72, to[2], find);
-        lights.spots.set([x, z, r, smooth(clamp((a - 0.25 - j * 0.18) / 0.35)) * (j < 2 ? 1 - 0.3 * find : 1)], j * 4);
-        const [sx, sy] = scr(x, 0, z); lights.spotsS[j * 2] = sx; lights.spotsS[j * 2 + 1] = sy;
-      }
-    }
     lights.light.render({
-      time: clock, invVP: room.invVP.elements, a: cueV(A), b: cueV(B), foot, axes,
-      quad: lights.quad, qk, film: lights.film, spots: lights.spots, spotsS: lights.spotsS, fade,
+      time: clock, invVP: room.invVP.elements, a: cueV(A), b: cueV(B), roomA: A ? A.room : NO_ROOM, roomB: B ? B.room : NO_ROOM, foot, axes,
+      quad: lights.quad, qk, film: lights.film, head: lights.head, print: lights.print, left: lights.left, fade,
     });
+    // the pin on the open print, on screen (things behind the print pass behind it too): its tip, head centre, radius
+    const pp = pinState.pos, pk = pinState.k ?? 1;
+    const tip = scr(pp.x, pp.y, pp.z), hd = scr(pp.x, pp.y + PIN_H * pk * 0.68, pp.z), hr = Math.abs(scr(pp.x, pp.y + PIN_H * pk, pp.z)[1] - hd[1]);
+    lights.props?.frame({ clock, fade, W, H, foot, qk, quad: lights.quad, print: lights.print, pin: pin.visible ? [tip[0], tip[1], hd[0], hd[1], hr] : null, project: scr, floorAt });
   }
 
   // phones: the stage runs to the foot of the first screen (the smallest visible height, with the browser's bars
@@ -1216,7 +1217,8 @@ export function initRing(opts) {
     get room() { return folded ? PAPER.room : room.hexNow; },   // the room the camera sees most of (scrolled away: bare paper, even once the ring sleeps)
     openRect: () => (openIdx >= 0 && cards[openIdx].open.x > 0.6 ? filmRect(cards[openIdx]) : null),   // the open print's picture (viewport px; tests)
     playFilm() { bringToFront(frontIndex(), FILM); },
-    stageCue(id, age) { lights.freeze = id == null ? null : [CUE[id] ?? id, age]; },   // tests: hold a cue at an age
+    propsDebug() { return lights.props?.debug(); },
+    stageCue(id, age) { lights.freeze = id == null ? null : [CUE[id] ?? id, age]; lights.props?.freeze(id, age); },   // tests: hold a cue at an age
     // where the loader's dot lands: the top of the deck, where the pin drops (viewport px)
     focus() { const [x, y] = toScreen(new THREE.Vector3(0, N * DEPTH * 1.1, 0)); const r = canvas.getBoundingClientRect(); return { x: r.left + x, y: r.top + y }; },
     ready: Promise.all([atlasVideo, reduced ? null : players[0].v].filter(Boolean).map((v) => new Promise((r) => { if (v.readyState >= 3) r(); v.addEventListener('canplay', r, { once: true }); setTimeout(r, 4000); }))),   // the atlas and the first film (for the loader)
