@@ -2,7 +2,7 @@ import { createFacade } from './facade.js';
 import { lights, setTheme, theme, flick, lightsLink } from './lights.js';
 import { WORDMARK, PIN } from './marks.js';
 import { onSideScroll } from '../assets/js/hwheel.js';
-import { CUTS, cutSrc, atlasSrc } from '../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
+import { CUTS, cutSrc, atlasSrc, prefetchCut } from '../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
 
 const gsap = window.gsap;
 const root = document.documentElement;
@@ -343,6 +343,7 @@ async function openCard(c, tok) {
   const shown = () => { cardVid.style.opacity = 1; };
   cardVid.addEventListener('playing', shown, { once: true });
   cardVid.play().catch(() => {});
+  prefetchCut('../assets/', CLIPS[ORDER[(ORDER.indexOf(c.tile) + 1) % 8]].id);   // the next window's film, so it starts at once
   card.setAttribute('aria-hidden', 'false'); card.setAttribute('aria-label', clip.title);
   c.hoverT = 1;
   S.pin.onCard = 1; S.pin.sill = 0;
@@ -522,6 +523,7 @@ let started = false;
 const start = () => { if (started) return; started = true; intro(); };
 Promise.all([document.fonts.ready, new Promise(r => { atlas.addEventListener('canplay', r, { once: true }); setTimeout(r, 1600); })]).then(start);
 atlas.play().catch(() => {});
+if (!REDUCED) prefetchCut('../assets/', CLIPS[ORDER[0]].id);   // the first window's film
 
 let rz;
 addEventListener('resize', () => {

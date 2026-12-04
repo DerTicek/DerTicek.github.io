@@ -27,3 +27,12 @@ export const cutFormat = (async () => {
 await Promise.race([cutFormat, new Promise((r) => setTimeout(r, 500))]);
 export const cutSrc = (assets, id) => `${assets}film/cuts/${id}${ext}`;
 export const atlasSrc = (assets) => `${assets}film/atlas${ext}`;
+// Fetch a cut into the HTTP cache ahead of time (for a page that loads a film only when it opens it): the video element
+// is then served from the cache and starts at once. Once per film, at low priority.
+const fetched = new Set();
+export const prefetchCut = (assets, id) => {
+  const url = cutSrc(assets, id);
+  if (fetched.has(url)) return;
+  fetched.add(url);
+  fetch(url, { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => fetched.delete(url));
+};
