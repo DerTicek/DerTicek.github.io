@@ -1,0 +1,191 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>VIBEZ hero: One app, the phones</title>
+<link rel="icon" href="data:,">
+<meta name="description" content="VIBEZ hero prototype: phones playing the films ride an endless figure-8; one at a time grows into the hero phone and plays its film.">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+
+<style>
+:root{
+  --teal:#007981; --ground:#076D72; --deep:#0B3F44; --night:#021F24; --bone:#ECE6D9; --bone-2:#F2ECE0; --paper:#F7F3EB;
+  --mint:#00FFB2; --white:#fff;
+  --gutter:clamp(20px, 4.45vw, 64px);
+  --ease-out:cubic-bezier(.16,1,.3,1);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%;background:var(--ground);color:#fff;overflow:hidden}
+body{font-family:'Red Hat Text',system-ui,sans-serif;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
+a{color:inherit;text-decoration:none}
+:focus-visible{outline:2px solid var(--bone-2);outline-offset:4px;border-radius:6px}
+
+/* the studio: teal sweep, light pool behind the phone, floor, vignette, paper grain */
+.stage{position:fixed;inset:0;overflow:hidden;
+  background:
+    radial-gradient(42% 46% at var(--px,60%) 44%, rgba(46,160,164,.42) 0%, rgba(46,160,164,0) 72%),
+    linear-gradient(180deg,#043F43 0%,#06595D 30%,#076D72 56%,#0A777C 74%,#087075 88%,#065F63 100%);}
+.stage::before{content:"";position:absolute;inset:0;pointer-events:none;
+  background:radial-gradient(120% 95% at var(--px,60%) 52%, rgba(2,31,36,0) 46%, rgba(2,31,36,.5) 100%)}
+.stage::after{content:"";position:absolute;inset:-50%;pointer-events:none;opacity:.07;mix-blend-mode:overlay;
+  background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)'/%3E%3C/svg%3E")}
+#gl{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y;cursor:grab}
+#gl.dragging{cursor:grabbing}
+#gl.on-phone{cursor:pointer}
+
+/* nav */
+.nav{position:fixed;z-index:5;top:0;left:0;right:0;height:88px;display:flex;align-items:center;gap:40px;padding:0 var(--gutter);opacity:0}
+.nav .brand{display:block;width:92px;flex:none}
+.nav .brand img{display:block;width:100%;height:auto}
+.nav ul{display:flex;gap:30px;list-style:none;margin-left:auto;margin-right:auto;font-size:15px;font-weight:500;letter-spacing:.005em}
+.nav ul a{color:rgba(255,255,255,.78);transition:color .3s}
+.nav ul a:hover{color:#fff}
+.nav .right{display:flex;align-items:center;gap:26px}
+.nav .token{font:500 12px/1 'Red Hat Mono',monospace;letter-spacing:.08em;color:rgba(255,255,255,.62)}
+.btn{display:inline-flex;align-items:center;gap:10px;height:46px;padding:0 22px;border-radius:999px;background:var(--bone-2);color:var(--deep);
+  font:600 15px/1 'Red Hat Text',sans-serif;letter-spacing:.005em;transition:background .35s var(--ease-out),transform .35s var(--ease-out)}
+.btn:hover{background:#fff;transform:translateY(-1px)}
+.nav .btn{height:42px;padding:0 20px;font-size:14px}
+.nav .menu{display:none;font:500 12px/1 'Red Hat Mono',monospace;letter-spacing:.1em;color:#fff;background:none;border:0;padding:12px 0}
+
+/* headline: three beats, the last ends in the pin's dot */
+.copy{position:fixed;z-index:4;left:var(--gutter);top:clamp(112px,15.5vh,150px);pointer-events:none}
+h1{font-family:'Red Hat Display',sans-serif;font-weight:500;letter-spacing:-.028em;font-size:clamp(40px,5.45vw,86px);line-height:1.0}
+h1 .l{display:block;overflow:hidden;padding:0 .06em .08em 0;margin-bottom:-.08em}
+h1 .l > span{display:inline-block;transform:translateY(108%)}
+h1 .l1,h1 .l2{transition:color .9s var(--ease-out)}
+h1.done .l1,h1.done .l2{color:rgba(255,255,255,.42)}
+.stop{position:relative;color:transparent}
+.stop::after{content:"";position:absolute;left:.03em;bottom:var(--dot-b,.25em);width:.19em;height:.19em;border-radius:50%;background:var(--mint);transform-origin:50% 100%}
+h1 .l3 .stop::after{transform:translateY(-2.4em) scale(0);opacity:0}
+h1.landed .l3 .stop::after{animation:drop .78s cubic-bezier(.3,0,.5,1) forwards}
+@keyframes drop{
+  0%{transform:translateY(-2.4em) scale(.6,1.3);opacity:1}
+  46%{transform:translateY(0) scale(.82,1.18)}
+  56%{transform:translateY(0) scale(1.34,.66)}
+  72%{transform:translateY(-.16em) scale(.94,1.07)}
+  86%{transform:translateY(0) scale(1.06,.95)}
+  100%{transform:translateY(0) scale(1,1);opacity:1}
+}
+
+/* lower left: the promise + the stores */
+.foot{position:fixed;z-index:4;left:var(--gutter);bottom:clamp(28px,5.2vh,52px);display:flex;flex-direction:column;gap:22px;max-width:390px}
+.foot p{font-size:17px;line-height:1.5;color:rgba(255,255,255,.8);opacity:0;text-wrap:pretty}
+.foot .row{display:flex;align-items:center;gap:14px;opacity:0}
+.badge{display:block;height:46px;border-radius:9px;overflow:hidden;transition:transform .35s var(--ease-out)}
+.badge:hover{transform:translateY(-1px)}
+.badge img{display:block;height:100%;width:auto}
+
+/* lower right: cities and the hint */
+.meta{position:fixed;z-index:4;right:var(--gutter);bottom:clamp(28px,5.2vh,52px);text-align:right;font:500 11px/1.7 'Red Hat Mono',monospace;letter-spacing:.12em;color:rgba(255,255,255,.56);opacity:0}
+.meta b{font-weight:500;color:rgba(255,255,255,.86)}
+
+/* the feature caption, set live under the phone */
+.cap{position:fixed;z-index:4;left:0;top:0;text-align:left;pointer-events:none}
+.cap .k{display:block;font:500 11px/1 'Red Hat Mono',monospace;letter-spacing:.16em;color:rgba(255,255,255,.6);margin-bottom:12px;overflow:hidden}
+.cap .k span{display:inline-block}
+.cap .t{display:block;overflow:hidden;font-family:'Red Hat Display',sans-serif;font-weight:500;letter-spacing:-.022em;font-size:clamp(22px,2vw,30px);line-height:1.12;padding-bottom:.08em;text-wrap:balance}
+.cap .t span{display:inline-block}
+
+/* tap the phone: the film, large */
+.big{position:fixed;inset:0;z-index:20;display:grid;place-items:center;background:rgba(2,31,36,.78);opacity:0;visibility:hidden;transition:opacity .5s var(--ease-out),visibility 0s linear .5s}
+.big.open{opacity:1;visibility:visible;transition:opacity .5s var(--ease-out)}
+.big figure{display:flex;flex-direction:column;align-items:center;gap:18px;transform:scale(.94);transition:transform .7s var(--ease-out)}
+.big.open figure{transform:none}
+.big canvas{display:block;height:min(78vh,860px);width:auto;aspect-ratio:9/16;border-radius:22px;background:#0B3F44;box-shadow:0 30px 80px -30px rgba(2,31,36,.7)}
+.big figcaption{font-family:'Red Hat Display',sans-serif;font-weight:500;font-size:26px;letter-spacing:-.02em}
+.big .x{position:absolute;top:28px;right:var(--gutter);font:500 12px/1 'Red Hat Mono',monospace;letter-spacing:.12em;color:#fff;background:none;border:1px solid rgba(255,255,255,.35);border-radius:999px;padding:12px 18px;cursor:pointer}
+
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+
+@media (max-width:1180px){ .nav ul{gap:22px;font-size:14px} .nav .token{display:none} }
+@media (max-width:980px){ .nav ul{display:none} .nav .right{margin-left:auto} }
+@media (max-width:760px){
+  .nav{height:72px;gap:16px}
+  .nav .brand{width:78px}
+  .nav .btn{height:38px;padding:0 16px;font-size:13px}
+  .nav .menu{display:block}
+  .copy{top:96px}
+  h1{font-size:clamp(38px,11vw,48px);line-height:1.02}
+  .foot{right:var(--gutter);max-width:none;gap:16px}
+  .foot p{display:none}
+  .foot .row{justify-content:space-between}
+  .badge{height:40px}
+  .meta{display:none}
+  .cap{text-align:center}
+  .cap .t{font-size:22px}
+  .big canvas{height:min(72vh,640px)}
+}
+@media (prefers-reduced-motion:reduce){
+  .cap{display:none}
+  h1 .l > span{transform:none}
+  .nav,.foot p,.foot .row,.meta{opacity:1}
+  h1 .l3 .stop::after{transform:none;opacity:1;animation:none}
+}
+</style>
+<meta name="robots" content="noindex, nofollow">
+<meta property="og:title" content="VIBEZ hero: One app, the phones">
+<meta property="og:description" content="Phones playing the films ride a figure-eight; one at a time grows to the front, plays its film and goes back as the next comes up.">
+<meta property="og:url" content="https://adros.me/vibez/one-app-phones/">
+<meta property="og:image" content="https://adros.me/vibez/one-app-phones/poster.jpg">
+<meta property="og:image:width" content="1600"><meta property="og:image:height" content="1000">
+<meta name="twitter:card" content="summary_large_image">
+</head>
+<body>
+<div class="stage" id="stage">
+  <canvas id="gl" aria-label="Phones playing the film's scenes ride a figure-8. One at a time grows to the front, plays its scene, and returns to the loop." role="img"></canvas>
+</div>
+
+<header class="nav" id="nav">
+  <a class="brand" href="#" aria-label="VIBEZ home"><img src="../assets/brand/wordmark-white.svg" alt="VIBEZ"></a>
+  <ul>
+    <li><a href="#">The app</a></li>
+    <li><a href="#">Travel</a></li>
+    <li><a href="#">Rewards</a></li>
+    <li><a href="#">Cities</a></li>
+    <li><a href="#">For venues</a></li>
+    <li><a href="#">Journal</a></li>
+  </ul>
+  <div class="right">
+    <a class="token" href="#">TOKEN ↗</a>
+    <a class="btn" href="#">Get the app</a>
+    <button class="menu" type="button" aria-label="Open menu">MENU</button>
+  </div>
+</header>
+
+<div class="copy">
+  <h1 id="hl" aria-label="One app. Endless plans. All sorted.">
+    <span class="l l1" aria-hidden="true"><span>One app.</span></span>
+    <span class="l l2" aria-hidden="true"><span>Endless plans.</span></span>
+    <span class="l l3" aria-hidden="true"><span>All sorted<span class="stop">.</span></span></span>
+  </h1>
+</div>
+
+<div class="foot" id="foot">
+  <p>For locals and tourists, VIBEZ brings the city to life. Discover the best events, cafes and restaurants, book your trip and meet your friends, all in one app.</p>
+  <div class="row">
+    <a class="badge" href="#" aria-label="Download on the App Store"><img src="../assets/brand/badge-ios.svg" alt="Download on the App Store"></a>
+    <a class="badge" href="#" aria-label="Get it on Google Play"><img src="../assets/brand/badge-play.png" alt="Get it on Google Play"></a>
+  </div>
+</div>
+
+<div class="meta" id="meta">
+  <div><b>LONDON · DUBAI · ISTANBUL</b></div>
+  <div>DRAG OR SCROLL TO SPIN THE LOOP</div>
+</div>
+
+<div class="cap" id="cap" aria-live="polite">
+  <span class="k"><span id="capK">01 · FLIGHTS</span></span>
+  <span class="t"><span id="capT">Book your flight<span class="stop">.</span></span></span>
+</div>
+
+<div class="big" id="big" role="dialog" aria-modal="true" aria-label="Film">
+  <button class="x" id="bigX" type="button">CLOSE</button>
+  <figure><canvas id="bigC" width="720" height="1280"></canvas><figcaption id="bigT"></figcaption></figure>
+</div>
+
+<script src="../assets/vendor/gsap.min.js"></script>
+<script type="module" src="phones.js"></script>
+</body>
+</html>

@@ -62,7 +62,7 @@ scene.add(new THREE.HemisphereLight(0xd6efea, 0x0b4a4e, 0.8));
 
 // ---------- textures ----------
 const loader = new THREE.TextureLoader();
-const appTex = loader.load(A + 'img/app/scr-home.jpg');
+const appTex = loader.load(A + 'img/app/scr-home-clean.jpg');   // the app with its status bar, no notch (painted out)
 appTex.colorSpace = THREE.SRGBColorSpace; appTex.anisotropy = 8;
 
 function mkVideo(src, loop) {
@@ -130,34 +130,6 @@ const scrMat = new THREE.ShaderMaterial({
 const screen = new THREE.Mesh(new THREE.PlaneGeometry(SCR.w, SCR.h), scrMat);
 screen.position.z = PH.d / 2 + PH.bev + 0.0015; screen.renderOrder = 2;
 phoneTilt.add(screen);
-// the Dynamic Island is part of the glass, not of the picture: it stays over the app, the film and a landing card.
-// Sized to the one baked into scr-home.jpg (196 x 58 px of 644 x 1400, centred, top at 19 px), a hair larger.
-{
-  const pxU = SCR.w / 644, iw = 199 * pxU, ih = 61 * pxU;
-  const mat = new THREE.ShaderMaterial({
-    transparent: true, toneMapped: false,
-    uniforms: { size: { value: new THREE.Vector2(iw, ih) }, lens: { value: new THREE.Vector2(68.5 * pxU, 0) }, lensR: { value: 9.5 * pxU } },
-    vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
-    fragmentShader: `
-      uniform vec2 size, lens; uniform float lensR; varying vec2 vUv;
-      float sdRR(vec2 p, vec2 b, float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
-      void main(){
-        vec2 p=(vUv-.5)*size; float d=sdRR(p,size*.5,size.y*.5); float aa=fwidth(d)*1.2;
-        float a=1.-smoothstep(-aa,aa,d); if(a<.002) discard;
-        vec3 col=vec3(.006,.007,.01);
-        float l=length(p-lens); float la=1.-smoothstep(lensR-aa,lensR+aa,l);
-        col=mix(col, vec3(.012,.018,.06), la*.9);                                   // the camera behind it
-        col+=vec3(.05,.07,.12)*(1.-smoothstep(0.,lensR*.45,length(p-lens-vec2(-.3,.3)*lensR)))*la;   // its glint
-        gl_FragColor=vec4(col,a);
-        #include <colorspace_fragment>
-      }`,
-  });
-  const island = new THREE.Mesh(new THREE.PlaneGeometry(iw, ih), mat);
-  island.position.set(0, SCR.h / 2 - 47.5 * pxU, screen.position.z + 0.0025);
-  island.renderOrder = 4;
-  phoneTilt.add(island);
-}
-
 // soft shadows on the studio floor
 function blobTex() {
   const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
