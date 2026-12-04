@@ -38,6 +38,7 @@ try {
     caption: hero.querySelector('.hero-caption'),
     label: hero.querySelector('.hero-label'),
     index: hero.querySelector('.ring-index'),
+    ground: embed ? null : document.querySelector('.ground'),   // the paper takes the colour of the film that plays (roomlight.js)
     reduced,
     onLand: landStop,
   });
@@ -62,7 +63,7 @@ revealHeadlines(document.querySelectorAll('.reveal'), { reduced });
 landPlates(document.querySelectorAll('main .chapter .plate'), { reduced });
 playWhenVisible(document.querySelectorAll('video[data-src]'));
 groundChapters([
-], '#ECE6D9');
+], () => ring?.room || '#ECE6D9');   // the hero's room (the film playing) is the ground the chapters start from
 
 // ---------- how it works: scrub the film's middle chapter by scroll ----------
 (() => {

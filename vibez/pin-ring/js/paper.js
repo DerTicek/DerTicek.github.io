@@ -87,7 +87,7 @@ export function groundChapters(chapters, base) {
   const meta = document.querySelector('meta[name="theme-color"]');
   const mix = gsap.utils.interpolate;
   const update = () => {
-    let c = base;
+    let c = typeof base === 'function' ? base() : base;
     const vh = innerHeight;
     chapters.forEach(({ el, color }) => {
       const top = el.getBoundingClientRect().top;

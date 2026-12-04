@@ -6,6 +6,8 @@ import { onSideScroll } from '../../assets/js/hwheel.js';
 import { CUTS, cutSrc, atlasSrc } from '../../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
 import { filmTexture, seekTo } from '../../assets/js/filmtex.js';   // per-frame uploads (Chrome under-reports frames of off-page videos)
 import { openPlayer } from '../../assets/js/player.js';   // tap the open print: the launch film, big, with sound
+import { LIGHT, LIGHT_FPS } from '../../assets/film/light.js';   // each film's light, frame by frame (tools/make_light.py)
+import { createRoomLight } from './roomlight.js';   // the paper under the grain: the room takes the film's colour
 
 const ASSETS = '../assets/';
 export const CLIPS = [
@@ -18,6 +20,25 @@ export const CLIPS = [
   { id: 'ticket',     title: 'Your phone is your ticket', line: 'Secure payment, the ticket in your pocket.',     in: 0, out: CUTS.ticket },
   { id: 'points',     title: 'Earn points and cashback',  line: 'Every visit brings bonuses and perks.',          in: 0, out: CUTS.points, light: true },
 ];
+// Each film's room: the colour the studio takes while it plays, from the film's own world, and the ink the page's
+// quiet type and the shadows take with it. Round the ring the rooms go in pairs, cool and warm, light and deep, and
+// the last two warm up into the rose of the coins.
+const TONES = {
+  flight:     { room: '#E1E9E7', ink: '#1C5158' },   // morning sky over the clouds
+  stay:       { room: '#CFE0DB', ink: '#0B4A4E' },   // the bed's teal velvet
+  table:      { room: '#F1DCD3', ink: '#713B32' },   // rosé by candlelight
+  venues:     { room: '#E8D4AE', ink: '#5E4420' },   // brass and the red carpet: the evening
+  favourites: { room: '#D8E7E1', ink: '#1F524C' },   // sea glass, the map's water
+  friends:    { room: '#BCD2CC', ink: '#0D3B3F' },   // dusk: friends heading out
+  ticket:     { room: '#F2D8C6', ink: '#69402F' },   // stage light, peach: the warmth rising into the last
+  points:     { room: '#E7C3B3', ink: '#723324' },   // rose clay, the coins' world
+};
+const PAPER = { room: '#ECE6D9', ink: '#0B3F44' };   // the bare studio
+const rgb = (hex) => [1, 3, 5].map((k) => parseInt(hex.slice(k, k + 2), 16) / 255);
+const toHex = (c) => '#' + c.map((v) => Math.round(clamp(v) * 255).toString(16).padStart(2, '0')).join('');
+// the films' light tracks, unpacked: per frame 6 colours (lower half L M R, upper half L M R)
+const TRACK = Object.fromEntries(Object.entries(LIGHT).map(([id, hex]) => [id, Float32Array.from({ length: hex.length / 2 }, (_, k) => parseInt(hex.slice(k * 2, k * 2 + 2), 16) / 255)]));
+
 const FILM = { id: 'lightson', title: 'Lights on', line: 'The pin lands on the table and the night begins.', in: 0, out: CUTS.lightson, delay: 1.7 };   // its title once the lights are on (0.67 s in)
 
 const N = 8, TAU = Math.PI * 2;
@@ -28,7 +49,8 @@ const IVORY = new THREE.Color('#F7F3EA');
 // light travels from the upper left (and a little in front) towards lower right and back
 const L = new THREE.Vector3(0.55, -1.0, -0.38).normalize();
 const TO_LIGHT = L.clone().negate();
-const SHADOW = new THREE.Color('#5E4C38');
+const SHADOW = new THREE.Color('#5E4C38');   // (takes a deep tone of the room: roomFrame)
+const SHADOW0 = [SHADOW.r, SHADOW.g, SHADOW.b];
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const lerp = (a, b, t) => a + (b - a) * t;
@@ -85,7 +107,7 @@ const cardVert = /* glsl */`
 const cardFrag = /* glsl */`
   uniform sampler2D uAtlas; uniform sampler2D uFull; uniform sampler2D uBack;
   uniform vec4 uTile; uniform float uZoom; uniform float uFullMix; uniform float uFog; uniform float uBlur; uniform float uLift;
-  uniform vec3 uBg; uniform vec3 uIvory; uniform vec3 uToLight; uniform vec2 uSize; uniform float uR; uniform float uBorder;
+  uniform vec3 uBg; uniform vec3 uAmb; uniform vec3 uIvory; uniform vec3 uToLight; uniform vec2 uSize; uniform float uR; uniform float uBorder;
   varying vec2 vUv; varying vec3 vNo; varying vec3 vNw;
   float sdRoundBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
   vec3 atlas(vec2 iuv, float bias) {
@@ -117,15 +139,15 @@ const cardFrag = /* glsl */`
       if (uFullMix > 0.001) img = mix(img, texture2D(uFull, iuv).rgb, uFullMix);
       // a print: the image sits a hair inside its ivory edge, with the faintest inner line
       float rim = smoothstep(aa * 3.0, 0.0, abs(d + aa * 1.5)) * 0.06;
-      col = mix(uIvory, img * (1.0 - rim), inside);
+      col = mix(uIvory * uAmb, img * (1.0 - rim), inside);   // the ivory edge takes the room's light, the picture keeps its own
       col *= 0.95 + 0.06 * lit;
       col *= 1.0 + 0.022 * (vUv.y - 0.5) - 0.018 * (vUv.x - 0.5) + uLift * 0.02;
     } else if (vNo.z < -0.5) {
       vec4 s = texture2D(uBack, vec2(1.0 - vUv.x, vUv.y));
-      col = mix(uIvory * vec3(0.985, 0.975, 0.955), s.rgb, s.a);
+      col = mix(uIvory * vec3(0.985, 0.975, 0.955), s.rgb, s.a) * uAmb;
       col *= 0.9 + 0.1 * lit;
     } else {
-      col = uIvory * (0.84 + 0.15 * lit);
+      col = uIvory * uAmb * (0.84 + 0.15 * lit);
     }
     col = mix(col, uBg, uFog);
     gl_FragColor = vec4(col, 1.0);
@@ -231,7 +253,7 @@ export function initRing(opts) {
       uAtlas: { value: atlasTex }, uFull: { value: blank }, uBack: { value: blank },
       uTile: { value: new THREE.Vector4((i % 4) / 4, 1 - (Math.floor(i / 4) + 1) / 2, 0.25, 0.5) },
       uFullMix: { value: 0 }, uZoom: { value: 1 }, uFog: { value: 0 }, uBlur: { value: 0 }, uLift: { value: 0 },
-      uBg: { value: BONE }, uIvory: { value: IVORY }, uToLight: { value: TO_LIGHT },
+      uBg: { value: BONE.clone() }, uAmb: { value: new THREE.Color(1, 1, 1) }, uIvory: { value: IVORY }, uToLight: { value: TO_LIGHT },
       uSize: { value: new THREE.Vector2(CW, CH) }, uR: { value: CR }, uBorder: { value: BORDER },
     };
     const mat = new THREE.ShaderMaterial({ uniforms, vertexShader: cardVert, fragmentShader: cardFrag });
@@ -307,8 +329,9 @@ export function initRing(opts) {
     return { mesh, mat, t0: -1, size: 1, a: 0.16 };
   });
   let rippleNext = 0;
-  function ripple(x, z, size = 1, a = 0.16) {
+  function ripple(x, z, size = 1, a = 0.16, ink = room.inkNow) {
     const r = ripples[rippleNext++ % ripples.length];
+    r.mat.uniforms.uColor.value.setRGB(...ink);   // in the room's ink
     r.mesh.position.set(x, 0.001, z); r.t0 = clock; r.size = size; r.a = a; r.mesh.visible = true;
   }
 
@@ -329,6 +352,102 @@ export function initRing(opts) {
   // the open print: where it stands, how big it gets, how big the pin on it gets (phones: framed to fill the stage)
   let W = 1, H = 1, ppu = 100, labelAbs = true, openX = 0, openZ = R + 2.85, openS = 1.4, pinK = 1, stageTop = -Infinity;
   const OPEN_TILT = -0.06;
+  // ---------- the room's light (roomlight.js): the paper takes the colour of the film that plays ----------
+  // A film's room blooms out across the paper from the print the pin lands on, like pigment on wet paper; the fog the
+  // far prints melt into, their ivory edges, the shadows, the ripples and the page's quiet type follow it.
+  const BLOOM_T = 2.7;                       // s until a bloom has reached the paper's far edge
+  const bloomR = (t) => 2.4 * easeOutCubic(clamp(t / 0.75)) + 340 * Math.pow(smooth(clamp((t - 0.15) / (BLOOM_T - 0.15))), 4);
+  const room = {
+    light: opts.ground ? (() => { try { return createRoomLight(opts.ground); } catch (e) { console.warn('room light', e); return null; } })() : null,
+    base: rgb(PAPER.room), ink: rgb(PAPER.ink), blooms: [], inkNow: rgb(PAPER.ink), hexNow: PAPER.room,
+    invVP: new THREE.Matrix4(), heroTop: 0, heroLeft: 0, camKey: 0, cssInk: '', cols: new Float32Array(18),
+  };
+  // the pin lands, the print opens: its room spreads from where it stands (reduced motion: it fades in in place)
+  function bloomTo(tone, x, z) {
+    if (!tone) return;
+    const col = rgb(tone.room), ink = rgb(tone.ink);
+    const top = room.blooms[room.blooms.length - 1];
+    if (top && top.col.every((v, k) => Math.abs(v - col[k]) < 1e-3)) return;   // already that room
+    if (!top && room.base.every((v, k) => Math.abs(v - col[k]) < 1e-3)) return;
+    if (room.blooms.length >= 2) { const b = room.blooms.shift(); room.base = b.col; room.ink = b.ink; }
+    room.blooms.push({ col, ink, x, z, t0: clock, seed: Math.random() * 40 });
+    if (!reduced) ripple(x, z, 1.05, 0.2, ink);   // the beat it starts on, in its own ink
+  }
+  const roomAt = (x, z) => {
+    let c = room.base;
+    for (const b of room.blooms) {
+      const t = clock - b.t0, r = reduced ? 1e4 : bloomR(t), soft = 0.018 * r + 0.012;
+      const k = (reduced ? smooth(clamp(t / 0.6)) : 1) * (1 - clamp((Math.hypot(x - b.x, z - b.z) - (r - soft)) / (2 * soft)));
+      if (k > 0) c = c.map((v, i) => lerp(v, b.col[i], k));
+    }
+    return c;
+  };
+  const amb = (c) => [0, 1, 2].map((i) => lerp(1, c[i] / [0.925, 0.902, 0.851][i], 0.42));
+  const NO_BLOOM = [0, 0, 0, 0], NO_COL = [0, 0, 0];
+  // the hero scrolled away: the paper's light fades and the page's own ground (its chapters' colours) shows
+  function roomFade() {
+    if (!room.light) return 0;
+    const fade = clamp((room.heroTop - window.scrollY + H) / (window.innerHeight * 0.6));
+    if (room.fade !== fade) { room.fade = fade; room.light.canvas.style.opacity = fade.toFixed(3); }
+    return fade;
+  }
+  if (room.light) window.addEventListener('scroll', roomFade, { passive: true });
+  function roomFrame() {
+    // a bloom that has reached the far edge becomes the room
+    while (room.blooms.length && clock - room.blooms[0].t0 >= (reduced ? 0.6 : BLOOM_T)) { const b = room.blooms.shift(); room.base = b.col; room.ink = b.ink; }
+    // the page's quiet type and the ripples: the newest room's ink, as it spreads
+    const nb = room.blooms[room.blooms.length - 1];
+    const prog = nb ? smooth(clamp((clock - nb.t0) / (reduced ? 0.6 : 1.5))) : 1;
+    const ink0 = room.blooms.length > 1 ? room.blooms[0].ink : room.ink;
+    room.inkNow = nb ? ink0.map((v, i) => lerp(v, nb.ink[i], prog)) : room.ink;
+    const ink255 = room.inkNow.map((v) => Math.round(v * 255)).join(', ');
+    if (ink255 !== room.cssInk) {
+      room.cssInk = ink255;
+      hero.style.setProperty('--fg-2', `rgba(${ink255}, .55)`);
+      hero.style.setProperty('--rule', `rgba(${ink255}, .16)`);
+      hero.style.setProperty('--film', `rgb(${ink255})`);
+    }
+    // the room the camera sees most of (for the browser's bar and the ground under the page)
+    const mid = roomAt(0, 2.5); room.hexNow = toHex(mid);
+    // the prints: fog and ivory in the room's light where each stands; the shadows a deep tone of it
+    cards.forEach((c) => {
+      const rc = roomAt(c.pivot.position.x, c.pivot.position.z);
+      c.uniforms.uBg.value.setRGB(rc[0] * 1.004, rc[1] * 1.004, rc[2] * 1.004);
+      c.uniforms.uAmb.value.setRGB(...amb(rc));
+    });
+    SHADOW.setRGB(...[0, 1, 2].map((i) => lerp(SHADOW0[i], mid[i] * 0.36, 0.45)));
+    if (!room.light) return;
+    // the paper
+    const top = room.heroTop - window.scrollY, left = room.heroLeft - window.scrollX;   // (from layout: reading the DOM here would force a layout)
+    if (roomFade() <= 0) return;
+    const bl = room.blooms.map((b) => {
+      const t = clock - b.t0;
+      return { col: b.col, f: [b.x, b.z, reduced ? 1e4 : bloomR(t), reduced ? smooth(clamp(t / 0.6)) : 1], s: [b.seed, 0.4 * (1 - smooth(clamp((t - 0.4) / 1.4)))] };
+    });
+    // the open print's light: its picture now (its cut's frame, else the rest pose its tile shows)
+    let poolK = 0, foot = [0, 0, 1, 1], axes = [1, 0, 0, 1];
+    if (openIdx >= 0) {
+      const c = cards[openIdx], clip = shot && shot.c === c ? shot.clip : c.clip, tr = TRACK[clip.id];
+      if (tr) {
+        const n = tr.length / 18;
+        const f = shot && shot.c === c && c.fullMix > 0.5 ? clamp(Math.floor(shot.pl.v.currentTime * LIGHT_FPS), 0, n - 1) : n - 1;
+        for (let k = 0; k < 18; k++) room.cols[k] = tr[f * 18 + k];
+        const e = c.mesh.matrixWorld.elements, sc = c.pivot.scale.x;
+        const rl = Math.hypot(e[0], e[2]) || 1, fl = Math.hypot(e[8], e[10]) || 1;
+        foot = [c.pivot.position.x, c.pivot.position.z, CW * 0.5 * sc, 0.75 * sc];
+        axes = [e[0] / rl, e[2] / rl, e[8] / fl, e[10] / fl];
+        poolK = smooth(clamp((c.open.x - 0.15) / 0.85)) * 0.8;
+      }
+    }
+    room.light.render({
+      hero: [left, top, W, H], invVP: room.invVP.elements, camKey: room.camKey + ':' + W + 'x' + H,
+      base: room.base,
+      b1: bl[0] ? bl[0].col : NO_COL, f1: bl[0] ? bl[0].f : NO_BLOOM, s1: bl[0] ? bl[0].s : [0, 0],
+      b2: bl[1] ? bl[1].col : NO_COL, f2: bl[1] ? bl[1].f : NO_BLOOM, s2: bl[1] ? bl[1].s : [0, 0],
+      foot, axes, poolK, cols: room.cols,
+    });
+  }
+
   // phones: the stage runs to the foot of the first screen (the smallest visible height, with the browser's bars
   // showing), so the print that comes forward is seen whole without scrolling
   const svh = document.createElement('div');
@@ -361,6 +480,8 @@ export function initRing(opts) {
     camera.projectionMatrix.elements[9] = (sy / H * 2 - 1);
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
+    room.invVP.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
+    room.heroTop = hr.top + window.scrollY; room.heroLeft = hr.left + window.scrollX; room.camKey++;
     stageTop = phone ? sr.top - hr.top : -Infinity;
     if (phone) fitOpen(sr.top - hr.top, sr.bottom - hr.top);
     else { openZ = R + 2.85; openS = 1.4; pinK = 1; }
@@ -678,6 +799,7 @@ export function initRing(opts) {
   // ---------- choreography ----------
   async function openCard(i, my, clip) {
     const c = cards[i];
+    bloomTo(TONES[(clip || c.clip).id], c.pivot.position.x, c.pivot.position.z);   // its room spreads from where it stands
     openIdx = i; c.open.target = 1;
     setCaption(c, clip);
     const ok = await playShot(c, my, clip);
@@ -890,6 +1012,7 @@ export function initRing(opts) {
     fold = p;
     if (p > 0.06 && !folded && introDone) {
       folded = true; interrupt();
+      bloomTo(PAPER, 0, 0);   // the colour drains back into the bare paper as the ring lies down
       if (pinState.on != null || pinState.motion) hop(new THREE.Vector3(0, 0, 0), { dur: 0.5, peak: 0.45 });
     } else if (p < 0.02 && folded) {
       folded = false;
@@ -939,6 +1062,7 @@ export function initRing(opts) {
     // index progress
     if (shot) idxBar.style.transform = `scaleX(${clamp((clock - shot.start) / shot.hold).toFixed(4)})`;
     placeCaption();
+    roomFrame();
     render();
   }
   function render() { renderer.render(scene, camera); }
@@ -966,6 +1090,7 @@ export function initRing(opts) {
     pinState.on = 0; openIdx = 0; cards[0].open.x = cards[0].open.target = 1;
     cards.forEach(poseCard);
     playShot(cards[0], run); setCaption(cards[0]); setIndex(0);
+    bloomTo(TONES[cards[0].clip.id], 0, 0);
     posePin(0.016);
   } else {
     cards.forEach(poseCard); posePin(0);
@@ -980,6 +1105,7 @@ export function initRing(opts) {
 
   const api = {
     step, bringToFront, setFold, hold,
+    get room() { return folded ? PAPER.room : room.hexNow; },   // the room the camera sees most of (scrolled away: bare paper, even once the ring sleeps)
     openRect: () => (openIdx >= 0 && cards[openIdx].open.x > 0.6 ? filmRect(cards[openIdx]) : null),   // the open print's picture (viewport px; tests)
     playFilm() { bringToFront(frontIndex(), FILM); },
     // where the loader's dot lands: the top of the deck, where the pin drops (viewport px)
