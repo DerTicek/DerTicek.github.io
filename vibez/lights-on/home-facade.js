@@ -3,6 +3,7 @@ import { lights, setTheme, theme, flick, lightsLink } from './lights.js';
 import { WORDMARK, PIN } from './marks.js';
 import { onSideScroll } from '../assets/js/hwheel.js';
 import { CUTS, cutSrc, atlasSrc, prefetchCut } from '../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
+import { openPlayer } from '../assets/js/player.js';   // tap the open window: the launch film, big, with sound
 await window.VZLoader?.idle;   // the loading screen's paper comes in first: the page's heavy start (WebGL, shaders) waits for a still moment (assets/loader/)
 
 const gsap = window.gsap;
@@ -364,12 +365,12 @@ function playUntil(clip, tok) {
   // play the cut; it stops on its rest pose (the picture its window shows) and the card holds it a beat (the card's
   // slow push-in keeps it alive), at least 2.6 s in all
   return new Promise(res => {
-    const dur = clip.out - clip.in, t0 = now(), min = Math.max(dur + .55, 2.6), max = dur + 2.5;
+    const dur = clip.out - clip.in, t0 = showNow(), min = Math.max(dur + .55, 2.6), max = dur + 2.5;
     const chk = () => {
       if (tok !== runTok) return res(false);
       const done = cardVid.currentTime >= clip.out || cardVid.ended;
       if (done && !cardVid.paused) cardVid.pause();
-      if (!HOLD && ((done && now() - t0 >= min) || now() - t0 > max)) return res(true);
+      if (!HOLD && !held && ((done && showNow() - t0 >= min) || showNow() - t0 > max)) return res(true);
       setTimeout(chk, 40);
     };
     chk();
@@ -391,6 +392,31 @@ async function closeCard(fast = false) {
   card.style.visibility = 'hidden'; card.setAttribute('aria-hidden', 'true');
   cardVid.pause();
 }
+// ---- the player: tap the open window and its picture grows into the launch film, from this shot's line ----------
+// While it is open the show holds still: gsap's timeline stops (every move of the pin and the card is a tween), the
+// cut pauses, and the cut's hold runs on a clock that stops with it
+let held = false, heldAt = 0, heldFor = 0;
+const showNow = () => now() - heldFor - (held ? now() - heldAt : 0);
+let cutWasPlaying = false;
+function hold(on) {
+  if (on === held) return;
+  held = on;
+  if (on) { heldAt = now(); gsap.globalTimeline.pause(); cutWasPlaying = !cardVid.paused; cardVid.pause(); atlas.pause(); }
+  else { heldFor += now() - heldAt; gsap.globalTimeline.resume(); if (cutWasPlaying) cardVid.play().catch(() => {}); if (S.visible && !REDUCED) atlas.play().catch(() => {}); }
+}
+const glass = card.querySelector('.card-glass');
+glass.style.cursor = 'zoom-in';
+glass.addEventListener('click', () => {
+  const st = S.card;
+  if (!st.open || st.p < 0.8 || held) return;
+  const clip = CLIPS[S.cells[st.cell].tile];
+  const cover = cardVid.readyState >= 2 && cardVid.style.opacity !== '0' ? cardVid : cardPoster.complete && cardPoster.naturalWidth ? cardPoster : null;
+  openPlayer({
+    id: clip.id, title: clip.title, cover,
+    from: () => { const r = glass.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height, radius: parseFloat(getComputedStyle(glass).borderBottomLeftRadius) || 20 }; },
+    onOpen: () => hold(true), onClose: () => hold(false),
+  });
+});
 async function userOpen(c) {
   if (S.busy) return;
   if (S.mode === 'night') { dropAndLight(c); return; }

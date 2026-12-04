@@ -7,6 +7,7 @@ import * as THREE from '../assets/vendor/three.module.min.js';
 import { onSideScroll } from '../assets/js/hwheel.js';
 import { CUTS, cutSrc, atlasSrc } from '../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
 import { filmTexture, seekTo } from '../assets/js/filmtex.js';   // per-frame uploads (Chrome under-reports frames of off-page videos)
+import { openPlayer } from '../assets/js/player.js';   // tap the open window: the launch film, big, with sound
 
 const ASSETS = '../assets/';
 export const CLIPS = [
@@ -891,7 +892,7 @@ export function initLightsRing(opts) {
     }
     if (e.pointerType === 'mouse' && e.target === canvas && introDone) {
       const i = pick(e);
-      if (i !== hovered) { hovered = i; canvas.style.cursor = i >= 0 ? 'pointer' : ''; }
+      if (i !== hovered) { hovered = i; canvas.style.cursor = i >= 0 ? (i === openIdx ? 'zoom-in' : 'pointer') : ''; }
     }
   }, { passive: true });
   const up = (e) => {
@@ -903,11 +904,39 @@ export function initLightsRing(opts) {
       scheduleResume(0.7);
       return;
     }
-    if (performance.now() - was.t < 450) { const i = pick(e); if (i >= 0) bringToFront(i); }
+    if (performance.now() - was.t < 450) {
+      const i = pick(e);
+      if (i >= 0 && i === openIdx && shot && shot.c.i === i && cards[i].open.x > 0.6) expand(i);   // the film playing: it grows into the player
+      else if (i >= 0) bringToFront(i);
+    }
   };
   window.addEventListener('pointerup', up);
   window.addEventListener('pointercancel', (e) => { if (down && e.pointerId === down.id) { down.moved = true; up(e); } });
   canvas.addEventListener('pointerleave', () => { if (hovered >= 0) { hovered = -1; canvas.style.cursor = ''; } });
+
+  // ---------- the player: the open window's picture grows into the launch film, from this shot's line ----------
+  // where the picture is on screen (inside the window's frame), for the player to grow out of and land back in
+  const filmRect = (c) => {
+    const r = canvas.getBoundingClientRect();
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    [[-1, BORDER], [1, BORDER], [1, CH - BORDER], [-1, CH - BORDER]].forEach(([sx, y]) => {
+      const [x, yy] = toScreen(corner.set(sx * (CW / 2 - BORDER), y, 0).applyMatrix4(c.mesh.matrixWorld));
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, yy); y1 = Math.max(y1, yy);
+    });
+    const width = x1 - x0;
+    return { left: r.left + x0, top: r.top + y0, width, height: y1 - y0, radius: Math.max(2, (CR - BORDER * 0.7) * width / (CW - 2 * BORDER)) };
+  };
+  let held = false;   // the player is open over the page: the show stands still behind it
+  const holdShow = (on) => {
+    held = on;
+    if (on) stop(); else if (!document.hidden && hero.getBoundingClientRect().bottom > 0) start();
+  };
+  function expand(i) {
+    const c = cards[i], clip = shot && shot.c === c ? shot.clip : c.clip;
+    const v = shot && shot.c === c && c.fullTarget ? shot.pl.v : null;   // the cut in the window now (else its rest pose: the poster)
+    if (hovered >= 0) { hovered = -1; canvas.style.cursor = ''; }
+    openPlayer({ id: clip.id, title: clip.title, from: () => filmRect(c), cover: v, onOpen: () => holdShow(true), onClose: () => holdShow(false) });
+  }
 
   function bringToFront(i) {
     if (!introDone || folded || busy) return;
@@ -1022,7 +1051,7 @@ export function initLightsRing(opts) {
   }
   function render() { renderer.render(scene, camera); }
   function start() {
-    if (running) return; running = true; last = performance.now();
+    if (running || held) return; running = true; last = performance.now();
     atlasVideo?.play().catch(() => {});
     if (shot) shot.pl.v.play().catch(() => {});
     renderer.setAnimationLoop(tick);
@@ -1066,7 +1095,8 @@ export function initLightsRing(opts) {
   if (reduced) start();
 
   const api = {
-    step, bringToFront, setFold, nightAgain, lightUp,
+    step, bringToFront, setFold, nightAgain, lightUp, hold: holdShow,
+    openRect: () => (openIdx >= 0 && cards[openIdx].open.x > 0.6 ? filmRect(cards[openIdx]) : null),   // the open window's picture (viewport px; tests)
     get mode() { return mode; }, get busy() { return busy; },
     // where the loader's dot lands: the middle of the front window, where the pin comes down and the light starts
     focus() { const c = cards[frontIndex()]; const [x, y] = toScreen(c.mid); const r = canvas.getBoundingClientRect(); return { x: r.left + x, y: r.top + y }; },

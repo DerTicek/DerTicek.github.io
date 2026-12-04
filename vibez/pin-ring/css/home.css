@@ -199,12 +199,14 @@
   .hero-copy { display: contents; }
   .hero-eyebrow { order: 1; margin-bottom: 18px; }
   .h1 { order: 2; font-size: clamp(38px, 11.2vw, 60px); }
-  .lede { order: 3; margin-top: 18px; font-size: 16px; }
+  /* the first screen is the headline and the ring (ring.js fits the stage to its foot, so the print that comes
+     forward is seen whole); the lede and the buttons follow under it */
   .ring-stage { order: 4; height: clamp(470px, 142vw, 640px); margin: 0 calc(var(--gut) * -1) 0; }
-  .hero-label { order: 5; position: static; width: auto; transform: none !important; margin-top: 2px; min-height: 64px; }
+  .hero-label { order: 5; position: static; width: auto; transform: none !important; margin-top: 14px; min-height: 64px; }   /* starts under the fold */
   .hero-label .cap-line { font-size: 14.5px; }
-  .ctas { order: 6; margin-top: 22px; pointer-events: auto; }
-  .hero .badges { order: 7; margin-top: 16px; pointer-events: auto; }
+  .lede { order: 6; margin-top: 10px; font-size: 16px; }
+  .ctas { order: 7; margin-top: 22px; pointer-events: auto; }
+  .hero .badges { order: 8; margin-top: 16px; pointer-events: auto; }
   .hero .badges, .ctas { position: relative; z-index: 2; }
   .ring-index { position: relative; bottom: auto; margin: 26px 0 0; padding-bottom: 30px; }
   .idx-text { min-width: 0; font-size: 11.5px; }

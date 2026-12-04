@@ -5,6 +5,7 @@ import * as THREE from '../assets/vendor/three.module.min.js';
 import { onSideScroll } from '../assets/js/hwheel.js';
 import { CUTS, cutSrc, atlasSrc } from '../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
 import { filmTexture } from '../assets/js/filmtex.js';   // per-frame uploads (Chrome under-reports frames of off-page videos)
+import { openPlayer } from '../assets/js/player.js';   // tap the playing phone: the launch film, big, with sound
 await window.VZLoader?.idle;   // the loading screen's paper comes in first: the page's heavy start (WebGL, shaders) waits for a still moment (assets/loader/)
 
 const Q = new URLSearchParams(location.search);
@@ -165,7 +166,7 @@ for (let i = 0; i < N; i++) {
   const scr = new THREE.Mesh(screenGeo, mat);
   scr.position.z = PH.d / 2 + PH.bev + 0.0015; scr.renderOrder = 2;
   root.add(scr);
-  phones.push({ i, tile, root, mat, mode: 'loop', k: 0, dur: 1, appear: 0, mist: 0, m0: 0, vmix: 0, vt: 0, pl: null,
+  phones.push({ i, tile, root, scr, mat, mode: 'loop', k: 0, dur: 1, appear: 0, mist: 0, m0: 0, vmix: 0, vt: 0, pl: null,
     p0: new THREE.Vector3(), q0: new THREE.Quaternion(), s0: 1 });
 }
 
@@ -324,9 +325,25 @@ function tap(e) {
   if (show.state === 'play' && hitHero(e.clientX, e.clientY)) openBig();
   else if (show.state === 'idle') show.wait = 0;
 }
+// where a phone's screen is on the page (viewport px), for the player to grow out of and land back in
+const scrV = new THREE.Vector3();
+function screenRect(mesh) {
+  const r = canvas.getBoundingClientRect(); let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (const [sx, sy] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) {
+    scrV.set(sx * SCR.w / 2, sy * SCR.h / 2, 0).applyMatrix4(mesh.matrixWorld).project(camera);
+    const x = (scrV.x * 0.5 + 0.5) * r.width, y = (-scrV.y * 0.5 + 0.5) * r.height;
+    x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y);
+  }
+  return { left: r.left + x0, top: r.top + y0, width: x1 - x0, height: y1 - y0, radius: SCR.r * (x1 - x0) / SCR.w };
+}
+let held = false;   // the player is open: the scene holds still behind it
+// the hero phone's film grows into the player (assets/js/player.js): the launch film from this shot's line, with sound
 function openBig() {
-  bigOpen = true; $('#bigT').innerHTML = FEAT[show.cur.tile].t + '<span class="stop">.</span>';
-  big.classList.add('open'); lastFocus = document.activeElement; bigX.focus({ preventScroll: true });
+  const ph = show.cur, f = FEAT[ph.tile], v = ph.pl && ph.pl.v;
+  openPlayer({
+    id: f.id, title: f.t, cover: v && v.readyState >= 2 ? v : null, solid: true, from: () => screenRect(ph.scr),
+    onOpen: () => { held = true; pause(); }, onClose: () => { held = false; if (!document.hidden) play(); },
+  });
 }
 function closeBig() { bigOpen = false; big.classList.remove('open'); if (lastFocus && lastFocus.focus) lastFocus.focus({ preventScroll: true }); }
 bigX.addEventListener('click', closeBig);
@@ -584,10 +601,10 @@ function placeCap() {
 
 // ---------- run only when seen ----------
 const heroVideo = () => (show.state === 'play' && show.cur && show.cur.pl ? show.cur.pl.v : null);
-function play() { if (running) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); if (atlasV) atlasV.play().catch(() => {}); heroVideo()?.play().catch(() => {}); }
+function play() { if (running || held) return; running = true; last = performance.now(); raf = requestAnimationFrame(frame); if (atlasV) atlasV.play().catch(() => {}); heroVideo()?.play().catch(() => {}); }
 function pause() { running = false; cancelAnimationFrame(raf); if (atlasV) atlasV.pause(); players.forEach(p => p.v.pause()); }
 document.addEventListener('visibilitychange', () => document.hidden ? pause() : play());
 new IntersectionObserver(es => es.forEach(e => e.isIntersecting ? play() : pause())).observe(document.getElementById('stage'));
 if (atlasV) { const p = atlasV.play(); if (p && p.catch) p.catch(() => addEventListener('pointerdown', () => atlasV.play(), { once: true })); }
 raf = requestAnimationFrame(frame);
-window.__h = { phones, show, players, get T() { return (performance.now() - T0) / 1000; }, get phase() { return phase; }, get vel() { return vel; }, atlasV };
+window.__h = { playRect: () => (show.state === 'play' && show.cur ? screenRect(show.cur.scr) : null), phones, show, players, get T() { return (performance.now() - T0) / 1000; }, get phase() { return phase; }, get vel() { return vel; }, atlasV };

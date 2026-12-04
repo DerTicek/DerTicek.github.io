@@ -5,6 +5,7 @@ import * as THREE from '../../assets/vendor/three.module.min.js';
 import { onSideScroll } from '../../assets/js/hwheel.js';
 import { CUTS, cutSrc, atlasSrc } from '../../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
 import { filmTexture, seekTo } from '../../assets/js/filmtex.js';   // per-frame uploads (Chrome under-reports frames of off-page videos)
+import { openPlayer } from '../../assets/js/player.js';   // tap the open print: the launch film, big, with sound
 
 const ASSETS = '../assets/';
 export const CLIPS = [
@@ -328,7 +329,20 @@ export function initRing(opts) {
   // the open print: where it stands, how big it gets, how big the pin on it gets (phones: framed to fill the stage)
   let W = 1, H = 1, ppu = 100, labelAbs = true, openX = 0, openZ = R + 2.85, openS = 1.4, pinK = 1, stageTop = -Infinity;
   const OPEN_TILT = -0.06;
+  // phones: the stage runs to the foot of the first screen (the smallest visible height, with the browser's bars
+  // showing), so the print that comes forward is seen whole without scrolling
+  const svh = document.createElement('div');
+  svh.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none';
+  document.body.appendChild(svh);
+  function fitStage() {
+    if (hero.clientWidth >= 760) { if (stage.style.height) stage.style.height = ''; return; }
+    const vis = svh.offsetHeight || window.innerHeight;
+    const top = stage.getBoundingClientRect().top + window.scrollY;
+    const h = Math.round(clamp(vis - top - 10, 340, 640));
+    if (Math.abs(stage.offsetHeight - h) > 1) stage.style.height = h + 'px';
+  }
   function layout() {
+    fitStage();
     W = hero.clientWidth; H = hero.clientHeight;
     const phone = W < 760;
     labelAbs = getComputedStyle(opts.label).position === 'absolute';
@@ -786,7 +800,7 @@ export function initRing(opts) {
     }
     if (e.pointerType === 'mouse' && e.target === canvas && introDone) {
       const i = pick(e);
-      if (i !== hovered) { hovered = i; canvas.style.cursor = i >= 0 ? 'pointer' : ''; }
+      if (i !== hovered) { hovered = i; canvas.style.cursor = i >= 0 ? (i === openIdx ? 'zoom-in' : 'pointer') : ''; }
     }
   }, { passive: true });
   const up = (e) => {
@@ -800,11 +814,36 @@ export function initRing(opts) {
     }
     if (performance.now() - was.t < 450) {
       const i = pick(e);
-      if (i >= 0) bringToFront(i);
+      if (i >= 0 && i === openIdx && cards[i].open.x > 0.6) expand(i);   // the film playing: it grows into the player
+      else if (i >= 0) bringToFront(i);
     }
   };
   window.addEventListener('pointerup', up); window.addEventListener('pointercancel', (e) => { if (down && e.pointerId === down.id) { down.moved = true; up(e); } });
   canvas.addEventListener('pointerleave', () => { if (hovered >= 0) { hovered = -1; canvas.style.cursor = ''; } });
+
+  // ---------- the player: the open print's picture grows into the launch film, from this shot's line ----------
+  // where the picture is on screen (inside the print's ivory edge), for the player to grow out of and land back in
+  const filmRect = (c) => {
+    const r = canvas.getBoundingClientRect();
+    let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+    [[-1, BORDER], [1, BORDER], [1, CH - BORDER], [-1, CH - BORDER]].forEach(([sx, y]) => {
+      const [x, yy] = toScreen(corner.set(sx * (CW / 2 - BORDER), y, 0).applyMatrix4(c.mesh.matrixWorld));
+      x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, yy); y1 = Math.max(y1, yy);
+    });
+    const width = x1 - x0;
+    return { left: r.left + x0, top: r.top + y0, width, height: y1 - y0, radius: Math.max(2, (CR - BORDER * 0.7) * width / (CW - 2 * BORDER)) };
+  };
+  const hold = (on) => {
+    held = on;
+    if (on) stop(); else if (!document.hidden && hero.getBoundingClientRect().bottom > 0) start();
+  };
+  function expand(i, clip) {
+    const c = cards[i];
+    clip = clip || (shot && shot.c === c ? shot.clip : c.clip);
+    const v = shot && shot.c === c && c.fullTarget ? shot.pl.v : null;   // the cut on the print now (else its rest pose: the poster)
+    if (hovered >= 0) { hovered = -1; canvas.style.cursor = ''; }
+    openPlayer({ id: clip.id, title: clip.title, from: () => filmRect(c), cover: v, onOpen: () => hold(true), onClose: () => hold(false) });
+  }
 
   function bringToFront(i, clip) {
     if (!introDone || folded) return;
@@ -904,8 +943,9 @@ export function initRing(opts) {
   }
   function render() { renderer.render(scene, camera); }
 
+  let held = false;   // the player is open over the page: the show stands still behind it
   function start() {
-    if (running) return; running = true; last = performance.now();
+    if (running || held) return; running = true; last = performance.now();
     atlasVideo?.play().catch(() => {});
     if (shot) shot.pl.v.play().catch(() => {});
     renderer.setAnimationLoop(tick);
@@ -939,7 +979,8 @@ export function initRing(opts) {
   if (reduced) { start(); }
 
   const api = {
-    step, bringToFront, setFold,
+    step, bringToFront, setFold, hold,
+    openRect: () => (openIdx >= 0 && cards[openIdx].open.x > 0.6 ? filmRect(cards[openIdx]) : null),   // the open print's picture (viewport px; tests)
     playFilm() { bringToFront(frontIndex(), FILM); },
     // where the loader's dot lands: the top of the deck, where the pin drops (viewport px)
     focus() { const [x, y] = toScreen(new THREE.Vector3(0, N * DEPTH * 1.1, 0)); const r = canvas.getBoundingClientRect(); return { x: r.left + x, y: r.top + y }; },

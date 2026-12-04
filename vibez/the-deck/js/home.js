@@ -5,6 +5,7 @@ import { onSideScroll } from '../../assets/js/hwheel.js';
 import { CUTS, cutSrc } from '../../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
 import { barcode, qr, PIN_SVG, PIN_MONO } from './print.js';
 import { initMenu } from './menu.js';
+import { openPlayer } from '../../assets/js/player.js';   // tap the front pass's film: the launch film, big, with sound
 await window.VZLoader?.idle;   // the loading screen's paper comes in first: the page's heavy start (WebGL, shaders) waits for a still moment (assets/loader/)
 
 const gsap = window.gsap;
@@ -343,7 +344,15 @@ const dragEnd = e => {
   const d = drag; drag = null; dragging = false;
   const h = d.hist, a = h[0], b = h[h.length - 1];
   const vx = (b[1] - a[1]) / Math.max(16, b[0] - a[0]);
-  if (!d.moved) { if (e.type === 'pointerup') deal(); return; }
+  if (!d.moved) {
+    if (e.type !== 'pointerup') return;
+    // a tap on the film (once it is punched and playing) grows it into the player; anywhere else deals the pass
+    const film = d.el.querySelector('.pass-film'), fr = film.getBoundingClientRect();   // (by position: the pass holds the pointer capture)
+    const onFilm = e.clientX >= fr.left && e.clientX <= fr.right && e.clientY >= fr.top && e.clientY <= fr.bottom;
+    if (onFilm && (phase === 'play' || phase === 'hold') && d.el.classList.contains('punched')) expand(cards[order[0]]);
+    else deal();
+    return;
+  }
   if (d.dx > L.cw * .26 || vx > .55) deal({ vx });
   else if (d.dx < -L.cw * .16 || vx < -.5) { spring(d.el); takeBack(); }
   else { spring(d.el); if (pendingDeal) gsap.delayedCall(.45, () => deal()); }
@@ -415,8 +424,9 @@ addEventListener('keydown', e => {
   else if (e.key === 'ArrowLeft') { e.preventDefault(); takeBack(); }
 });
 
-/* pause everything when the hero is off screen or the tab is hidden */
-let heroVisible = true;
+/* pause everything when the hero is off screen, the tab is hidden or the player is open over it */
+let heroVisible = true, held = false;
+const syncPause = () => setPaused(held || !heroVisible || document.hidden);
 function setPaused(p) {
   if (p === paused) return;
   paused = p;
@@ -427,8 +437,19 @@ function setPaused(p) {
   else if (phase === 'idle' && started) run();
   else if (pendingDeal) gsap.delayedCall(.4, () => deal());
 }
-new IntersectionObserver(([en]) => { heroVisible = en.isIntersecting; setPaused(!heroVisible || document.hidden); }, { threshold: .18 }).observe(hero);
-document.addEventListener('visibilitychange', () => setPaused(!heroVisible || document.hidden));
+new IntersectionObserver(([en]) => { heroVisible = en.isIntersecting; syncPause(); }, { threshold: .18 }).observe(hero);
+document.addEventListener('visibilitychange', syncPause);
+
+/* the player: the front pass's film grows into the launch film, from this shot's line (assets/js/player.js) */
+function expand(c) {
+  const film = c.el.querySelector('.pass-film'), img = film.querySelector('img');
+  const cover = c.el.classList.contains('live') && c.video.readyState >= 2 ? c.video : img;
+  openPlayer({
+    id: c.p.id, title: `Your ${c.p.word} is sorted`, cover, solid: true,
+    from: () => { const r = film.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height, radius: parseFloat(getComputedStyle(film).borderTopLeftRadius) || 8 }; },
+    onOpen: () => { held = true; syncPause(); }, onClose: () => { held = false; syncPause(); },
+  });
+}
 
 /* intro: the passes are dealt onto the paper, the headline flips in, the pin punches the first */
 function intro() {

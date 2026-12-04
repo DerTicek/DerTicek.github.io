@@ -1,6 +1,7 @@
 // VIBEZ · Paper Studio · app home: hero ring, plates that land, the scrubbed film chapter, chapter grounds.
 import { initRing } from './ring.js';
 import { landPlates, playWhenVisible, revealHeadlines, groundChapters, smoothScroll } from './paper.js';
+import { openPlayer } from '../../assets/js/player.js';
 await window.VZLoader?.idle;   // the loading screen's paper comes in first: the page's heavy start (WebGL, shaders) waits for a still moment (assets/loader/)
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -44,7 +45,13 @@ try {
   console.warn('ring unavailable', err);
   hero.classList.add('no-gl'); landStop();
 }
-document.getElementById('watch').addEventListener('click', () => ring?.playFilm());
+// "Watch the film": the whole launch film from its start, in the player, growing out of the button (assets/js/player.js)
+const watch = document.getElementById('watch');
+watch.addEventListener('click', () => openPlayer({
+  title: 'Own your night',
+  from: () => { const r = watch.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height, radius: r.height / 2 }; },
+  onOpen: () => ring?.hold(true), onClose: () => ring?.hold(false),
+}));
 VZ?.set({ focus: () => ring?.focus(), lift: hero, ready: ring?.ready });
 if (ring) {
   ScrollTrigger.create({ trigger: hero, start: 'top top', end: 'bottom top', onUpdate: (s) => ring.setFold(s.progress) });

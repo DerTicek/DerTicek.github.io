@@ -77,6 +77,7 @@
 }
 .pass.front { pointer-events: auto; cursor: grab; }
 .pass.front:active { cursor: grabbing; }
+.pass.front.punched .pass-film { cursor: zoom-in; }   /* a tap on the playing film opens the player (assets/js/player.js) */
 .pass-sh, .pass-sh2 { position: absolute; inset: 1px; border-radius: 1em; pointer-events: none; }
 .pass-sh { box-shadow: 0 1px 1px rgba(74,52,30,.14), 2px 4px 7px rgba(74,52,30,.10), 10px 18px 30px -10px rgba(74,52,30,.26); }
 .pass-sh2 { box-shadow: 24px 40px 60px -16px rgba(74,52,30,.30), 6px 10px 18px rgba(74,52,30,.10); opacity: var(--lift, 0); }
