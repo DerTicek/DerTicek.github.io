@@ -185,9 +185,9 @@ const shadowFrag = /* glsl */`
   varying vec2 vUv; varying float vH;
   void main() {
     float h = max(vH, 0.0);
-    float pen = 0.014 + h * 0.15;                       // penumbra grows with distance from the caster
+    float pen = 0.014 + h * (uShape > 0.5 ? 0.09 : 0.15);   // penumbra grows with distance from the caster
     float wf = 1.0;
-    if (uShape > 0.5) wf = mix(0.18, 1.0, smoothstep(0.0, 0.62, vUv.y));   // the pin: a V under a round head
+    if (uShape > 0.5) wf = mix(0.34, 1.0, smoothstep(0.0, 0.62, vUv.y));   // the pin: a V under a round head
     float halfW = 0.5 * wf * uSize.x;
     float dx = halfW - abs(vUv.x - 0.5) * uSize.x;
     float dy0 = vUv.y * uSize.y, dy1 = (1.0 - vUv.y) * uSize.y;
@@ -195,6 +195,7 @@ const shadowFrag = /* glsl */`
     float ay = smoothstep(-pen * 0.5, pen * 0.5, dy0) * smoothstep(-pen * 1.3, pen * 1.3, dy1);
     float castA = ax * ay * exp(-h * 0.62) * 0.30;
     float ao = exp(-h * 10.0) * smoothstep(-0.04, 0.03, dx) * smoothstep(-0.035, 0.03, dy0) * 0.30;
+    if (uShape > 0.5) ao = exp(-h * 7.0) * smoothstep(-0.05, 0.04, dx) * smoothstep(-0.05, 0.03, dy0) * 0.5;   // where its tip meets the paper
     float a = (castA + ao) * uOpacity;
     gl_FragColor = vec4(uColor, a);
   }`;
@@ -718,16 +719,17 @@ export function initRing(opts) {
     pin.visible = p.visible;
     // shadow: treat the pin as a little upright card facing the light
     const g = pinShadow.g, pos = g.attributes.position.array, hh = g.attributes.aH.array;
-    const yw = p.yaw.x + p.ty.x;
-    const right = new THREE.Vector3(Math.cos(yw), 0, -Math.sin(yw));
+    // (it faces the light, not the camera: a card turned with the pin goes edge-on to a side light and its shadow
+    // thins to a streak; the pin is round enough that the light always sees its whole V and head)
+    const right = new THREE.Vector3(-L.z, 0, L.x).normalize();
     tiltE.set(p.tx.x, 0, p.tz.x);                 // the shadow leans with the pin
-    for (let k = 0; k < 4; k++) {
-      const [u, v] = pinShadow.local[k];
+    for (let j = 0; j < 4; j++) {   // (j, not k: k is the pin's size)
+      const [u, v] = pinShadow.local[j];
       const lx = (u - 0.5) * pinShadow.w * sx * k, ly = v * pinShadow.h * sy * k;
       tmp.set(right.x * lx, ly, right.z * lx).applyEuler(tiltE).add(p.pos);
       const h = tmp.y, t = h / -L.y;
-      pos[k * 3] = tmp.x + L.x * t; pos[k * 3 + 1] = 0.003; pos[k * 3 + 2] = tmp.z + L.z * t;
-      hh[k] = Math.max(0, h) / -L.y;
+      pos[j * 3] = tmp.x + L.x * t; pos[j * 3 + 1] = 0.003; pos[j * 3 + 2] = tmp.z + L.z * t;
+      hh[j] = Math.max(0, h) / -L.y;
     }
     g.attributes.position.needsUpdate = true; g.attributes.aH.needsUpdate = true;
     pinShadow.mat.uniforms.uSize.value.set(pinShadow.w * sx * k, pinShadow.h * sy * k);
@@ -860,7 +862,7 @@ export function initRing(opts) {
     caption.classList.toggle('is-light', !!clip.light);
     capTitle.innerHTML = clip.title.split(' ').map((w, k, a) => `<span class="w"><span style="transition-delay:${(clip.delay || 0) + 0.05 + k * 0.055}s">${w}${k === a.length - 1 ? '<span class="stop">.</span>' : ''}</span></span>`).join(' ');
     capTitle.style.setProperty('--stop-delay', ((clip.delay || 0) + 0.35 + clip.title.split(' ').length * 0.055) + 's');
-    labNum.textContent = clip === FILM ? 'The film' : `${String(c.i + 1).padStart(2, '0')} / 08`;
+    if (labNum) labNum.textContent = clip === FILM ? 'The film' : `${String(c.i + 1).padStart(2, '0')} / 08`;   // (the home hero shows the count once, in its reel)
     labLine.textContent = clip.line;
     if (clip === FILM) idxText.textContent = 'The film · Lights on';
     caption.classList.remove('is-in', 'is-out'); label.classList.remove('is-in', 'is-out');

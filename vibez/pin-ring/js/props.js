@@ -14,8 +14,10 @@
 // cue's age, so a frame can be drawn for any moment (tests: stageCue). Things in the air keep moving out of the
 // picture when their film closes (no new ones start); things standing on the paper sink back into it.
 
+import { createFriends } from './friends.js';
+
 const ROOT = new URL('../img/', import.meta.url).href;
-const load = (src) => { const im = new Image(); im.decoding = 'async'; im.src = ROOT + src; return im; };
+const load = (src) => { const im = new Image(); im.decoding = 'async'; im.src = ROOT + src; im.decode?.().catch(() => {}); return im; };   // decoded off the main thread, before its first draw
 const ready = (im) => im && im.complete && im.naturalWidth > 0;
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const smooth = (t) => { t = clamp(t); return t * t * (3 - 2 * t); };
@@ -49,12 +51,12 @@ export function createProps(hero) {
   const S = {};
   const sheets = {
     coins: () => { if (!S.coin) S.coin = [0, 1, 2, 3].map((i) => load(`coins/coin-${i}.webp`)).concat([load('coins/coin-shadow.webp')]); },
-    balloons: () => { if (!S.bal) S.bal = ['0', '1', '2', 'sh'].map((i) => load(`props/balloon-${i}.webp`)); },
+    balloons: () => { if (!S.bal) S.bal = ['a0', 'a1', 'a2', 'ash'].map((i) => load(`props/balloon-${i}.webp`)); },
     posts: () => { if (!S.post) { S.post = load('props/post.webp'); S.postSh = load('props/post-sh.webp'); } },
-    map: () => { if (!S.pin) { S.pin = load('props/pin.webp'); S.palm = load('props/palm.webp'); S.palmSh = load('props/palm-sh.webp'); } },
-    city: () => { if (!S.people) { S.people = load('props/people.webp'); S.peopleSh = load('props/people-sh.webp'); S.guitar = load('props/guitar.webp'); S.guitarSh = load('props/guitar-sh.webp'); } },
+    clouds: () => { if (!S.cloud) { S.cloud = load('props/cloud.webp'); S.cloudB = load('props/cloud-blur.webp'); S.cloudSh = load('props/cloud-sh.webp'); } },
+    map: () => { if (!S.pin) { S.pin = load('props/pin.webp'); S.palm = load('props/palm.webp'); S.palmSh = load('props/palm-sh.webp'); S.cards = [load('props/card-ines.webp'), load('props/card-theo.webp')]; } },
   };
-  const need = { points: ['coins'], table: ['balloons'], venues: ['posts'], favourites: ['map'], friends: ['city'] };
+  const need = { flight: ['clouds'], points: ['coins'], table: ['balloons'], venues: ['posts'], favourites: ['map'] };
   const want = (id) => (need[id] || []).forEach((k) => sheets[k]());
   setTimeout(() => Object.keys(sheets).forEach((k) => sheets[k]()), 6000);
 
@@ -126,18 +128,22 @@ export function createProps(hero) {
     const f = o.f || 0, cols = o.cols || 1, fx = (f % cols) * o.cw, fy = Math.floor(f / cols) * o.ch;
     const sx = (o.flip ? -1 : 1) * (o.sx ?? 1), sy = o.sy ?? 1;
     if (o.sh && (o.shA ?? 0.5) > 0.004) {
+      if (o.clip) { sctx.save(); clipPrint(sctx); }
       sctx.globalAlpha = (o.shA ?? 0.5) * (o.alpha ?? 1) / (1 + lift * 2.5);
       sctx.setTransform(dpr, 0, 0, dpr, gx * dpr, gy * dpr);
       sctx.transform(1, 0, -0.55, 0.3, 0, 0);
       sctx.scale(sx, sy);
-      sctx.drawImage(o.sh, fx, fy, o.cw, o.ch, -o.ax * dw, -o.ay * dh - lift * ph / o.h, dw, dh);
+      const kh = o.kh || 1;   // the shadow sheet's cell scale (half-size sheets)
+      sctx.drawImage(o.sh, fx * kh, fy * kh, o.cw * kh, o.ch * kh, -o.ax * dw, -o.ay * dh - lift * ph / o.h, dw, dh);
+      if (o.clip) sctx.restore();
     }
     if (o.clip) { ctx.save(); clipPrint(ctx); }
     ctx.globalAlpha = o.alpha ?? 1;
     ctx.setTransform(dpr, 0, 0, dpr, bx * dpr, by * dpr);
     if (o.tilt) ctx.rotate(o.tilt);
     ctx.scale(sx, sy);
-    ctx.drawImage(o.im, fx, fy, o.cw, o.ch, -o.ax * dw, -o.ay * dh, dw, dh);
+    const ki = o.ki || 1;
+    ctx.drawImage(o.im, fx * ki, fy * ki, o.cw * ki, o.ch * ki, -o.ax * dw, -o.ay * dh, dw, dh);
     if (o.clip) ctx.restore();
     ctx.globalAlpha = 1;
   }
@@ -178,14 +184,105 @@ export function createProps(hero) {
   // a cue's things sink back into the paper once its film has closed
   const stay = (age, end) => (end === Infinity ? 1 : clamp(1 - (age - end) / 0.9));
 
+  // ---------- flight: the plaster clouds ----------
+  // S08's clouds stand on the paper like set pieces (cloud.webp: five of them, 520x300 cells, 3 a row; -blur and -sh
+  // at half size). They come up out of the paper round the print and drift slowly left as the plane flies right; a
+  // couple more float high in the sky; the plane's shadow (stagelight.js draws it on the paper) passes over them too.
+  const CLOUD = { cw: 520, ch: 300, cols: 3, k: [[0.5067, 0.781, 0.6377, 0.3803], [0.5002, 0.752, 0.5687, 0.3392], [0.534, 0.808, 0.728, 0.4342], [0.4885, 0.7333, 0.5633, 0.336], [0.5073, 0.7067, 0.4633, 0.2763]] };
+  // The print sits half-buried in a bank of them: a row in front of its foot (they carry on the film's own clouds, low
+  // in its picture), two hugging its sides, two big ones billowing up behind it, smaller ones trailing off either
+  // way, and one out of focus close to us. [which, x and z from the print's foot, height, when it comes up, out of focus]
+  const CLOUDS = [
+    [1, -0.4, -1.0, 0.9, 0.05], [0, 0.95, -1.3, 0.8, 0.15],                   // behind it
+    [2, -2.55, -0.75, 0.34, 0.5], [3, 2.8, -0.95, 0.38, 0.58],                // trailing off
+    [3, -1.45, -0.35, 0.62, 0.28], [4, 1.62, -0.25, 0.55, 0.36],              // hugging its sides
+    [0, -0.82, 0.12, 0.42, 0.44], [1, 0.92, 0.2, 0.46, 0.52], [2, 0.08, 0.32, 0.5, 0.6],   // in front of its foot
+    [4, 0.1, 1.32, 0.5, 0.85, 1],                                             // close to us, out of focus
+  ];
+  // one small one high in the sky, drifting in from the right (desktop)
+  const SKY = [[2, 1.02, 0.17, 0.055, 0.6]];
+  // the plane's shadow on the paper (as stagelight.js casts it): outlines in its own frame (u along its heading)
+  const PLANE = (() => {
+    const out = [], ccw = (P) => { let A = 0; for (let i = 0; i < P.length; i++) { const [x0, y0] = P[i], [x1, y1] = P[(i + 1) % P.length]; A += x0 * y1 - x1 * y0; } return A < 0 ? P.reverse() : P; };
+    const top = [], bot = [];
+    for (let i = 0; i <= 40; i++) {
+      const u = -1.21 + 2.42 * i / 40;
+      let r = 0.135 * (1 - 0.55 * smooth((Math.min(u, 1.06) - 0.65) / 0.47));
+      const ov = Math.abs(u + 0.02) - 1.08; if (ov > 0) r = Math.sqrt(Math.max(0, r * r - ov * ov));
+      top.push([u, r]); bot.unshift([u, -r]);
+    }
+    out.push(ccw(top.concat(bot)));
+    for (const sg of [1, -1]) {
+      out.push(ccw([[0.30, 0], [-0.14, 1.36 * sg], [-0.34, 1.36 * sg], [-0.18, 0]]));
+      out.push(ccw([[-0.80, 0], [-1.0, 0.52 * sg], [-1.16, 0.52 * sg], [-1.05, 0]]));
+      const e = []; for (let i = 0; i < 16; i++) { const a = i / 16 * 6.2832; e.push([0.12 + 0.164 * Math.cos(a), 0.52 * sg + 0.09 * Math.sin(a)]); }
+      out.push(ccw(e));
+    }
+    return out;
+  })();
+  function planeShadow(age, y) {   // on the clouds: the same shape at the height of their middles, soft, only on them
+    const k = clamp((age - 0.05) / 0.05) * (1 - clamp((age - 2.5) / 0.05));
+    if (k <= 0) return;
+    let e = clamp((age - 0.05) / 2.3); e = e * e * (3 - 2 * e) * 0.3 + e * 0.7;
+    const n = Math.hypot(1, 0.32), hx = 1 / n, hz = -0.32 / n, rx = -hz, rz = hx;
+    const Px = -13 + hx * 32 * e, Pz = env.foot[1] - 1.2 + hz * 32 * e, OFF = 4 * W * dpr;
+    ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-atop';
+    ctx.shadowColor = `rgba(58,78,108,${0.3 * k})`; ctx.shadowBlur = 5 * dpr; ctx.shadowOffsetX = OFF; ctx.fillStyle = '#000';
+    ctx.beginPath();
+    for (const poly of PLANE) poly.forEach(([u, v], i) => {
+      const [sx, sy] = env.project(Px + 1.9 * (u * hx + v * rx), y, Pz + 1.9 * (u * hz + v * rz));
+      if (i) ctx.lineTo(sx * dpr - OFF, sy * dpr); else ctx.moveTo(sx * dpr - OFF, sy * dpr);
+    });
+    ctx.fill(); ctx.restore();
+  }
+  function drawFlight(age, end) {
+    if (!ready(S.cloud) || !ready(S.cloudB) || !ready(S.cloudSh)) return false;
+    const k = stay(age, end), phone = W < 760;
+    if (k <= 0) return false;
+    const [fx, fz] = env.foot;
+    // the sky ones first (they are far), then the standing ones far to near
+    if (!phone) for (const [i, x0, y0, hf, t0] of SKY) {
+      const t = age - t0; if (t <= 0) continue;
+      const [ax, ay, chf, how] = CLOUD.k[i], h = H * hf, s = h / (chf * CLOUD.ch);
+      const x = W * (x0 - 0.028 * t), y = H * y0 + Math.sin(t * 0.7 + i) * H * 0.003;
+      if (x + CLOUD.cw * s < 0) continue;
+      ctx.globalAlpha = k * clamp(t / 0.4);
+      ctx.setTransform(dpr, 0, 0, dpr, x * dpr, y * dpr);
+      ctx.drawImage(S.cloud, (i % CLOUD.cols) * CLOUD.cw, Math.floor(i / CLOUD.cols) * CLOUD.ch, CLOUD.cw, CLOUD.ch, -ax * CLOUD.cw * s, -ay * CLOUD.ch * s, CLOUD.cw * s, CLOUD.ch * s);
+    }
+    ctx.globalAlpha = 1;
+    const list = CLOUDS.map(([i, dx, dz, h, t0, blur], j) => ({ i, x: fx + dx - 0.025 * age + 0.035 * Math.sin(age * 0.5 + j * 1.7), z: fz + dz, h,
+      u: back((age - t0) / 0.9) * k, blur, j })).sort((a, b) => a.z - b.z);
+    for (const c of list) {
+      if (c.u <= 0.01) continue;
+      const [ax, ay, hf] = CLOUD.k[c.i];
+      const breathe = 1 + 0.012 * Math.sin(age * 1.1 + c.j * 2.3);
+      stand({ im: c.blur ? S.cloudB : S.cloud, ki: c.blur ? 0.5 : 1, sh: S.cloudSh, kh: 0.5, f: c.i, cols: CLOUD.cols, cw: CLOUD.cw, ch: CLOUD.ch, ax, ay, hf,
+        x: c.x, z: c.z, h: c.h, sy: c.u * breathe, sx: (0.86 + 0.14 * c.u) / breathe, flip: c.j % 3 === 1, shA: c.blur ? 0 : 0.22, clip: c.z < fz });
+    }
+    planeShadow(age, 0.3);
+    return true;
+  }
+
+  // where the film's print stood on screen: things that come out of it keep to that place after it closes, while the
+  // ring turns the next one forward (s: the show; held once the print is fully open)
+  const printOf = (sh) => {
+    if (sh && sh.end === Infinity && env.qk > 0.95) sh.print = Array.from(env.print);
+    return sh && sh.end !== Infinity && sh.print ? sh.print : env.print;
+  };
   // ---------- table: the balloons ----------
-  // (cells: 0 sharp 256x352, 1-2 out of focus 160x220, 3 the light through it; basket at (0.5, 0.92), top 0.079)
-  const BAL = { cell: [256, 160, 160, 160], ch: [352, 220, 220, 220], cols: 6, n: 24, ax: 0.5, ay: 0.9207, hf: 0.842 };
+  // A slow turn (S10's balloon, 36 frames 3 deg apart from -36 deg; 0 deg, frame 12, is the film's view with the pin
+  // to the camera). Cells: 0 sharp 400x550, 1 small and crisp 200x275 (the far one), 2 out of focus 160x220 (the
+  // near one), 3 the sun through it 160x220; the basket's foot at (0.5, 0.9233), the envelope's top 0.0762.
+  const BAL = { cell: [400, 200, 160, 160], ch: [550, 275, 220, 220], cols: 6, n: 36, ax: 0.5, ay: 0.9233, hf: 0.8471, turn: 3 };
+  const balFrame = (f) => clamp(f, 0, BAL.n - 1.001);
   function balloon(lvl, f, x, y, h, alpha = 1, clip = false) {
     const im = S.bal[lvl], cw = BAL.cell[lvl], ch = BAL.ch[lvl], s = h / (BAL.hf * ch);
-    const f0 = Math.floor(f) % BAL.n, f1 = (f0 + 1) % BAL.n, u = f - Math.floor(f);
+    f = balFrame(f);
+    const f0 = Math.floor(f), f1 = Math.min(f0 + 1, BAL.n - 1), u = f - f0;
     if (clip) { ctx.save(); clipPrint(ctx); }
     ctx.setTransform(dpr, 0, 0, dpr, x * dpr, y * dpr);
+    ctx.imageSmoothingQuality = lvl === 1 ? 'high' : 'low';   // only the far one is drawn smaller than its cells
     for (const [fr, a] of [[f0, 1], [f1, u]]) {
       if (a < 0.02) continue;
       ctx.globalAlpha = alpha * a;
@@ -195,19 +292,23 @@ export function createProps(hero) {
     ctx.globalAlpha = 1;
   }
   function balloonLight(f, x, y, h, alpha) {   // the sun through its stripes, on the paper below and behind it
-    const cw = BAL.cell[3], ch = BAL.ch[3], s = h / (BAL.hf * ch), fr = Math.floor(f) % BAL.n;
+    const cw = BAL.cell[3], ch = BAL.ch[3], s = h / (BAL.hf * ch), fr = Math.round(balFrame(f));
     sctx.globalAlpha = alpha;
     sctx.setTransform(dpr, 0, 0, dpr, x * dpr, y * dpr);
     sctx.transform(1, 0, -0.5, 0.42, 0, 0);
     sctx.drawImage(S.bal[3], (fr % BAL.cols) * cw, Math.floor(fr / BAL.cols) * ch, cw, ch, -BAL.ax * cw * s, -BAL.ay * ch * s, cw * s, ch * s);
   }
-  function drawTable(age, end) {
+  function drawTable(age, end, sh) {
     if (!S.bal || !S.bal.every(ready) || !env.print[2]) return false;
-    const [px, py, ph, pw] = env.print, phone = W < 760;
+    const [px, py, ph, pw] = printOf(sh), phone = W < 760;
     let any = false;
-    // far: small, a little soft, on the right
-    { const t = age - 0.5; if (t > 0 && 0.5 <= end + 0.01) { const u = t / 7; const y = H * (0.78 - 1.15 * u); const hh = H * 0.15; if (y > -0.05 * H) { any = true; balloon(1, 7 + t * 2.2, W * (phone ? 0.86 : 0.88) - u * 0.05 * W, y, hh, 0.95); } } }
-    // middle: rises out of the picture, behind it, and drifts up the page to the left; the sun through it on the paper
+    // far: small and crisp, drifting in high over the empty paper on the left, rising a little as it goes (desktop)
+    { const t = age - 0.3;
+      if (!phone && t > 0 && 0.3 <= end + 0.01) {
+        const hh = H * 0.105, x = W * (-0.04 + 0.062 * t), y = H * (0.235 - 0.012 * t) + Math.sin(t * 0.8) * H * 0.004;
+        if (x < W * 0.62) { any = true; balloon(1, 6 + t * 1.6, x, y, hh, 1); }
+      } }
+    // middle: S10's balloon rises out of the picture, behind it, and drifts up the page to the left; the sun through it
     { const t = age - 0.1;
       if (t > 0) {
         const u = clamp(t / 5.2), e = u * u * (3 - 2 * u) * 0.35 + u * 0.65;
@@ -216,14 +317,14 @@ export function createProps(hero) {
         const y = y0 + (y1 - y0) * e, x = px - pw * 0.05 + W * (phone ? 0.12 : -0.17) * Math.pow(u, 1.2) + Math.sin(t * 0.9) * W * 0.004;
         if (y > -0.05 * H) {
           any = true;
-          const f = t * 2.6;
-          balloonLight(f, x + hh * 0.42, y + hh * 0.5, hh, 0.65 * smooth(t / 0.8) * (1 - 0.5 * u));
-          balloon(0, f, x, y, hh, 1, true);
-          hidePin();
+          const f = 2 + t * BAL.turn;   // the pin turns to us as it clears the print
+          balloonLight(f, x + hh * 0.42, y + hh * 0.5, hh, 0.6 * smooth(t / 0.8) * (1 - 0.5 * u));
+          balloon(0, f, x, y, hh, 1, end === Infinity);
+          if (end === Infinity) hidePin();
         }
       } }
     // near: big and out of focus, sliding up the right edge in front of everything
-    { const t = age - 0.9; if (t > 0 && 0.9 <= end + 0.01) { const u = t / 3.6; const hh = H * (phone ? 0.46 : 0.88); const y = H * (1.75 - 2.6 * u); if (y > -0.05 * H && y - hh < H) { any = true; balloon(2, 15 + t * 3, W * (phone ? 1.1 : 1.0), y, hh, 1); } } }
+    { const t = age - 0.9; if (t > 0 && 0.9 <= end + 0.01) { const u = t / 3.6; const hh = H * (phone ? 0.46 : 0.88); const y = H * (1.75 - 2.6 * u); if (y > -0.05 * H && y - hh < H) { any = true; balloon(2, 20 + t * 2.4, W * (phone ? 1.1 : 1.0), y, hh, 1); } } }
     return any;
   }
 
@@ -279,9 +380,68 @@ export function createProps(hero) {
 
   // ---------- favourites: pins on the map, palms on its shore ----------
   const PIN = { cw: 100, ch: 130, cols: 6, n: 12, ax: 0.5, ay: 0.9777, hf: 0.954 };
-  const PINS = [[-1.5, 0.62, 0.5], [1.35, 0.8, 0.66], [-0.85, -1.15, 0.82], [2.25, -0.55, 0.98], [-2.1, -0.3, 1.14], [0.55, -1.75, 1.3], [3.0, 0.5, 1.46], [-0.3, 0.92, 1.6]];
-  const PALMS = [[-3.15, -0.55, 1.22, 1.0], [-2.65, 0.75, 1.36, 0.82], [3.7, -1.3, 1.5, 0.9]];
+  const PINS = [[-0.95, 0.74, 0.5], [1.35, 0.8, 0.66], [-0.85, -1.15, 0.82], [2.25, -0.55, 0.98], [-2.75, -0.95, 1.14], [0.55, -1.75, 1.3], [3.0, 0.5, 1.46], [-0.3, 0.92, 1.6]];
+  const PALMS = [[-3.55, -0.45, 1.22, 1.0], [-3.1, 0.75, 1.36, 0.82], [3.7, -1.3, 1.5, 0.9]];
   const PALM = { cw: 192, ch: 256, ax: 0.4033, ay: 0.9222, hf: 0.922 };
+  // the film's two postcards from people who've been there (S11): Ines's slides in and lies flat on the map, Theo's
+  // flutters down after it and lands propped up on it, leaning back so every word reads, as in the film. Drawn as
+  // paper cards in the page's 3D (the print's own texture on an affine quad: they are small next to the distance).
+  // [texture, x and z from the foot, yaw (deg), tilt up from the paper (deg), when it lands, how it comes in]
+  const CARDS = [[0, -2.2, 0.28, 12, 0, 2.15, 'slide'], [1, -1.85, 0.02, -6, 62, 2.75, 'flutter']];
+  const CARD_W = 1.08, CARD_H = CARD_W / 1.5, LT = [-0.55, 0.72, 0.42];
+  function card(tex, C, U, V, alpha) {
+    const P = (u, v) => env.project(C[0] + U[0] * u + V[0] * v, C[1] + U[1] * u + V[1] * v, C[2] + U[2] * u + V[2] * v);
+    const w = CARD_W / 2, h = CARD_H / 2;
+    const [ux1, uy1] = P(w, 0), [ux0, uy0] = P(-w, 0), [vx1, vy1] = P(0, h), [vx0, vy0] = P(0, -h), [cx, cy] = P(0, 0);
+    const a = (ux1 - ux0) / CARD_W, b = (uy1 - uy0) / CARD_W, c = -(vx1 - vx0) / CARD_H, d = -(vy1 - vy0) / CARD_H;
+    // its shadow: the corners along the light down to the paper, softer the higher it is
+    const cs = [[-w, -h], [w, -h], [w, h], [-w, h]].map(([u, v]) => [C[0] + U[0] * u + V[0] * v, C[1] + U[1] * u + V[1] * v, C[2] + U[2] * u + V[2] * v]);
+    const hy = Math.max(0, Math.min(...cs.map((q) => q[1]))), OFF = 4 * W * dpr;
+    sctx.save(); sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.globalAlpha = 1;
+    sctx.shadowColor = `rgba(52,40,32,${(0.3 * alpha / (1 + hy * 3)).toFixed(3)})`; sctx.shadowBlur = (2 + hy * 30) * dpr; sctx.shadowOffsetX = OFF; sctx.fillStyle = '#000';
+    sctx.beginPath();
+    cs.forEach((q, i) => { const t = q[1] / LT[1], [sx, sy] = env.project(q[0] - LT[0] * t, 0, q[2] - LT[2] * t); if (i) sctx.lineTo(sx * dpr - OFF, sy * dpr); else sctx.moveTo(sx * dpr - OFF, sy * dpr); });
+    sctx.fill(); sctx.restore();
+    // the card: its face if it faces us, else its plain back
+    ctx.save(); ctx.globalAlpha = alpha;
+    ctx.setTransform(a * dpr, b * dpr, c * dpr, d * dpr, cx * dpr, cy * dpr);
+    ctx.beginPath(); ctx.roundRect(-w, -h, CARD_W, CARD_H, 0.03); ctx.clip();
+    const n = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]];
+    if (a * d - b * c > 0) { ctx.imageSmoothingQuality = 'high'; ctx.drawImage(tex, -w, -h, CARD_W, CARD_H); }
+    else { ctx.fillStyle = '#EFE8DC'; ctx.fillRect(-w, -h, CARD_W, CARD_H); n[0] = -n[0]; n[1] = -n[1]; n[2] = -n[2]; }
+    const lit = n[0] * LT[0] + n[1] * LT[1] + n[2] * LT[2];   // turned from the light, a little darker
+    if (lit < 0.78) { ctx.fillStyle = `rgba(40,30,30,${Math.min(0.4, (0.78 - lit) * 0.45).toFixed(3)})`; ctx.fillRect(-w, -h, CARD_W, CARD_H); }
+    ctx.restore();
+  }
+  function drawCards(age, k) {
+    if (!S.cards || !S.cards.every(ready)) return;
+    const [fx, fz] = env.foot;
+    for (const [ti, dx, dz, yaw, tilt, t1, how] of CARDS) {
+      const T = how === 'slide' ? 0.6 : 1.15, p = clamp((age - (t1 - T)) / T);
+      if (p <= 0) continue;
+      const q = 1 - p, e = 1 - q * q * q;
+      // where it is and how it turns on its way in
+      let x = fx + dx, z = fz + dz, y = 0, ya = yaw, ti2 = tilt, roll = 0;
+      if (how === 'slide') { x -= 1.6 * (1 - e); ya += 14 * (1 - e); y = 0.02 * Math.sin(p * Math.PI); }
+      else {
+        y = 1.5 * Math.pow(q, 1.5); x += 0.45 * Math.sin(p * Math.PI * 2.2) * q; z += 1.1 * q;
+        ya += 70 * q * Math.cos(p * 5.0); roll = 38 * Math.sin(p * Math.PI * 3.1) * q; ti2 = tilt * e + 160 * q * Math.sin(p * 4.2);
+      }
+      // a little settle as it lands
+      const land = age - t1;
+      if (land > 0 && land < 0.5) ti2 += (how === 'slide' ? 0 : 4 * Math.sin(land * 22) * Math.exp(-land * 9));
+      const r = Math.PI / 180, cy = Math.cos(ya * r), sy = Math.sin(ya * r), ct = Math.cos(ti2 * r), st = Math.sin(ti2 * r), cr = Math.cos(roll * r), sr = Math.sin(roll * r);
+      // axes: across it (U) and up its face (V): lying flat, its top away from us; tilted up about U, rolled about V,
+      // then turned about the vertical
+      const yawv = ([vx, vy, vz]) => [vx * cy + vz * sy, vy, -vx * sy + vz * cy];
+      const U = yawv([cr, sr * ct, sr * st]), V = yawv([0, st, -ct]);
+      // its bottom edge rests on the paper (or on Ines's card); lift it clear of the paper wherever it has turned
+      const C = [x + V[0] * CARD_H / 2, y + V[1] * CARD_H / 2 + (ti === 1 ? 0.006 : 0.002), z + V[2] * CARD_H / 2];
+      let lo = 0; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) lo = Math.min(lo, C[1] + U[1] * u * CARD_W / 2 + V[1] * v * CARD_H / 2);
+      C[1] -= lo;
+      card(S.cards[ti], C, U, V, k);
+    }
+  }
   function drawFavourites(age, end) {
     if (!ready(S.pin) || !ready(S.palm) || !ready(S.palmSh)) return false;
     const k = stay(age, end);
@@ -306,70 +466,71 @@ export function createProps(hero) {
         stand({ im: S.palm, sh: S.palmSh, cw: PALM.cw, ch: PALM.ch, ax: PALM.ax, ay: PALM.ay, hf: PALM.hf, x: o.x, z: o.z, h: 0.92 * o.s, sy: u, sx: 0.85 + 0.15 * u, shA: 0.3, tilt: Math.sin(age * 1.3 + o.x) * 0.02, clip: o.z < fz });
       }
     }
+    drawCards(age, k);
     return true;
   }
 
-  // ---------- friends: the guitar, the friends walking in, their routes, the message ----------
-  const PEOPLE = { cw: 160, ch: 280, cols: 5, ay: 0.9204, ax: [0.417, 0.5, 0.5, 0.5, 0.5], hf: [0.791, 0.8835, 0.791, 0.791, 0.791] };
-  const GUITAR = { cw: 96, ch: 293, ax: 0.498, ay: 0.9512, hf: 0.946 };
-  // each: figure, side it comes from (-1 left, 1 right), depth offset, start, arrival, end spot round the guitar
-  const WALK = [[0, -1, 0.06, 0.2, 2.72, -0.3, 0.04], [1, 1, 0.0, 0.35, 2.82, 0.3, 0.0], [2, 1, 0.34, 0.65, 2.95, 0.07, 0.26], [3, -1, -0.26, 0.5, 2.88, -0.04, -0.26]];
-  const meet = () => [env.foot[0] - 0.95, env.foot[1] + 0.55];
-  function walker(w, age) {
-    const [fig, side, dz, t0, t1, ex, ez] = w, [mx, mz] = meet();
-    const z = mz + dz, [, sy] = env.project(mx, 0, z);
-    const edge = env.floorAt(side < 0 ? -40 : W + 40, sy)[0] + side * 0.5;
-    const u = clamp((age - t0) / (t1 - t0)), e = u < 1 ? smooth(u) * 0.25 + u * 0.75 : 1;
-    const x = edge + (mx + ex - edge) * e, zz = z + (mz + ez - z) * e;
-    const walking = u > 0 && u < 1;
-    const hop = age > 3.0 + fig * 0.06 && age < 3.32 + fig * 0.06 ? Math.sin((age - 3.0 - fig * 0.06) / 0.32 * Math.PI) * 0.07 : 0;
-    return { fig, x, z: zz, from: [x, zz], to: [mx + ex, mz + ez], walking, side, lift: (walking ? Math.abs(Math.sin(age * 13 + fig)) * 0.018 : 0) + hop, tilt: walking ? Math.sin(age * 13 + fig) * 0.07 : 0 };
-  }
-  function drawFriends(age, end) {
-    if (!ready(S.people) || !ready(S.peopleSh) || !ready(S.guitar) || !ready(S.guitarSh)) return false;
-    const k = stay(age, end);
-    if (k <= 0) return false;
-    const [mx, mz] = meet();
-    const ws = WALK.map((w) => walker(w, age));
-    // the meeting place: a ring drawn on the paper round the guitar, and the routes to it, marching in
-    const rr = smooth((age - 1.4) / 0.5) * k;
-    sctx.setTransform(dpr, 0, 0, dpr, 0, 0); sctx.globalAlpha = 1; sctx.lineCap = 'round';
-    const lw = Math.max(1.6, Math.abs(env.project(mx, 0, mz)[1] - env.project(mx, 0.03, mz)[1]));
-    if (rr > 0) {
-      const pts = []; for (let i = 0; i <= 40 * rr; i++) { const a = -Math.PI / 2 + (i / 40) * Math.PI * 2; pts.push([mx + Math.cos(a) * 0.42, mz + Math.sin(a) * 0.42]); }
-      sctx.strokeStyle = 'rgba(14,111,106,0.9)'; sctx.lineWidth = lw * 1.3; sctx.setLineDash([]); floorPath(sctx, pts); sctx.stroke();
+  // ---------- ticket: the crowd in front of the stage ----------
+  // The open print is the stage: a low crowd stands in front of it, two rows, the back one smaller and lighter, some
+  // with an arm up and a phone glowing, bobbing on the beat (0.5 s). Drawn crisp at the screen's resolution; it fades
+  // out towards its ends so it never runs into the page's controls.
+  const CROWD = (() => {
+    const r = rng(41), list = [];
+    for (let row = 0; row < 2; row++) for (let i = 0; i < 22; i++) {
+      list.push({ row, x: (i + 0.5 + (r() - 0.5) * 0.5 + row * 0.5) / 22, h: 0.88 + 0.24 * r(), ph: r() * 0.25,
+        arm: r() < (row ? 0.34 : 0.22) ? (r() < 0.5 ? -1 : 1) : 0, phone: r() < 0.7, sw: r() * 6.28, w: 0.92 + 0.16 * r() });
     }
-    const rt = smooth((age - 1.5) / 0.35) * k;
-    if (rt > 0) {
-      sctx.strokeStyle = `rgba(14,111,106,${0.9 * rt})`; sctx.lineWidth = lw; sctx.setLineDash([lw * 2.6, lw * 2.4]); sctx.lineDashOffset = -age * lw * 14;
-      for (const p of ws) { if (!p.walking) continue; floorPath(sctx, [p.from, p.to]); sctx.stroke(); }
-      sctx.setLineDash([]);
-    }
-    // the guitar, then the friends, far to near
-    const g = back((age - 0.2) / 0.45) * k;
-    const things = ws.map((p) => ({ z: p.z, draw: () => stand({ im: S.people, sh: S.peopleSh, f: p.fig, cols: PEOPLE.cols, cw: PEOPLE.cw, ch: PEOPLE.ch, ax: PEOPLE.ax[p.fig], ay: PEOPLE.ay, hf: PEOPLE.hf[p.fig], x: p.x, z: p.z, h: p.fig === 1 ? 0.33 : 0.3, lift: p.lift, tilt: p.tilt, flip: p.walking && p.side > 0, sy: k, alpha: 1, shA: 0.3 }) }));
-    if (g > 0.01) things.push({ z: mz, draw: () => stand({ im: S.guitar, sh: S.guitarSh, cw: GUITAR.cw, ch: GUITAR.ch, ax: GUITAR.ax, ay: GUITAR.ay, hf: GUITAR.hf, x: mx, z: mz, h: 0.5, sy: g, sx: 0.85 + 0.15 * g, shA: 0.3 }) });
-    things.sort((a, b) => a.z - b.z).forEach((t) => t.draw());
-    // "Meet at 9?": the message goes up from the first of them, as in the film
-    const m = age - 1.4;
-    if (m > 0 && m < 1.6) {
-      const p = ws[0], [bx, by] = env.project(p.x, 0.48 + p.lift, p.z);
-      const u = back(m / 0.3) * (1 - smooth((m - 1.3) / 0.3)) * k;
-      if (u > 0.01) {
-        const fs = Math.max(11, Math.min(15, W / 95));
-        ctx.setTransform(dpr * u, 0, 0, dpr * u, bx * dpr, by * dpr);
-        ctx.font = `500 ${fs}px ${getComputedStyle(hero).getPropertyValue('--display') || 'sans-serif'}`;
-        const txt = 'Meet at 9?', tw = ctx.measureText(txt).width, bw = tw + fs * 1.3, bh = fs * 2;
-        ctx.fillStyle = '#0B6B6B';
-        ctx.beginPath(); ctx.roundRect(-bw / 2, -bh - fs * 0.5, bw, bh, fs * 0.35); ctx.moveTo(-fs * 0.4, -fs * 0.5 - 1); ctx.lineTo(0, 0); ctx.lineTo(fs * 0.25, -fs * 0.5 - 1); ctx.fill();
-        ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(txt, 0, -bh / 2 - fs * 0.5);
+    return list;
+  })();
+  function drawTicket(age, end, sh) {
+    const k = stay(age, end) * smooth((age - 1.1) / 0.6);
+    if (k <= 0 || !env.print[2]) return age < 1.2 || end === Infinity;
+    const phone = W < 760, P = printOf(sh), [px] = P;
+    const span = phone ? W * 0.62 : Math.min(W * 0.3, P[3] * 1.9), x0 = px - span;
+    const bt = Math.max(age - 1.3, 0) / 0.5;
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    for (const row of [1, 0]) {
+      const U = H * (phone ? 0.05 : 0.062) * (row ? 0.8 : 1), floor = phone ? Math.min(H, P[1] + P[2] + H * 0.03) : H;   // phones: the stage runs on below the screen
+      const base = floor + U * (1 - k) * 1.2 + (row ? -U * 0.42 : U * 0.06);
+      ctx.fillStyle = row ? '#8b7f9c' : '#41364f';
+      for (const c of CROWD) {
+        if (c.row !== row) continue;
+        const x = x0 + c.x * span * 2, edge = Math.min(1, Math.min(x - x0, x0 + span * 2 - x) / (span * 0.35));
+        if (edge <= 0) continue;
+        const beat = Math.pow(Math.max(Math.sin((bt + c.ph) * 6.2832), 0), 2) * U * 0.06 * (age > 1.3 ? 1 : 0);
+        const h = U * c.h, y = base - beat, hw = U * 0.2 * c.w, hr = U * 0.135;
+        ctx.globalAlpha = edge;
+        ctx.beginPath();
+        ctx.roundRect(x - hw, y - h * 0.66, hw * 2, h, hw * 0.9);                 // shoulders
+        ctx.moveTo(x + hr, y - h * 0.8); ctx.arc(x, y - h * 0.8, hr, 0, 6.2832);  // head
+        ctx.fill();
+        if (c.arm && age > 1.35) {
+          const sw = 0.22 * Math.sin(age * 3.14159 + c.sw), sx = x + c.arm * hw * 0.62, sy = y - h * 0.58;
+          const hx = sx + c.arm * U * 0.1 + Math.sin(sw) * U * 0.3, hy = sy - U * 0.62 * Math.cos(sw);
+          ctx.strokeStyle = ctx.fillStyle; ctx.lineCap = 'round'; ctx.lineWidth = U * 0.11;
+          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(hx, hy); ctx.stroke();
+          if (c.phone) {   // the phone's screen, lit
+            const pw = U * 0.1, phh = U * 0.17;
+            ctx.save(); ctx.translate(hx, hy - phh * 0.45); ctx.rotate(Math.sin(sw) * 0.4);
+            ctx.shadowColor = 'rgba(160,255,225,0.9)'; ctx.shadowBlur = U * 0.28 * dpr;
+            ctx.fillStyle = `rgba(220,255,240,${0.75 + 0.25 * Math.sin(age * 2 + c.sw)})`;
+            ctx.beginPath(); ctx.roundRect(-pw / 2, -phh / 2, pw, phh, pw * 0.25); ctx.fill();
+            ctx.restore();
+            ctx.fillStyle = row ? '#8b7f9c' : '#41364f';
+          }
+        }
       }
     }
+    ctx.globalAlpha = 1;
     return true;
   }
 
   // ---------- the shows ----------
-  const SCENES = { points: { draw: drawCoins, tail: 4 }, table: { draw: drawTable, tail: 6 }, venues: { draw: drawVenues, tail: 1 }, favourites: { draw: drawFavourites, tail: 1 }, friends: { draw: drawFriends, tail: 1 } };
+  // friends (See who's out) lives in friends.js: it gets the same helpers
+  const friends = createFriends({ S, load, ready, clamp, smooth, back, stand, blob, floorPath, clipPrint, hidePin, stay,
+    sctx, ctx, hero, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
+  sheets.city = friends.load; need.friends = ['city'];
+  const SCENES = { flight: { draw: drawFlight, tail: 1 }, ticket: { draw: drawTicket, tail: 1 }, points: { draw: drawCoins, tail: 4 }, table: { draw: drawTable, tail: 6 }, venues: { draw: drawVenues, tail: 1 }, favourites: { draw: drawFavourites, tail: 1 }, friends: { draw: friends.draw, tail: friends.tail } };
   let shows = [], freeze = null;
   return {
     start(id, clock) {
@@ -378,7 +539,9 @@ export function createProps(hero) {
       if (SCENES[id]) shows.push({ id, t0: clock, end: Infinity });
     },
     stop(clock) { for (const s of shows) if (s.end === Infinity) s.end = clock - s.t0; },
-    debug() { return env && { qk: env.qk, quad: Array.from(env.quad), print: Array.from(env.print), W, H }; },
+    debug() { return env && { qk: env.qk, quad: Array.from(env.quad), print: Array.from(env.print), foot: Array.from(env.foot), W, H,
+      grid: [[0, 0.5], [0.3, 0.7], [0.5, 0.75], [0.7, 0.7], [0.5, 0.95], [0.9, 0.9], [0.4, 0.62]].map(([u, v]) => [u, v, ...env.floorAt(u * W, v * H)]),
+      unit: env.project(env.foot[0], 1, env.foot[1])[1] - env.project(env.foot[0], 0, env.foot[1])[1] }; },
     freeze(id, age) { freeze = id == null ? null : { id, age }; if (freeze) want(id); },
     // e: { clock, fade, W, H, foot, qk, quad, print, project(x, y, z) -> css px, floorAt(px, py) -> [x, z] }
     frame(e) {
@@ -391,7 +554,7 @@ export function createProps(hero) {
       for (const s of list) {
         const age = env.clock - s.t0, sc = SCENES[s.id];
         sctx.globalAlpha = 1; ctx.globalAlpha = 1;
-        const live = sc.draw(age, s.end, env);
+        const live = sc.draw(age, s.end, s);
         if (live) any = true;
         else if (age > s.end + 0.5) s.done = true;
         if (age > s.end + sc.tail) s.done = true;

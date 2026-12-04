@@ -7,7 +7,7 @@
 //   flight      morning sky: cloud shadows drift over the paper, and the plane's shadow sweeps across the page as
 //               the plane flies into the picture
 //   stay        morning sun through the window up to the left: the curtains open, a four-paned patch of sun lies
-//               across the paper, a sheer curtain stirring in it
+//               across the paper, a sheer curtain stirring in it and a palm outside swaying its fronds' shadow through it
 //   table       a sunny lunch: balloons drift up out of the picture (props.js), their stripes throwing teal light;
 //               when the glasses meet, the rosé's light rings out from them
 //   venues      19:00 to 19:30: each turn of the clock drops the light a step; at 19:30 the red carpet rolls out of
@@ -16,8 +16,9 @@
 //               come up (props.js)
 //   friends     the film's white city rises out of the paper round the print; friends walk in along its streets,
 //               their routes drawn on the paper, and meet at the guitar in the square in front of it
-//   ticket      the scanner's line runs down the page as the ticket comes up; then the show: moving heads in the
-//               haze on the beat, a crowd in front with phones up, and a follow spot finds the headline
+//   ticket      the scanner's line runs down the page as the ticket comes up; then the house lights dip, three soft
+//               beams sweep the haze from behind the print (the stage), a crowd in front of it holds phones up
+//               (props.js) and a follow spot finds the headline
 //   points      the film's own coins fall past at every depth, tumbling, the near ones out of focus (props.js)
 // The open print is the one thing the cue never touches: it is the screen, and in a dark room it glows.
 //
@@ -203,6 +204,33 @@ float planeSh(vec2 p, float soft) {
   return 1.0 - smoothstep(-soft, soft, d);
 }
 
+// stay: a palm outside the window, its fronds' shadow in the patch of sun, swaying in the morning breeze
+// (p in the patch's own frame: along the light, across it; the crown sits just past its edge)
+float palmSh(vec2 p, float t, float soft) {
+  vec2 c = vec2(0.6, -1.75);
+  vec2 v0 = p - c;
+  if (dot(v0, v0) > 16.0) return 0.0;
+  float sh = 0.0;
+  for (int k = 0; k < 7; k++) {
+    float fk = float(k);
+    float th = 0.12 + fk * 0.48 + 0.07 * sin(t * 0.9 + fk * 1.3) + 0.03 * sin(t * 2.1 + fk * 2.9);
+    vec2 dir = vec2(cos(th), sin(th)), nrm = vec2(-dir.y, dir.x);
+    float L = 2.6 + 0.5 * sin(fk * 2.7 + 1.0);
+    float s = dot(v0, dir), u = s / L;
+    if (u < -0.05 || u > 1.05) continue;
+    float d = dot(v0, nrm) - (0.16 + 0.1 * sin(fk * 1.9)) * L * u * u;   // each frond arches over
+    float w = 0.5 * pow(sin(3.14159 * clamp(u * 1.04, 0.0, 1.0)), 0.7) * (1.0 - 0.3 * u);
+    if (abs(d) > w + soft + 0.02) continue;
+    float lf = fract(s * 6.0 - abs(d) * 3.4 + fk * 0.37);                // the leaflets, swept back from the rib
+    float comb = 1.0 - smoothstep(0.3 - soft * 3.0, 0.42 + soft * 3.0, abs(lf - 0.5));
+    float band = 1.0 - smoothstep(w - soft, w + soft, abs(d));
+    float rib = 1.0 - smoothstep(0.012, 0.012 + soft, abs(d));
+    sh = max(sh, max(band * comb, rib) * step(0.0, u) * (1.0 - smoothstep(0.96, 1.04, u)));
+  }
+  float crown = 1.0 - smoothstep(0.1, 0.1 + soft * 2.0, length(v0));
+  return max(sh, crown);
+}
+
 // a soft star of light (a glint)
 float star(vec2 d, float r) {
   float l = length(d);
@@ -247,6 +275,7 @@ void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec3 room, ino
     float bars = (1.0 - exp(-sq(ac / (0.055 + soft * 0.6)))) * (1.0 - exp(-sq((al + 0.2) / (0.07 + soft * 0.6))));
     float sheer = 0.8 + 0.2 * sin(ac * 6.5 + 1.4 * sin(uTime * 0.8 + al * 0.7));
     float lit = patch * cur * bars * sheer;
+    if (lit > 0.003) lit *= 1.0 - 0.72 * palmSh(vec2(al, ac), uTime, soft * 0.9 + 0.02) * smooth01((a - 0.5) / 0.8);   // the palm outside
     M = mix(M, vec3(1.0), lit);
     F *= 1.0 + vec3(0.22, 0.15, 0.05) * lit;
     // dust in the sunbeam
@@ -386,80 +415,44 @@ void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec3 room, ino
     float ts = (a - 0.12) / 0.8;
     if (ts > -0.1 && ts < 1.2) {
       float ys = mix(-0.04, 1.04, ts) * uSize.y, dy = css.y - ys;
-      float line = exp(-dy * dy / (uSize.y * uSize.y * 0.00002));
-      float glow = exp(-abs(dy) / (uSize.y * 0.04));
-      float trail = dy < 0.0 ? exp(dy / (uSize.y * 0.2)) * (0.6 + 0.4 * step(0.5, fract(css.y / 3.0))) : 0.0;
+      float line = exp(-dy * dy / (uSize.y * uSize.y * 0.000008));
+      float glow = exp(-abs(dy) / (uSize.y * 0.025));
       float k = band(ts, 0.0, 1.0, 0.03);
-      F *= 1.0 + vec3(0.25, 0.85, 0.66) * (line * 1.3 + glow * 0.3 + trail * 0.08) * k;
-      M = mix(M, vec3(1.0), line * k);
+      F *= 1.0 + vec3(0.2, 0.62, 0.5) * (line * 0.8 + glow * 0.16) * k;
+      M = mix(M, vec3(1.0), line * k * 0.6);
     }
     float ok = a - 0.98;
-    F *= 1.0 + vec3(0.06, 0.22, 0.16) * (ok > 0.0 ? exp(-ok / 0.25) * smoothstep(0.0, 0.05, ok) : 0.0);
-    float low = smooth01((a - 1.05) / 0.6);
-    vec3 house = mix(vec3(0.40, 0.33, 0.48), vec3(0.52, 0.43, 0.52), uv.y) * (1.0 - 0.3 * smoothstep(0.3, 1.0, vig));
+    F *= 1.0 + vec3(0.04, 0.14, 0.1) * (ok > 0.0 ? exp(-ok / 0.25) * smoothstep(0.0, 0.05, ok) : 0.0);
+    // the house lights dip (a little: it stays the page), the haze takes three soft beams from behind the stage
+    float low = smooth01((a - 1.05) / 0.7);
+    vec3 house = mix(vec3(0.80, 0.76, 0.85), vec3(0.88, 0.85, 0.89), uv.y) * (1.0 - 0.1 * smoothstep(0.3, 1.0, vig));
     M *= mix(vec3(1.0), house, low);
-    float show = smooth01((a - 1.3) / 0.5);
+    float show = smooth01((a - 1.3) / 0.7);
     float bt = max(a - 1.3, 0.0) / 0.5;
-    float pump = 0.7 + 0.3 * exp(-fract(bt) * 3.5);
-    float smoke = 0.55 + 0.45 * fbm(vec3(css / (uSize.y * 0.22) + vec2(uTime * 0.06, -uTime * 0.1), uTime * 0.15));
-    vec3 beams = vec3(0.0); float lift = 0.0;
-    for (int k = 0; k < 5; k++) {
+    float pump = 0.82 + 0.18 * exp(-fract(bt) * 3.5);
+    float smoke = 0.6 + 0.4 * fbm(vec3(css / (uSize.y * 0.25) + vec2(uTime * 0.05, -uTime * 0.08), uTime * 0.12));
+    vec3 beams = vec3(0.0);
+    vec2 stage = vec2(uPrint.x, uPrint.y + uPrint.z * 0.5);
+    for (int k = 0; k < 3; k++) {
       float fk = float(k);
-      vec3 col = k == 0 ? vec3(0.05, 0.62, 0.55) : k == 1 ? vec3(0.78, 0.26, 0.44) : k == 2 ? vec3(0.66, 0.55, 0.4) : k == 3 ? vec3(0.3, 0.74, 0.52) : vec3(0.44, 0.26, 0.7);
-      vec2 src = vec2((0.1 + 0.2 * fk) * uSize.x, -0.05 * uSize.y);
-      float ang = 0.42 * sin(a * (0.75 + 0.13 * fk) + fk * 1.9) + (fk - 2.0) * 0.1;
+      vec3 col = k == 0 ? vec3(0.1, 0.6, 0.55) : k == 1 ? vec3(0.72, 0.36, 0.5) : vec3(0.42, 0.34, 0.68);
+      vec2 src = vec2(stage.x + (fk - 1.0) * uPrint.w * 0.9, -0.04 * uSize.y);
+      float ang = 0.3 * sin(a * (0.55 + 0.1 * fk) + fk * 2.1) + (fk - 1.0) * 0.22;
       vec2 dir = vec2(sin(ang), cos(ang)), v = css - src;
       float al = dot(v, dir), ac = abs(v.x * dir.y - v.y * dir.x);
-      float hw = al * (0.07 + 0.015 * sin(fk * 3.0));
-      float cone = (1.0 - smoothstep(hw * 0.7, hw * 1.15, ac)) * step(0.0, al);
-      float b = cone * exp(-al / (uSize.y * 1.4)) * (0.55 + 0.45 * smoke);
-      beams += col * b; lift += b;
+      float hw = al * 0.055;
+      float cone = (1.0 - smoothstep(hw * 0.35, hw * 1.2, ac)) * smoothstep(0.0, uSize.y * 0.05, al);
+      beams += col * cone * exp(-al / (uSize.y * 1.1)) * smoke;
     }
-    F *= 1.0 + beams * show * pump;
-    M = mix(M, vec3(1.0), clamp(lift * 0.45, 0.0, 1.0) * show);
-    float fs = smooth01((a - 2.3) / 0.45);
+    F *= 1.0 + beams * 0.38 * show * pump;
+    // a follow spot finds the headline
+    float fs = smooth01((a - 2.3) / 0.6);
     float dh = length(q - uHead.xy) / uHead.z;
-    float pool = (1.0 - smoothstep(0.85, 1.12, dh)) * fs;
-    M = mix(M, vec3(1.0), pool * 0.92);
-    F *= 1.0 + vec3(0.18, 0.15, 0.12) * pool;
-    // the crowd: two rows of silhouettes, the front one nearer and softer, bobbing on the beat; phones up
-    float rise = smooth01((a - 1.15) / 0.55);
-    float cr = 0.0, scr = 0.0;
-    for (int r = 0; r < 2; r++) {
-      float fr = float(r), s = r == 0 ? 0.78 : 1.0, u = uSize.y * s;
-      float cw = uSize.y * 0.085 * s;
-      float base = uSize.y * (1.0 + (1.0 - rise) * 0.3);
-      float ci = floor(css.x / cw + fr * 0.5);
-      for (int j = -1; j <= 1; j++) {
-        float id2 = ci + float(j);
-        float hs = h1(id2 * 7.13 + fr * 31.0);
-        float cx = (id2 + 0.5 + (hs - 0.5) * 0.4 - fr * 0.5) * cw;
-        float hgt = uSize.y * (r == 0 ? 0.115 : 0.088) * (0.9 + 0.2 * h1(id2 * 3.1 + fr));
-        float ph = fract(bt + h1(id2 * 5.7 + fr) * 0.2);
-        float jump = step(1.3, a) * sq(max(sin(ph * 6.2831), 0.0)) * u * 0.014;
-        vec2 p = css - vec2(cx, base - hgt - jump);
-        float dd = min(sdRBox(p - vec2(0.0, 0.25 * u), vec2(0.038 * u, 0.25 * u), 0.022 * u), length(p - vec2(0.0, -0.036 * u)) - 0.025 * u);
-        if (h1(id2 * 9.7 + fr * 2.0) > 0.5) {
-          float sg = h1(id2 * 4.4 + fr) > 0.5 ? 1.0 : -1.0;
-          float sw = 0.28 * sin(a * 3.14159 + id2 * 1.3);
-          vec2 s0 = vec2(sg * 0.028 * u, 0.008 * u), hand = s0 + vec2(sg * 0.02 * u + sin(sw) * 0.06 * u, -0.13 * u * cos(sw));
-          dd = min(dd, sdSeg(p, s0, hand) - 0.0075 * u);
-          if (h1(id2 * 2.9 + fr * 5.0) > 0.4) {
-            float pb = sdRBox(p - hand - vec2(0.0, -0.014 * u), vec2(0.008 * u, 0.0135 * u), 0.002 * u);
-            dd = min(dd, pb);
-            scr = max(scr, (1.0 - smoothstep(-1.0, 1.0, pb + 0.0018 * u)) * (0.75 + 0.25 * sin(uTime * 2.0 + id2)));
-          }
-        }
-        float soft = (r == 0 ? 0.004 : 0.008) * uSize.y;
-        cr = max(cr, (1.0 - smoothstep(-soft, soft, dd)) * (r == 0 ? 0.8 : 1.0));
-      }
-    }
-    cr *= rise; scr *= rise;
-    M = mix(M, vec3(0.17, 0.14, 0.21), cr * 0.85);
-    F = mix(F, vec3(1.0), cr * 0.85);
-    M = mix(M, vec3(1.0), scr);
-    F *= 1.0 + vec3(1.0, 1.6, 1.5) * scr;
-    dark = max(dark, low);
+    float pool = (1.0 - smoothstep(0.75, 1.15, dh)) * fs;
+    M = mix(M, vec3(1.0), pool * 0.7);
+    F *= 1.0 + vec3(0.08, 0.07, 0.05) * pool;
+    // (the crowd in front of the stage is props.js: crisp, at the screen's resolution)
+    dark = max(dark, low * 0.4);
   } else {
     // ---- points: the film's coins fall past at every depth (props.js); the room takes a jeweller's light ----
     float on = smooth01(a / 0.5);
