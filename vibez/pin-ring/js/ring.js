@@ -930,7 +930,8 @@ export function initRing(opts) {
   } else {
     cards.forEach(poseCard); posePin(0);
     setIndex(0);
-    intro();
+    preload(cards[frontIndex()].clip, 0);   // the first film loads behind the loading screen (assets/loader/)
+    (window.VZLoader ? window.VZLoader.go : Promise.resolve()).then(intro);   // the pin drops as the loader opens onto the deck
   }
   const io = new IntersectionObserver(([en]) => { (en.isIntersecting && !document.hidden) ? start() : stop(); }, { threshold: 0.01 });
   io.observe(hero);
@@ -940,6 +941,9 @@ export function initRing(opts) {
   const api = {
     step, bringToFront, setFold,
     playFilm() { bringToFront(frontIndex(), FILM); },
+    // where the loader's dot lands: the top of the deck, where the pin drops (viewport px)
+    focus() { const [x, y] = toScreen(new THREE.Vector3(0, N * DEPTH * 1.1, 0)); const r = canvas.getBoundingClientRect(); return { x: r.left + x, y: r.top + y }; },
+    ready: Promise.all([atlasVideo, reduced ? null : players[0].v].filter(Boolean).map((v) => new Promise((r) => { if (v.readyState >= 3) r(); v.addEventListener('canplay', r, { once: true }); setTimeout(r, 4000); }))),   // the atlas and the first film (for the loader)
     get state() { return { clock, openS: +openS.toFixed(3), openZ: +openZ.toFixed(3), pinK: +pinK.toFixed(3), pinSize: +pinState.k.toFixed(3), pinYaw: +pinState.yaw.x.toFixed(3), pinScale: [+pinBody.scale.x.toFixed(3), +pinBody.scale.y.toFixed(3)], tilt: [+pinState.tx.x.toFixed(3), +pinState.tz.x.toFixed(3)], ring: ring.x, open: openIdx, pin: pinState.on, folded, introDone }; },
   };
   index.querySelector('.prev')?.addEventListener('click', () => step(-1));

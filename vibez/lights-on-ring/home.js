@@ -1,6 +1,7 @@
 import { initLightsRing } from './ring.js';
 import { lights, setTheme, theme, flick, lightsLink } from './lights.js';
 import { WORDMARK, PIN } from './marks.js';
+await window.VZLoader?.idle;   // the loading screen's paper comes in first: the page's heavy start (WebGL, shaders) waits for a still moment (assets/loader/)
 
 const gsap = window.gsap;
 const root = document.documentElement;
@@ -71,7 +72,9 @@ try {
 }
 // the night's words switch on like tubes; from a lit page (or with reduced motion) they are simply there
 if (REDUCED || LIT || !ring) copyNight.querySelectorAll('.pre-flick').forEach(el => el.classList.remove('pre-flick'));
-else { const [w1, w2] = copyNight.querySelectorAll('.h1 span'); flick(w1, .35); flick(w2, .6); flick(copyNight.querySelector('.hero-sub'), 1.05); }
+else (window.VZLoader ? window.VZLoader.go : Promise.resolve()).then(() => { const [w1, w2] = copyNight.querySelectorAll('.h1 span'); flick(w1, .35); flick(w2, .6); flick(copyNight.querySelector('.hero-sub'), 1.05); });
+// the loading screen (assets/loader/) opens onto the front window and the hero comes forward through it
+window.VZLoader?.set({ focus: () => ring?.focus(), lift: hero, ready: ring?.ready });
 
 switchBtn.addEventListener('click', async () => {
   if (!ring || ring.busy) return;

@@ -5,6 +5,7 @@ import * as THREE from '../assets/vendor/three.module.min.js';
 import { onSideScroll } from '../assets/js/hwheel.js';
 import { CUTS, cutSrc, atlasSrc } from '../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
 import { filmTexture } from '../assets/js/filmtex.js';   // per-frame uploads (Chrome under-reports frames of off-page videos)
+await window.VZLoader?.idle;   // the loading screen's paper comes in first: the page's heavy start (WebGL, shaders) waits for a still moment (assets/loader/)
 
 const Q = new URLSearchParams(location.search);
 const TS = parseFloat(Q.get('ts') || '1');   // debug: slow motion for checking the choreography
@@ -442,6 +443,17 @@ function runShow(dt, T) {
 
 // ---------- intro ----------
 let T0 = 0, clock = 0, started = false;
+// the loading screen (assets/loader/): the scene renders behind it at time 0 and starts as its window opens onto the phone
+const VZ = window.VZLoader;
+let gateOpen = !VZ || !VZ.active;
+if (VZ) {
+  VZ.go.then(() => { gateOpen = true; });
+  VZ.set({
+    focus: () => ({ x: box.x * innerWidth, y: box.y * innerHeight }),
+    lift: document.getElementById('stage'),
+    ready: atlasV ? new Promise((r) => { if (atlasV.readyState >= 3) r(); atlasV.addEventListener('canplay', r, { once: true }); setTimeout(r, 4000); }) : null,
+  });
+}
 if (window.gsap) { gsap.ticker.lagSmoothing(0); gsap.globalTimeline.timeScale(TS); }
 const hl = $('#hl');
 function intro() {
@@ -470,7 +482,8 @@ renderer.compile(scene, camera);
 function frame() {
   raf = requestAnimationFrame(frame);
   const now = performance.now();
-  if (!started) { started = true; T0 = last = now; intro(); }
+  if (!started && gateOpen) { started = true; T0 = last = now; intro(); }
+  if (!started) last = now;   // held at time 0 behind the loader
   const dt = clamp((now - last) / 1000, 0, 0.1) * TS; last = now; clock += dt;
   const T = clock;   // scene time: real time, but a stalled frame never skips the choreography
 

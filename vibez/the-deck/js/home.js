@@ -5,6 +5,7 @@ import { onSideScroll } from '../../assets/js/hwheel.js';
 import { CUTS, cutSrc } from '../../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
 import { barcode, qr, PIN_SVG, PIN_MONO } from './print.js';
 import { initMenu } from './menu.js';
+await window.VZLoader?.idle;   // the loading screen's paper comes in first: the page's heavy start (WebGL, shaders) waits for a still moment (assets/loader/)
 
 const gsap = window.gsap;
 const Q = new URLSearchParams(location.search);
@@ -732,6 +733,18 @@ initMenu([['The app', '#app'], ['Travel', '#top'], ['Rewards', '#rewards'], ['Ci
 
 /* ------------------------------------------------------------------ go */
 const go = () => requestAnimationFrame(intro);
-(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(go);
+// the loading screen (assets/loader/): the passes are dealt as its window opens onto the deck; the front pass's film
+// loads behind it
+const gate = window.VZLoader ? window.VZLoader.go : Promise.resolve();
+(document.fonts && document.fonts.ready ? document.fonts.ready : Promise.resolve()).then(() => gate).then(go);
+if (window.VZLoader) {
+  const front = cards[order[0]];
+  if (!RM) prepVideo(front);
+  window.VZLoader.set({
+    focus: () => { const r = slot.getBoundingClientRect(); return { x: r.left + r.width / 2, y: r.top + r.height / 2 }; },
+    lift: hero,
+    ready: RM ? null : new Promise(r => { const v = front.video; if (v.readyState >= 3) r(); v.addEventListener('canplay', r, { once: true }); setTimeout(r, 4000); }),
+  });
+}
 if (!EMBED && location.hash === '') { /* never steal focus; nothing to do */ }
 window.__pass = { deal, takeBack, jumpTo, word: wordLine, get order() { return order; }, get pile() { return pile; }, get phase() { return phase; } };

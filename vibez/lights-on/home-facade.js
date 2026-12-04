@@ -3,6 +3,7 @@ import { lights, setTheme, theme, flick, lightsLink } from './lights.js';
 import { WORDMARK, PIN } from './marks.js';
 import { onSideScroll } from '../assets/js/hwheel.js';
 import { CUTS, cutSrc, atlasSrc, prefetchCut } from '../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
+await window.VZLoader?.idle;   // the loading screen's paper comes in first: the page's heavy start (WebGL, shaders) waits for a still moment (assets/loader/)
 
 const gsap = window.gsap;
 const root = document.documentElement;
@@ -478,9 +479,11 @@ new IntersectionObserver(([e]) => {
 document.addEventListener('visibilitychange', () => { if (document.hidden) atlas.pause(); else if (S.visible && !REDUCED) atlas.play().catch(() => {}); });
 
 // ---- first night, then the pin -----------------------------------------------------------------
+let looping = false;
+const loop = () => { if (!looping) { looping = true; requestAnimationFrame(frame); } };
 async function intro() {
   layout();
-  requestAnimationFrame(frame);
+  loop();
   if (REDUCED || !F) {
     // a calm, still version: the lights are on, the pin rests on the table window
     const c = S.landing; S.mode = 'day'; S.cells.forEach(d => { d.light = 1; });
@@ -491,6 +494,7 @@ async function intro() {
     S.busy = false;
     return;
   }
+  await gate;   // the loading screen (assets/loader/): the night starts as its window opens onto the landing window
   if (LIT) {
     // the lights are already on: the pin still drops in and starts the films
     S.mode = 'day'; S.cells.forEach(d => { d.light = 1; }); S.wave.r = 99999;
@@ -521,7 +525,17 @@ async function intro() {
 }
 let started = false;
 const start = () => { if (started) return; started = true; intro(); };
-Promise.all([document.fonts.ready, new Promise(r => { atlas.addEventListener('canplay', r, { once: true }); setTimeout(r, 1600); })]).then(start);
+const gate = window.VZLoader ? window.VZLoader.go : Promise.resolve();
+const booted = Promise.all([document.fonts.ready, new Promise(r => { atlas.addEventListener('canplay', r, { once: true }); setTimeout(r, 1600); })]);
+booted.then(start);
+// the loader's dot lands on the window the pin will land on, and the façade comes forward through it. Behind the
+// loader the façade draws at once (its first render compiles its shaders, a long task) and only then tells the loader,
+// which brings its paper in once the page runs smoothly
+const register = () => window.VZLoader?.set({
+  focus: () => { const c = S.landing, hr = hero.getBoundingClientRect(); return c && { x: hr.left + c.rect.x + c.rect.w / 2, y: hr.top + c.rect.y + c.rect.h / 2 }; },
+  lift: hero, ready: booted,
+});
+if (window.VZLoader?.active) { layout(); loop(); requestAnimationFrame(() => requestAnimationFrame(register)); } else register();
 atlas.play().catch(() => {});
 if (!REDUCED) prefetchCut('../assets/', CLIPS[ORDER[0]].id);   // the first window's film
 

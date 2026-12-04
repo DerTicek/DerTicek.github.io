@@ -1033,6 +1033,7 @@ export function initLightsRing(opts) {
   }
 
   // ---------- boot ----------
+  const gate = window.VZLoader ? window.VZLoader.go : Promise.resolve();
   new ResizeObserver(layout).observe(hero);
   layout();
   const allDay = () => { cards.forEach((c) => { c.day = 1; c.dayOn = true; c.lamp = 1; }); mode = 'day'; G = Gt = 1; wave.r = 99999; hero.classList.add('is-lit'); };
@@ -1046,7 +1047,9 @@ export function initLightsRing(opts) {
   } else if (startLit) {
     // arrived from a lit page: the lights are on; the pin still drops in and starts the films
     allDay(); stepWave(); onDay(null); setIndex(LAND);
+    preload(cards[LAND].clip, 0);   // the first film loads behind the loading screen (assets/loader/)
     (async () => {
+      await gate;
       const my = ++run; await wait(0.5); if (!alive(my)) return;
       await drop(LAND, 0.7); if (!alive(my)) return;
       introDone = true; busy = false;
@@ -1054,7 +1057,8 @@ export function initLightsRing(opts) {
     })();
   } else {
     setIndex(LAND); stepWave();
-    nightIntro();
+    preload(cards[LAND].clip, 0);   // the first film loads behind the loading screen (assets/loader/)
+    gate.then(nightIntro);          // the night starts as the loader opens onto the ring
   }
   const io = new IntersectionObserver(([en]) => { (en.isIntersecting && !document.hidden) ? start() : stop(); }, { threshold: 0.01 });
   io.observe(hero);
@@ -1064,6 +1068,9 @@ export function initLightsRing(opts) {
   const api = {
     step, bringToFront, setFold, nightAgain, lightUp,
     get mode() { return mode; }, get busy() { return busy; },
+    // where the loader's dot lands: the middle of the front window, where the pin comes down and the light starts
+    focus() { const c = cards[frontIndex()]; const [x, y] = toScreen(c.mid); const r = canvas.getBoundingClientRect(); return { x: r.left + x, y: r.top + y }; },
+    ready: Promise.all([atlasVideo, reduced ? null : players[0].v].filter(Boolean).map((v) => new Promise((r) => { if (v.readyState >= 3) r(); v.addEventListener('canplay', r, { once: true }); setTimeout(r, 4000); }))),   // the atlas and the first film (for the loader)
     get state() { return { clock, openS: +openS.toFixed(3), openZ: +openZ.toFixed(3), pinK: +pinK.toFixed(3), tilt: [+pinState.tx.x.toFixed(3), +pinState.tz.x.toFixed(3)], ring: +ring.x.toFixed(3), open: openIdx, pin: pinState.on, mode, busy, folded, introDone, G: +G.toFixed(2), wave: Math.round(wave.r), days: cards.map((c) => +c.day.toFixed(2)), lamps: cards.map((c) => +c.lamp.toFixed(2)) }; },
   };
   index.querySelector('.prev')?.addEventListener('click', () => step(-1));

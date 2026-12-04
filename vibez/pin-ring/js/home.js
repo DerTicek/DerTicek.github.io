@@ -1,6 +1,7 @@
 // VIBEZ · Paper Studio · app home: hero ring, plates that land, the scrubbed film chapter, chapter grounds.
 import { initRing } from './ring.js';
 import { landPlates, playWhenVisible, revealHeadlines, groundChapters, smoothScroll } from './paper.js';
+await window.VZLoader?.idle;   // the loading screen's paper comes in first: the page's heavy start (WebGL, shaders) waits for a still moment (assets/loader/)
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const embed = new URLSearchParams(location.search).has('embed');
@@ -16,13 +17,16 @@ const h1 = hero.querySelector('.h1');
 const stop = h1.querySelector('.stop');
 const landStop = () => { stop.classList.remove('is-pending'); stop.classList.add('is-landed'); };
 
+// the loading screen (assets/loader/): the hero's intro starts as its window opens onto the deck
+const VZ = window.VZLoader;
+const gate = VZ ? VZ.go : Promise.resolve();
 if (reduced) {
   landStop(); h1.classList.add('is-set');
-} else {
+} else gate.then(() => {
   gsap.from(h1.querySelectorAll('.line > span'), { yPercent: 108, duration: 1.15, ease: 'expo.out', stagger: 0.12, delay: 0.1, onComplete: () => h1.classList.add('is-set') });
   gsap.from(['.hero-eyebrow', '.lede', '.ctas', '.hero .badges'], { opacity: 0, duration: 1.0, ease: 'power2.out', stagger: 0.08, delay: 0.55 });
   gsap.from('.ring-index', { opacity: 0, duration: 0.8, ease: 'power2.out', delay: 2.4 });
-}
+});
 
 let ring = null;
 try {
@@ -41,6 +45,7 @@ try {
   hero.classList.add('no-gl'); landStop();
 }
 document.getElementById('watch').addEventListener('click', () => ring?.playFilm());
+VZ?.set({ focus: () => ring?.focus(), lift: hero, ready: ring?.ready });
 if (ring) {
   ScrollTrigger.create({ trigger: hero, start: 'top top', end: 'bottom top', onUpdate: (s) => ring.setFold(s.progress) });
 }
