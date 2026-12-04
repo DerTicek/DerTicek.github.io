@@ -3,6 +3,7 @@
 // One card at a time peels off the loop and flows into the phone, where its full shot plays.
 import * as THREE from '../assets/vendor/three.module.min.js';
 import { onSideScroll } from '../assets/js/hwheel.js';
+import { CUTS } from '../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
 
 const Q = new URLSearchParams(location.search);
 const TS = parseFloat(Q.get('ts') || '1');   // debug: slow motion for checking the choreography
@@ -10,16 +11,16 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches || Q.has('stil
 const A = '../assets/';
 
 // atlas tile order: flight, stay, table, venues, favourites, friends, ticket, points
-// in/out: seconds inside each full shot, trimmed off the morphs into and out of its neighbours
+// in/out: each film plays its cut (assets/film/cuts/<id>.mp4) from 0 to its end, which is its rest pose
 const FEAT = [
-  { id: 'flight',     k: 'Flights',    t: 'Book your flight',          in: 0.0, out: 2.75 },
-  { id: 'stay',       k: 'Stays',      t: 'And your stay',             in: 0.4, out: 2.15 },
-  { id: 'table',      k: 'Tables',     t: 'Book a table',              in: 0.3, out: 2.6 },
-  { id: 'venues',     k: 'Nights out', t: 'Reserve the best venues',   in: 0.9, out: 3.25 },
-  { id: 'favourites', k: 'Favourites', t: 'Find new favourites',       in: 0.6, out: 5.15 },
-  { id: 'friends',    k: 'Friends',    t: "See who's out",             in: 0.25, out: 3.6 },
-  { id: 'ticket',     k: 'Tickets',    t: 'Your phone is your ticket', in: 0.3, out: 3.9 },
-  { id: 'points',     k: 'Rewards',    t: 'Earn points and cashback',  in: 0.3, out: 2.75 },
+  { id: 'flight',     k: 'Flights',    t: 'Book your flight',          in: 0, out: CUTS.flight },
+  { id: 'stay',       k: 'Stays',      t: 'And your stay',             in: 0, out: CUTS.stay },
+  { id: 'table',      k: 'Tables',     t: 'Book a table',              in: 0, out: CUTS.table },
+  { id: 'venues',     k: 'Nights out', t: 'Reserve the best venues',   in: 0, out: CUTS.venues },
+  { id: 'favourites', k: 'Favourites', t: 'Find new favourites',       in: 0, out: CUTS.favourites },
+  { id: 'friends',    k: 'Friends',    t: "See who's out",             in: 0, out: CUTS.friends },
+  { id: 'ticket',     k: 'Tickets',    t: 'Your phone is your ticket', in: 0, out: CUTS.ticket },
+  { id: 'points',     k: 'Rewards',    t: 'Earn points and cashback',  in: 0, out: CUTS.points },
 ];
 
 // ---------- helpers ----------
@@ -105,17 +106,17 @@ const scrMat = new THREE.ShaderMaterial({
   transparent: true, toneMapped: false,
   uniforms: {
     app: { value: appTex }, vid: { value: fullTex }, reveal: { value: 0 }, dir: { value: 1 },
-    size: { value: new THREE.Vector2(SCR.w, SCR.h) }, radius: { value: SCR.r }, vidAspect: { value: 720 / 1280 }, dim: { value: 1 },
+    size: { value: new THREE.Vector2(SCR.w, SCR.h) }, radius: { value: SCR.r }, vidAspect: { value: 720 / 1280 }, dim: { value: 1 }, zoom: { value: 1 },
   },
   vertexShader: `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`,
   fragmentShader: `
-    uniform sampler2D app, vid; uniform float reveal, dir, radius, vidAspect, dim; uniform vec2 size; varying vec2 vUv;
+    uniform sampler2D app, vid; uniform float reveal, dir, radius, vidAspect, dim, zoom; uniform vec2 size; varying vec2 vUv;
     float sdRR(vec2 p, vec2 b, float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
     void main(){
       vec2 p=(vUv-.5)*size; float d=sdRR(p,size*.5,radius); float aa=fwidth(d)*1.2;
       float a=1.-smoothstep(-aa,aa,d); if(a<.002) discard;
       vec3 ca=texture2D(app,vUv).rgb;
-      float sa=size.x/size.y; vec2 vu=vec2(.5+(vUv.x-.5)*(sa/vidAspect), vUv.y);
+      float sa=size.x/size.y; vec2 vu=vec2(.5+(vUv.x-.5)*(sa/vidAspect), vUv.y); vu=.5+(vu-.5)/zoom;   // the film's slow push-in
       vec3 cv=texture2D(vid,vu).rgb;
       float bow=.045*sin(vUv.x*3.14159);
       float e=reveal*1.3-.15;
@@ -327,7 +328,8 @@ big.addEventListener('click', e => { if (e.target === big) closeBig(); });
 addEventListener('keydown', e => { if (e.key === 'Escape' && bigOpen) closeBig(); });
 
 // ---------- the show: a card flows into the phone, its film plays, the app comes back ----------
-const show = { state: 'idle', wait: 2.9, card: null, feat: 0, t: 0, ready: false };
+const shownAt = new Array(8).fill(0); let turn = 0;   // when each film was last up (in turns)
+const show = { state: 'idle', wait: 2.9, card: null, feat: 0, t: 0, ready: false, rest: 0, ft: 0 };   // ft: time since its film began
 const cap = $('#cap'), capK = $('#capK'), capT = $('#capT');
 function capIn(f) {
   capK.textContent = String(f + 1).padStart(2, '0') + ' / 08 · ' + FEAT[f].k.toUpperCase();
@@ -342,10 +344,10 @@ function capOut() {
   gsap.to(capT, { yPercent: -110, duration: .45, ease: 'power3.in' });
   gsap.to(capK, { yPercent: -110, duration: .4, ease: 'power3.in', delay: .05 });
 }
-fullV.addEventListener('loadeddata', () => { fullV.currentTime = FEAT[show.feat].in; });
+fullV.addEventListener('loadeddata', () => { if (FEAT[show.feat].in > 0) fullV.currentTime = FEAT[show.feat].in; else if (show.state === 'lift') show.ready = true; });
 fullV.addEventListener('seeked', () => { if (show.state === 'lift') show.ready = true; });
 if (window.gsap) gsap.set([capK, capT], { y: 0, yPercent: 110 });
-fullV.addEventListener('ended', () => { if (show.state === 'play' && !bigOpen) show.t = 1e9; else if (bigOpen) { fullV.currentTime = FEAT[show.feat].in; fullV.play().catch(() => {}); } });
+fullV.addEventListener('ended', () => { if (bigOpen) { fullV.currentTime = FEAT[show.feat].in; fullV.play().catch(() => {}); } });
 
 const V1 = new THREE.Vector3(), V2 = new THREE.Vector3(), UP = new THREE.Vector3();
 const eul = new THREE.Euler(0, 0, 0, 'YXZ');
@@ -418,6 +420,10 @@ function frame() {
   phone.scale.setScalar(lerp(0.95, 1, pr));
   phoneTilt.rotation.set(-0.015 + 0.045 * ptr.sy, -0.12 + 0.13 * ptr.sx, 0);
   scrMat.uniforms.dim.value = lerp(0.25, 1, smooth(0.25, 1.5, T));
+  // while a film is on the screen the camera moves in on it, slowly (its rest never reads as a still)
+  const filmOn = show.state === 'land' || show.state === 'play' || show.state === 'back';
+  show.ft = filmOn ? show.ft + dt : 0;
+  scrMat.uniforms.zoom.value = 1 + 0.05 * (1 - Math.exp(-show.ft / 4));
   ribbon.userData.rail.uniforms.op.value = RM ? 1 : smooth(0.4, 1.8, T);
   floor.position.y = FLOOR_Y; floor.scale.setScalar(mobile ? 0.8 : 1);
   phoneShadow.material.opacity = 0.42 * rise; phoneShadowCore.material.opacity = 0.32 * rise;
@@ -485,19 +491,21 @@ function runShow(dt) {
     if (side || drag) return;
     if (wantNext) S.wait = Math.min(S.wait, 0);          // after a sideways swipe the next film comes in as soon as the loop settles
     if (S.wait > 0 || Math.abs(vel) > CRUISE * (wantNext ? 6 : 2.5)) return;
-    // the card about to cross in front of the phone is the next one in
-    let best = null, bd = 9;
+    let best = null, bd = Infinity;
+    // of the cards about to cross in front of the phone, the film shown longest ago (the eight take turns), the
+    // nearest of those
     for (const c of cards) {
       if (c.gone || c.fly || c.appear < 1 || c.back < 1) continue;
       const t = tAt(c.i / N + phase), st = Math.sin(t), ct = Math.cos(t);
       if (ct < 0.55) continue;
       const ahead = vel >= 0 ? -st : st;
       if (ahead < 0.05) continue;
-      if (ahead < bd) { bd = ahead; best = c; }
+      const sc = shownAt[c.tile] * 10 + ahead;
+      if (sc < bd) { bd = sc; best = c; }
     }
     if (!best) return;
-    const c = best; S.card = c; S.feat = c.tile; S.state = 'lift'; S.ready = false; wantNext = false;
-    fullV.src = A + 'film/full/' + FEAT[c.tile].id + '.mp4'; fullV.load();
+    const c = best; S.card = c; S.feat = c.tile; S.state = 'lift'; S.ready = false; wantNext = false; shownAt[c.tile] = ++turn;
+    fullV.src = A + 'film/cuts/' + FEAT[c.tile].id + '.mp4'; fullV.load();
     c.m.matrixWorld.decompose(cardW.p, cardW.q, cardW.s);
     scene.attach(c.m);
     c.fly = { k: 0, dur: 1.2, p0: cardW.p.clone(), q0: cardW.q.clone(), sx: cardW.s.x, sy: cardW.s.y, s: box.s, mist: c.mat.uniforms.mist.value, fade: 1 };
@@ -514,12 +522,19 @@ function runShow(dt) {
     S.t += dt; const k = clamp(S.t / 0.55, 0, 1);
     scrMat.uniforms.dir.value = 1; scrMat.uniforms.reveal.value = ease.out(k);
     S.card.fly.fade = 1 - smooth(0.25, 1, k);
-    if (k >= 1) { const c = S.card; c.fly = null; c.m.visible = false; ribbon.add(c.m); S.state = 'play'; S.t = 0; }
+    if (k >= 1) { const c = S.card; c.fly = null; c.m.visible = false; ribbon.add(c.m); S.state = 'play'; S.t = 0; S.rest = 0; }
   } else if (S.state === 'play') {
     S.t += dt;
     const f = FEAT[S.feat];
     if (bigOpen) { if (fullV.currentTime >= f.out) fullV.currentTime = f.in; }
-    else if (fullV.currentTime >= f.out - 0.05 || S.t > 1e8) { fullV.pause(); S.state = 'back'; S.t = 0; capOut(); }   // freeze on the out point while the app slides back
+    else {
+      // the cut stops on its rest pose; that holds a beat (a short cut longer: 2.2 s of film at least, the slow push-in
+      // keeps it alive), then the app slides back over it
+      const done = fullV.currentTime >= f.out - 0.05 || fullV.ended;
+      if (done && !fullV.paused) fullV.pause();
+      S.rest = done ? S.rest + dt : 0;
+      if (done && S.rest >= Math.max(0.45, 2.2 - (f.out - f.in))) { S.state = 'back'; S.t = 0; capOut(); }
+    }
   } else if (S.state === 'back') {
     // the app slides back down over the film
     S.t += dt; const k = clamp(S.t / (S.backDur || 0.85), 0, 1);

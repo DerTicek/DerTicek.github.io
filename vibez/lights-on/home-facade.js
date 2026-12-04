@@ -2,6 +2,7 @@ import { createFacade } from './facade.js';
 import { lights, setTheme, theme, flick, lightsLink } from './lights.js';
 import { WORDMARK, PIN } from './marks.js';
 import { onSideScroll } from '../assets/js/hwheel.js';
+import { CUTS } from '../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
 
 const gsap = window.gsap;
 const root = document.documentElement;
@@ -35,7 +36,7 @@ const CLIPS = [
   { id: 'ticket', title: 'Your phone is your ticket', door: 'Book', frames: 135, cx: .47, cy: .6 },
   { id: 'points', title: 'Earn points and cashback', door: 'Earn', frames: 90, cx: .56, cy: .7, light: true },
 ];
-CLIPS.forEach(c => { const d = c.frames / 30; c.in = Math.max(.3, d * .13); c.out = d * .87; });
+CLIPS.forEach(c => { c.in = 0; c.out = CUTS[c.id]; });   // a cut plays from 0 to its end, which is its rest pose
 const ORDER = [2, 3, 4, 5, 6, 7, 0, 1]; // table first: the film's pin lands on the table
 
 /* =====================================================================
@@ -337,8 +338,8 @@ async function openCard(c, tok) {
   card.querySelector('.card-door').textContent = clip.door;
   cardPoster.src = FILM + 'posters/' + clip.id + '.jpg';
   cardVid.style.opacity = 0;
-  cardVid.src = FILM + 'full/' + clip.id + '.mp4';
-  cardVid.currentTime = clip.in; cardVid.playbackRate = .9;
+  cardVid.src = FILM + 'cuts/' + clip.id + '.mp4';
+  cardVid.currentTime = 0;
   const shown = () => { cardVid.style.opacity = 1; };
   cardVid.addEventListener('playing', shown, { once: true });
   cardVid.play().catch(() => {});
@@ -358,9 +359,10 @@ async function openCard(c, tok) {
   await closeCard();
 }
 function playUntil(clip, tok) {
-  // play the shot (its morphs trimmed off); a short shot holds its last good frame so every film gets ~3.6 s
+  // play the cut; it stops on its rest pose (the picture its window shows) and the card holds it a beat (the card's
+  // slow push-in keeps it alive), at least 2.6 s in all
   return new Promise(res => {
-    const t0 = now(), min = 3.6, max = (clip.out - clip.in) / .9 + 2.5;
+    const dur = clip.out - clip.in, t0 = now(), min = Math.max(dur + .55, 2.6), max = dur + 2.5;
     const chk = () => {
       if (tok !== runTok) return res(false);
       const done = cardVid.currentTime >= clip.out || cardVid.ended;

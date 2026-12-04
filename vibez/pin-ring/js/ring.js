@@ -3,19 +3,20 @@
 // unrolls into the ring, then the pin hops from print to print; the print it marks opens and plays its shot.
 import * as THREE from '../../assets/vendor/three.module.min.js';
 import { onSideScroll } from '../../assets/js/hwheel.js';
+import { CUTS } from '../../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
 
 const ASSETS = '../assets/';
 export const CLIPS = [
-  { id: 'flight',     title: 'Book your flight',          line: '1,700+ airlines, at member prices.',            in: 0.30, out: 2.55 },
-  { id: 'stay',       title: 'And your stay',             line: '3 million+ hotels, booked in the same app.',     in: 0.45, out: 2.05 },
-  { id: 'table',      title: 'Book a table',              line: 'Find restaurants. Try something new.',           in: 0.00, out: 2.20 },
-  { id: 'venues',     title: 'Reserve in real time',      line: 'The best venues, with live availability.',       in: 0.25, out: 2.45 },
-  { id: 'favourites', title: 'Find new favourites',       line: 'Tips from people who’ve been there.',            in: 0.40, out: 5.25 },
-  { id: 'friends',    title: 'See who’s out',             line: 'Friends and new faces nearby. Meet at 9?',       in: 0.30, out: 3.75 },
-  { id: 'ticket',     title: 'Your phone is your ticket', line: 'Secure payment, the ticket in your pocket.',     in: 0.50, out: 4.25 },
-  { id: 'points',     title: 'Earn points and cashback',  line: 'Every visit brings bonuses and perks.',          in: 0.10, out: 2.35, light: true },
+  { id: 'flight',     title: 'Book your flight',          line: '1,700+ airlines, at member prices.',            in: 0, out: CUTS.flight },
+  { id: 'stay',       title: 'And your stay',             line: '3 million+ hotels, booked in the same app.',     in: 0, out: CUTS.stay },
+  { id: 'table',      title: 'Book a table',              line: 'Find restaurants. Try something new.',           in: 0, out: CUTS.table },
+  { id: 'venues',     title: 'Reserve in real time',      line: 'The best venues, with live availability.',       in: 0, out: CUTS.venues },
+  { id: 'favourites', title: 'Find new favourites',       line: 'Tips from people who’ve been there.',            in: 0, out: CUTS.favourites },
+  { id: 'friends',    title: 'See who’s out',             line: 'Friends and new faces nearby. Meet at 9?',       in: 0, out: CUTS.friends },
+  { id: 'ticket',     title: 'Your phone is your ticket', line: 'Secure payment, the ticket in your pocket.',     in: 0, out: CUTS.ticket },
+  { id: 'points',     title: 'Earn points and cashback',  line: 'Every visit brings bonuses and perks.',          in: 0, out: CUTS.points, light: true },
 ];
-const FILM = { id: 'lightson', title: 'Lights on', line: 'The pin lands on the table and the night begins.', in: 0.0, out: 4.3, delay: 2.1 };
+const FILM = { id: 'lightson', title: 'Lights on', line: 'The pin lands on the table and the night begins.', in: 0, out: CUTS.lightson, delay: 1.7 };   // its title once the lights are on (0.67 s in)
 
 const N = 8, TAU = Math.PI * 2;
 const R = 2.15, CW = 0.9, CH = 1.6, CR = 0.055, DEPTH = 0.016, BORDER = 0.022;
@@ -81,7 +82,7 @@ const cardVert = /* glsl */`
   }`;
 const cardFrag = /* glsl */`
   uniform sampler2D uAtlas; uniform sampler2D uFull; uniform sampler2D uBack;
-  uniform vec4 uTile; uniform float uFullMix; uniform float uFog; uniform float uBlur; uniform float uLift;
+  uniform vec4 uTile; uniform float uZoom; uniform float uFullMix; uniform float uFog; uniform float uBlur; uniform float uLift;
   uniform vec3 uBg; uniform vec3 uIvory; uniform vec3 uToLight; uniform vec2 uSize; uniform float uR; uniform float uBorder;
   varying vec2 vUv; varying vec3 vNo; varying vec3 vNw;
   float sdRoundBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
@@ -109,6 +110,7 @@ const cardFrag = /* glsl */`
       float inside = 1.0 - smoothstep(-aa, aa, d);
       vec2 iuv = p / (uSize - 2.0 * uBorder) + 0.5;
       iuv = 0.5 + (iuv - 0.5) * 0.985;
+      iuv = 0.5 + (iuv - 0.5) / uZoom;                 // the slow push-in while it is open
       vec3 img = atlas(iuv, uBlur * 1.6);
       if (uFullMix > 0.001) img = mix(img, texture2D(uFull, iuv).rgb, uFullMix);
       // a print: the image sits a hair inside its ivory edge, with the faintest inner line
@@ -185,13 +187,13 @@ export function initRing(opts) {
     v.preload = 'auto'; if (src) v.src = src; return v;
   };
   let atlasTex;
-  const atlasVideo = reduced ? null : mkVideo('media/atlas.mp4'); // derived: seamless 3 s ping-pong (see media/make_loops.py)
+  const atlasVideo = reduced ? null : mkVideo(ASSETS + 'film/atlas.mp4'); // the eight films' rest loops (tools/make_cuts.py)
   if (atlasVideo) {
     atlasVideo.loop = true;
     atlasTex = new THREE.VideoTexture(atlasVideo);
     atlasTex.generateMipmaps = true; atlasTex.minFilter = THREE.LinearMipmapLinearFilter;
   } else {
-    atlasTex = new THREE.TextureLoader().load('media/atlas.jpg');
+    atlasTex = new THREE.TextureLoader().load(ASSETS + 'film/atlas.jpg');
     atlasTex.generateMipmaps = true; atlasTex.minFilter = THREE.LinearMipmapLinearFilter;
   }
   atlasTex.colorSpace = THREE.NoColorSpace; atlasTex.anisotropy = 4;
@@ -226,7 +228,7 @@ export function initRing(opts) {
     const uniforms = {
       uAtlas: { value: atlasTex }, uFull: { value: blank }, uBack: { value: blank },
       uTile: { value: new THREE.Vector4((i % 4) / 4, 1 - (Math.floor(i / 4) + 1) / 2, 0.25, 0.5) },
-      uFullMix: { value: 0 }, uFog: { value: 0 }, uBlur: { value: 0 }, uLift: { value: 0 },
+      uFullMix: { value: 0 }, uZoom: { value: 1 }, uFog: { value: 0 }, uBlur: { value: 0 }, uLift: { value: 0 },
       uBg: { value: BONE }, uIvory: { value: IVORY }, uToLight: { value: TO_LIGHT },
       uSize: { value: new THREE.Vector2(CW, CH) }, uR: { value: CR }, uBorder: { value: BORDER },
     };
@@ -251,7 +253,7 @@ export function initRing(opts) {
     return {
       i, clip, mesh, hinge, pivot, uniforms, smesh, sg, local: [[-mu, -mv], [1 + mu, -mv], [1 + mu, 1 + mv], [-mu, 1 + mv]],
       deal: reduced ? 1 : 0, stand: new Spring(reduced ? 1 : 0, 210, 15), open: new Spring(0, 125, 19),
-      dip: new Spring(0, 320, 13), hover: new Spring(0, 200, 22), fullMix: 0, fullTarget: 0, top: new THREE.Vector3(),
+      dip: new Spring(0, 320, 13), hover: new Spring(0, 200, 22), fullMix: 0, fullTarget: 0, openT: 0, zoom: 1, top: new THREE.Vector3(),
     };
   });
   document.fonts?.load('500 15px "Red Hat Mono"').finally(() => cards.forEach((c) => { c.uniforms.uBack.value = backTexture(c.i); }));
@@ -417,6 +419,10 @@ export function initRing(opts) {
     c.uniforms.uFog.value = Math.min(0.5, Math.pow(zf, 1.4) * 0.34 + others * 0.12);
     c.uniforms.uBlur.value = zf * 0.9 + others * 0.8;
     c.uniforms.uLift.value = c.hover.x;
+    // while it is open the camera moves in on its film, slowly (its rest never reads as a still); it eases back as it closes
+    if (openIdx === c.i && c.open.target === 1 && !reduced) { c.openT += frameDt; c.zoom = 1 + 0.05 * (1 - Math.exp(-c.openT / 4)); }
+    else { c.openT = 0; c.zoom += (1 - c.zoom) * (1 - Math.exp(-frameDt * 5)); }
+    c.uniforms.uZoom.value = c.zoom;
     // full-shot crossfade
     c.fullMix += (c.fullTarget - c.fullMix) * (1 - Math.exp(-frameDt * 16));
     c.uniforms.uFullMix.value = c.fullMix;
@@ -563,12 +569,13 @@ export function initRing(opts) {
     const pl = players[playerIdx];
     if (pl.id === clip.id) return;
     pl.id = clip.id; pl.ready = false;
-    pl.v.src = ASSETS + 'film/full/' + clip.id + '.mp4';
+    pl.v.src = ASSETS + 'film/cuts/' + clip.id + '.mp4';
     pl.v.currentTime = clip.in;
     const onReady = () => { pl.ready = true; };
     pl.v.addEventListener('canplay', onReady, { once: true });
     pl.v.load?.();
   }
+  const REST = 0.55, MIN_OPEN = 2.6;   // an open print: its cut, a beat of its rest, at least MIN_OPEN s
   let playerIdx = 0;
   async function playShot(c, my, clip = c.clip) {
     if (reduced) {
@@ -585,18 +592,16 @@ export function initRing(opts) {
     if (!alive(my)) return false;
     const got = pl.v.readyState >= 3;
     if (got) { c.uniforms.uFull.value = pl.t; c.fullTarget = 1; }
-    shot = { c, pl, clip, start: clock };
-    const hold = Math.max(clip.out - clip.in, 3.6);
+    shot = { c, pl, clip, start: clock, hold: Math.max(clip.out - clip.in + REST, MIN_OPEN) };
+    const hold = shot.hold;
     // preload the next while this one plays
     const nextPlayer = 1 - playerIdx;
     preload(CLIPS[wrap(c.i + 1)], nextPlayer);
-    while (alive(my) && clock - shot.start < hold) {
-      if (got && pl.v.currentTime >= clip.out - 0.04 && c.fullTarget === 1) { c.fullTarget = 0; }
-      await wait(0.04);
-    }
+    // the cut plays to its end and stops on its rest pose (the picture its tile shows), which the print keeps until it
+    // closes (closeCard hands it back to the tile as it goes)
+    while (alive(my) && clock - shot.start < hold) await wait(0.04);
     playerIdx = nextPlayer;
     if (!alive(my)) return false;
-    c.fullTarget = 0;
     setTimeout(() => pl.v.pause(), 400);
     shot = null;
     return true;
@@ -891,7 +896,7 @@ export function initRing(opts) {
       r.mat.uniforms.uA.value = r.a * Math.pow(1 - t, 1.6) * smooth(clamp(t * 8));
     });
     // index progress
-    if (shot) idxBar.style.transform = `scaleX(${clamp((clock - shot.start) / Math.max(shot.clip.out - shot.clip.in, 3.6)).toFixed(4)})`;
+    if (shot) idxBar.style.transform = `scaleX(${clamp((clock - shot.start) / shot.hold).toFixed(4)})`;
     placeCaption();
     render();
   }

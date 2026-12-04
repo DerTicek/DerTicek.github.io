@@ -42,7 +42,9 @@
 }
 .card-glass { position: relative; width: 100%; height: 100%; border-radius: 20px; overflow: hidden; background: #E9E3D6; }
 .card-glass::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 1.5px rgba(242, 196, 109, .9), inset 6px 8px 16px -8px rgba(40, 32, 18, .3); }
-.card-poster, .card-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.card-poster, .card-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transition: transform .7s cubic-bezier(.4, 0, .2, 1); }
+/* while the card is open the camera moves in on its film, slowly, so its rest never reads as a still */
+.card.is-open .card-poster, .card.is-open .card-video { transform: scale(1.05); transition: transform 7s cubic-bezier(.2, .55, .35, 1); }
 .card-title { position: absolute; left: 8%; right: 8%; top: 6.5%; font-size: var(--ct, 30px); line-height: .98; letter-spacing: -.03em; color: var(--ink-teal); opacity: 0; text-wrap: balance; }
 .card-foot { position: absolute; left: 8%; right: 8%; bottom: 5%; display: flex; justify-content: space-between; color: rgba(11, 63, 68, .62); font-size: 10.5px; opacity: 0; }
 .card.ink-light .card-title { color: #FFF8F0; } .card.ink-light .card-foot { color: rgba(255, 248, 240, .8); }

@@ -2,6 +2,7 @@
 // hanging tags and a stub you tear off. GSAP for choreography, Web Animations for the flaps.
 import { Flap, FlapLine, DRUM_LOWER, DRUM_UPPER } from './flap.js';
 import { onSideScroll } from '../../assets/js/hwheel.js';
+import { CUTS } from '../../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
 import { barcode, qr, PIN_SVG, PIN_MONO } from './print.js';
 import { initMenu } from './menu.js';
 
@@ -20,25 +21,25 @@ const BEAT = 0.5;                                   // the film is 120 BPM
 // in/out trim each full shot to its own scene (the masters carry morphs from and to the neighbours)
 const PASSES = [
   { id: 'flight', word: 'flight', head: 'Boarding pass', label: 'Flight', main: 'LHR <span class="ar">→</span> DXB', sub: 'London · Dubai',
-    fields: [['Date', 'Sat 14 Mar'], ['Departs', '08:40'], ['Seat', '14A']], kick: 'Flight · LHR → DXB', in: .15, out: 2.55, pos: '50% 40%',
+    fields: [['Date', 'Sat 14 Mar'], ['Departs', '08:40'], ['Seat', '14A']], kick: 'Flight · LHR → DXB', in: 0, out: CUTS.flight, pos: '50% 40%',
     alt: 'A model plane over paper clouds and a VIBEZ boarding pass from London to Dubai' },
   { id: 'stay', word: 'stay', head: 'Hotel check-in', label: 'Stay', main: 'Rove at the Park', sub: 'Dubai',
-    fields: [['Nights', '3'], ['Dates', '14–17 Mar']], kick: 'Stay · Rove at the Park', in: .47, out: 2.05, pos: '50% 52%',
+    fields: [['Nights', '3'], ['Dates', '14–17 Mar']], kick: 'Stay · Rove at the Park', in: 0, out: CUTS.stay, pos: '50% 52%',
     alt: 'A teal bed with a card that reads Rove at the Park, 3 nights' },
   { id: 'table', word: 'table', head: 'Table card', label: 'Table', main: 'Reserved', sub: 'Italian restaurant',
-    fields: [['Table for', '3'], ['Time', '20:30']], kick: 'Table · For 3 · 20:30', in: 0, out: 2.5, pos: '50% 46%',
+    fields: [['Table for', '3'], ['Time', '20:30']], kick: 'Table · For 3 · 20:30', in: 0, out: CUTS.table, pos: '50% 46%',
     alt: 'A laid table with rosé glasses and a card that reads Reserved, table for 3, 20:30' },
   { id: 'venues', word: 'night', head: 'Guest list', label: 'Venue', main: 'Guest list', sub: 'Doors open 19:30',
-    fields: [['Doors', '19:30'], ['Entry', 'Reserved']], kick: 'Venue · Doors 19:30', in: .25, out: 2.55, pos: '50% 62%',
+    fields: [['Doors', '19:30'], ['Entry', 'Reserved']], kick: 'Venue · Doors 19:30', in: 0, out: CUTS.venues, pos: '50% 62%',
     alt: 'An arched door with a split-flap clock at 19:30, a red carpet and a Reserved sign' },
   { id: 'friends', word: 'plan', head: 'Meet-up', label: 'Friends', main: 'Meet at 9?', sub: 'See who’s out',
-    fields: [['Out near you', '4'], ['Reply', 'In']], kick: 'Friends · Meet at 9?', in: .2, out: 3.75, pos: '50% 58%',
+    fields: [['Out near you', '4'], ['Reply', 'In']], kick: 'Friends · Meet at 9?', in: 0, out: CUTS.friends, pos: '50% 58%',
     alt: 'A paper city block with little people walking to a sign that reads Meet at 9?' },
   { id: 'ticket', word: 'ticket', head: 'Concert ticket', label: 'Ticket', main: 'International band music', long: true,
-    fields: [['Date', 'Mon 16 Mar'], ['Time', '21:00'], ['Gate', '3']], kick: 'Ticket · Mon 16 Mar · Gate 3', in: 0, out: 4.35, pos: '50% 56%',
+    fields: [['Date', 'Mon 16 Mar'], ['Time', '21:00'], ['Gate', '3']], kick: 'Ticket · Mon 16 Mar · Gate 3', in: 0, out: CUTS.ticket, pos: '50% 56%',
     alt: 'A phone holding a concert ticket for International band music on Monday 16 March' },
   { id: 'points', word: 'cashback', head: 'Cashback', label: 'Cashback', main: '£102', sub: 'Earn points and cashback',
-    fields: [['Bonus', '+£10'], ['Spend on', 'Free drinks']], kick: 'Cashback · £102 +£10', in: .1, out: 2.4, pos: '50% 82%',
+    fields: [['Bonus', '+£10'], ['Spend on', 'Free drinks']], kick: 'Cashback · £102 +£10', in: 0, out: CUTS.points, pos: '50% 82%',
     alt: 'Rose-gold coin stacks and a tag that reads Cashback £102 +£10' },
 ];
 
@@ -132,7 +133,7 @@ function setFront(instant) {
 /* video: at most three decoders (front playing, next preloaded, one releasing) */
 function prepVideo(c) {
   const v = c.video;
-  if (!v.getAttribute('src')) { v.preload = 'auto'; v.src = `${A}film/full/${c.p.id}.mp4`; }
+  if (!v.getAttribute('src')) { v.preload = 'auto'; v.src = `${A}film/cuts/${c.p.id}.mp4`; }
   const seek = () => { try { v.currentTime = c.p.in; } catch (e) { /* not seekable yet */ } };
   if (v.readyState >= 1) seek(); else v.addEventListener('loadedmetadata', seek, { once: true });
 }
@@ -180,7 +181,8 @@ function endShot(c, tok) {
   c.video.pause();
   c.prog.style.transform = 'scaleX(1)';
   phase = 'hold';
-  gsap.delayedCall(BEAT, () => {
+  // a short cut (the stay, the venue) holds its rest a little longer (the slow push-in keeps it alive): 2 s at least
+  gsap.delayedCall(BEAT + Math.max(0, 2 - (c.p.out - c.p.in)), () => {
     if (tok !== playTok) return;
     if (paused || dragging) { pendingDeal = true; return; }
     deal();

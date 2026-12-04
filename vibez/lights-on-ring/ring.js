@@ -5,17 +5,18 @@
 // pin hops from window to window, and the window it lands on opens at once and plays its shot.
 import * as THREE from '../assets/vendor/three.module.min.js';
 import { onSideScroll } from '../assets/js/hwheel.js';
+import { CUTS } from '../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
 
 const ASSETS = '../assets/';
 export const CLIPS = [
-  { id: 'flight',     title: 'Book your flight',          door: 'Travel',          line: '1,700+ airlines, at member prices.',         in: 0.30, out: 2.55 },
-  { id: 'stay',       title: 'And your stay',             door: 'Travel',          line: '3 million+ hotels, booked in the same app.',  in: 0.45, out: 2.05 },
-  { id: 'table',      title: 'Book a table',              door: 'Book',            line: 'Find restaurants. Try something new.',        in: 0.00, out: 2.20 },
-  { id: 'venues',     title: 'Reserve in real time',      door: 'Book',            line: 'The best venues, with live availability.',    in: 0.25, out: 2.45 },
-  { id: 'favourites', title: 'Find new favourites',       door: 'Discover',        line: 'Tips from people who’ve been there.',         in: 0.40, out: 5.25 },
-  { id: 'friends',    title: 'See who’s out',             door: 'Go out together', line: 'Friends and new faces nearby. Meet at 9?',    in: 0.30, out: 3.75 },
-  { id: 'ticket',     title: 'Your phone is your ticket', door: 'Book',            line: 'Secure payment, the ticket in your pocket.',  in: 0.50, out: 4.25 },
-  { id: 'points',     title: 'Earn points and cashback',  door: 'Earn',            line: 'Every visit brings bonuses and perks.',       in: 0.10, out: 2.35, light: true },
+  { id: 'flight',     title: 'Book your flight',          door: 'Travel',          line: '1,700+ airlines, at member prices.',         in: 0, out: CUTS.flight },
+  { id: 'stay',       title: 'And your stay',             door: 'Travel',          line: '3 million+ hotels, booked in the same app.',  in: 0, out: CUTS.stay },
+  { id: 'table',      title: 'Book a table',              door: 'Book',            line: 'Find restaurants. Try something new.',        in: 0, out: CUTS.table },
+  { id: 'venues',     title: 'Reserve in real time',      door: 'Book',            line: 'The best venues, with live availability.',    in: 0, out: CUTS.venues },
+  { id: 'favourites', title: 'Find new favourites',       door: 'Discover',        line: 'Tips from people who’ve been there.',         in: 0, out: CUTS.favourites },
+  { id: 'friends',    title: 'See who’s out',             door: 'Go out together', line: 'Friends and new faces nearby. Meet at 9?',    in: 0, out: CUTS.friends },
+  { id: 'ticket',     title: 'Your phone is your ticket', door: 'Book',            line: 'Secure payment, the ticket in your pocket.',  in: 0, out: CUTS.ticket },
+  { id: 'points',     title: 'Earn points and cashback',  door: 'Earn',            line: 'Every visit brings bonuses and perks.',       in: 0, out: CUTS.points, light: true },
 ];
 export const LAND = 2;               // the film's pin lands on the table: the first window, and the order starts there
 
@@ -91,7 +92,7 @@ const cardVert = /* glsl */`
 // lamplit one (warm, a glow on the frame's inner edge and a brass line); uDay mixes them per window
 const cardFrag = /* glsl */`
   uniform sampler2D uAtlas; uniform sampler2D uFull; uniform sampler2D uBack;
-  uniform vec4 uTile; uniform float uFullMix; uniform float uFog; uniform float uBlur; uniform float uLift;
+  uniform vec4 uTile; uniform float uZoom; uniform float uFullMix; uniform float uFog; uniform float uBlur; uniform float uLift;
   uniform float uDay; uniform float uLamp; uniform float uFlash;
   uniform vec3 uBgDay; uniform vec3 uBgNight; uniform vec3 uIvory; uniform vec3 uFrameN; uniform vec3 uWarm; uniform vec3 uToLight;
   uniform vec2 uSize; uniform float uR; uniform float uBorder;
@@ -122,6 +123,7 @@ const cardFrag = /* glsl */`
       float inside = 1.0 - smoothstep(-aa, aa, d);
       vec2 iuv = p / (uSize - 2.0 * uBorder) + 0.5;
       iuv = 0.5 + (iuv - 0.5) * 0.985;
+      iuv = 0.5 + (iuv - 0.5) / uZoom;                 // the slow push-in while it is open
       vec3 img = atlas(iuv, uBlur * 1.6);
       if (uFullMix > 0.001) img = mix(img, texture2D(uFull, iuv).rgb, uFullMix);
       float edgeIn = smoothstep(0.16, 0.0, -d) * inside;           // the room near its frame
@@ -265,7 +267,7 @@ export function initLightsRing(opts) {
     const uniforms = {
       uAtlas: { value: atlasTex }, uFull: { value: blank }, uBack: { value: blank },
       uTile: { value: new THREE.Vector4((i % 4) / 4, 1 - (Math.floor(i / 4) + 1) / 2, 0.25, 0.5) },
-      uFullMix: { value: 0 }, uFog: { value: 0 }, uBlur: { value: 0 }, uLift: { value: 0 },
+      uFullMix: { value: 0 }, uZoom: { value: 1 }, uFog: { value: 0 }, uBlur: { value: 0 }, uLift: { value: 0 },
       uDay: { value: 0 }, uLamp: { value: 0 }, uFlash: { value: 0 },
       uBgDay: { value: BONE }, uBgNight: { value: NIGHT_BG }, uIvory: { value: IVORY }, uFrameN: { value: FRAME_N }, uWarm: { value: WARM },
       uToLight: { value: TO_LIGHT }, uSize: { value: new THREE.Vector2(CW, CH) }, uR: { value: CR }, uBorder: { value: BORDER },
@@ -298,7 +300,7 @@ export function initLightsRing(opts) {
     return {
       i, clip, mesh, sill, sillMat, hinge, pivot, uniforms, pool, pmat, smesh, sg, local: [[-mu, -mv], [1 + mu, -mv], [1 + mu, 1 + mv], [-mu, 1 + mv]],
       deal: 1, stand: new Spring(1, 210, 15), open: new Spring(0, 125, 19),
-      dip: new Spring(0, 320, 13), hover: new Spring(0, 200, 22), fullMix: 0, fullTarget: 0, top: new THREE.Vector3(), mid: new THREE.Vector3(),
+      dip: new Spring(0, 320, 13), hover: new Spring(0, 200, 22), fullMix: 0, fullTarget: 0, openT: 0, zoom: 1, top: new THREE.Vector3(), mid: new THREE.Vector3(),
       day: 0, dayOn: false, lamp: 0, flash: 0, flk: {}, sx: 0, sy: 0,
     };
   });
@@ -471,6 +473,10 @@ export function initLightsRing(opts) {
     U.uFog.value = Math.min(0.55, Math.pow(zf, 1.4) * 0.36 + others * 0.12);
     U.uBlur.value = zf * 0.9 + others * 0.8;
     U.uLift.value = c.hover.x;
+    // while it is open the camera moves in on its film, slowly (its rest never reads as a still); it eases back as it closes
+    if (openIdx === c.i && c.open.target === 1 && !reduced) { c.openT += frameDt; c.zoom = 1 + 0.05 * (1 - Math.exp(-c.openT / 4)); }
+    else { c.openT = 0; c.zoom += (1 - c.zoom) * (1 - Math.exp(-frameDt * 5)); }
+    U.uZoom.value = c.zoom;
     U.uDay.value = day; U.uLamp.value = c.lamp; U.uFlash.value = c.flash;
     c.fullMix += (c.fullTarget - c.fullMix) * (1 - Math.exp(-frameDt * 16));
     U.uFullMix.value = c.fullMix;
@@ -669,10 +675,11 @@ export function initLightsRing(opts) {
     const pl = players[playerIdx];
     if (pl.id === clip.id) return;
     pl.id = clip.id;
-    pl.v.src = ASSETS + 'film/full/' + clip.id + '.mp4';
+    pl.v.src = ASSETS + 'film/cuts/' + clip.id + '.mp4';
     pl.v.currentTime = clip.in;
     pl.v.load?.();
   }
+  const REST = 0.55, MIN_OPEN = 2.6;   // an open print: its cut, a beat of its rest, at least MIN_OPEN s
   let playerIdx = 0, firstShot = true;
   async function playShot(c, my, clip = c.clip) {
     if (reduced) {
@@ -688,7 +695,7 @@ export function initLightsRing(opts) {
     if (!alive(my)) return false;
     const got = pl.v.readyState >= 3;
     if (got) { c.uniforms.uFull.value = pl.t; c.fullTarget = 1; }
-    shot = { c, pl, clip, start: clock };
+    shot = { c, pl, clip, start: clock, hold: Math.max(clip.out - clip.in + REST, MIN_OPEN) };
     const hold = hold_ && firstShot ? Infinity : Math.max(clip.out - clip.in, 3.6);
     firstShot = false;
     const nextPlayer = 1 - playerIdx;
@@ -1007,7 +1014,7 @@ export function initLightsRing(opts) {
       r.mat.uniforms.uW.value = (0.05 + 0.16 * t) * r.size;
       r.mat.uniforms.uA.value = r.a * Math.pow(1 - t, 1.6) * smooth(clamp(t * 8));
     });
-    if (shot) idxBar.style.transform = `scaleX(${clamp((clock - shot.start) / Math.max(shot.clip.out - shot.clip.in, 3.6)).toFixed(4)})`;
+    if (shot) idxBar.style.transform = `scaleX(${clamp((clock - shot.start) / shot.hold).toFixed(4)})`;
     placeCaption();
     render();
   }

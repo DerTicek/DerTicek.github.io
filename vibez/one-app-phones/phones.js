@@ -3,6 +3,7 @@
 // hero phone's place, where its full shot plays; then it shrinks back into its gap in the loop as the next one comes up.
 import * as THREE from '../assets/vendor/three.module.min.js';
 import { onSideScroll } from '../assets/js/hwheel.js';
+import { CUTS } from '../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
 
 const Q = new URLSearchParams(location.search);
 const TS = parseFloat(Q.get('ts') || '1');   // debug: slow motion for checking the choreography
@@ -10,16 +11,16 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches || Q.has('stil
 const A = '../assets/';
 
 // atlas tile order: flight, stay, table, venues, favourites, friends, ticket, points
-// in/out: seconds inside each full shot, trimmed off the morphs into and out of its neighbours
+// in/out: each film plays its cut (assets/film/cuts/<id>.mp4) from 0 to its end, which is its rest pose
 const FEAT = [
-  { id: 'flight',     k: 'Flights',    t: 'Book your flight',          in: 0.0, out: 2.75 },
-  { id: 'stay',       k: 'Stays',      t: 'And your stay',             in: 0.4, out: 2.15 },
-  { id: 'table',      k: 'Tables',     t: 'Book a table',              in: 0.3, out: 2.6 },
-  { id: 'venues',     k: 'Nights out', t: 'Reserve the best venues',   in: 0.9, out: 3.25 },
-  { id: 'favourites', k: 'Favourites', t: 'Find new favourites',       in: 0.6, out: 5.15 },
-  { id: 'friends',    k: 'Friends',    t: "See who's out",             in: 0.25, out: 3.6 },
-  { id: 'ticket',     k: 'Tickets',    t: 'Your phone is your ticket', in: 0.3, out: 3.9 },
-  { id: 'points',     k: 'Rewards',    t: 'Earn points and cashback',  in: 0.3, out: 2.75 },
+  { id: 'flight',     k: 'Flights',    t: 'Book your flight',          in: 0, out: CUTS.flight },
+  { id: 'stay',       k: 'Stays',      t: 'And your stay',             in: 0, out: CUTS.stay },
+  { id: 'table',      k: 'Tables',     t: 'Book a table',              in: 0, out: CUTS.table },
+  { id: 'venues',     k: 'Nights out', t: 'Reserve the best venues',   in: 0, out: CUTS.venues },
+  { id: 'favourites', k: 'Favourites', t: 'Find new favourites',       in: 0, out: CUTS.favourites },
+  { id: 'friends',    k: 'Friends',    t: "See who's out",             in: 0, out: CUTS.friends },
+  { id: 'ticket',     k: 'Tickets',    t: 'Your phone is your ticket', in: 0, out: CUTS.ticket },
+  { id: 'points',     k: 'Rewards',    t: 'Earn points and cashback',  in: 0, out: CUTS.points },
 ];
 
 // ---------- helpers ----------
@@ -80,14 +81,14 @@ atlasTex.colorSpace = THREE.SRGBColorSpace;
 const players = [0, 1].map(() => {
   const v = mkVideo('', false), t = new THREE.VideoTexture(v); t.colorSpace = THREE.SRGBColorSpace;
   const pl = { v, t, feat: -1, ready: false, ended: false };
-  v.addEventListener('loadeddata', () => { v.currentTime = FEAT[pl.feat].in; });
+  v.addEventListener('loadeddata', () => { if (FEAT[pl.feat].in > 0) v.currentTime = FEAT[pl.feat].in; else pl.ready = true; });
   v.addEventListener('seeked', () => { pl.ready = true; });
   v.addEventListener('ended', () => { pl.ended = true; });
   return pl;
 });
 function loadFilm(pl, f) {
   pl.feat = f; pl.ready = false; pl.ended = false;
-  pl.v.src = A + 'film/full/' + FEAT[f].id + '.mp4'; pl.v.load();
+  pl.v.src = A + 'film/cuts/' + FEAT[f].id + '.mp4'; pl.v.load();
 }
 const BLACK = new THREE.DataTexture(new Uint8Array([6, 8, 10, 255]), 1, 1); BLACK.needsUpdate = true;
 
@@ -114,7 +115,7 @@ const pxU = SCR.w / 644;
 const ISL = { size: new THREE.Vector2(199 * pxU, 61 * pxU), y: SCR.h / 2 - 47.5 * pxU, lens: 68.5 * pxU, lensR: 9.5 * pxU };
 const screenVS = `varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.); }`;
 const screenFS = `
-  uniform sampler2D atlas, vid; uniform vec2 tileOff, tileSize, size, isl; uniform float radius, tileAspect, vidAspect, vmix, mist, dim, islY, lensX, lensR;
+  uniform sampler2D atlas, vid; uniform vec2 tileOff, tileSize, size, isl; uniform float radius, tileAspect, vidAspect, vmix, mist, dim, zoom, islY, lensX, lensR;
   uniform vec3 mistCol; varying vec2 vUv;
   float sdRR(vec2 p, vec2 b, float r){ vec2 q=abs(p)-b+r; return length(max(q,0.))+min(max(q.x,q.y),0.)-r; }
   void main(){
@@ -122,10 +123,11 @@ const screenFS = `
     float a=1.-smoothstep(-aa,aa,d); if(a<.002) discard;
     float sa=size.x/size.y;
     // the scene from the atlas, cropped to the screen (four taps: small phones minify it, this keeps them calm)
-    vec2 q=clamp(vec2(.5+(vUv.x-.5)*(sa/tileAspect), vUv.y), .006, .994);
+    vec2 zu=.5+(vUv-.5)/zoom;   // the hero film's slow push-in
+    vec2 q=clamp(vec2(.5+(zu.x-.5)*(sa/tileAspect), zu.y), .006, .994);
     vec2 uv=tileOff+q*tileSize; vec2 dx=dFdx(uv)*.3, dy=dFdy(uv)*.3;
     vec3 col=(texture2D(atlas,uv+dx+dy).rgb+texture2D(atlas,uv+dx-dy).rgb+texture2D(atlas,uv-dx+dy).rgb+texture2D(atlas,uv-dx-dy).rgb)*.25;
-    if(vmix>.001){ vec3 cv=texture2D(vid,vec2(.5+(vUv.x-.5)*(sa/vidAspect), vUv.y)).rgb; col=mix(col,cv,vmix); }
+    if(vmix>.001){ vec3 cv=texture2D(vid,vec2(.5+(zu.x-.5)*(sa/vidAspect), zu.y)).rgb; col=mix(col,cv,vmix); }
     col += .03*smoothstep(.85,.0,length((vUv-vec2(.0,1.05))*vec2(1.,.5)));   // faint glass sheen, top left
     col *= dim;
     // the island, with the camera behind it
@@ -152,7 +154,7 @@ for (let i = 0; i < N; i++) {
     uniforms: {
       atlas: { value: atlasTex }, vid: { value: BLACK }, tileOff: { value: new THREE.Vector2(col / 4, 1 - (row + 1) / 2) }, tileSize: { value: new THREE.Vector2(.25, .5) },
       tileAspect: { value: 360 / 640 }, vidAspect: { value: 720 / 1280 }, size: { value: new THREE.Vector2(SCR.w, SCR.h) }, radius: { value: SCR.r },
-      vmix: { value: 0 }, mist: { value: 0 }, dim: { value: 1 }, mistCol: { value: MIST },
+      vmix: { value: 0 }, mist: { value: 0 }, dim: { value: 1 }, zoom: { value: 1 }, mistCol: { value: MIST },
       isl: { value: ISL.size }, islY: { value: ISL.y }, lensX: { value: ISL.lens }, lensR: { value: ISL.lensR },
     },
   });
@@ -365,7 +367,8 @@ const mistAt = t => smooth(0.3, -1.0, Math.cos(t)) * 0.55;
 
 // ---------- the show: a phone grows into the hero's place, plays its film, and goes back as the next comes up ----------
 // state: start (the first one rises with the page) -> play -> idle (the next is picked) -> lift -> play ...
-const show = { state: 'start', wait: 0, cur: null, next: null, pi: 0 };
+const shownAt = new Array(8).fill(0); let turn = 0;   // when each film was last up (in turns)
+const show = { state: 'start', wait: 0, cur: null, next: null, pi: 0, rest: 0 };
 const cW = { p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() };
 const gW = { p: new THREE.Vector3(), q: new THREE.Quaternion(), s: new THREE.Vector3() };
 function grab(ph) { ph.root.updateMatrixWorld(true); ph.root.matrixWorld.decompose(ph.p0, ph.q0, SV); ph.s0 = SV.x; ph.m0 = ph.mist; }
@@ -386,7 +389,7 @@ function sendBack() {
 {
   const ph = phones[1];
   scene.attach(ph.root); ph.mode = 'hold'; ph.appear = 1;
-  show.cur = ph; show.pi = 0;
+  show.cur = ph; show.pi = 0; shownAt[ph.tile] = ++turn;
   if (!RM) { loadFilm(players[0], ph.tile); ph.pl = players[0]; ph.mat.uniforms.vid.value = players[0].t; }
 }
 
@@ -395,32 +398,41 @@ function runShow(dt, T) {
   const S = show;
   if (S.state === 'start') {
     const ph = S.cur;
-    if (T > 1.7 && ph.pl.ready) { ph.pl.v.play().catch(() => {}); ph.vt = 1; capIn(ph.tile); S.state = 'play'; }
+    if (T > 1.7 && ph.pl.ready) { ph.pl.v.play().catch(() => {}); ph.vt = 1; capIn(ph.tile); S.state = 'play'; S.rest = 0; }
   } else if (S.state === 'play') {
     const ph = S.cur, f = FEAT[ph.tile], v = ph.pl.v;
     if (bigOpen) { if (v.currentTime >= f.out || ph.pl.ended) { ph.pl.ended = false; v.currentTime = f.in; v.play().catch(() => {}); } }
-    else if (v.currentTime >= f.out - 0.05 || ph.pl.ended) sendBack();
+    else {
+      // the cut stops on its rest pose; that holds a beat (a short cut longer: 2.2 s of film at least, the slow push-in
+      // keeps it alive), then the phone goes back into the loop
+      const done = v.currentTime >= f.out - 0.05 || ph.pl.ended;
+      if (done && !v.paused) v.pause();
+      S.rest = done ? S.rest + dt : 0;
+      if (done && S.rest >= Math.max(0.45, 2.2 - (f.out - f.in))) sendBack();
+    }
   } else if (S.state === 'idle') {
     S.wait -= dt;
     if (side || drag) return;
     if (wantNext) S.wait = Math.min(S.wait, 0);          // after a sideways swipe the next one comes up as soon as the loop settles
     if (S.wait > 0 || Math.abs(vel) > CRUISE * (wantNext ? 6 : 2.5)) return;
-    // the phone about to cross in front of the hero's place is the next one up
-    let best = null, bd = 9;
+    // the next one up: of the phones about to cross in front of the hero's place, the film shown longest ago (the
+    // eight take turns), the nearest of those
+    let best = null, bd = Infinity;
     for (const ph of phones) {
       if (ph.mode !== 'loop' || ph.appear < 1) continue;
       const t = tAt(ph.i / N + phase), st = Math.sin(t), ct = Math.cos(t);
       if (ct < 0.55) continue;
       const ahead = vel >= 0 ? -st : st;
       if (ahead < 0.05) continue;
-      if (ahead < bd) { bd = ahead; best = ph; }
+      const sc = shownAt[ph.tile] * 10 + ahead;
+      if (sc < bd) { bd = sc; best = ph; }
     }
-    if (best) bringUp(best);
+    if (best) { shownAt[best.tile] = ++turn; bringUp(best); }
   } else if (S.state === 'lift') {
     const ph = S.next;
     if (ph.mode === 'hold' && ph.pl.ready) {
       ph.pl.v.play().catch(() => {}); ph.vt = 1; capIn(ph.tile);
-      S.cur = ph; S.next = null; S.state = 'play';
+      S.cur = ph; S.next = null; S.state = 'play'; S.rest = 0;
     }
   }
 }
@@ -528,6 +540,10 @@ function frame() {
     const U = ph.mat.uniforms;
     U.vmix.value = ph.vmix; U.mist.value = ph.mist;
     U.dim.value = ph === show.cur && show.state === 'start' ? lerp(0.25, 1, smooth(0.25, 1.5, T)) : 1;
+    // the hero's film: the camera moves in on it, slowly, while it plays and rests; it eases back as the phone goes
+    if (ph === show.cur && show.state === 'play') { ph.ft = (ph.ft || 0) + dt; ph.z = 1 + 0.05 * (1 - Math.exp(-ph.ft / 4)); }
+    else { ph.ft = 0; ph.z = 1 + ((ph.z || 1) - 1) * Math.exp(-dt * 3); }
+    U.zoom.value = ph.z;
   }
   phoneShadow.material.opacity = 0.42 * presence * rise; phoneShadowCore.material.opacity = 0.32 * presence * rise;
 
