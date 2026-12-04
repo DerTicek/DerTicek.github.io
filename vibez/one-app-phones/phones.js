@@ -3,7 +3,8 @@
 // hero phone's place, where its full shot plays; then it shrinks back into its gap in the loop as the next one comes up.
 import * as THREE from '../assets/vendor/three.module.min.js';
 import { onSideScroll } from '../assets/js/hwheel.js';
-import { CUTS } from '../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
+import { CUTS, cutSrc, atlasSrc } from '../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
+import { filmTexture } from '../assets/js/filmtex.js';   // per-frame uploads (Chrome under-reports frames of off-page videos)
 
 const Q = new URLSearchParams(location.search);
 const TS = parseFloat(Q.get('ts') || '1');   // debug: slow motion for checking the choreography
@@ -11,7 +12,7 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches || Q.has('stil
 const A = '../assets/';
 
 // atlas tile order: flight, stay, table, venues, favourites, friends, ticket, points
-// in/out: each film plays its cut (assets/film/cuts/<id>.mp4) from 0 to its end, which is its rest pose
+// in/out: each film plays its cut (assets/film/cuts/<id>.*, 1080x1920 at 60 fps) from 0 to its end, which is its rest pose
 const FEAT = [
   { id: 'flight',     k: 'Flights',    t: 'Book your flight',          in: 0, out: CUTS.flight },
   { id: 'stay',       k: 'Stays',      t: 'And your stay',             in: 0, out: CUTS.stay },
@@ -74,12 +75,14 @@ function mkVideo(src, loop) {
   return v;
 }
 // every phone in the loop plays its scene from the atlas (one 4 x 2 video); the hero phone plays the full shot
-const atlasV = RM ? null : mkVideo(A + 'film/atlas.mp4', true);
-const atlasTex = RM ? loader.load(A + 'film/atlas.jpg') : new THREE.VideoTexture(atlasV);
+const atlasV = RM ? null : mkVideo(atlasSrc(A), true);
+const atlasTex = RM ? loader.load(A + 'film/atlas.jpg') : filmTexture(THREE, atlasV);
+atlasTex.generateMipmaps = true; atlasTex.minFilter = THREE.LinearMipmapLinearFilter; atlasTex.anisotropy = 4;   // small cards: mipmapped, so the tiles never shimmer
 atlasTex.colorSpace = THREE.SRGBColorSpace;
 // two players: the phone coming up loads its film while the one going back still shows its own
 const players = [0, 1].map(() => {
-  const v = mkVideo('', false), t = new THREE.VideoTexture(v); t.colorSpace = THREE.SRGBColorSpace;
+  const v = mkVideo('', false), t = filmTexture(THREE, v); t.colorSpace = THREE.SRGBColorSpace;
+  t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4;   // mipmapped: the 1080 px film is shown far smaller
   const pl = { v, t, feat: -1, ready: false, ended: false };
   v.addEventListener('loadeddata', () => { if (FEAT[pl.feat].in > 0) v.currentTime = FEAT[pl.feat].in; else pl.ready = true; });
   v.addEventListener('seeked', () => { pl.ready = true; });
@@ -88,7 +91,7 @@ const players = [0, 1].map(() => {
 });
 function loadFilm(pl, f) {
   pl.feat = f; pl.ready = false; pl.ended = false;
-  pl.v.src = A + 'film/cuts/' + FEAT[f].id + '.mp4'; pl.v.load();
+  pl.v.src = cutSrc(A, FEAT[f].id); pl.v.load();   // the best encode for this device
 }
 const BLACK = new THREE.DataTexture(new Uint8Array([6, 8, 10, 255]), 1, 1); BLACK.needsUpdate = true;
 
@@ -548,7 +551,7 @@ function frame() {
   phoneShadow.material.opacity = 0.42 * presence * rise; phoneShadowCore.material.opacity = 0.32 * presence * rise;
 
   placeCap();
-  if (bigOpen && show.cur && show.cur.pl && show.cur.pl.v.readyState >= 2) { try { bigCtx.drawImage(show.cur.pl.v, 0, 0, 720, 1280); } catch (e) {} }
+  if (bigOpen && show.cur && show.cur.pl && show.cur.pl.v.readyState >= 2) { try { bigCtx.drawImage(show.cur.pl.v, 0, 0, bigC.width, bigC.height); } catch (e) {} }
   renderer.render(scene, camera);
 }
 

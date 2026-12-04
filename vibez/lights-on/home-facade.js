@@ -2,7 +2,7 @@ import { createFacade } from './facade.js';
 import { lights, setTheme, theme, flick, lightsLink } from './lights.js';
 import { WORDMARK, PIN } from './marks.js';
 import { onSideScroll } from '../assets/js/hwheel.js';
-import { CUTS } from '../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
+import { CUTS, cutSrc, atlasSrc } from '../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
 
 const gsap = window.gsap;
 const root = document.documentElement;
@@ -59,7 +59,7 @@ const F = createFacade(canvas);
 const atlas = document.createElement('video');
 Object.assign(atlas, { muted: true, loop: true, playsInline: true, preload: 'auto', crossOrigin: 'anonymous' });
 atlas.setAttribute('muted', ''); atlas.setAttribute('playsinline', '');
-atlas.src = FILM + 'atlas.mp4';
+atlas.src = atlasSrc('../assets/');
 if (F) {
   const img = new Image(); img.onload = () => F.setSource(img); img.src = FILM + 'atlas.jpg';
   if ('requestVideoFrameCallback' in atlas) { const cb = () => { F.newFrame = true; atlas.requestVideoFrameCallback(cb); }; atlas.requestVideoFrameCallback(cb); }
@@ -338,7 +338,7 @@ async function openCard(c, tok) {
   card.querySelector('.card-door').textContent = clip.door;
   cardPoster.src = FILM + 'posters/' + clip.id + '.jpg';
   cardVid.style.opacity = 0;
-  cardVid.src = FILM + 'cuts/' + clip.id + '.mp4';
+  cardVid.src = cutSrc('../assets/', clip.id);   // the best encode for this device
   cardVid.currentTime = 0;
   const shown = () => { cardVid.style.opacity = 1; };
   cardVid.addEventListener('playing', shown, { once: true });
@@ -459,7 +459,7 @@ function frame(ms) {
     const P = S.pin;
     F.wave = [W.x, W.y, W.r, W.soft]; F.waveGlow = W.glow; F.flash = W.flash; F.dim = fx.dim; F.mouse = [fx.mx, fx.my];
     F.pin = [P.x + P.w / 2, P.y + P.h + 1, P.sill * P.vis * (1 - P.onCard), P.w];
-    if (!('requestVideoFrameCallback' in atlas)) F.newFrame = true;
+    if (!atlas.paused || !('requestVideoFrameCallback' in atlas)) F.newFrame = true;   // every frame while it plays (Chrome under-reports frames of off-page videos: assets/js/filmtex.js)
     F.render(t, atlas);
   }
 }

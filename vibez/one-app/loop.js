@@ -3,7 +3,8 @@
 // One card at a time peels off the loop and flows into the phone, where its full shot plays.
 import * as THREE from '../assets/vendor/three.module.min.js';
 import { onSideScroll } from '../assets/js/hwheel.js';
-import { CUTS } from '../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
+import { CUTS, cutSrc, atlasSrc } from '../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
+import { filmTexture } from '../assets/js/filmtex.js';   // per-frame uploads (Chrome under-reports frames of off-page videos)
 
 const Q = new URLSearchParams(location.search);
 const TS = parseFloat(Q.get('ts') || '1');   // debug: slow motion for checking the choreography
@@ -11,7 +12,7 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches || Q.has('stil
 const A = '../assets/';
 
 // atlas tile order: flight, stay, table, venues, favourites, friends, ticket, points
-// in/out: each film plays its cut (assets/film/cuts/<id>.mp4) from 0 to its end, which is its rest pose
+// in/out: each film plays its cut (assets/film/cuts/<id>.*, 1080x1920 at 60 fps) from 0 to its end, which is its rest pose
 const FEAT = [
   { id: 'flight',     k: 'Flights',    t: 'Book your flight',          in: 0, out: CUTS.flight },
   { id: 'stay',       k: 'Stays',      t: 'And your stay',             in: 0, out: CUTS.stay },
@@ -73,11 +74,13 @@ function mkVideo(src, loop) {
   if (src) v.src = src;
   return v;
 }
-const atlasV = RM ? null : mkVideo(A + 'film/atlas.mp4', true);
-const atlasTex = RM ? loader.load(A + 'film/atlas.jpg') : new THREE.VideoTexture(atlasV);
+const atlasV = RM ? null : mkVideo(atlasSrc(A), true);
+const atlasTex = RM ? loader.load(A + 'film/atlas.jpg') : filmTexture(THREE, atlasV);
+atlasTex.generateMipmaps = true; atlasTex.minFilter = THREE.LinearMipmapLinearFilter; atlasTex.anisotropy = 4;   // small cards: mipmapped, so the tiles never shimmer
 atlasTex.colorSpace = THREE.SRGBColorSpace;
 const fullV = mkVideo('', false);
-const fullTex = new THREE.VideoTexture(fullV); fullTex.colorSpace = THREE.SRGBColorSpace;
+const fullTex = filmTexture(THREE, fullV); fullTex.colorSpace = THREE.SRGBColorSpace;
+fullTex.generateMipmaps = true; fullTex.minFilter = THREE.LinearMipmapLinearFilter; fullTex.anisotropy = 4;   // mipmapped: the 1080 px film is shown far smaller
 
 // ---------- the phone ----------
 const PH = { w: 1.0, h: 2.08, r: 0.165, d: 0.07, bev: 0.028 };
@@ -463,7 +466,7 @@ function frame() {
 
   runShow(dt);
   placeCap();
-  if (bigOpen && fullV.readyState >= 2) { try { bigCtx.drawImage(fullV, 0, 0, 720, 1280); } catch (e) {} }
+  if (bigOpen && fullV.readyState >= 2) { try { bigCtx.drawImage(fullV, 0, 0, bigC.width, bigC.height); } catch (e) {} }
   renderer.render(scene, camera);
 }
 
@@ -505,7 +508,7 @@ function runShow(dt) {
     }
     if (!best) return;
     const c = best; S.card = c; S.feat = c.tile; S.state = 'lift'; S.ready = false; wantNext = false; shownAt[c.tile] = ++turn;
-    fullV.src = A + 'film/cuts/' + FEAT[c.tile].id + '.mp4'; fullV.load();
+    fullV.src = cutSrc(A, FEAT[c.tile].id); fullV.load();   // the best encode for this device
     c.m.matrixWorld.decompose(cardW.p, cardW.q, cardW.s);
     scene.attach(c.m);
     c.fly = { k: 0, dur: 1.2, p0: cardW.p.clone(), q0: cardW.q.clone(), sx: cardW.s.x, sy: cardW.s.y, s: box.s, mist: c.mat.uniforms.mist.value, fade: 1 };

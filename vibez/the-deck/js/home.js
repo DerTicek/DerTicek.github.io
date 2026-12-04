@@ -2,7 +2,7 @@
 // hanging tags and a stub you tear off. GSAP for choreography, Web Animations for the flaps.
 import { Flap, FlapLine, DRUM_LOWER, DRUM_UPPER } from './flap.js';
 import { onSideScroll } from '../../assets/js/hwheel.js';
-import { CUTS } from '../../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
+import { CUTS, cutSrc } from '../../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
 import { barcode, qr, PIN_SVG, PIN_MONO } from './print.js';
 import { initMenu } from './menu.js';
 
@@ -133,7 +133,7 @@ function setFront(instant) {
 /* video: at most three decoders (front playing, next preloaded, one releasing) */
 function prepVideo(c) {
   const v = c.video;
-  if (!v.getAttribute('src')) { v.preload = 'auto'; v.src = `${A}film/cuts/${c.p.id}.mp4`; }
+  if (!v.getAttribute('src')) { v.preload = 'auto'; v.src = cutSrc(A, c.p.id); }   // the best encode for this device
   const seek = () => { try { v.currentTime = c.p.in; } catch (e) { /* not seekable yet */ } };
   if (v.readyState >= 1) seek(); else v.addEventListener('loadedmetadata', seek, { once: true });
 }

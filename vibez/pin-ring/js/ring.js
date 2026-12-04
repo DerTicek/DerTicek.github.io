@@ -3,7 +3,8 @@
 // unrolls into the ring, then the pin hops from print to print; the print it marks opens and plays its shot.
 import * as THREE from '../../assets/vendor/three.module.min.js';
 import { onSideScroll } from '../../assets/js/hwheel.js';
-import { CUTS } from '../../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
+import { CUTS, cutSrc, atlasSrc } from '../../assets/film/cuts.js';   // each film's cut: its action, no morphs (tools/make_cuts.py)
+import { filmTexture, seekTo } from '../../assets/js/filmtex.js';   // per-frame uploads (Chrome under-reports frames of off-page videos)
 
 const ASSETS = '../assets/';
 export const CLIPS = [
@@ -187,10 +188,10 @@ export function initRing(opts) {
     v.preload = 'auto'; if (src) v.src = src; return v;
   };
   let atlasTex;
-  const atlasVideo = reduced ? null : mkVideo(ASSETS + 'film/atlas.mp4'); // the eight films' rest loops (tools/make_cuts.py)
+  const atlasVideo = reduced ? null : mkVideo(atlasSrc(ASSETS)); // the eight films' rest loops (tools/make_cuts.py)
   if (atlasVideo) {
     atlasVideo.loop = true;
-    atlasTex = new THREE.VideoTexture(atlasVideo);
+    atlasTex = filmTexture(THREE, atlasVideo);
     atlasTex.generateMipmaps = true; atlasTex.minFilter = THREE.LinearMipmapLinearFilter;
   } else {
     atlasTex = new THREE.TextureLoader().load(ASSETS + 'film/atlas.jpg');
@@ -198,7 +199,7 @@ export function initRing(opts) {
   }
   atlasTex.colorSpace = THREE.NoColorSpace; atlasTex.anisotropy = 4;
   // two full-shot players: one playing, one preloading the next
-  const players = [0, 1].map(() => { const v = mkVideo(''); const t = new THREE.VideoTexture(v); t.colorSpace = THREE.NoColorSpace; return { v, t, id: null }; });
+  const players = [0, 1].map(() => { const v = mkVideo(''); const t = filmTexture(THREE, v); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; return { v, t, id: null }; });   // mipmapped: the 1080 px film is shown far smaller
   const blank = new THREE.DataTexture(new Uint8Array([236, 230, 217, 255]), 1, 1); blank.needsUpdate = true;
 
   // ----- print backs: ivory with a debossed pin and a number -----
@@ -567,10 +568,10 @@ export function initRing(opts) {
   // ---------- shots ----------
   function preload(clip, playerIdx) {
     const pl = players[playerIdx];
-    if (pl.id === clip.id) return;
+    if (pl.id === clip.id) { if (pl.v.readyState >= 1) seekTo(pl.v, clip.in); return; }   // back to its start now, not at play
     pl.id = clip.id; pl.ready = false;
-    pl.v.src = ASSETS + 'film/cuts/' + clip.id + '.mp4';
-    pl.v.currentTime = clip.in;
+    pl.v.src = cutSrc(ASSETS, clip.id);   // the best encode for this device
+    if (clip.in) pl.v.currentTime = clip.in;
     const onReady = () => { pl.ready = true; };
     pl.v.addEventListener('canplay', onReady, { once: true });
     pl.v.load?.();
@@ -584,11 +585,12 @@ export function initRing(opts) {
     }
     const pl = players[playerIdx];
     preload(clip, playerIdx);
-    pl.v.currentTime = clip.in;
+    seekTo(pl.v, clip.in);   // a preloaded film is already there (a needless seek drops its first frames)
     const p = pl.v.play(); p?.catch?.(() => {});
-    // wait for real frames, max 1.2 s; the atlas tile keeps playing meanwhile
+    // wait until it can play, max 1.2 s (a preloaded film already can); the atlas tile keeps playing meanwhile. Its
+    // texture shows the first frame from the start and every frame after it (filmTexture), so none of the cut is lost
     const t0 = clock;
-    while (alive(my) && (pl.v.readyState < 3 || pl.v.currentTime < clip.in + 0.02) && clock - t0 < 1.2) await wait(0.05);
+    while (alive(my) && pl.v.readyState < 3 && clock - t0 < 1.2) await wait(0.02);
     if (!alive(my)) return false;
     const got = pl.v.readyState >= 3;
     if (got) { c.uniforms.uFull.value = pl.t; c.fullTarget = 1; }
