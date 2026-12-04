@@ -1,0 +1,240 @@
+/* VIBEZ · Paper Studio · the help launcher (js/helper.js): the film's man in a porthole, bottom right, and the help
+   panel he opens. A self-contained fixed layer above the stage light (z 25) and under the loader and the player. */
+
+.vh {
+  --vh-d: 72px;                 /* the porthole's diameter (rim included) */
+  --vh-rim: 3px;
+  --vh-right: 22px;
+  --vh-bottom: 20px;
+  --vh-lift: 0px;               /* set by helper.js if the page's own bottom-right controls would be under it */
+  --vh-vx: 0px; --vh-vy: 0px;   /* (helper.js) the visual viewport's inset from the layout viewport: an on-screen keyboard, a page wider than the phone */
+  --vh-pad: 4px;                /* room round the disc for its shadow */
+  --vh-w: calc(var(--vh-d) * 1.9);
+  --vh-h: calc(var(--vh-d) * 2.05);
+  --vh-ink: #0B3F44;
+  --vh-teal: #0B6B6B;
+  --vh-ivory: #FBF8F2;
+  --vh-bone: #F2ECE0;
+  --vh-sh: 96, 76, 56;
+  --vh-spring: cubic-bezier(.2, 1.35, .35, 1);
+  position: fixed; inset: auto 0 0 auto; z-index: 60; pointer-events: none;
+  font-family: var(--text, 'Red Hat Text', system-ui, sans-serif);
+}
+.vh[hidden] { display: none; }
+
+/* ---------- the launcher ---------- */
+.vh-launch {
+  position: fixed; right: calc(var(--vh-right) - var(--vh-pad) + var(--vh-vx)); bottom: calc(var(--vh-bottom) - var(--vh-pad) + var(--vh-lift) + var(--vh-vy));
+  width: var(--vh-w); height: var(--vh-h); pointer-events: none;
+  transition: bottom .6s cubic-bezier(.2, .8, .2, 1);
+}
+/* the porthole: teal, lit from the page's window (upper left), an ivory rim like the prints' edges */
+.vh-disc {
+  position: absolute; right: var(--vh-pad); bottom: var(--vh-pad); width: var(--vh-d); height: var(--vh-d); border-radius: 50%;
+  box-sizing: border-box; border: var(--vh-rim) solid var(--vh-ivory);
+  background:
+    radial-gradient(130% 120% at 28% 18%, rgba(255, 255, 255, .16), rgba(255, 255, 255, 0) 55%),
+    radial-gradient(100% 100% at 50% 50%, #0E7676 0%, var(--vh-teal) 55%, #084F50 100%);
+  box-shadow:
+    inset 0 2px 5px rgba(0, 28, 30, .38),                       /* the rim's lip, inside */
+    0 1px 1.5px rgba(var(--vh-sh), .22),                       /* contact */
+    6px 10px 18px -6px rgba(var(--vh-sh), .42);                 /* cast: to the lower right, away from the window */
+  transform-origin: 50% 100%;
+}
+.vh-gl { position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+/* the hit area: the disc and his head above it (never the transparent rest of the canvas) */
+.vh-btn {
+  position: absolute; right: calc(var(--vh-pad) + var(--vh-d) * .06); bottom: var(--vh-pad);
+  width: calc(var(--vh-d) * .88); height: calc(var(--vh-d) * 1.78);
+  border: 0; padding: 0; margin: 0; background: transparent; border-radius: calc(var(--vh-d) * .44);
+  cursor: pointer; pointer-events: auto; -webkit-tap-highlight-color: transparent;
+}
+.vh-btn:focus { outline: none; }
+.vh-btn:focus-visible { outline: none; }
+/* keyboard focus: an ink ring on an ivory halo round the rim, seen on every ground (bone, rose, the teal footer) */
+.vh.is-kbd .vh-disc { box-shadow: inset 0 2px 5px rgba(0, 28, 30, .38), 0 0 0 2.5px var(--vh-ivory), 0 0 0 5px var(--vh-ink), 6px 10px 18px -6px rgba(var(--vh-sh), .42); }
+.vh:not(.is-in) .vh-btn { pointer-events: none; }
+/* no WebGL (or it failed): the porthole with the page's pin in it */
+.vh-icon { position: absolute; right: var(--vh-pad); bottom: var(--vh-pad); width: var(--vh-d); height: var(--vh-d); display: none; place-items: center; pointer-events: none; }
+.vh-icon svg { width: 34%; height: auto; }
+.vh.no-man .vh-icon { display: grid; }
+.vh.no-man .vh-gl { display: none; }
+.vh.no-man .vh-btn { height: var(--vh-d); width: var(--vh-d); right: var(--vh-pad); border-radius: 50%; }
+
+/* the greeting, beside him */
+.vh-hello {
+  position: absolute; right: calc(var(--vh-pad) + var(--vh-d) + 10px); bottom: calc(var(--vh-pad) + var(--vh-d) * .62);
+  padding: 9px 14px 9px 13px; border-radius: 14px 14px 4px 14px; white-space: nowrap;
+  background: var(--vh-ivory); color: var(--vh-ink); font: 500 14px/1.2 var(--text, system-ui); letter-spacing: -.005em;
+  box-shadow: 0 0 0 1px rgba(11, 63, 68, .07), 0 10px 22px -12px rgba(var(--vh-sh), .55), 0 2px 4px rgba(var(--vh-sh), .1);
+  opacity: 0; transform: translate3d(10px, 4px, 0) scale(.94); transform-origin: 100% 100%;
+  transition: opacity .25s ease, transform .45s var(--vh-spring);
+}
+.vh-hello .k { display: block; font: 500 10.5px/1 var(--mono, monospace); letter-spacing: .1em; text-transform: uppercase; color: rgba(11, 63, 68, .55); margin-bottom: 5px; }
+.vh.say .vh-hello { opacity: 1; transform: none; transition: opacity .3s ease, transform .6s var(--vh-spring); }
+.vh.is-open .vh-hello { opacity: 0; transform: translate3d(6px, 2px, 0) scale(.96); }
+
+/* ---------- the panel ---------- */
+.vh-panel {
+  position: fixed; z-index: 61; pointer-events: auto;
+  right: calc(var(--vh-right) + var(--vh-d) + 16px + var(--vh-vx)); bottom: calc(var(--vh-bottom) + var(--vh-lift) + var(--vh-vy));
+  width: 384px; max-height: min(680px, calc(var(--vh-vh, 100svh) - var(--vh-bottom) - var(--vh-lift) - 96px));
+  display: flex; flex-direction: column; overflow: hidden;
+  background: var(--vh-ivory); color: var(--vh-ink); border-radius: 22px;
+  box-shadow: 0 0 0 1px rgba(11, 63, 68, .07), 0 40px 70px -36px rgba(var(--vh-sh), .55), 0 14px 26px -18px rgba(var(--vh-sh), .4);
+  transform-origin: 100% 100%;
+  font: 400 15px/1.5 var(--text, system-ui);
+}
+.vh-panel[hidden] { display: none; }
+.vh-panel::before {   /* the page's paper grain, faint */
+  content: ''; position: absolute; inset: 0; pointer-events: none; border-radius: inherit;
+  background: url(../img/grain.png) repeat; background-size: 256px 256px; opacity: .18; mix-blend-mode: multiply;
+}
+.vh-panel > * { position: relative; }
+.vh-panel:focus { outline: none; }
+.vh-panel :focus-visible { outline: 2px solid var(--teal, #007981); outline-offset: 2px; border-radius: 8px; }
+
+.vh-head { display: flex; align-items: flex-start; gap: 12px; padding: 22px 22px 16px; }
+.vh-head .vh-k { display: flex; align-items: center; gap: 7px; font: 500 11px/1 var(--mono, monospace); letter-spacing: .1em; text-transform: uppercase; color: rgba(11, 63, 68, .56); margin: 2px 0 12px; }
+.vh-head .vh-k svg { width: 9px; height: 12px; }
+.vh-title { font: 500 25px/1.08 var(--display, system-ui); letter-spacing: -.028em; color: var(--vh-ink); margin: 0; }
+.vh-sub { margin: 8px 0 0; font-size: 14.5px; line-height: 1.45; color: rgba(40, 40, 40, .72); }
+.vh-x {
+  flex: none; margin-left: auto; width: 34px; height: 34px; border-radius: 50%; border: 0; background: transparent; color: var(--vh-ink);
+  display: grid; place-items: center; cursor: pointer; box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .16);
+  transition: background-color .25s, box-shadow .25s;
+}
+.vh-x:hover { background: rgba(11, 63, 68, .05); box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .4); }
+.vh-x svg { width: 12px; height: 12px; }
+
+.vh-views { position: relative; flex: 1 1 auto; min-height: 0; display: grid; }
+.vh-view { grid-area: 1 / 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: thin; scrollbar-color: rgba(11, 63, 68, .2) transparent; }
+.vh-view[hidden] { display: none; }
+.vh-home.has-more { -webkit-mask-image: linear-gradient(#000 calc(100% - 36px), transparent); mask-image: linear-gradient(#000 calc(100% - 36px), transparent); }
+/* in the chat the big greeting folds away: the label row and the close button stay */
+.vh-panel.is-chat .vh-title, .vh-panel.is-chat .vh-sub { display: none; }
+.vh-panel.is-chat .vh-head { padding-bottom: 10px; }
+.vh-panel.is-chat .vh-head .vh-k { margin-bottom: 0; }
+
+/* home: the chat card, the questions, the links */
+.vh-home { padding: 0 22px 18px; }
+.vh-chatcard {
+  width: 100%; display: flex; align-items: center; gap: 14px; text-align: left; cursor: pointer;
+  padding: 15px 16px; border: 0; border-radius: 16px; background: var(--vh-teal); color: #fff;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .18) inset, 0 12px 22px -16px rgba(var(--vh-sh), .9);
+  transition: transform .35s cubic-bezier(.2, .8, .2, 1), background-color .3s;
+}
+.vh-chatcard:hover { background: #0a6262; transform: translateY(-1px); }
+.vh-chatcard:active { transform: translateY(1px) scale(.99); }
+.vh-chatcard .t { display: block; font: 500 16px/1.2 var(--display, system-ui); letter-spacing: -.015em; }
+.vh-chatcard .s { display: block; font-size: 13px; line-height: 1.35; color: rgba(255, 255, 255, .74); margin-top: 3px; }
+.vh-chatcard .ar { margin-left: auto; flex: none; width: 30px; height: 30px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .12); }
+.vh-chatcard .ar svg { width: 13px; height: 10px; }
+.vh-chatcard .face { flex: none; width: 38px; height: 38px; border-radius: 50%; background: rgba(255, 255, 255, .12); display: grid; place-items: center; }
+.vh-chatcard .face svg { width: 18px; height: 18px; }
+
+.vh-sec { font: 500 11px/1 var(--mono, monospace); letter-spacing: .1em; text-transform: uppercase; color: rgba(11, 63, 68, .52); margin: 24px 0 6px; }
+.vh-faq { list-style: none; margin: 0; padding: 0; }
+.vh-faq li { border-bottom: 1px solid rgba(11, 63, 68, .1); }
+.vh-faq h3 { margin: 0; font: inherit; }
+.vh-q {
+  width: 100%; display: flex; align-items: center; gap: 14px; padding: 12px 2px; border: 0; background: none; text-align: left; cursor: pointer;
+  font: 500 15px/1.35 var(--text, system-ui); color: var(--vh-ink); letter-spacing: -.005em;
+}
+.vh-q .pm { margin-left: auto; flex: none; width: 22px; height: 22px; border-radius: 50%; position: relative; box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .18); transition: background-color .25s, box-shadow .25s; }
+.vh-q .pm::before, .vh-q .pm::after { content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 1.4px; margin: -.7px 0 0 -4.5px; background: currentColor; border-radius: 1px; transition: transform .4s cubic-bezier(.2, .8, .2, 1); }
+.vh-q .pm::after { transform: rotate(90deg); }
+.vh-q[aria-expanded="true"] .pm { background: var(--vh-ink); color: #fff; box-shadow: none; }
+.vh-q[aria-expanded="true"] .pm::after { transform: rotate(0deg); }
+.vh-q:hover .pm { box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .45); }
+.vh-a { display: grid; grid-template-rows: 0fr; transition: grid-template-rows .45s cubic-bezier(.2, .8, .2, 1); }
+.vh-a > div { overflow: hidden; }
+.vh-a p { margin: 0; padding: 0 30px 15px 2px; font-size: 14.5px; line-height: 1.55; color: rgba(40, 40, 40, .78); opacity: 0; transform: translateY(-4px); transition: opacity .3s, transform .45s cubic-bezier(.2, .8, .2, 1); }
+.vh-a.is-open { grid-template-rows: 1fr; }
+.vh-a.is-open p { opacity: 1; transform: none; transition-delay: .06s; }
+
+.vh-links { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.vh-links a {
+  display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border-radius: 999px; text-decoration: none;
+  font: 500 13.5px/1 var(--text, system-ui); color: var(--vh-ink); box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .2);
+  transition: background-color .25s, box-shadow .25s;
+}
+.vh-links a:hover { background: rgba(11, 63, 68, .05); box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .45); }
+.vh-links svg { width: 9px; height: 9px; }
+.vh-note { margin: 16px 0 0; font: 400 11.5px/1.4 var(--mono, monospace); letter-spacing: .01em; color: rgba(11, 63, 68, .48); }
+
+/* chat (a demo: nothing is sent) */
+.vh-chat { display: flex; flex-direction: column; min-height: 0; overflow: hidden; }
+.vh-chat:not([hidden]) { display: flex; }
+.vh-chathead { display: flex; align-items: center; gap: 10px; padding: 0 22px 12px; border-bottom: 1px solid rgba(11, 63, 68, .1); }
+.vh-back {
+  width: 34px; height: 34px; flex: none; border-radius: 50%; border: 0; background: transparent; color: var(--vh-ink); cursor: pointer;
+  display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .16);
+}
+.vh-back:hover { background: rgba(11, 63, 68, .05); }
+.vh-back svg { width: 14px; height: 10px; }
+.vh-who { font-size: 13.5px; line-height: 1.3; }
+.vh-who b { display: block; font: 500 15px/1.2 var(--display, system-ui); letter-spacing: -.01em; }
+.vh-who span { color: rgba(40, 40, 40, .62); }
+.vh-who i { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: #2E9A6F; margin-right: 6px; vertical-align: 1px; }
+.vh-log { flex: 1 1 auto; min-height: 120px; overflow-y: auto; padding: 16px 22px 8px; display: flex; flex-direction: column; gap: 8px; overscroll-behavior: contain; }
+.vh-msg { max-width: 84%; padding: 10px 13px; border-radius: 16px; font-size: 14.5px; line-height: 1.45; animation: vhMsg .45s cubic-bezier(.2, .9, .3, 1.15) both; }
+.vh-msg.them { align-self: flex-start; background: var(--vh-bone); border-bottom-left-radius: 5px; color: #2b2b2b; }
+.vh-msg.me { align-self: flex-end; background: var(--vh-teal); color: #fff; border-bottom-right-radius: 5px; }
+.vh-msg.sys { align-self: center; background: none; padding: 4px 0; font: 400 11.5px/1.4 var(--mono, monospace); color: rgba(11, 63, 68, .5); text-align: center; max-width: 100%; }
+.vh-typing { align-self: flex-start; display: inline-flex; gap: 4px; padding: 13px 14px; border-radius: 16px; border-bottom-left-radius: 5px; background: var(--vh-bone); }
+.vh-typing i { width: 6px; height: 6px; border-radius: 50%; background: rgba(11, 63, 68, .45); animation: vhDot 1.1s ease-in-out infinite; }
+.vh-typing i:nth-child(2) { animation-delay: .15s; } .vh-typing i:nth-child(3) { animation-delay: .3s; }
+.vh-quick { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0 2px; }
+.vh-quick button {
+  height: 32px; padding: 0 13px; border-radius: 999px; border: 0; background: transparent; cursor: pointer;
+  font: 500 13.5px/1 var(--text, system-ui); color: var(--vh-ink); box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .24);
+  transition: background-color .25s, box-shadow .25s;
+}
+.vh-quick button:hover { background: rgba(11, 63, 68, .05); box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .5); }
+.vh-form { display: flex; align-items: flex-end; gap: 8px; padding: 12px 16px 16px 22px; border-top: 1px solid rgba(11, 63, 68, .1); }
+.vh-form label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.vh-form textarea {
+  flex: 1; min-height: 42px; max-height: 110px; resize: none; padding: 10px 14px; border-radius: 14px; border: 0;
+  background: #fff; color: #2b2b2b; font: 400 15px/1.4 var(--text, system-ui); box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .16);
+}
+.vh-form textarea:focus-visible { outline: 2px solid var(--teal, #007981); outline-offset: 1px; }
+.vh-send {
+  flex: none; width: 42px; height: 42px; border-radius: 50%; border: 0; cursor: pointer; display: grid; place-items: center;
+  background: var(--vh-teal); color: #fff; transition: transform .3s cubic-bezier(.2, .8, .2, 1), opacity .2s;
+}
+.vh-send:disabled { opacity: .35; cursor: default; }
+.vh-send:not(:disabled):hover { transform: translateY(-1px); }
+.vh-send svg { width: 15px; height: 15px; }
+
+@keyframes vhMsg { from { opacity: 0; transform: translateY(8px) scale(.97); } }
+@keyframes vhDot { 0%, 60%, 100% { transform: translateY(0); opacity: .5; } 30% { transform: translateY(-3px); opacity: 1; } }
+
+/* ---------- phones: smaller, clear of the browser's bars and the home indicator ---------- */
+@media (max-width: 760px) {
+  .vh {
+    --vh-d: 60px; --vh-rim: 2.5px; --vh-right: 14px;
+    --vh-bottom: max(14px, calc(env(safe-area-inset-bottom) + 8px));
+  }
+  .vh-hello { font-size: 13.5px; padding: 8px 12px 8px 11px; }
+  .vh-panel {
+    left: auto; right: calc(max(10px, env(safe-area-inset-right)) + var(--vh-vx)); width: calc(var(--vh-vw, 100vw) - 2 * max(10px, env(safe-area-inset-left)));
+    bottom: calc(var(--vh-bottom) + var(--vh-lift) + var(--vh-vy) + var(--vh-d) * 1.78 + 10px);
+    max-height: calc(var(--vh-vh, 100svh) - var(--vh-bottom) - var(--vh-lift) - var(--vh-d) * 1.78 - 10px - max(12px, env(safe-area-inset-top)));
+    border-radius: 20px;
+  }
+  .vh-head { padding: 18px 18px 14px; }
+  .vh-title { font-size: 22px; }
+  .vh-home { padding: 0 18px 16px; }
+  .vh-chathead { padding: 0 18px 10px; }
+  .vh-log { padding: 14px 18px 8px; }
+  .vh-form { padding: 10px 12px 12px 18px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .vh-hello, .vh.say .vh-hello { transition: opacity .2s ease; transform: none; }
+  .vh-a, .vh-a p, .vh-q .pm::before, .vh-q .pm::after { transition: none; }
+  .vh-msg { animation: none; }
+  .vh-typing i { animation: none; opacity: .6; }
+  .vh-launch { transition: none; }
+}

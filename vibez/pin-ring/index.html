@@ -11,6 +11,7 @@
 <link rel="stylesheet" href="../assets/fonts/fonts.css">
 <link rel="stylesheet" href="css/paper.css">
 <link rel="stylesheet" href="css/home.css">
+<link rel="stylesheet" href="css/helper.css">
 <link rel="modulepreload" href="../assets/vendor/three.module.min.js">
 <meta name="robots" content="noindex, nofollow">
 <meta property="og:title" content="VIBEZ hero: the Pin Ring">
@@ -29,23 +30,26 @@ main > section:not(.hero), body > footer, main footer, .foot { display: none !im
 <div class="ground" aria-hidden="true"></div>
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="nav">
-  <a class="brand" href="./" aria-label="VIBEZ, home"><img src="../assets/brand/wordmark-teal.svg" alt="VIBEZ" width="104" height="45"></a>
-  <nav aria-label="Main">
-    <ul>
+<header class="mast">
+  <div class="mast-id">
+    <a class="brand" href="./" aria-label="VIBEZ, home"><img src="../assets/brand/wordmark-teal.svg" alt="VIBEZ" width="104" height="45"></a>
+    <p class="mast-where">London<span class="sep" aria-hidden="true">·</span>Dubai<span class="sep" aria-hidden="true">·</span>Istanbul</p>
+  </div>
+  <nav class="mast-nav" aria-label="Main">
+    <ul class="mast-main">
       <li><a href="#app">The app</a></li>
       <li><a href="#how">Travel</a></li>
       <li><a href="#rewards">Rewards</a></li>
       <li><a href="#cities">Cities</a></li>
+    </ul>
+    <ul class="mast-more">
       <li><a href="#venues">For venues</a></li>
       <li><a href="#journal">Journal</a></li>
+      <li><a href="#">Token<span class="ne" aria-hidden="true">↗</span></a></li>
     </ul>
   </nav>
-  <div class="side">
-    <a class="ext" href="#">Token ↗</a>
-    <a class="btn sm" href="#get">Get the app</a>
-    <button class="menu" type="button" aria-label="Open menu"><span></span></button>
-  </div>
+  <a class="mast-cta" href="#get">Get the app</a>
+  <button class="mast-menu" type="button" aria-label="Open menu"><span></span></button>
 </header>
 
 <main id="main">
@@ -54,33 +58,43 @@ main > section:not(.hero), body > footer, main footer, .foot { display: none !im
     <canvas class="hero-gl" aria-hidden="true"></canvas>
     <div class="hero-in wrap">
       <div class="hero-copy">
-        <p class="label hero-eyebrow">London · Dubai · Istanbul</p>
         <h1 class="h1">
           <span class="line"><span>Own your night<span class="stop is-pending">.</span></span></span>
           <span class="line lo"><span>And your next trip.</span></span>
         </h1>
-        <p class="lede">One app for going out and travel: find what’s on, book it, meet your friends and earn as you go.</p>
-        <div class="ctas">
-          <a class="btn" href="#get">Get the app</a>
-          <button class="btn ghost" type="button" id="watch"><svg class="play" viewBox="0 0 9 10" aria-hidden="true"><path d="M0 0.8v8.4c0 .6.6.9 1.1.6l7.3-4.2c.5-.3.5-.9 0-1.2L1.1.2C.6-.1 0 .2 0 .8z" fill="currentColor"/></svg>Watch the film</button>
-        </div>
-        <div class="badges">
-          <a href="#get" aria-label="Download on the App Store"><img src="../assets/brand/badge-ios.svg" alt="Download on the App Store" width="120" height="40"></a>
-          <a href="#get" aria-label="Get it on Google Play"><img src="../assets/brand/badge-play.png" alt="Get it on Google Play" width="134" height="40"></a>
+        <p class="lede">One app for <span class="nw">going out and travel:</span> find what’s on, book it, <span class="nw">meet your friends</span> and earn as you go.</p>
+        <div class="hero-act">
+          <div class="badges">
+            <a href="#get" aria-label="Download on the App Store"><img src="../assets/brand/badge-ios.svg" alt="Download on the App Store" width="120" height="40"></a>
+            <a href="#get" aria-label="Get it on Google Play"><img src="../assets/brand/badge-play.png" alt="Get it on Google Play" width="134" height="40"></a>
+          </div>
+          <button class="watch" type="button" id="watch">
+            <span class="watch-print" aria-hidden="true"><img src="img/film-still.jpg" alt="" width="270" height="480" decoding="async"><svg class="play" viewBox="0 0 9 10"><path d="M0 0.8v8.4c0 .6.6.9 1.1.6l7.3-4.2c.5-.3.5-.9 0-1.2L1.1.2C.6-.1 0 .2 0 .8z" fill="currentColor"/></svg></span>
+            <span class="watch-text"><span class="watch-name">Watch the film</span><span class="watch-len"><span class="sr">, </span>1:31</span></span>
+          </button>
         </div>
       </div>
       <div class="ring-stage" aria-hidden="true"></div>
       <div class="hero-caption" aria-live="polite"><p class="cap-title display"></p></div>
-      <div class="hero-label"><span class="mono num"></span><p class="cap-line"></p></div>
-    </div>
-    <div class="ring-index wrap">
-      <div class="idx-buttons">
-        <button class="prev" type="button" aria-label="Previous film"><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M5 1L1 5l4 4M1 5h14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-        <button class="next" type="button" aria-label="Next film"><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+      <!-- now showing: the open film's line, where it stands in the reel, and the controls -->
+      <div class="ring-index">
+        <div class="reel">
+          <div class="hero-label"><p class="cap-line"></p></div>
+          <div class="reel-row">
+            <p class="reel-count" aria-hidden="true"><span class="reel-now"><span>01</span></span><span class="reel-of">/08</span></p>
+            <div class="reel-track" role="group" aria-label="The eight films">
+              <button type="button" aria-label="Film 1: Book your flight"></button><button type="button" aria-label="Film 2: And your stay"></button><button type="button" aria-label="Film 3: Book a table"></button><button type="button" aria-label="Film 4: Reserve in real time"></button><button type="button" aria-label="Film 5: Find new favourites"></button><button type="button" aria-label="Film 6: See who’s out"></button><button type="button" aria-label="Film 7: Your phone is your ticket"></button><button type="button" aria-label="Film 8: Earn points and cashback"></button>
+              <span class="idx-bar" aria-hidden="true"><i></i></span>
+            </div>
+            <div class="idx-buttons">
+              <button class="prev" type="button" aria-label="Previous film"><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M5 1L1 5l4 4M1 5h14" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+              <button class="next" type="button" aria-label="Next film"><svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+            </div>
+          </div>
+          <span class="idx-text sr">01 / 08 · Book your flight</span>
+        </div>
+        <span class="idx-hint" aria-hidden="true">Drag to turn</span>
       </div>
-      <span class="mono idx-text">01 / 08 · Book your flight</span>
-      <span class="idx-bar" aria-hidden="true"><i></i></span>
-      <span class="mono idx-hint">Drag to turn</span>
     </div>
   </section>
 
@@ -227,6 +241,9 @@ main > section:not(.hero), body > footer, main footer, .foot { display: none !im
     </footer>
   </section>
 </main>
+
+<div id="vz-help" class="vh" hidden></div>   <!-- help launcher: the film's man in a porthole (js/helper.js, css/helper.css, assets/mascot/) -->
+<script type="module" src="js/helper.js"></script>
 
 <script src="../assets/vendor/gsap.min.js"></script>
 <script src="../assets/vendor/ScrollTrigger.min.js"></script>

@@ -25,9 +25,36 @@ if (reduced) {
   landStop(); h1.classList.add('is-set');
 } else gate.then(() => {
   gsap.from(h1.querySelectorAll('.line > span'), { yPercent: 108, duration: 1.15, ease: 'expo.out', stagger: 0.12, delay: 0.1, onComplete: () => h1.classList.add('is-set') });
-  gsap.from(['.hero-eyebrow', '.lede', '.ctas', '.hero .badges'], { opacity: 0, duration: 1.0, ease: 'power2.out', stagger: 0.08, delay: 0.55 });
+  gsap.from(['.lede', '.hero-act'], { opacity: 0, y: 10, duration: 1.1, ease: 'power3.out', stagger: 0.1, delay: 0.6 });
+  gsap.from(['.mast-id', '.mast-main', '.mast-more', '.mast-cta', '.mast-menu'], { opacity: 0, duration: 1.2, ease: 'power2.out', stagger: 0.07, delay: 0.25 });
   gsap.from('.ring-index', { opacity: 0, duration: 0.8, ease: 'power2.out', delay: 2.4 });
 });
+
+// the reel (now showing): which of the eight is at the front, as it turns (the count rolls, the bar moves along)
+const reel = hero.querySelector('.reel');
+const reelNow = reel.querySelector('.reel-now'), reelSegs = [...reel.querySelectorAll('.reel-track button')];
+let reelAt = -1;
+function onFront(i) {
+  if (i === reelAt) return;
+  const dir = reelAt < 0 ? 0 : ((i - reelAt + 8) % 8 <= 4 ? 1 : -1);
+  reelAt = i;
+  reel.style.setProperty('--i', i);
+  reelSegs.forEach((b, k) => { b.classList.toggle('is-done', k < i); if (k === i) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+  const txt = String(i + 1).padStart(2, '0');
+  // a turn while the last one still rolls: that one lands at once
+  while (reelNow.children.length > 1) reelNow.firstElementChild.remove();
+  const old = reelNow.firstElementChild;
+  old.getAnimations().forEach((a) => a.cancel());
+  if (old.textContent === txt) return;
+  if (!dir || reduced) { old.textContent = txt; return; }
+  // the old number rolls out the way the ring turns, the new one rolls in behind it
+  const next = document.createElement('span'); next.textContent = txt;
+  reelNow.appendChild(next);
+  const o = { duration: 460, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'forwards' };
+  old.animate([{ transform: 'translateY(0)' }, { transform: `translateY(${-100 * dir}%)` }], o);
+  const roll = next.animate([{ transform: `translateY(${dir > 0 ? 0 : -200}%)` }, { transform: 'translateY(-100%)' }], o);
+  roll.finished.then(() => { old.remove(); roll.cancel(); }).catch(() => {});
+}
 
 let ring = null;
 try {
@@ -41,16 +68,23 @@ try {
     ground: embed ? null : document.querySelector('.ground'),   // the paper takes the colour of the film that plays (roomlight.js)
     reduced,
     onLand: landStop,
+    onFront,
   });
 } catch (err) {
   console.warn('ring unavailable', err);
   hero.classList.add('no-gl'); landStop();
 }
-// "Watch the film": the whole launch film from its start, in the player, growing out of the button (assets/js/player.js)
+reelSegs.forEach((b, k) => b.addEventListener('click', () => ring?.bringToFront(k)));
+// the hint goes once the ring has been turned by hand
+hero.querySelector('.hero-gl').addEventListener('pointerdown', () => hero.querySelector('.idx-hint')?.classList.add('is-done'), { once: true });
+// "Watch the film": the whole launch film from its start, in the player, growing out of its print (the film's first
+// frame, so the print *is* the film as it opens and lands back) (assets/js/player.js)
 const watch = document.getElementById('watch');
+const still = watch.querySelector('.watch-print');
 watch.addEventListener('click', () => openPlayer({
   title: 'Own your night',
-  from: () => { const r = watch.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height, radius: r.height / 2 }; },
+  from: () => { const r = still.getBoundingClientRect(); return { left: r.left, top: r.top, width: r.width, height: r.height, radius: 5 }; },
+  cover: still.querySelector('img'),
   onOpen: () => ring?.hold(true), onClose: () => ring?.hold(false),
 }));
 VZ?.set({ focus: () => ring?.focus(), lift: hero, ready: ring?.ready });

@@ -14,8 +14,8 @@
 //               the picture towards you, brass posts come up along it (props.js) and the flashbulbs go
 //   favourites  the film's map unfolds out of the picture across the paper; its pins drop on to it and paper palms
 //               come up (props.js)
-//   friends     the film's white city rises out of the paper round the print; friends walk in along its streets,
-//               their routes drawn on the paper, and meet at the guitar in the square in front of it
+//   friends     a warm evening light; the film's white city rises out of the paper round the print and the friends
+//               walk out of its streets and hop up into the picture, where the film carries on with them (friends.js)
 //   ticket      the scanner's line runs down the page as the ticket comes up; then the house lights dip, three soft
 //               beams sweep the haze from behind the print (the stage), a crowd in front of it holds phones up
 //               (props.js) and a follow spot finds the headline
@@ -25,8 +25,8 @@
 // Two full-hero canvases over the page, each a small WebGL context rendering the same shader: the shade (multiply,
 // <= 1) and the light (colour dodge: the page's colour times >= 1, so a lit patch of paper brightens and type in it
 // stays type). Between them they can also paint any colour on the page (paint(): the page's colour is known, the
-// film's room), which is how the carpet, the map and the city are drawn. The city is ray-cast (a grid of boxes, the
-// ring's own camera). Rendered at most 3/4 of a css pixel, only while a cue is on.
+// film's room), which is how the carpet and the map are drawn (the friends' city is drawn crisp by friends.js).
+// Rendered at most 3/4 of a css pixel, only while a cue is on.
 
 const VS = `attribute vec2 aP; void main() { gl_Position = vec4(aP, 0.0, 1.0); }`;
 const FS = `
@@ -41,7 +41,7 @@ uniform vec3 uFilm;                                            // its picture's 
 uniform vec3 uRoomA, uRoomB;                                   // the page's colour under each cue (its film's room)
 uniform vec3 uHead;                                            // the paper under the headline: x z, a radius that spans it
 uniform vec4 uPrint;                                           // the open print's picture: top centre (css px), height, width
-uniform float uLeft;                                           // the paper's x left of which the copy stands (friends' city)
+uniform float uLeft;                                           // the paper's x left of which the copy stands
 float gSolid = 0.0;                                            // a cue drew something solid in front of the print here
 
 float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
@@ -112,65 +112,7 @@ float boxHit(vec3 o, vec3 d, vec3 b0, vec3 b1, out vec3 n) {
   return tN;
 }
 
-// ---- friends: the city. A grid of white blocks behind and beside the print (in front of the ring, clear of the
-// copy on the left, the front left open for the friends); they rise out of the paper in a wave from it ----
-const float CC = 0.44, CG = 0.06;   // a block's cell, half a street
-float cityH(vec2 cell, float a) {
-  vec2 c = (cell + 0.5) * CC, rel = c - uFoot.xy;
-  if (c.y < 2.9 || rel.y > 0.2 || rel.x > 5.2 || c.x < uLeft) return 0.0;
-  if (abs(rel.x) < 0.95 && rel.y > -0.62) return 0.0;
-  vec2 r = h22(cell + 17.0);
-  if (r.x < 0.15) return 0.0;
-  float hgt = 0.08 + 0.26 * r.y * r.y + 0.06 * step(0.86, r.x);
-  float e = clamp((a - 0.12 - length(rel) * 0.085 - 0.05 * r.x) / 0.5, 0.0, 1.0);
-  float x = e - 1.0;
-  return hgt * (1.0 + 2.70158 * x * x * x + 1.70158 * x * x) * step(0.001, e);
-}
-float cityMarch(vec3 o, vec3 d, float a, out vec3 n) {
-  n = vec3(0.0, 1.0, 0.0);
-  d.xz += vec2(1e-5);
-  float tA = max((0.5 - o.y) / d.y, 0.0), tB = -o.y / d.y;
-  vec3 p = o + d * tA;
-  vec2 cell = floor(p.xz / CC), st = sign(d.xz), dd = abs(CC / d.xz);
-  vec2 tm = ((cell + max(st, 0.0)) * CC - p.xz) / d.xz + tA;
-  for (int i = 0; i < 9; i++) {
-    float h = cityH(cell, a);
-    if (h > 0.001) {
-      vec3 nn; float t = boxHit(o, d, vec3(cell.x * CC + CG, 0.0, cell.y * CC + CG), vec3((cell.x + 1.0) * CC - CG, h, (cell.y + 1.0) * CC - CG), nn);
-      if (t > 0.0) { n = nn; return t; }
-    }
-    if (min(tm.x, tm.y) > tB) break;
-    if (tm.x < tm.y) { cell.x += st.x; tm.x += dd.x; } else { cell.y += st.y; tm.y += dd.y; }
-  }
-  return -1.0;
-}
-float cityShadow(vec3 P, vec3 L, float a) {
-  float tEnd = 0.5 / L.y;
-  vec2 cell = floor(P.xz / CC), st = sign(L.xz), dd = abs(CC / L.xz);
-  vec2 tm = ((cell + max(st, 0.0)) * CC - P.xz) / L.xz;
-  for (int i = 0; i < 5; i++) {
-    float h = cityH(cell, a);
-    if (h > 0.001) {
-      vec3 nn; float t = boxHit(P + L * 0.002, L, vec3(cell.x * CC + CG, 0.0, cell.y * CC + CG), vec3((cell.x + 1.0) * CC - CG, h, (cell.y + 1.0) * CC - CG), nn);
-      if (t > 0.0) return 1.0;
-    }
-    if (min(tm.x, tm.y) > tEnd) break;
-    if (tm.x < tm.y) { cell.x += st.x; tm.x += dd.x; } else { cell.y += st.y; tm.y += dd.y; }
-  }
-  return 0.0;
-}
-float cityAO(vec2 q, float a) {
-  vec2 c0 = floor(q / CC); float ao = 1.0;
-  for (int j = -1; j <= 1; j++) for (int i = -1; i <= 1; i++) {
-    vec2 cell = c0 + vec2(float(i), float(j));
-    float h = cityH(cell, a);
-    if (h < 0.001) continue;
-    vec2 ctr = (cell + 0.5) * CC;
-    float dd = max(sdRBox(q - ctr, vec2(CC * 0.5 - CG), 0.0), 0.0);
-    ao *= 1.0 - 0.32 * exp(-dd / 0.07) * smoothstep(0.0, 0.12, h);
-  }
-  return ao;
-}
+// (friends: its city is drawn crisp, at full pixel density, by friends.js on the props canvases)
 // light through moving water or wine: cell walls of drifting points, warped, sharpened
 float cells(vec2 p, float t) {
   vec2 i = floor(p), f = fract(p); float d1 = 8.0, d2 = 8.0;
@@ -364,14 +306,16 @@ void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec3 room, ino
     float inZ = smoothstep(zBack * oz - px, zBack * oz + px, m.y) * (1.0 - smoothstep(1.15 * oz - px, 1.15 * oz + px, m.y));
     float Pw = 0.9, ax = abs(m.x + 0.3), n = floor(ax / Pw), fx = ax / Pw - n;
     float tn = 0.18 + 0.1 * n, op = smooth01((a - tn) / 0.22);
-    float inX = step(fx, op) * step(n, 5.0) * step(0.001, oz);
+    // on the left it stops at the fold before the copy (desktop), so the page's actions stay on bare paper
+    float nL = floor((uFoot.x - 0.3 - uLeft) / Pw);
+    float inX = step(fx, op) * step(n, 5.0) * step(0.001, oz) * (m.x + 0.3 < 0.0 ? step(n + 0.5, nL) : 1.0);
     float inM = inZ * inX;
     // the paper: cream, the panels tilted as they open, creases between them
     float shade = mix(0.82, 1.0, op) * (mod(n, 2.0) < 0.5 ? 1.0 : 0.96);
     float crease = exp(-sq(min(fx, 1.0 - fx) * Pw / 0.014)) * 0.1 + exp(-sq((m.y - 0.3) / 0.016)) * 0.06;
     vec3 paper = vec3(0.975, 0.962, 0.93) * shade * (1.0 - crease);
     // the sea (left), its shore lines
-    float shore = m.x + 2.6 + 0.45 * sin(m.y * 1.4 + 0.6) + 0.15 * sin(m.y * 3.7);
+    float shore = m.x - max(-2.6, -0.3 - min(nL, 6.0) * Pw + 0.5) + 0.45 * sin(m.y * 1.4 + 0.6) + 0.15 * sin(m.y * 3.7);
     float sea = 1.0 - smoothstep(-px, px, shore);
     vec3 col = mix(paper, vec3(0.80, 0.93, 0.89) * shade, sea);
     float lw = max(0.008, px * 0.9), la = 0.008 / lw;
@@ -391,23 +335,9 @@ void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec3 room, ino
     M *= 1.0 - 0.18 * inZ * step(n, 5.0) * (1.0 - op) * step(op, fx) * step(fx, op + 0.25) * step(0.001, op);
     F *= 1.0 + vec3(0.06, 0.05, 0.02) * smooth01(a / 0.6);   // the sunny shore
   } else if (id < 5.5) {
-    // ---- friends: the film's white city rises out of the paper behind and beside the print, block by block, in a
-    // wave from it; the friends walk in across the front to meet at the guitar (props.js) ----
-    vec3 ro3, rd; viewRay(css, ro3, rd);
-    vec3 nb; float tb = cityMarch(ro3, rd, a, nb);
-    vec3 Ld = normalize(vec3(-0.55, 0.72, 0.42));
-    float on = smooth01(a / 0.5);
-    if (tb > 0.0) {
-      vec3 h = ro3 + rd * tb;
-      float sh = nb.y > 0.5 ? 1.0 : nb.z > 0.5 ? 0.86 : nb.x < -0.5 ? 0.93 : 0.72;
-      sh *= mix(0.8, 1.0, smoothstep(0.0, 0.08, h.y));
-      paint(M, F, room, vec3(0.975, 0.968, 0.945) * sh, 1.0);
-    } else {
-      float s = cityShadow(vec3(q.x, 0.0, q.y), Ld, a);
-      float ao = cityAO(q, a);
-      M *= mix(vec3(1.0), vec3(0.7, 0.72, 0.77), s * on) * mix(1.0, ao, on);
-    }
-    F *= 1.0 + vec3(0.04, 0.035, 0.02) * on;
+    // ---- friends: a warm evening light while the film's white city rises out of the paper round the print and the
+    // friends walk off the page into the film (the city, the friends and the hand-off: friends.js) ----
+    F *= 1.0 + vec3(0.04, 0.035, 0.02) * smooth01(a / 0.5);
   } else if (id < 6.5) {
     // ---- ticket: the scanner reads the ticket as it comes up out of the phone (its line runs down the page); then
     // the house goes down and the show starts: moving heads through the haze, pumping on the beat, a crowd in front

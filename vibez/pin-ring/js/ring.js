@@ -551,7 +551,10 @@ export function initRing(opts) {
     // the pin on the open print, on screen (things behind the print pass behind it too): its tip, head centre, radius
     const pp = pinState.pos, pk = pinState.k ?? 1;
     const tip = scr(pp.x, pp.y, pp.z), hd = scr(pp.x, pp.y + PIN_H * pk * 0.68, pp.z), hr = Math.abs(scr(pp.x, pp.y + PIN_H * pk, pp.z)[1] - hd[1]);
-    lights.props?.frame({ clock, fade, W, H, foot, qk, quad: lights.quad, print: lights.print, pin: pin.visible ? [tip[0], tip[1], hd[0], hd[1], hr] : null, project: scr, floorAt });
+    // the open print's film as it plays: its own time and the picture's push-in (friends.js hands its figures to it)
+    const sf = shot && openIdx >= 0 && shot.c === cards[openIdx] ? shot : null;
+    const film = sf ? { id: sf.clip.id, t: sf.pl.v.currentTime, zoom: sf.c.zoom, mix: sf.c.fullMix } : null;
+    lights.props?.frame({ clock, fade, W, H, foot, qk, quad: lights.quad, print: lights.print, pin: pin.visible ? [tip[0], tip[1], hd[0], hd[1], hr] : null, project: scr, floorAt, film });
   }
 
   // phones: the stage runs to the foot of the first screen (the smallest visible height, with the browser's bars

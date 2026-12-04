@@ -9,7 +9,8 @@
 //               through their stripes throwing coloured shadows on the paper
 //   venues      brass posts spring up along the carpet as it rolls past them, the teal rope dropping between them
 //   favourites  the map's pins drop on to the page's map with a bounce, and paper palms come up on its shore
-//   friends     the guitar the friends meet at stands in the square in front of the print
+//   friends     (friends.js) the film's white city rises round the print; the friends walk out of it and hop up into
+//               the picture, handed over to the film on its own clock
 // Two canvases over the stage light: the shadows (multiply) and the things (normal). Everything is a function of the
 // cue's age, so a frame can be drawn for any moment (tests: stageCue). Things in the air keep moving out of the
 // picture when their film closes (no new ones start); things standing on the paper sink back into it.
@@ -380,14 +381,14 @@ export function createProps(hero) {
 
   // ---------- favourites: pins on the map, palms on its shore ----------
   const PIN = { cw: 100, ch: 130, cols: 6, n: 12, ax: 0.5, ay: 0.9777, hf: 0.954 };
-  const PINS = [[-0.95, 0.74, 0.5], [1.35, 0.8, 0.66], [-0.85, -1.15, 0.82], [2.25, -0.55, 0.98], [-2.75, -0.95, 1.14], [0.55, -1.75, 1.3], [3.0, 0.5, 1.46], [-0.3, 0.92, 1.6]];
-  const PALMS = [[-3.55, -0.45, 1.22, 1.0], [-3.1, 0.75, 1.36, 0.82], [3.7, -1.3, 1.5, 0.9]];
+  const PINS = [[-0.95, 0.74, 0.5], [2.45, 1.05, 0.66], [-0.85, -1.15, 0.82], [2.25, -0.55, 0.98], [-1.05, -0.3, 1.14], [0.55, -1.75, 1.3], [3.05, 0.9, 1.46], [-0.3, 0.92, 1.6]];
+  const PALMS = [[-1.75, -1.05, 1.22, 1.0], [3.45, -0.15, 1.36, 0.82], [3.7, -1.3, 1.5, 0.9]];
   const PALM = { cw: 192, ch: 256, ax: 0.4033, ay: 0.9222, hf: 0.922 };
-  // the film's two postcards from people who've been there (S11): Ines's slides in and lies flat on the map, Theo's
+  // the film's two postcards from people who've been there (S11): Ines's slides in from the right and lies flat on the map, Theo's
   // flutters down after it and lands propped up on it, leaning back so every word reads, as in the film. Drawn as
   // paper cards in the page's 3D (the print's own texture on an affine quad: they are small next to the distance).
   // [texture, x and z from the foot, yaw (deg), tilt up from the paper (deg), when it lands, how it comes in]
-  const CARDS = [[0, -2.2, 0.28, 12, 0, 2.15, 'slide'], [1, -1.85, 0.02, -6, 62, 2.75, 'flutter']];
+  const CARDS = [[0, 1.42, 0.5, -10, 0, 2.15, 'slide'], [1, 1.16, 0.26, 8, 62, 2.75, 'flutter']];
   const CARD_W = 1.08, CARD_H = CARD_W / 1.5, LT = [-0.55, 0.72, 0.42];
   function card(tex, C, U, V, alpha) {
     const P = (u, v) => env.project(C[0] + U[0] * u + V[0] * v, C[1] + U[1] * u + V[1] * v, C[2] + U[2] * u + V[2] * v);
@@ -422,7 +423,7 @@ export function createProps(hero) {
       const q = 1 - p, e = 1 - q * q * q;
       // where it is and how it turns on its way in
       let x = fx + dx, z = fz + dz, y = 0, ya = yaw, ti2 = tilt, roll = 0;
-      if (how === 'slide') { x -= 1.6 * (1 - e); ya += 14 * (1 - e); y = 0.02 * Math.sin(p * Math.PI); }
+      if (how === 'slide') { x += 1.6 * (1 - e); ya -= 14 * (1 - e); y = 0.02 * Math.sin(p * Math.PI); }
       else {
         y = 1.5 * Math.pow(q, 1.5); x += 0.45 * Math.sin(p * Math.PI * 2.2) * q; z += 1.1 * q;
         ya += 70 * q * Math.cos(p * 5.0); roll = 38 * Math.sin(p * Math.PI * 3.1) * q; ti2 = tilt * e + 160 * q * Math.sin(p * 4.2);
@@ -449,9 +450,11 @@ export function createProps(hero) {
     const [fx, fz] = env.foot, list = [];
     for (const [x, z, t0] of PINS) list.push({ kind: 'pin', x: fx + x, z: fz + z, t: age - t0 });
     for (const [x, z, t0, s] of PALMS) list.push({ kind: 'palm', x: fx + x, z: fz + z, t: age - t0, s });
+    list.push({ kind: 'cards', z: fz + 0.5, t: 1 });   // the postcards, between what stands behind and in front of them
     list.sort((a, b) => a.z - b.z);
     for (const o of list) {
       if (o.t <= 0) continue;
+      if (o.kind === 'cards') { drawCards(age, k); continue; }
       if (o.kind === 'pin') {
         // drops from above, turning, lands with a squash and a little bounce
         const T = 0.34, h0 = 1.3, hP = 0.36;
@@ -466,7 +469,6 @@ export function createProps(hero) {
         stand({ im: S.palm, sh: S.palmSh, cw: PALM.cw, ch: PALM.ch, ax: PALM.ax, ay: PALM.ay, hf: PALM.hf, x: o.x, z: o.z, h: 0.92 * o.s, sy: u, sx: 0.85 + 0.15 * u, shA: 0.3, tilt: Math.sin(age * 1.3 + o.x) * 0.02, clip: o.z < fz });
       }
     }
-    drawCards(age, k);
     return true;
   }
 
