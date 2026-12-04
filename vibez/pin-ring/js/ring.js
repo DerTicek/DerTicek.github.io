@@ -8,6 +8,7 @@ import { filmTexture, seekTo } from '../../assets/js/filmtex.js';   // per-frame
 import { openPlayer } from '../../assets/js/player.js';   // tap the open print: the launch film, big, with sound
 import { LIGHT, LIGHT_FPS } from '../../assets/film/light.js';   // each film's light, frame by frame (tools/make_light.py)
 import { createRoomLight } from './roomlight.js';   // the paper under the grain: the room takes the film's colour
+import { PIN_D as pinD, MINT_D as mintD, paintBack, paintBackFx } from './backs.js';   // the prints' backs, one per film
 
 const ASSETS = '../assets/';
 export const CLIPS = [
@@ -97,18 +98,20 @@ function roundedRect(w, h, r) {
 // ---------- shaders ----------
 const cardVert = /* glsl */`
   uniform vec2 uSize;
-  varying vec2 vUv; varying vec3 vNo; varying vec3 vNw;
+  varying vec2 vUv; varying vec3 vNo; varying vec3 vNw; varying vec3 vWp; varying vec3 vTw; varying vec3 vBw;
   void main() {
     vUv = vec2(position.x / uSize.x + 0.5, position.y / uSize.y);
     vNo = normal;
     vNw = normalize(mat3(modelMatrix) * normal);
-    gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    vTw = normalize(mat3(modelMatrix) * vec3(1.0, 0.0, 0.0)); vBw = normalize(mat3(modelMatrix) * vec3(0.0, 1.0, 0.0));
+    vec4 wp = modelMatrix * vec4(position, 1.0); vWp = wp.xyz;
+    gl_Position = projectionMatrix * viewMatrix * wp;
   }`;
 const cardFrag = /* glsl */`
-  uniform sampler2D uAtlas; uniform sampler2D uFull; uniform sampler2D uBack;
+  uniform sampler2D uAtlas; uniform sampler2D uFull; uniform sampler2D uBack; uniform sampler2D uBackFx;
   uniform vec4 uTile; uniform float uZoom; uniform float uFullMix; uniform float uFog; uniform float uBlur; uniform float uLift;
   uniform vec3 uBg; uniform vec3 uAmb; uniform vec3 uIvory; uniform vec3 uToLight; uniform vec2 uSize; uniform float uR; uniform float uBorder;
-  varying vec2 vUv; varying vec3 vNo; varying vec3 vNw;
+  varying vec2 vUv; varying vec3 vNo; varying vec3 vNw; varying vec3 vWp; varying vec3 vTw; varying vec3 vBw;
   float sdRoundBox(vec2 p, vec2 b, float r) { vec2 q = abs(p) - b + r; return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r; }
   vec3 atlas(vec2 iuv, float bias) {
     vec2 lo = uTile.xy + vec2(0.004, 0.004), hi = uTile.xy + uTile.zw - vec2(0.004, 0.004);
@@ -143,9 +146,27 @@ const cardFrag = /* glsl */`
       col *= 0.95 + 0.06 * lit;
       col *= 1.0 + 0.022 * (vUv.y - 0.5) - 0.018 * (vUv.x - 0.5) + uLift * 0.02;
     } else if (vNo.z < -0.5) {
-      vec4 s = texture2D(uBack, vec2(1.0 - vUv.x, vUv.y));
-      col = mix(uIvory * vec3(0.985, 0.975, 0.955), s.rgb, s.a) * uAmb;
-      col *= 0.9 + 0.1 * lit;
+      // the back (backs.js): its art, and the foil map (r pearl foil, g mint, b the emboss's height)
+      vec2 bu = vec2(1.0 - vUv.x, vUv.y);
+      vec3 art = texture2D(uBack, bu).rgb;
+      vec3 fx = texture2D(uBackFx, bu).rgb;
+      // the emboss: the height's slope (read a little soft) tips the normal; the texture's u runs along -x on the back
+      vec2 e = vec2(1.5 / 468.0, 1.5 / 832.0);
+      float hx = texture2D(uBackFx, bu + vec2(e.x, 0.0), 0.8).b - texture2D(uBackFx, bu - vec2(e.x, 0.0), 0.8).b;
+      float hy = texture2D(uBackFx, bu + vec2(0.0, e.y), 0.8).b - texture2D(uBackFx, bu - vec2(0.0, e.y), 0.8).b;
+      vec3 n = normalize(normalize(vNw) - 1.1 * (hx * -vTw + hy * vBw));
+      float litB = clamp(dot(n, uToLight), 0.0, 1.0);
+      col = art * uAmb * (0.84 + 0.2 * litB);
+      col *= 1.0 + 0.03 * (vUv.y - 0.5) + 0.025 * (vUv.x - 0.5);
+      // the foil mirrors the studio: a bright band where the paper meets the far wall, the window up to the left
+      vec3 vd = normalize(cameraPosition - vWp), rv = reflect(-vd, n);
+      float band = exp(-pow((rv.y - 0.16) / 0.22, 2.0)) * (0.75 + 0.25 * sin(dot(rv.xz, vec2(7.0, 4.0)) + rv.y * 5.0));
+      float win = pow(max(dot(rv, uToLight), 0.0), 10.0);
+      float streak = 0.5 + 0.5 * sin(dot(rv, vec3(5.0, 3.0, -4.0)) + (vUv.x - vUv.y) * 7.0);   // a sheen that runs across as it moves
+      float env = clamp(0.2 + 0.55 * band + 0.25 * streak * streak + 1.1 * win, 0.0, 1.5);
+      vec3 foil = art * (0.86 + 0.3 * env) + vec3(1.0, 0.97, 0.9) * (0.3 * win + 0.1 * band * streak);
+      col = mix(col, foil, fx.r);
+      col = mix(col, art * 1.02, fx.g * 0.9);   // the mint is its own light
     } else {
       col = uIvory * uAmb * (0.84 + 0.15 * lit);
     }
@@ -225,24 +246,9 @@ export function initRing(opts) {
   const players = [0, 1].map(() => { const v = mkVideo(''); const t = filmTexture(THREE, v); t.colorSpace = THREE.NoColorSpace; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = 4; return { v, t, id: null }; });   // mipmapped: the 1080 px film is shown far smaller
   const blank = new THREE.DataTexture(new Uint8Array([236, 230, 217, 255]), 1, 1); blank.needsUpdate = true;
 
-  // ----- print backs: ivory with a debossed pin and a number -----
-  const pinD = ['M164.413 80.844C164.413 51.171 142.612 15.1393 109.911 3.63344C107.792 2.72508 105.672 2.11951 103.553 1.51393C98.1028 0.302787 93.8638 0 93.8638 0V23.0118L97.4972 23.9202C101.131 24.8285 106.884 27.2508 108.7 28.1592C128.684 38.1511 141.704 58.4378 141.704 80.844C141.704 86.2942 140.796 91.1388 139.585 95.9834C138.071 102.039 141.704 108.398 148.063 110.214C148.971 110.517 149.879 110.517 150.788 110.517C155.935 110.517 160.78 107.187 161.991 102.039C163.505 95.075 164.413 88.1109 164.413 80.844Z',
-    'M125.959 126.565L69.6408 242.229H95.0749L151.696 126.565H125.959Z',
-    'M71.1548 192.27L39.0594 126.565H13.3225L50.2625 202.564C52.9876 208.014 60.2544 210.437 65.7046 207.712C71.7603 204.684 74.1826 198.325 71.1548 192.27Z'];
-  const mintD = ['M25.1313 95.9834C26.6452 102.039 23.0118 108.398 16.6533 110.214C15.7449 110.517 14.8365 110.517 13.9282 110.517C8.78081 110.517 3.93623 107.187 2.72508 102.039C0.90836 95.075 0 88.1109 0 80.844C0 46.0236 22.1034 15.1393 54.8044 3.63344C56.9239 2.72508 59.0434 2.11951 61.1629 1.51393C67.5214 5.96046e-07 73.88 3.63344 75.3939 9.99196C77.2106 16.0477 73.2744 22.4062 67.2187 23.9202C65.7047 24.5257 64.1908 24.8285 62.6768 25.4341C39.0595 33.6093 23.0118 56.0155 23.0118 80.844C23.0118 86.2942 23.9201 91.1388 25.1313 95.9834Z',
-    'M82.0552 97.8001C72.9716 97.8001 65.0991 90.2304 65.0991 80.844C65.0991 71.1549 72.9716 63.2824 82.0552 63.2824C91.7444 63.2824 99.6168 71.4577 99.6168 80.844C99.6168 90.2304 91.7444 97.8001 82.0552 97.8001Z'];
-  function backTexture(i) {
-    const c = document.createElement('canvas'); c.width = 288; c.height = 512;
-    const g = c.getContext('2d');
-    g.save(); g.translate(144 - 20, 210); g.scale(40 / 164, 40 / 164);
-    g.fillStyle = 'rgba(0,121,129,.30)'; [...pinD, ...mintD].forEach((d) => g.fill(new Path2D(d)));
-    g.restore();
-    g.fillStyle = 'rgba(11,63,68,.42)'; g.font = '500 15px "Red Hat Mono", monospace'; g.textAlign = 'center';
-    g.fillText(String(i + 1).padStart(2, '0') + ' / 08', 144, 302);
-    g.fillStyle = 'rgba(11,63,68,.28)'; g.font = '400 13px "Red Hat Mono", monospace';
-    g.fillText(CLIPS[i].title.toUpperCase(), 144, 326);
-    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.NoColorSpace; t.anisotropy = 4; return t;
-  }
+  // ----- print backs: one per film (backs.js), painted one at a time while the loader plays -----
+  const black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true;
+  const backTex = (cv) => { const t = new THREE.CanvasTexture(cv); t.colorSpace = THREE.NoColorSpace; t.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy()); return t; };
 
   // ----- cards -----
   const cardGeo = new THREE.ExtrudeGeometry(roundedRect(CW, CH, CR), { depth: DEPTH, bevelEnabled: false, curveSegments: 7 });
@@ -250,7 +256,7 @@ export function initRing(opts) {
   const shadowGroup = new THREE.Group(); scene.add(shadowGroup);
   const cards = CLIPS.map((clip, i) => {
     const uniforms = {
-      uAtlas: { value: atlasTex }, uFull: { value: blank }, uBack: { value: blank },
+      uAtlas: { value: atlasTex }, uFull: { value: blank }, uBack: { value: blank }, uBackFx: { value: black },
       uTile: { value: new THREE.Vector4((i % 4) / 4, 1 - (Math.floor(i / 4) + 1) / 2, 0.25, 0.5) },
       uFullMix: { value: 0 }, uZoom: { value: 1 }, uFog: { value: 0 }, uBlur: { value: 0 }, uLift: { value: 0 },
       uBg: { value: BONE.clone() }, uAmb: { value: new THREE.Color(1, 1, 1) }, uIvory: { value: IVORY }, uToLight: { value: TO_LIGHT },
@@ -280,7 +286,24 @@ export function initRing(opts) {
       dip: new Spring(0, 320, 13), hover: new Spring(0, 200, 22), fullMix: 0, fullTarget: 0, openT: 0, zoom: 1, top: new THREE.Vector3(),
     };
   });
-  document.fonts?.load('500 15px "Red Hat Mono"').finally(() => cards.forEach((c) => { c.uniforms.uBack.value = backTexture(c.i); }));
+  {
+    const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 300 }) : setTimeout(fn, 16));
+    const fonts = document.fonts ? Promise.all(['500 20px "Red Hat Mono"', '500 40px "Red Hat Display"'].map((f) => document.fonts.load(f))).catch(() => {}) : Promise.resolve();
+    fonts.then(() => {
+      const fx = backTex(paintBackFx());
+      renderer.initTexture(fx);
+      let k = 0;
+      const next = () => {
+        const c = cards[k++]; if (!c) return;
+        const t = backTex(paintBack(c.clip.id, c.i, N, c.clip.title, c.clip.line));
+        renderer.initTexture(t);   // upload now, a print at a time, not all in one frame later
+        c.uniforms.uBack.value = t; c.uniforms.uBackFx.value = fx;
+        if (!running) render();
+        idle(next);
+      };
+      idle(next);
+    });
+  }
 
   // ----- the pin -----
   const pin = new THREE.Group(); scene.add(pin);              // at the tip: leans toward the cursor
