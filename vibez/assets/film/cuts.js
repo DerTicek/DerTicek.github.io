@@ -27,12 +27,16 @@ export const cutFormat = (async () => {
 await Promise.race([cutFormat, new Promise((r) => setTimeout(r, 500))]);
 export const cutSrc = (assets, id) => `${assets}film/cuts/${id}${ext}`;
 export const atlasSrc = (assets) => `${assets}film/atlas${ext}`;
-// Fetch a cut into the HTTP cache ahead of time (for a page that loads a film only when it opens it): the video element
-// is then served from the cache and starts at once. Once per film, at low priority.
-const fetched = new Set();
+// Load a cut ahead of time, for a page that loads a film only when it opens it: a hidden video element downloads it,
+// and the page's own element then plays from the same data (the browser shares it between elements with the same
+// URL) and starts at once. Not fetch(): GitHub Pages varies its cache on Accept-Encoding and a video asks for
+// identity, so a fetched copy is never used. The last two are kept (an element's data goes with it).
+const pre = [];
 export const prefetchCut = (assets, id) => {
   const url = cutSrc(assets, id);
-  if (fetched.has(url)) return;
-  fetched.add(url);
-  fetch(url, { priority: 'low' }).then((r) => r.arrayBuffer()).catch(() => fetched.delete(url));
+  if (pre.some((v) => v.dataset.url === url)) return;
+  const v = document.createElement('video');
+  v.muted = true; v.playsInline = true; v.preload = 'auto'; v.dataset.url = url; v.src = url;
+  pre.push(v);
+  while (pre.length > 2) { const o = pre.shift(); o.removeAttribute('src'); o.load(); }
 };
