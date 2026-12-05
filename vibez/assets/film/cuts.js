@@ -1,7 +1,7 @@
 // The carousel cuts (assets/film/cuts/<id>.*, made by tools/make_cuts.py): each film's action, from its first clean
 // frame to the rest before its morph into the next shot, 1080x1920 at 60 fps (rendered, not interpolated). Each plays
 // from 0. Durations in seconds.
-export const CUTS = {"flight": 3.5167, "stay": 2.9167, "table": 2.0167, "venues": 2.95, "favourites": 4.9167, "friends": 3.55, "ticket": 4.05, "points": 2.25, "lightson": 2.9167};
+export const CUTS = {"flight": 3.5167, "stay": 2.9167, "table": 2.0167, "venues": 3.2, "favourites": 4.9167, "friends": 3.55, "ticket": 4.05, "points": 2.25, "lightson": 2.9167};
 
 // Three encodes of every cut and of the atlas; a page gets the best one this device decodes in hardware (smooth,
 // power-efficient): AV1 (the smallest), then HEVC (Safari, Apple devices, most others with HEVC in hardware), else

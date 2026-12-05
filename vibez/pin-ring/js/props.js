@@ -10,8 +10,10 @@
 //               comes in from the page through the sun and lands on them
 //   table       the striped balloons rise out from behind the picture and drift up the page at three depths, the sun
 //               through their stripes throwing coloured shadows on the paper
-//   venues      brass posts spring up along the carpet as it rolls past them, their teal ropes swinging on like the
-//               film's; they swing open with the film's, and the door's warm takes them as it floods the page
+//   venues      (venues-set.js) the film's rope swings in from beyond the picture's edge and out past it again, and as
+//               the camera rushes in the film's set grows out past every edge; brass posts spring up along the carpet
+//               as it rolls past them, their teal ropes swinging on like the film's; they swing open with the film's,
+//               and give way to the film's set and the door's warm as the camera rushes in
 //   favourites  the map's pins drop on to the page's map with a bounce, and paper palms come up on its shore
 //   friends     (friends.js) the film's white city rises round the print; the friends walk out of it and hop up into
 //               the picture, handed over to the film on its own clock
@@ -22,6 +24,7 @@
 import { createFriends } from './friends.js';
 import { createPlane } from './plane.js';
 import { createStay } from './stay.js';
+import { createVenuesSet } from './venues-set.js';
 
 const ROOT = new URL('../img/', import.meta.url).href;
 const load = (src) => { const im = new Image(); im.decoding = 'async'; im.src = ROOT + src; im.decode?.().catch(() => {}); return im; };   // decoded off the main thread, before its first draw
@@ -59,7 +62,7 @@ export function createProps(hero) {
   const sheets = {
     coins: () => { if (!S.coin) S.coin = [0, 1, 2, 3].map((i) => load(`coins/coin-${i}.webp`)).concat([load('coins/coin-shadow.webp')]); },
     balloons: () => { if (!S.bal) S.bal = ['a0', 'a1', 'a2', 'ash'].map((i) => load(`props/balloon-${i}.webp`)); },
-    posts: () => { if (!S.post) { S.post = load('props/post.webp'); S.postSh = load('props/post-sh.webp'); } },
+    posts: () => { if (!S.post) { S.post = load('props/post.webp'); S.postSh = load('props/post-sh.webp'); vset.want(false); } },
     clouds: () => { if (!S.cloud) { S.cloud = load('props/cloud.webp'); S.cloudB = load('props/cloud-blur.webp'); S.cloudSh = load('props/cloud-sh.webp'); S.plane = load('props/plane-cells.webp'); } },
     map: () => { if (!S.pin) { S.pin = load('props/pin.webp'); S.palm = load('props/palm.webp'); S.palmSh = load('props/palm-sh.webp'); S.cards = [load('props/card-ines.webp'), load('props/card-theo.webp')]; } },
   };
@@ -377,8 +380,11 @@ export function createProps(hero) {
     const R = 0.1 + (Rmax - 0.1) * Math.pow(g, 2.2), ew = 0.16 + 0.3 * (1 - g) + 0.3 * shut;
     return { x: D[0], y: D[1], R: (R + (0.02 - R) * shut) * H, ew: ew * H, k: smooth(g * 2.5) * 0.93 * (1 - shut) };
   }
-  function drawVenues(age, end) {
-    if (!ready(S.post) || !ready(S.postSh)) return false;
+  function drawVenues(age0, end0) {
+    // the cut holds its first frame 0.25 s while the print fades in (the rope resting out past the picture's edge,
+    // tools/venues_web/assemble.py): the times here are the film's own, after that hold
+    const age = age0 - 0.25, end = end0 - 0.25;
+    if (!ready(S.post) || !ready(S.postSh)) return vset.draw(age0, end0);
     const k = stay(age, end);
     if (k <= 0) return false;
     const [fx, fz, hw] = env.foot, { zb } = carpetFront(age);
@@ -395,11 +401,14 @@ export function createProps(hero) {
     // the ropes first (they run behind the posts' fronts), then the posts, far to near
     const lvl = clamp((age - 0.08) / 0.5) * 3, fl = floodOf(age, end), dim = 0.34 * smooth(lvl / 3) * (1 - (fl ? fl.k : 0));
     const shut = end === Infinity ? 1 : 1 - smooth((age - end) / 0.55);   // as the print closes, the ropes swing back on
+    // as the camera rushes in, the film's own posts and rope slide out past the picture's sides right where these
+    // stand (venues-set.js): these give way under the door's warm (never two sets), and come back as it draws back
+    const give = 1 - smooth((age - 2.6) / 0.12) * (fl ? fl.k / 0.93 : 0);
     for (const sd of [-1, 1]) {
       for (let i = 0; i + 1 < rows.length; i++) {
         const A = rows[i], B = rows[i + 1];
         const r = Math.min(A.up, B.up), tr = Math.min(A.rope, B.rope);
-        if (r < 0.6 || tr <= 0) continue;
+        if (r < 0.6 || tr <= 0 || give < 0.004) continue;
         const th = shut * Math.max(gateOn(tr), gateOpen(age - 2.13 - 0.06 * Math.min(A.i, B.i))) * Math.PI / 180;
         const x = fx + sd * xo, hA = hP * A.up * POST.rope, hB = hP * B.up * POST.rope, Lz = B.z - A.z;
         // the far end: at the next post's eye when shut, swung out about the near post's eye when open
@@ -410,7 +419,7 @@ export function createProps(hero) {
         const c = [2 * pm[0] - (p0[0] + p2[0]) / 2, 2 * pm[1] - (p0[1] + p2[1]) / 2];
         const lw = Math.max(2, Math.abs(env.project(x, 0, (A.z + B.z) / 2)[1] - env.project(x, 0.036, (A.z + B.z) / 2)[1]));
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineCap = 'round';
-        ctx.globalAlpha = k * dr;
+        ctx.globalAlpha = k * dr * give;
         ctx.strokeStyle = '#0d5f62'; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.quadraticCurveTo(c[0], c[1], p2[0], p2[1]); ctx.stroke();
         ctx.strokeStyle = 'rgba(80,170,170,0.55)'; ctx.lineWidth = lw * 0.35; ctx.beginPath(); ctx.moveTo(p0[0], p0[1] - lw * 0.22); ctx.quadraticCurveTo(c[0], c[1] - lw * 0.22, p2[0], p2[1] - lw * 0.22); ctx.stroke();
         // its brass clasp at the free end
@@ -419,9 +428,9 @@ export function createProps(hero) {
       }
     }
     for (const R of rows) for (const sd of [-1, 1]) {
-      if (R.up <= 0.01) continue;
-      stand({ im: S.post, sh: S.postSh, cw: POST.cw, ch: POST.ch, ax: POST.ax, ay: POST.ay, hf: POST.hf, x: fx + sd * xo, z: R.z, h: hP, sy: R.up, sx: 0.9 + 0.1 * R.up, shA: 0.32 });
-      blob(fx + sd * xo, R.z, 0.09, 0.22 * clamp(R.up));
+      if (R.up <= 0.01 || give < 0.004) continue;
+      stand({ im: S.post, sh: S.postSh, cw: POST.cw, ch: POST.ch, ax: POST.ax, ay: POST.ay, hf: POST.hf, x: fx + sd * xo, z: R.z, h: hP, sy: R.up, sx: 0.9 + 0.1 * R.up, shA: 0.32, alpha: give });
+      blob(fx + sd * xo, R.z, 0.09, 0.22 * clamp(R.up) * give);
     }
     // the evening falls on them too; the door's warm takes them as it floods the page
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-atop';
@@ -433,6 +442,7 @@ export function createProps(hero) {
       ctx.fillStyle = gr; ctx.fillRect(0, 0, objC.width, objC.height);
     }
     ctx.globalCompositeOperation = 'source-over';
+    vset.draw(age0, end0);   // the film's set, wherever it is outside the picture (venues-set.js), in its own light
     return true;
   }
 
@@ -592,6 +602,7 @@ export function createProps(hero) {
   const plane = createPlane({ S, ready, smooth, ctx, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
   const stayFilm = createStay({ S, load, ready, smooth, clamp, ctx, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
   sheets.stay = stayFilm.load; need.stay = ['stay']; need.flight = need.flight.concat('stay');   // (stay follows flight on the ring: its cells load while flight plays)
+  const vset = createVenuesSet({ load, ready, ctx, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
   const SCENES = { flight: { draw: drawFlight, tail: 1.7 }, ticket: { draw: drawTicket, tail: 1 }, points: { draw: drawCoins, tail: 4 }, table: { draw: drawTable, tail: 6 }, venues: { draw: drawVenues, tail: 1 }, favourites: { draw: drawFavourites, tail: 1 }, friends: { draw: friends.draw, tail: friends.tail } };
   SCENES.stay = { draw: stayFilm.draw, tail: 1 };   // (stay.js)
   let shows = [], freeze = null;

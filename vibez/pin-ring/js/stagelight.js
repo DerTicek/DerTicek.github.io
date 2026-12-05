@@ -291,7 +291,10 @@ void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec3 room, ino
     // flashbulbs while it waits. "In real time": the clasp lifts (2.13), the page's ropes swing open with the film's,
     // the doors open (2.40) and their warm light pours out across the paper towards you; the camera rushes in (2.57)
     // and the warm floods out of the door over the whole page, full on the film's warm frame (2.93); under it all
-    // goes back to rest, and it draws back into the door as the film clears on to its rest (2.97) ----
+    // goes back to rest, and it draws back into the door as the film clears on to its rest (2.97). These are the
+    // film's own times: the cut first holds its first frame 0.25 s while the print fades in (the rope resting out past
+    // the picture's edge, tools/venues_web/assemble.py) ----
+    a -= 0.25;
     float lv = 0.0, flap = 0.0;
     for (int k = 0; k < 3; k++) {
       float T = k == 0 ? 0.04 : (k == 1 ? 0.28 : 0.5);   // each flap starts to fall (it lands 0.13 s later)
