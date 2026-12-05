@@ -11,6 +11,7 @@ import { createRoomLight } from './roomlight.js';   // the paper under the grain
 import { createStageLight, CUE } from './stagelight.js';   // over everything: each film's lighting cue, the type included
 import { createProps } from './props.js';   // and the films' own things, carried out of the picture on to the page
 import { PIN_D as pinD, MINT_D as mintD, paintBack, paintBackFx } from './backs.js';   // the prints' backs, one per film
+import { Flip, touchTime } from './flip.js';   // how a print stands up and lies down: authored moves with weight
 
 const ASSETS = '../assets/';
 export const CLIPS = [
@@ -61,6 +62,17 @@ const smooth = (t) => t * t * (3 - 2 * t);
 const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 const easeInOutSine = (t) => -(Math.cos(Math.PI * t) - 1) / 2;
 const wrap = (x) => ((x % N) + N) % N;
+const wrapPi = (a) => a - TAU * Math.round(a / TAU);
+// standing, a print turns to present itself; lying, it points out along its spoke. The turn between the two goes the
+// short way round (it used to lerp the raw spoke angle, so the prints left of the front spun nearly a full turn)
+const presentYaw = (theta) => 0.46 * Math.sin(theta);
+const turnAt = (theta) => presentYaw(theta) - wrapPi(theta);
+// the intro's deal: the top print first, then pair by pair round both sides of the ring, 1/4 beat apart (the right of
+// each pair a hair first); this is the deck's order too, top to bottom. A dealt print is flicked off the deck: fast,
+// then friction brings it to a crisp stop (dealEase)
+const DEAL = [0, 1, 7, 2, 6, 3, 5, 4], DEAL_RANK = DEAL.map((_, i) => DEAL.indexOf(i));
+const DEAL_AT = DEAL_RANK.map((r) => Math.ceil(r / 2) * 0.125 + (r && r % 2 === 0 ? 0.03 : 0)), DEAL_T = 0.7;
+const dealEase = (u) => 1 - Math.pow(1 - u, 2.2);
 
 class Spring {
   constructor(x = 0, k = 170, c = 18) { this.x = x; this.v = 0; this.target = x; this.k = k; this.c = c; }
@@ -285,7 +297,7 @@ export function initRing(opts) {
     const smesh = new THREE.Mesh(sg, smat); smesh.frustumCulled = false; smesh.renderOrder = 2; shadowGroup.add(smesh);
     return {
       i, clip, mesh, hinge, pivot, uniforms, smesh, sg, local: [[-mu, -mv], [1 + mu, -mv], [1 + mu, 1 + mv], [-mu, 1 + mv]],
-      deal: reduced ? 1 : 0, stand: new Spring(reduced ? 1 : 0, 210, 15), open: new Spring(0, 125, 19),
+      deal: reduced ? 1 : 0, flip: new Flip(reduced ? 1 : 0, turnAt(i * TAU / N)), open: new Spring(0, 125, 19),
       dip: new Spring(0, 320, 13), hover: new Spring(0, 200, 22), fullMix: 0, fullTarget: 0, openT: 0, zoom: 1, top: new THREE.Vector3(),
     };
   });
@@ -640,14 +652,23 @@ export function initRing(opts) {
   const tmp = new THREE.Vector3(), tmpQ = new THREE.Quaternion(), proj = new THREE.Vector3();
   function poseCard(c) {
     const theta = (c.i - ring.x) * TAU / N;
-    const st = clamp(c.stand.x, -0.2, 1.2);
-    const stS = smooth(clamp(c.stand.x));
-    // deal: from the deck at the centre (card centred on the pin) out to the ring
-    const d = lerp(-CH / 2, R, easeOutCubic(c.deal));
-    const presentYaw = 0.46 * Math.sin(theta);
-    // while lying flat the print points outward along its spoke; standing up it turns to present itself
-    const yaw = lerp(theta, presentYaw, stS);
-    const flatLift = (1 - stS) * (DEPTH * 0.5 + (N - 1 - c.i) * DEPTH * 1.1 * (1 - c.deal) + 0.0015 * c.i);
+    const f = c.flip, st = clamp(f.x, 0, 1.2);   // (flip.js: never through the paper)
+    const stS = smooth(clamp(f.x));
+    // deal: from the deck at the centre (card centred on the pin) out to the ring; it twists a little on the way and
+    // straightens as it stops
+    const de = dealEase(c.deal);
+    const d = lerp(-CH / 2, R, de) + f.slide;
+    const py0 = presentYaw(theta);
+    // while lying flat the print points outward along its spoke; standing up it turns to present itself (the move's
+    // turn, from the spoke's angle nearest where it starts)
+    const base = py0 - f.turn, along = base + wrapPi(theta - base);
+    const twist = c.deal < 1 ? (Math.sin(theta) < -1e-3 ? -1 : 1) * 0.16 * Math.sin(Math.PI * de) * (1 - de) : 0;
+    const yaw = lerp(along, py0, f.yawK) + twist;
+    // lying, the prints stack (the deck, in the deal's order): a print keeps its height until it is off the deck,
+    // gliding a hair over the paper; flip.js lifts the foot as it stands up
+    const rank = DEAL_RANK[c.i];
+    const stack = (N - 1 - rank) * DEPTH * 1.1 * (1 - smooth(clamp(de * 2.4))) + 0.012 * Math.sin(Math.PI * de);
+    const flatLift = (1 - stS) * (DEPTH * 0.5 + stack + 0.0015 * rank) + f.lift;
     let px = Math.sin(theta) * d, pz = Math.cos(theta) * d, py = flatLift;
     let ryaw = yaw, scale = 1, tilt = (1 - st) * Math.PI / 2;
     // hover: lift a hair
@@ -664,7 +685,8 @@ export function initRing(opts) {
     c.pivot.position.set(px, py, pz);
     c.pivot.rotation.set(0, ryaw, 0);
     c.pivot.scale.setScalar(scale);
-    c.hinge.rotation.x = tilt;
+    c.hinge.rotation.set(tilt, f.roll, 0);   // (the roll: a twist about its long axis as it turns)
+    c.mesh.scale.set(1 + f.squash * 0.4, 1 - f.squash, 1);   // (about its foot: the squash at a touch)
     c.pivot.updateMatrixWorld(true);
     // top centre (where the pin stands)
     c.top.set(0, CH, 0).applyMatrix4(c.mesh.matrixWorld);
@@ -1014,26 +1036,30 @@ export function initRing(opts) {
     await drop(new THREE.Vector3(0, deckTop, 0), 0.7);
     ripple(0, 0, 1.25, 0.17);
     onLand();
-    await wait(0.22); if (!alive(my)) return;
-    // the deck unrolls: prints slide out along their spokes, top print first
+    const beat = clock;   // the pin's landing: the beat (0.5 s) the deal is counted from
+    await wait(0.5); if (!alive(my)) return;   // (the deck is dealt on the next beat, after the ripple)
+    // the deck is dealt out along the spokes (DEAL), and the prints stand up as it goes (flip.js, deal): the front
+    // print's foot touches down on the fourth beat, each pair round both sides a quarter of a beat after the last, the
+    // print at the back on the fifth beat
+    cards.forEach((c) => {
+      const r = DEAL_RANK[c.i], turn = turnAt((c.i - ring.x) * TAU / N);
+      const touch = beat + 1.5 + Math.ceil(r / 2) * 0.125 + (r && r % 2 === 0 ? 0.03 : 0);
+      c.flip.to(1, 'deal', { turn, delay: Math.max(0, touch - touchTime('deal', turn) - clock) });
+    });
     const t0 = clock;
-    const order = [...cards]; // card 0 is the top of the deck: it leaves first
     await new Promise((res) => {
       const tick = () => {
         const t = clock - t0;
-        order.forEach((c, k) => { c.deal = clamp((t - k * 0.045) / 0.78); });
+        cards.forEach((c) => { c.deal = clamp((t - DEAL_AT[c.i]) / DEAL_T); });
         // the pin settles down onto the paper as the deck leaves from under it
         const remaining = cards.filter((c) => c.deal < 0.25).length;
         if (!pinState.motion) pinState.pos.y += ((remaining * DEPTH * 1.1) - pinState.pos.y) * 0.25;
-        if (t > 0.78 + 7 * 0.045) { res(); return; }
+        if (cards.every((c) => c.deal >= 1)) { res(); return; }
         waits.push({ t: clock + 0.001, res: tick });
       };
       tick();
     });
-    // and they stand up, one after another, sweeping round from the front
-    const sweep = [0, 1, 7, 2, 6, 3, 5, 4];
-    sweep.forEach((i, k) => { cards[i].standAt = clock + 0.02 + k * 0.085; });
-    await wait(0.9); if (!alive(my)) return;
+    await wait(beat + 2.2 - clock); if (!alive(my)) return;
     pinState.pos.y = 0;
     introDone = true;
     await wait(0.25); if (!alive(my)) return;
@@ -1159,6 +1185,19 @@ export function initRing(opts) {
   let sideShown = -1;
 
   // ---------- scroll away: the open print closes, the ring lies down ----------
+  // The prints lie down from the back round both sides to the front as the page scrolls on, and stand up again front
+  // first as it comes back (flip.js: lay, wake); on a fast scroll they keep a rhythm, a pair at most every 1/8 beat
+  const FOLD_GAP = 0.0625;
+  let foldNext = 0;
+  const groupsFrom = (F) => [[F], [F + 1, F - 1], [F + 2, F - 2], [F + 3, F - 3], [F + 4]].map((g) => g.map(wrap));
+  function flipGroup(g, target) {
+    if (reduced) return;   // (reduced motion: the ring stays standing)
+    const go = g.filter((i) => cards[i].flip.target !== target);
+    if (!go.length) return;
+    const start = Math.max(clock, foldNext);
+    go.forEach((i, k) => cards[i].flip.to(target, target ? 'wake' : 'lay', { delay: start - clock + k * 0.025, turn: turnAt((i - ring.x) * TAU / N) }));
+    foldNext = start + FOLD_GAP;
+  }
   function setFold(p) {
     fold = p;
     if (p > 0.06 && !folded && introDone) {
@@ -1167,12 +1206,13 @@ export function initRing(opts) {
       if (pinState.on != null || pinState.motion) hop(new THREE.Vector3(0, 0, 0), { dur: 0.5, peak: 0.45 });
     } else if (p < 0.02 && folded) {
       folded = false;
-      cards.forEach((c) => { c.stand.target = 1; });
+      groupsFrom(frontIndex()).forEach((g) => flipGroup(g, 1));
       scheduleResume(0.8);
     }
     if (folded) {
-      const sweep = [4, 3, 5, 2, 6, 1, 7, 0];
-      sweep.forEach((i, k) => { cards[i].stand.target = p > 0.1 + k * 0.045 ? 0 : 1; });
+      const gs = groupsFrom(frontIndex()), down = (k) => p > 0.1 + (4 - k) * 0.07;   // (the back pair first)
+      for (let k = 4; k >= 0; k--) if (down(k)) flipGroup(gs[k], 0);
+      for (let k = 0; k <= 4; k++) if (!down(k)) flipGroup(gs[k], 1);
     }
   }
 
@@ -1192,12 +1232,10 @@ export function initRing(opts) {
     const subs = Math.max(2, Math.ceil(dt / 0.008)), sdt = dt / subs;
     for (let s = 0; s < subs; s++) {
       if (ring.mode === 'spring') { const a = -ring.k * (ring.x - ring.target) - ring.c * ring.v; ring.v += a * sdt; ring.x += ring.v * sdt; }
-      cards.forEach((c) => {
-        if (c.standAt && clock >= c.standAt) { c.stand.target = 1; c.standAt = 0; }
-        c.stand.step(sdt); c.open.step(sdt); c.dip.step(sdt); c.hover.step(sdt);
-      });
+      cards.forEach((c) => { c.open.step(sdt); c.dip.step(sdt); c.hover.step(sdt); });
       pinState.squash.step(sdt); pinState.yaw.step(sdt); pinState.tx.step(sdt); pinState.tz.step(sdt); pinState.ty.step(sdt);
     }
+    cards.forEach((c) => c.flip.step(dt));   // (flip.js: closed-form moves, no substeps)
     codaFrame();
     cards.forEach((c) => { c.hover.target = (c.i === hovered && openIdx !== c.i) ? 1 : 0; poseCard(c); });
     posePin(dt);
@@ -1237,7 +1275,7 @@ export function initRing(opts) {
   layout();
   if (reduced) {
     // calm and still: the ring stands, the pin marks the front print, its still is shown large
-    cards.forEach((c) => { c.deal = 1; c.stand.x = c.stand.target = 1; });
+    cards.forEach((c) => { c.deal = 1; c.flip.set(1); });
     pinState.visible = true; introDone = true;
     cards.forEach(poseCard);
     pinState.on = 0; openIdx = 0; cards[0].open.x = cards[0].open.target = 1;
