@@ -524,7 +524,7 @@ export function initRing(opts) {
       lights.cues = [lights.cues.reduce((m, q) => (q.k > m.k ? q : m)), last];
     }
     let A = lights.cues.length > 1 ? lights.cues[0] : null, B = lights.cues[lights.cues.length - 1] || null;
-    if (lights.freeze) { A = null; B = { id: lights.freeze[0], k: 1, t0: clock - lights.freeze[1], room: rgb(TONES[Object.keys(CUE).find((n) => CUE[n] === lights.freeze[0])].room) }; }
+    if (lights.freeze) { A = null; B = { id: lights.freeze[0], k: lights.freeze[2] ?? 1, t0: clock - lights.freeze[1], room: rgb(TONES[Object.keys(CUE).find((n) => CUE[n] === lights.freeze[0])].room) }; }
     const fade = room.fade ?? 1;
     const cueV = (q) => (q ? [q.id, smooth(q.k), clock - q.t0] : [0, 0, 0]);
     // the open print's film as it plays: its own time and the picture's push-in (friends.js hands its figures to it)
@@ -1231,13 +1231,14 @@ export function initRing(opts) {
     openRect: () => (openIdx >= 0 && cards[openIdx].open.x > 0.6 ? filmRect(cards[openIdx]) : null),   // the open print's picture (viewport px; tests)
     playFilm() { bringToFront(frontIndex(), FILM); },
     propsDebug() { return lights.props?.debug(); },
+    get film() { return shot ? { id: shot.clip.id, t: shot.pl.v.currentTime, ended: shot.pl.v.ended } : null; },   // tests: the open print's film now
     holdFilm(t) {   // tests: hold the open print's film at time t (null: let it go on)
       filmPin = t; const v = shot && shot.pl.v;
       if (!v) return false;
       if (t == null) { v.play().catch(() => {}); return true; }
       v.pause(); v.currentTime = t; return true;
     },
-    stageCue(id, age, end) { lights.freeze = id == null ? null : [CUE[id] ?? id, age]; lights.props?.freeze(id, age, end); },   // tests: hold a cue at an age (its film closed at end)
+    stageCue(id, age, end, k) { lights.freeze = id == null ? null : [CUE[id] ?? id, age, k]; lights.props?.freeze(id, age, end); },   // tests: hold a cue at an age (its film closed at end; the light at k of the way up)
     // where the loader's dot lands: the top of the deck, where the pin drops (viewport px)
     focus() { const [x, y] = toScreen(new THREE.Vector3(0, N * DEPTH * 1.1, 0)); const r = canvas.getBoundingClientRect(); return { x: r.left + x, y: r.top + y }; },
     ready: Promise.all([atlasVideo, reduced ? null : players[0].v].filter(Boolean).map((v) => new Promise((r) => { if (v.readyState >= 3) r(); v.addEventListener('canplay', r, { once: true }); setTimeout(r, 4000); }))),   // the atlas and the first film (for the loader)

@@ -13,7 +13,8 @@
 //   venues      (on the film's own clock) 19:00 to 19:30: each turn of the clock drops the light a step; at 19:30 the
 //               red carpet rolls out of the picture towards you, brass posts come up along it, their ropes swinging
 //               on (props.js), and the flashbulbs go; the ropes open with the film's, the doors' light pours out
-//               across the page, and as the camera rushes in the door's warm floods the whole page, then draws back
+//               across the page, and as the camera rushes in the door's warm floods the whole page; it stays while
+//               the print holds the film's warm last frame and draws back into the door as the print closes
 //   favourites  the film's map unfolds out of the picture across the paper; its pins drop on to it and paper palms
 //               come up (props.js)
 //   friends     a warm evening light; the film's white city rises out of the paper round the print and the friends
@@ -45,6 +46,7 @@ uniform vec3 uHead;                                            // the paper unde
 uniform vec4 uPrint;                                           // the open print's picture: top centre (css px), height, width
 uniform float uLeft;                                           // the paper's x left of which the copy stands
 float gSolid = 0.0;                                            // a cue drew something solid in front of the print here
+float gK = 1.0;                                                // the cue being drawn: how far up it is (1 on, falling to 0 as its print closes)
 
 float h1(float n) { return fract(sin(n * 12.9898) * 43758.5453); }
 float h3(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -313,7 +315,7 @@ void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec3 room, ino
     // the doors swing in: the doorway's light pours out across the paper towards you, a fan from the print's foot
     // that widens as they open (the carpet in it too), its rays turning a little as the camera comes up the runner
     const vec3 WARM = vec3(0.976, 0.878, 0.73);   // the film's warm frame (the doorway's light, its veil #FFE2B8 at 1.7)
-    float dO = smooth01((a - 2.40) / 0.41) * (1.0 - step(2.967, a));
+    float dO = smooth01((a - 2.40) / 0.41);
     if (dO > 0.0) {
       float wy = max(cp.y, 0.0);
       float hwD = hwC * (0.3 + 0.9 * dO) + wy * 0.36 * dO;
@@ -324,13 +326,14 @@ void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec3 room, ino
       M = mix(M, vec3(1.0), lit * 0.7);
       F *= 1.0 + (WARM * 0.9 - vec3(0.12, 0.2, 0.3)) * lit;
     }
-    // the rush: the warm floods out of the door over the whole page (full on the film's warm frame), then draws back
-    // into it as the film comes back to its rest
+    // the rush: the warm floods out of the door over the whole page, full on the film's warm frame, where the film
+    // ends; it stays while the print holds that frame, and draws back into the door as the print closes (the print's
+    // picture fading back to its door at rest as it goes: Adrian, 5 Dec, the reset "as the video is being unhighlighted")
     vec2 Dp = uPrint.xy + vec2(-0.03 * uPrint.w, 0.6 * uPrint.z);
     float dist = length(css - Dp) / uSize.y, Rmax = length(uSize) / uSize.y * 1.08;
-    float g = clamp((a - 2.57) / 0.36, 0.0, 1.0), rb = smooth01((a - 2.967) / 0.32);
-    float R = a < 2.967 ? mix(0.1, Rmax, pow(g, 2.2)) : Rmax * (1.0 - rb), ew = a < 2.967 ? 0.16 + 0.3 * (1.0 - g) : 0.35 + 0.3 * rb;
-    float fl = (1.0 - smoothstep(R - ew, R, dist)) * (a < 2.967 ? smooth01(g * 2.5) : 1.0 - smooth01((a - 2.98) / 0.28)) * step(2.57, a) * step(a, 3.4);
+    float g = clamp((a - 2.57) / 0.36, 0.0, 1.0), shut = 1.0 - smooth01(gK);
+    float R = mix(mix(0.1, Rmax, pow(g, 2.2)), 0.02, shut), ew = 0.16 + 0.3 * (1.0 - g) + 0.3 * shut;
+    float fl = (1.0 - smoothstep(R - ew, R, dist)) * smooth01(g * 2.5) * step(2.57, a);
     if (fl > 0.0) {
       paint(M, F, room, WARM, fl * 0.93);
       F *= 1.0 + vec3(0.18, 0.12, 0.04) * fl * exp(-sq((dist - R + ew * 0.4) / (ew * 0.5)));   // a brighter rim as it goes
@@ -445,12 +448,12 @@ void main() {
   float dark = 0.0;
   if (uCueA.y > 0.001) {
     vec3 m = vec3(1.0), l = vec3(1.0); float dk = 0.0;
-    cue(uCueA.x, uCueA.z, css, uv, fq, px, uRoomA, m, l, dk);
+    gK = uCueA.y; cue(uCueA.x, uCueA.z, css, uv, fq, px, uRoomA, m, l, dk);
     M *= mix(vec3(1.0), m, uCueA.y); F *= mix(vec3(1.0), l, uCueA.y); dark = max(dark, dk * uCueA.y);
   }
   if (uCueB.y > 0.001) {
     vec3 m = vec3(1.0), l = vec3(1.0); float dk = 0.0;
-    cue(uCueB.x, uCueB.z, css, uv, fq, px, uRoomB, m, l, dk);
+    gK = uCueB.y; cue(uCueB.x, uCueB.z, css, uv, fq, px, uRoomB, m, l, dk);
     M *= mix(vec3(1.0), m, uCueB.y); F *= mix(vec3(1.0), l, uCueB.y); dark = max(dark, dk * uCueB.y);
   }
   // the open print is the screen: untouched by the cue, and in a dark room it glows

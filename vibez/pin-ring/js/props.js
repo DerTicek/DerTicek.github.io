@@ -360,18 +360,19 @@ export function createProps(hero) {
   }
   // Each rope is hung like the film's: from the eye of its post nearer the print, its far end swinging like a gate.
   // It swings on (from out beside the carpet across to the next post, knocking it and rebounding: the film's rope at
-  // the start of its cut), swings open again when the film's does (2.13 s on, the near ones first) and is back on
-  // under the door's warm flood, as the film's is. (gate angle: 0 shut, + swung out away from the carpet, degrees)
+  // the start of its cut), swings open again when the film's does (2.13 s on, the near ones first) and swings back on
+  // as the print closes. (gate angle: 0 shut, + swung out away from the carpet, degrees)
   const gateOn = (t) => t < 0 ? 100 : t < 0.34 ? 100 * Math.cos(t / 0.34 * Math.PI / 2) : t < 0.42 ? 9 * Math.sin((t - 0.34) / 0.08 * Math.PI / 2) : t < 0.56 ? 9 * (1 - smooth((t - 0.42) / 0.14)) : 0;
   const gateOpen = (t) => t <= 0 ? 0 : t < 0.48 ? 104 * smooth(Math.pow(t / 0.48, 0.8)) : 104 - 6 * smooth((t - 0.48) / 0.22);
-  // the door's warm on the page (as stagelight.js floods it): its centre and radius on screen, how strong
-  function floodOf(age) {
+  // the door's warm on the page (as stagelight.js floods it): its centre and radius on screen, how strong. It holds
+  // while the print shows the film's warm last frame and draws back into the door as the print closes (`end`: the
+  // cue's fall there, 1.1 s eased twice, as ring.js fades a cue and stagelight.js reads it)
+  function floodOf(age, end) {
     const [tx, ty, ph, pw] = env.print, D = [tx - 0.03 * pw, ty + 0.6 * ph], Rmax = Math.hypot(W, H) / H * 1.08;
-    if (age < 2.57 || age > 3.4) return null;
-    const g = clamp((age - 2.57) / 0.36), rb = smooth((age - 2.967) / 0.32);
-    const R = age < 2.967 ? 0.1 + (Rmax - 0.1) * Math.pow(g, 2.2) : Rmax * (1 - rb), ew = age < 2.967 ? 0.16 + 0.3 * (1 - g) : 0.35 + 0.3 * rb;
-    const k = age < 2.967 ? smooth(g * 2.5) : 1 - smooth((age - 2.98) / 0.28);
-    return { x: D[0], y: D[1], R: R * H, ew: ew * H, k: k * 0.93 };
+    if (age < 2.57) return null;
+    const g = clamp((age - 2.57) / 0.36), shut = end === Infinity ? 0 : 1 - smooth(smooth(clamp(1 - (age - end) / 1.1)));
+    const R = 0.1 + (Rmax - 0.1) * Math.pow(g, 2.2), ew = 0.16 + 0.3 * (1 - g) + 0.3 * shut;
+    return { x: D[0], y: D[1], R: (R + (0.02 - R) * shut) * H, ew: ew * H, k: smooth(g * 2.5) * 0.93 * (1 - shut) };
   }
   function drawVenues(age, end) {
     if (!ready(S.post) || !ready(S.postSh)) return false;
@@ -389,14 +390,14 @@ export function createProps(hero) {
     }
     rows.sort((a, b) => a.z - b.z);
     // the ropes first (they run behind the posts' fronts), then the posts, far to near
-    const lvl = clamp((age - 0.08) / 0.5) * 3, fl = floodOf(age), dim = 0.34 * smooth(lvl / 3) * (1 - (fl ? fl.k : 0));
-    const back2 = age >= 2.967;   // under the flood: the ropes are back on
+    const lvl = clamp((age - 0.08) / 0.5) * 3, fl = floodOf(age, end), dim = 0.34 * smooth(lvl / 3) * (1 - (fl ? fl.k : 0));
+    const shut = end === Infinity ? 1 : 1 - smooth((age - end) / 0.55);   // as the print closes, the ropes swing back on
     for (const sd of [-1, 1]) {
       for (let i = 0; i + 1 < rows.length; i++) {
         const A = rows[i], B = rows[i + 1];
         const r = Math.min(A.up, B.up), tr = Math.min(A.rope, B.rope);
         if (r < 0.6 || tr <= 0) continue;
-        const th = (back2 ? 0 : Math.max(gateOn(tr), gateOpen(age - 2.13 - 0.06 * Math.min(A.i, B.i)))) * Math.PI / 180;
+        const th = shut * Math.max(gateOn(tr), gateOpen(age - 2.13 - 0.06 * Math.min(A.i, B.i))) * Math.PI / 180;
         const x = fx + sd * xo, hA = hP * A.up * POST.rope, hB = hP * B.up * POST.rope, Lz = B.z - A.z;
         // the far end: at the next post's eye when shut, swung out about the near post's eye when open
         const ex = x + sd * Math.sin(th) * Lz, ez = A.z + Math.cos(th) * Lz, eh = hA + (hB - hA) * Math.cos(th);
