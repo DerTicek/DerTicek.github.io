@@ -1,18 +1,21 @@
 // VIBEZ · Paper Studio · Earn points and cashback: the coins pile up into towers round the print.
 //
 // Adrian (5 Dec, round two): "make some coins pile up into towers (just like in the video) around the actual video
-// card (similar to the clouds in the plane card)". S19's own rose-gold coins stand on the paper round the open print
-// as flight's clouds bank up round theirs: at each side a tall tower behind the print's edge, a middle one hugging it,
-// a short one further out and a low one in front, a loose coin or two before its foot, one tower close to us and out of
-// focus. They are built coin by coin by the page's rain: each coin falls out of the sky above its tower, turning end
-// over end, meets the coin under it at the film's first-contact tilt (12 deg) and rattles down flat with the film's own
-// rattle (points.py sky_coin), the coins under it shaking a hair (the film's 2.5 Hz). Each tower's last coin lands on
-// one of the film's own moments, on the film's clock: its coins' landings (0.80, 0.96, 1.10, 1.60 s), the pound's
-// (1.47), the beats after (2.10, 2.60).
-// When the print closes they topple, the ones in front of it first, then its sides, then the ones behind (as the
-// clouds part): each tower rocks back a hair and tips over away from the print, slowly then faster; a quarter of the
-// way over it comes apart and its coins fly on with the swing, still turning, spreading out in depth; each meets the
-// paper, slaps flat, rattles down (the film's rattle again) and slides on a little; then they sink into the paper.
+// card (similar to the clouds in the plane card)"; round three: "some towers should appear in front of the video - on
+// the sides so we create depth like the clouds". S19's own rose-gold coins stand on the paper round the open print as
+// flight's clouds bank up round theirs: at each side a tower behind the print's edge and one hugging it; before it, two
+// tall towers standing over its picture's lower corners (drawn over the video, the film's own stacks between them), a
+// nearer one under its right corner, a low pair and a loose coin before its foot, and one close to us, out of focus.
+// They are built coin by coin by the page's rain: each coin falls out of the sky above its tower, turning end over end,
+// meets the coin under it at the film's first-contact tilt (12 deg) and rattles down flat with the film's own rattle
+// (points.py sky_coin), the coins under it shaking a hair (the film's 2.5 Hz). Each tower's last coin lands on one of
+// the film's own moments, on the film's clock: its coins' landings (0.80, 0.96, 1.10, 1.60 s), the pound's (1.47), the
+// beats after (2.10, 2.60).
+// When the print closes they topple, the ones before it first, then its sides, then the ones behind (as the clouds
+// part): each tower rocks back a hair and tips over (away from the print, but the ones before its right corner tip
+// inwards, across its foot), slowly then faster; a quarter of the way over it comes apart and its coins fly on with
+// the swing, still turning, spreading out in depth; each meets the paper, slaps flat, rattles down (the film's rattle
+// again) and slides on a little; then they sink into the paper.
 //
 // The coins are cells rendered in S19's own scene and light (tools/points_web/towers.py: a coin at the bottom of a
 // stack, in the middle, on top, alone; falling; its rattle; tipping over sideways) at the page camera's 17.5 deg,
@@ -28,45 +31,53 @@ function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>>
 const lift = (th) => Math.abs(CR * Math.sin(th)) + Math.abs(CH * Math.cos(th));   // a coin's centre over what it rests on
 
 // The towers, from the open print's foot (world x, z; as props.js CLOUDS): the coins each gets, when its last coin
-// lands (film s), when its first does, out of focus, which way it topples (else away from the print). The landings
-// come about evenly from 0.45 to 2.6 s (some 25 a second), the tall ones starting first.
+// lands (film s), when its first does, out of focus, which way it topples (else away from the print; the ones before
+// the print's right corner topple inwards, so the bottom right stays the mascot's). The landings come about evenly
+// from 0.45 to 2.6 s (some 30 a second), the tall ones starting first. Round three (Adrian: "some towers should
+// appear in front of the video - on the sides so we create depth like the clouds"): tall ones before the print over
+// its picture's lower corners, drawn over the video, the middle of the picture left to the film (its stacks, jar and
+// tag fill it from x 0.07 to 0.86 and down to 0.82 of its height; its coins come in through the left edge no lower
+// than 0.64): so the depth runs from the out-of-focus one close to us, through the corner towers, to the ones behind.
 const DESK = [
-  [-0.74, -0.8, 10, 2.10, 0.45],                  // left: behind its edge
-  [-1.0, -0.42, 6, 1.60, 0.8],                    //       hugging it
-  [-1.34, -0.64, 4, 0.96, 0.5],                   //       further out
-  [-0.9, 0.18, 3, 1.60, 1.25],                    //       in front
-  [-0.48, 0.58, 1, 0.80, 0.8],                    //       a loose coin before the picture's foot
-  [0.8, -1.05, 12, 2.60, 0.55],                   // right: behind its edge
-  [1.06, -0.5, 7, 2.10, 0.92],                    //        hugging it
-  [1.42, -0.76, 4, 1.10, 0.62],                   //        further out
-  [0.94, 0.2, 3, 2.60, 1.85],                     //        in front
-  [1.34, 0.3, 1, 1.47, 1.47],                     //        a loose coin
-  [0.12, 0.52, 1, 1.10, 1.1],                     // one before its foot
-  [-1.05, 1.25, 3, 1.47, 1.0, 1, 1],              // close to us, out of focus (it topples towards the middle)
+  [-0.74, -0.8, 7, 2.10, 0.45],                   // behind it: left, behind its edge
+  [-1.02, -0.42, 4, 1.60, 0.8],                   //            left, hugging it
+  [0.8, -1.05, 9, 2.60, 0.55],                    //            right, behind its edge
+  [1.06, -0.5, 4, 2.10, 0.92],                    //            right, hugging it
+  [-0.66, 0.34, 14, 2.10, 0.5],                   // before it: tall, over the picture's lower left corner
+  [0.7, 0.32, 13, 2.60, 0.6, 0, -1],              //            tall, over its lower right corner (topples inwards)
+  [0.64, 0.86, 5, 1.47, 0.9, 0, -1],              //            nearer, under the right corner (topples inwards)
+  [-0.28, 0.78, 2, 0.96, 0.8],                    //            a low pair before its foot
+  [0.16, 0.62, 1, 1.10, 1.1],                     //            a loose coin
+  [-1.1, 1.2, 10, 2.60, 0.75, 1, 1],              //            close to us, out of focus (it topples towards the middle)
 ];
-// Phones (the print fills most of the width; the mascot keeps the bottom right): three at the left edge, low; two
-// behind the right edge, above the mascot.
+// Phones (the print fills most of the width; the mascot keeps the bottom right): one behind the left edge and one
+// further out, two behind the right edge above the mascot, and a tall one before the print over its picture's lower
+// left corner (its top just under the film's coin lying there).
 const PHONE = [
-  [-1.38, -0.2, 7, 1.10, 0.5],
   [-1.2, -1.15, 9, 1.60, 0.56],
   [-1.78, -2.5, 4, 0.96, 0.52],
   [1.52, -3.4, 10, 2.10, 0.62],
   [1.78, -5.2, 5, 1.10, 0.58],
+  [-1.0, 0.45, 12, 2.10, 0.5],                    // before it: tall, over the picture's lower left corner
 ];
 const S_DESK = 0.47, S_PHONE = 0.6;   // world units per film metre (the coin 0.39 world across: about 70 css px at the print)
+const FRONT = 0.1;                   // towers this far before the print's foot (world z) stand before its picture
 const FALL = 0.44;                    // s a coin is seen falling (from above the screen's top)
 
 function plan(list, seed) {
   const r = rng(seed);
   return list.map(([dx, dz, n, crown, first, blur, dir], j) => {
     const coins = [];
+    // where a coin starts its fall, across from its tower (-1 .. 1 of a twentieth of the screen): the ones before the
+    // print come down outside its picture's edge, so they never cross the film's own coins coming in there
+    const out = (v) => dz > FRONT ? Math.sign(dx || 1) * (0.7 + 0.6 * v) : (v - 0.5) * 2;
     for (let i = 0; i < n; i++) {
       // quick at first, slower to the last: u^1.1 spreads the late ones out a little (a little jitter, never out of order)
       const u = n > 1 ? i / (n - 1) : 1;
       const tl = n > 1 ? first + (crown - first) * Math.pow(u, 1.1) + (i && i < n - 1 ? (r() - 0.5) * 0.04 : 0) : crown;
       coins.push({
         tl, look: r() < 0.5 ? 'A' : 'B', jx: (r() - 0.5) * 0.028, jz: (r() - 0.5) * 0.02,
-        fall: FALL * (0.9 + 0.25 * r()), spin: 1.7 + 0.7 * r(), from: (r() - 0.5) * 2, a: 0.32 + 0.12 * r(),
+        fall: FALL * (0.9 + 0.25 * r()), spin: 1.7 + 0.7 * r(), from: out(r()), a: 0.32 + 0.12 * r(),
       });
     }
     for (let i = 1; i < n; i++) coins[i].tl = Math.max(coins[i].tl, coins[i - 1].tl + 0.045);
@@ -166,6 +177,9 @@ export function createTowers(k) {
     const TR = n > 1 ? 0.26 + 0.035 * Math.sqrt(n) : 0, AR = 0.5, W0 = n > 1 ? 2 * AR / (TR - 0.09) : 0;
     const th = (x) => x < 0.09 ? -0.045 * Math.sin(x / 0.09 * Math.PI) : AR * Math.pow((x - 0.09) / (TR - 0.09), 2);
     const coins = [];
+    // where a coin starts its fall, across from its tower (-1 .. 1 of a twentieth of the screen): the ones before the
+    // print come down outside its picture's edge, so they never cross the film's own coins coming in there
+    const out = (v) => dz > FRONT ? Math.sign(dx || 1) * (0.7 + 0.6 * v) : (v - 0.5) * 2;
     for (let i = 0; i < n; i++) {
       const hi = CH + i * CT, R = [r(), r(), r(), r()];
       let f;
@@ -173,6 +187,8 @@ export function createTowers(k) {
         const { u, h } = column(d * AR, hi), sa = Math.sin(AR), ca = Math.cos(AR);
         f = { u0: u, h0: h, a0: d * AR, vu: d * W0 * (CR * sa + hi * ca) * (0.8 + 0.45 * R[0]), vh: W0 * (CR * ca - hi * sa) + 0.2 + 1.4 * R[1],
           vw: (R[2] - 0.5) * (0.4 + 1.9 * hi), om: d * (W0 + 3 + 12 * R[3]) };
+        // the ones before the print spill shorter and back towards it (clear of the reel's arrows and the mascot)
+        if (t.dz > FRONT) { f.vu *= 0.72; f.vw = f.vw * 0.6 - 0.35 * hi; }
       } else f = { u0: 0, h0: CH, a0: 0, vu: d * 0.3, vh: 2.1, vw: (R[2] - 0.5) * 0.3, om: d * 12.5 };
       // first contact: stepped, then halved down to a 60th of a frame
       let lo = 0.02, hiT = 0.02;
@@ -219,7 +235,7 @@ export function createTowers(k) {
         const top = i === n - 1 || (nx && age < nx.tl + 0.2);   // (the one under a landing coin stays lit until it is down)
         if (i % 2 === 0 || i === n - 1) shade(g, X0, g.vy * h, 1);   // (every other one is enough: the discs overlap)
         if (f < 16) cell(g, t, `rattle${c.look}${String(Math.max(0, f)).padStart(2, '0')}`, X0, Y, 1);
-        else cell(g, t, n === 1 ? `single${c.look}` : i === 0 ? 'bottom' : top ? `top${c.look}` : 'mid', X0, Y, 1);
+        else cell(g, t, i === 0 ? (top ? `single${c.look}` : 'bottom') : top ? `top${c.look}` : 'mid', X0, Y, 1);
       }
       live = n > 0;
       // the ones on their way down
@@ -291,15 +307,19 @@ export function createTowers(k) {
     return live;
   }
 
-  function draw(age, end) {
+  // layer 'back': the towers behind the print and beside it (props.js draws them behind the rain's middle coins);
+  // 'front': the ones before it, which stand over its picture's lower corners (drawn after the film's own coins,
+  // points.js, before the rain's near ones)
+  function draw(age, end, layer = 'back') {
     env = k.env(); dpr = k.dpr(); W = k.W(); H = k.H();
     load();
     if (!sh || !shB || !env.foot) return false;
-    const list = (W < 760 ? phone : desk).slice().sort((a, b) => a.dz - b.dz);
+    const all = W < 760 ? phone : desk, front = layer === 'front';
+    const list = all.filter((t) => (t.dz > FRONT) === front).sort((a, b) => a.dz - b.dz);
     let any = false;
     for (const t of list) if (drawTower(t, age, end)) any = true;
     // tests: each tower's foot on screen, its coins' width and its full height (css px)
-    window.__towers = list.map((t) => { const g = geo(t, W < 760 ? S_PHONE : S_DESK); return { dx: t.dx, dz: t.dz, x: Math.round(g.gx), y: Math.round(g.gy), w: Math.round(2 * CR * g.hx), h: Math.round(g.vy * t.n * CT + CR * g.hx * 0.6) }; });
+    if (front) window.__towers = all.map((t) => { const g = geo(t, W < 760 ? S_PHONE : S_DESK); return { dx: t.dx, dz: t.dz, n: t.n, x: Math.round(g.gx), y: Math.round(g.gy), w: Math.round(2 * CR * g.hx), h: Math.round(g.vy * t.n * CT + CR * g.hx * 0.6) }; });
     return any;
   }
   return { draw, load };

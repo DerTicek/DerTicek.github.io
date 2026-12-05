@@ -118,14 +118,15 @@ export function createProps(hero) {
     coins.phone = phone;
   }
   function drawCoins(age, end) {
-    if (!S.coin || !S.coin.every(ready)) { const tw = towers.draw(age, end); return pointsCells.draw(age, end) || tw; }
+    if (!S.coin || !S.coin.every(ready)) { const tw = towers.draw(age, end); const fc = pointsCells.draw(age, end); return towers.draw(age, end, 'front') || fc || tw; }
     const D = 0.085 * Math.min(W, 1.1 * H), phone = coins.phone();
     let any = false, film = false, tw = false;
     for (const c of coins) {
       // the towers (points-towers.js) stand on the paper behind the middle coins, in front of the far ones; the film's
-      // own coins (points.js) fall at the picture's depth: behind the near ones, in front of the rest
+      // own coins (points.js) fall at the picture's depth: behind the near ones, in front of the rest; the towers
+      // before the print stand in front of them
       if (!tw && c.depth >= 1) { tw = true; if (towers.draw(age, end)) any = true; }
-      if (!film && c.depth >= 2) { film = true; if (pointsCells.draw(age, end)) any = true; }
+      if (!film && c.depth >= 2) { film = true; if (pointsCells.draw(age, end)) any = true; if (towers.draw(age, end, 'front')) any = true; }
       if ((phone && c.phoneSkip) || c.tower) continue;
       const t = age - c.t;
       if (t < 0 || c.t > end) continue;
@@ -151,6 +152,7 @@ export function createProps(hero) {
     }
     if (!tw && towers.draw(age, end)) any = true;
     if (!film && pointsCells.draw(age, end)) any = true;
+    if (!film && towers.draw(age, end, 'front')) any = true;
     return any;
   }
 
