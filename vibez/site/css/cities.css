@@ -1,0 +1,178 @@
+/* VIBEZ · Paper Studio · Cities (cities.html, js/cities.js)
+   One long strip of bone paper walked sideways: the intro, London, Dubai, Istanbul as still lifes in the film's own
+   clay, then the next city's place, still empty. Each city's paper takes a breath of its own colour. */
+
+.ct-body { --ct-gap: clamp(120px, 14vw, 220px); }
+
+/* =====================================================================================================================
+   00 · the strip (pinned; js/cities.js moves the track)
+   ================================================================================================================== */
+.ct-lead { position: relative; }
+.ct-pin { position: relative; height: 100vh; height: 100svh; min-height: 560px; overflow: hidden; }
+.ct-track { position: absolute; top: 0; left: 0; height: 100%; display: flex; will-change: transform; }
+.ct-panel { position: relative; flex: none; width: 100vw; height: 100%; }
+.ct-intro { width: min(100vw, max(62vw, 760px)); }
+.ct-world { width: 100vw; }
+
+/* the intro */
+.ct-intro-in {
+  position: absolute; left: var(--gut); right: clamp(24px, 5vw, 80px); top: 50%; transform: translateY(-46%);
+}
+.ct-label { margin: 0 0 22px; color: var(--q-ink); }
+.ct-intro .t-1 { max-width: 8.4em; }
+.ct-lede { margin-top: 30px; max-width: 26em; }
+.ct-index { list-style: none; margin: 46px 0 0; padding: 0; max-width: 520px; border-top: 1px solid var(--rule); }
+.ct-index a {
+  display: grid; grid-template-columns: 44px 1fr auto; align-items: baseline; padding: 14px 0; min-height: 44px;
+  border-bottom: 1px solid var(--rule); text-decoration: none; color: var(--teal-ink); transition: padding .5s var(--ease-out);
+}
+.ct-index a:hover, .ct-index a:focus-visible { padding-left: 10px; }
+.ci-n { color: var(--q-ink); }
+.ci-c { font: 500 clamp(22px, 1.9vw, 28px)/1.1 var(--display); letter-spacing: -.026em; }
+.ci-v { font-size: 13px; color: var(--teal-ink); }
+.ct-index .soon .ci-c, .ct-index .soon .ci-v { color: var(--q-ink); }
+
+/* a city: its name set big behind it (top left), the still life standing on the paper, the copy at the bottom left */
+.ct-name {
+  position: absolute; left: var(--gut); top: clamp(80px, 11svh, 120px); margin: 0; z-index: 0;
+  font: 500 clamp(80px, 15.5vw, 300px)/.8 var(--display); letter-spacing: -.055em; color: var(--teal-ink);
+  white-space: nowrap; pointer-events: none;
+}
+.ct-name .stop { width: .26em; }
+.ct-life {
+  position: absolute; z-index: 2; right: max(var(--gut), 4vw); bottom: 7svh;
+  width: min(62vw, calc(80svh * var(--ar, 1.2))); aspect-ratio: var(--ar, 1.2);
+}
+.ct-piece { position: absolute; display: block; transform-origin: 50% 100%; }
+.ct-piece img { position: absolute; display: block; max-width: none; user-select: none; -webkit-user-drag: none; }
+.ct-piece .o { left: 0; top: 0; width: 100%; height: 100%; }
+.ct-piece .s { mix-blend-mode: multiply; opacity: .92; }
+.ct-piece .in { position: absolute; inset: 0; display: block; transform-origin: 50% 100%; }
+.ct-piece.pin .in { transform-origin: 50% 100%; }
+/* life: the Eye turns, the palms sway, the ferry rides the water (only once landed, and never with reduced motion) */
+.ct-life.is-alive .ct-piece.wheel .o { animation: ctSpin 60s linear infinite; }
+.ct-life.is-alive .ct-piece.palm1 .o { transform-origin: 50% 100%; animation: ctSway 4.6s ease-in-out infinite alternate; }
+.ct-life.is-alive .ct-piece.palm2 .o { transform-origin: 50% 100%; animation: ctSway 3.9s ease-in-out infinite alternate-reverse; }
+.ct-life.is-alive .ct-piece.ferry .o { animation: ctBob 3s ease-in-out infinite; }
+@keyframes ctSpin { to { transform: rotate(360deg); } }
+@keyframes ctSway { from { transform: rotate(-1.4deg); } to { transform: rotate(1.6deg); } }
+@keyframes ctBob { 0%, 100% { transform: translateY(0) rotate(0deg); } 50% { transform: translateY(-1.5%) rotate(-.6deg); } }
+
+.ct-copy {
+  position: absolute; z-index: 3; left: var(--gut); bottom: clamp(70px, 11svh, 120px); width: min(30vw, 400px);
+}
+.ct-n { margin: 0 0 18px; color: var(--q-ink); letter-spacing: .1em; }
+.ct-n span { color: var(--teal-ink); }
+.ct-fact { margin: 0; color: var(--teal-ink); font: 500 clamp(24px, 2.2vw, 34px)/1.1 var(--display); letter-spacing: -.028em; }
+.ct-num { display: block; font-size: clamp(70px, 7.2vw, 132px); line-height: .86; letter-spacing: -.05em; margin: .02em 0 .1em; }
+.ct-pre { display: block; color: var(--q-ink); font-size: .62em; letter-spacing: -.01em; }
+.ct-unit { display: inline; }
+.ct-line { margin-top: 18px; max-width: 26em; }
+.ct-get { margin-top: 22px; }
+
+/* worldwide: the next city's plot, a dashed footprint on the paper, the pin standing over it */
+.ct-plot { position: absolute; z-index: 2; right: max(var(--gut), 9vw); bottom: 12svh; width: min(44vw, 640px); aspect-ratio: 2.1; }
+.ct-foot {
+  position: absolute; left: 6%; right: 6%; bottom: 0; height: 46%; border-radius: 50%;
+  border: 1.5px dashed rgba(11, 63, 68, .42); transform: perspective(600px) rotateX(58deg); transform-origin: 50% 100%;
+}
+/* the pin has not landed here yet: it hovers over the plot, and its shadow breathes with it */
+.ct-world.is-on .ct-wpin { animation: ctHover 3s ease-in-out infinite; }
+.ct-world.is-on .ct-wpin-sh { animation: ctHoverSh 3s ease-in-out infinite; }
+@keyframes ctHover { 0%, 100% { transform: translateY(-14%); } 50% { transform: translateY(-24%); } }
+@keyframes ctHoverSh { 0%, 100% { transform: scale(.9); opacity: .8; } 50% { transform: scale(.72); opacity: .55; } }
+.ct-wpin { position: absolute; left: 50%; bottom: 14%; width: 15%; margin-left: -7.5%; transform-origin: 50% 100%; transform: translateY(-14%); }
+.ct-wpin img { width: 100%; height: auto; }
+.ct-wpin-sh {
+  position: absolute; left: 50%; bottom: 11%; width: 22%; height: 7%; margin-left: -6%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--sh), .4), rgba(var(--sh), 0)); filter: blur(3px); mix-blend-mode: multiply;
+}
+.ct-name-w { color: var(--q-ink); }
+
+/* the rail: where you are on the strip */
+.ct-rail {
+  position: absolute; z-index: 5; left: var(--gut); right: var(--gut); bottom: 26px;
+  display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end;
+}
+.ct-stop {
+  position: relative; display: block; padding: 0 0 16px; min-height: 44px; text-decoration: none;
+  font: 500 12px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--q-ink); transition: color .4s;
+  display: flex; align-items: flex-end;
+}
+.ct-stop.is-on, .ct-stop:hover { color: var(--teal-ink); }
+.ct-rail-line { position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: var(--rule); grid-column: 1 / -1; }
+.ct-rail-fill { position: absolute; left: 0; top: 0; height: 1px; width: 100%; background: var(--teal-ink); transform-origin: 0 50%; transform: scaleX(0); }
+.ct-dot {
+  position: absolute; top: -3.5px; left: 0; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--mint);
+  box-shadow: 0 0 0 1.5px var(--teal-ink);
+}
+.ct-lead.is-intro .ct-rail { opacity: 0; }
+.ct-rail { transition: opacity .6s var(--ease-out); }
+
+/* =====================================================================================================================
+   01 · in every city
+   ================================================================================================================== */
+.ct-every { padding-top: var(--ct-gap); }
+.ct-films { margin-top: clamp(56px, 7vw, 100px); row-gap: 56px; }
+.ct-film { grid-column: span 4; text-decoration: none; color: inherit; display: block; }
+.ct-film .filmframe { width: min(100%, 340px); margin: 0 auto; }
+.ct-film:nth-child(2) .filmframe { margin-top: clamp(0px, 6vw, 90px); }
+.ct-film figcaption { margin-top: 24px; display: flex; flex-direction: column; gap: 10px; }
+.ct-film-go { color: var(--q-ink); transition: color .3s, transform .45s var(--ease-out); }
+.ct-film:hover .ct-film-go, .ct-film:focus-visible .ct-film-go { color: var(--teal-ink); transform: translateX(6px); }
+.ct-film .t-3 { color: var(--teal-ink); }
+
+/* =====================================================================================================================
+   responsive
+   ================================================================================================================== */
+@media (max-width: 1100px) {
+  .ct-life { width: min(66vw, calc(72svh * var(--ar, 1.2))); }
+  .ct-copy { width: min(36vw, 380px); }
+}
+/* portrait: the name on top, the still life across the middle, the copy under it */
+@media (max-width: 860px), (max-aspect-ratio: 4/5) {
+  .ct-intro { width: 100vw; }
+  .ct-intro-in { top: auto; bottom: 90px; transform: none; }
+  .ct-name { top: 84px; font-size: clamp(64px, 21vw, 170px); }
+  .ct-life { left: 50%; right: auto; transform: translateX(-50%); bottom: auto; top: calc(84px + clamp(64px, 21vw, 170px) * .8 + 2svh); width: min(94vw, calc(44svh * var(--ar, 1.2))); }
+  .ct-copy { left: var(--gut); right: var(--gut); width: auto; bottom: 86px; }
+  .ct-num { font-size: clamp(56px, 15vw, 96px); }
+  .ct-plot { left: 50%; right: auto; transform: translateX(-50%); bottom: auto; top: 34svh; width: min(84vw, 520px); }
+}
+@media (max-width: 760px) {
+  .ct-body { --ct-gap: 110px; }
+  .ct-intro .t-1 { font-size: clamp(42px, 11.4vw, 56px); }
+  .ct-lede { margin-top: 18px; font-size: 16px; }
+  .ct-index { margin-top: 26px; }
+  .ct-index a { padding: 11px 0; }
+  .ct-n { margin-bottom: 10px; }
+  .ct-fact { font-size: 21px; }
+  .ct-line { margin-top: 12px; font-size: 15px; line-height: 1.48; }
+  .ct-life { width: min(94vw, calc(35svh * var(--ar, 1.2))); }
+  .ct-rail { bottom: 16px; right: 86px; }          /* the bottom right corner is the help mascot's */
+  .ct-intro-in { bottom: 118px; }
+  .ct-copy { bottom: 108px; }
+  .ct-stop { font-size: 10.5px; letter-spacing: .06em; padding-bottom: 12px; }
+  .ct-films { row-gap: 64px; }
+  .ct-film { grid-column: 1 / -1; }
+  .ct-film:nth-child(2) .filmframe { margin-top: 0; }
+  .ct-film .filmframe { width: min(78%, 300px); }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .ct-name { top: 74px; font-size: 18vw; }
+  .ct-life { top: calc(74px + 18vw * .8 + 1svh); width: min(84vw, calc(32svh * var(--ar, 1.2))); }
+  .ct-line { font-size: 14.5px; line-height: 1.42; margin-top: 10px; }
+  .ct-num { font-size: 52px; }
+  .ct-intro-in { bottom: 104px; }
+  .ct-index a { padding: 8px 0; min-height: 40px; }
+}
+
+/* reduced motion and no script: the strip is a column; every city stands, nothing moves */
+.ct-lead.is-column .ct-pin { height: auto; min-height: 0; overflow: visible; }
+.ct-lead.is-column .ct-track { position: relative; flex-direction: column; height: auto; }
+.ct-lead.is-column .ct-panel { width: 100%; height: 100svh; min-height: 600px; }
+.ct-lead.is-column .ct-rail { display: none; }
+html:not(.js) .ct-pin { height: auto; overflow: visible; }
+html:not(.js) .ct-track { position: relative; flex-direction: column; height: auto; }
+html:not(.js) .ct-panel { width: 100%; height: 100svh; min-height: 600px; }
+html:not(.js) .ct-rail { display: none; }

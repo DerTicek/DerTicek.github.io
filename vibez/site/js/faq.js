@@ -1,0 +1,91 @@
+// VIBEZ · Paper Studio · faq.html: the headline rises; answers open like a folded card (height and a little lift);
+// the index marks the section you are reading with the pin's dot; the search keeps only the questions that match and
+// marks the words; "Ask the VIBEZ team" opens the help panel (the film's man, js/helper.js).
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const h = document.querySelector('.fq-h');
+if (reduced) h.classList.add('is-set');
+else {
+  const spans = [...h.querySelectorAll('.line > span')];
+  spans.forEach((s, i) => s.animate([{ transform: 'translateY(108%)' }, { transform: 'none' }], { duration: 1150, delay: 100 + i * 120, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'backwards' }));
+  setTimeout(() => h.classList.add('is-set'), 100 + spans.length * 120 + 700);
+  document.querySelectorAll('.fq-lede, .fq-act').forEach((el, i) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1000, delay: 550 + i * 120, easing: 'ease-out', fill: 'backwards' }));
+}
+
+// ---------- answers open and close with their height
+const qas = [...document.querySelectorAll('.qa')];
+qas.forEach((d) => {
+  const sum = d.querySelector('summary'), a = d.querySelector('.qa-a'), inner = a.firstElementChild;
+  let anim = null;
+  sum.addEventListener('click', (e) => {
+    if (reduced) return;
+    e.preventDefault();
+    anim?.cancel();
+    const open = !d.open;
+    if (open) d.open = true;
+    const h0 = open ? 0 : a.offsetHeight, h1 = open ? a.scrollHeight : 0;
+    anim = a.animate([{ height: h0 + 'px' }, { height: h1 + 'px' }], { duration: open ? 560 : 380, easing: open ? 'cubic-bezier(.2, .8, .2, 1)' : 'cubic-bezier(.5, 0, .75, 0)' });
+    if (open) inner.animate([{ opacity: 0, transform: 'translateY(-6px)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: 80, easing: 'cubic-bezier(.2, .8, .2, 1)', fill: 'backwards' });
+    anim.onfinish = () => { if (!open) d.open = false; anim = null; };
+  });
+});
+// a link to a question (#q12) opens it
+const openHash = () => { const t = location.hash.length > 1 ? document.getElementById(decodeURIComponent(location.hash.slice(1))) : null; if (t?.matches('.qa')) t.open = true; };
+openHash(); addEventListener('hashchange', openHash);
+
+// ---------- the index: the section you are reading
+const links = [...document.querySelectorAll('.fq-index a')];
+const secs = [...document.querySelectorAll('.fq-sec')];
+const mark = () => {
+  const y = innerHeight * 0.32;
+  let cur = secs.find((s) => !s.hidden && s.getBoundingClientRect().bottom > y) || secs.at(-1);
+  links.forEach((l) => l.classList.toggle('is-here', l.dataset.sec === cur?.id));
+  const on = links.find((l) => l.classList.contains('is-here'));
+  if (on && matchMedia('(max-width: 760px)').matches) {
+    const ol = on.parentElement.parentElement, r = on.getBoundingClientRect(), orr = ol.getBoundingClientRect();
+    if (r.left < orr.left + 10 || r.right > orr.right - 10) ol.scrollTo({ left: ol.scrollLeft + r.left - orr.left - 24, behavior: reduced ? 'auto' : 'smooth' });
+  }
+};
+let tk = false;
+addEventListener('scroll', () => { if (!tk) { tk = true; requestAnimationFrame(() => { tk = false; mark(); }); } }, { passive: true });
+mark();
+
+// ---------- search
+const input = document.querySelector('.fq-find input');
+const none = document.querySelector('.fq-none');
+const src = new Map(qas.map((d) => [d, { q: d.querySelector('.qa-q').innerHTML, a: [...d.querySelectorAll('.qa-a p')].map((p) => p.innerHTML) }]));
+const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const hl = (html, re) => (re ? html.replace(re, '<mark>$1</mark>') : html);
+let timer = 0;
+input.addEventListener('input', () => {
+  clearTimeout(timer);
+  timer = setTimeout(() => {
+    const words = input.value.trim().toLowerCase().split(/\s+/).filter((w) => w.length > 1);
+    const re = words.length ? new RegExp(`(${words.map(esc).join('|')})`, 'gi') : null;
+    let shown = 0;
+    qas.forEach((d) => {
+      const s = src.get(d);
+      const text = (d.querySelector('.qa-q').textContent + ' ' + d.querySelector('.qa-a').textContent).toLowerCase();
+      const hit = !words.length || words.every((w) => text.includes(w));
+      d.hidden = !hit; if (hit) shown++;
+      d.querySelector('.qa-q').innerHTML = hl(s.q, re);
+      d.querySelectorAll('.qa-a p').forEach((p, i) => { p.innerHTML = hl(s.a[i], re); });
+      if (words.length && hit && !d.open && shown <= 2) d.open = true;
+    });
+    secs.forEach((s) => { s.hidden = !s.querySelector('.qa:not([hidden])'); });
+    links.forEach((l) => l.classList.toggle('is-empty', !!document.getElementById(l.dataset.sec)?.hidden));
+    none.hidden = shown > 0;
+    mark();
+  }, 120);
+});
+
+// ---------- ask the team: the help panel
+// (the launcher shows itself a few seconds after the page opens; asked sooner, the panel opens as soon as it is there)
+const help = () => document.getElementById('vz-help');
+document.querySelectorAll('.fq-ask').forEach((b) => b.addEventListener('click', () => {
+  const go = () => { if (window.__helper?.open && !help()?.hidden) { window.__helper.open(); return true; } return false; };
+  if (go()) return;
+  if (!help()) { location.href = 'about.html#contact'; return; }
+  b.setAttribute('aria-busy', 'true');
+  const t0 = Date.now();
+  const iv = setInterval(() => { if (go() || Date.now() - t0 > 8000) { clearInterval(iv); b.removeAttribute('aria-busy'); } }, 150);
+}));

@@ -1,0 +1,351 @@
+/* VIBEZ · Paper Studio · the token site's home (token.html).
+   The rewards room of the film: the rose paper of S19, the rose-gold coins, brass, the teal of the shop. The hero is the
+   token itself (js/token-hero.js); below it the page tells the token site, chapter by chapter, on the one sheet of
+   paper (.ground), whose colour js/token.js turns as each chapter comes up: rose, bone, teal. Mint only on the pin and
+   the headline's full stop. */
+
+body.tk { --ground: var(--rose); background: var(--rose); }
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* the three grounds a chapter can stand on: the type for each */
+.tone-rose {
+  --fg: #FFF8F1; --fg-2: rgba(255, 248, 241, .74); --body: rgba(46, 20, 12, .86); --q: rgba(46, 20, 12, .7);
+  --rule: rgba(52, 24, 16, .22); --sh: 92, 38, 24; --q-ink: #3B1B11; --ink-strong: #34180F;
+  --pc-ink: #34180F; --pc-rule: rgba(52, 24, 16, .3); --pc-q: rgba(52, 24, 16, .72); --pc-on: #FFF8F1;
+  color: var(--body);
+}
+.tone-bone {
+  --fg: var(--teal-ink); --fg-2: rgba(11, 63, 68, .52); --body: rgba(40, 40, 40, .82); --q: #416768;
+  --rule: rgba(11, 63, 68, .14); --sh: 96, 76, 56; --ink-strong: var(--teal-ink);
+  color: var(--body);
+}
+.tone-teal {
+  --fg: #F7F3EB; --fg-2: rgba(247, 243, 235, .62); --body: rgba(247, 243, 235, .86); --q: rgba(247, 243, 235, .72);
+  --rule: rgba(247, 243, 235, .2); --sh: 0, 28, 30; --q-ink: rgba(247, 243, 235, .76); --ink-strong: #F7F3EB;
+  color: var(--body);
+}
+.tone-rose .label, .tone-teal .label { color: var(--q); }
+.tone-rose .link { color: var(--ink-strong); border-color: rgba(52, 24, 16, .34); }
+.tone-rose .btn.ghost { --c: #FFF8F1; box-shadow: inset 0 0 0 1px rgba(255, 248, 241, .55); }
+.tone-rose .btn.ghost:hover { background: rgba(255, 248, 241, .1); box-shadow: inset 0 0 0 1px rgba(255, 248, 241, .9); }
+.tone-rose .filmframe figcaption, .tone-rose .filmframe figcaption .mono { color: var(--q); }
+.tone-rose :focus-visible { outline-color: #FFF8F1; }
+.tk-risk { margin: 0; font: 400 12px/1.5 var(--mono); letter-spacing: .01em; color: var(--q); max-width: 46em; }
+.tk-ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
+
+/* =====================================================================================================================
+   the hero: the token
+   ================================================================================================================== */
+.tk-hero { position: relative; min-height: max(660px, 100svh); overflow: hidden; }
+.tk-stage { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
+.tk-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* the film's light on the paper behind the coin: the cove's glow, as on S19's rose sweep */
+.tk-hero::before {
+  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
+  background:
+    radial-gradient(46% 62% at var(--glow-x, 70%) var(--glow-y, 52%), rgba(255, 214, 196, .34), rgba(255, 214, 196, 0) 70%),
+    linear-gradient(to bottom, rgba(120, 52, 36, .1), rgba(120, 52, 36, 0) 34%);
+}
+.tk-hero-grid {
+  position: relative; z-index: 2; min-height: inherit;
+  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr); grid-template-rows: 1fr auto auto;
+  column-gap: clamp(24px, 3vw, 56px);
+  padding-top: clamp(104px, 13svh, 150px); padding-bottom: clamp(22px, 3.4svh, 40px);
+}
+.tk-copy { grid-column: 1; grid-row: 1; align-self: center; padding-bottom: 6svh; }
+.tk-kicker { margin: 0 0 clamp(18px, 2.4svh, 28px); }
+.tk-h1 { margin: 0; font-weight: 500; }
+.tk-h1 .ln { display: block; overflow: hidden; padding: 0 .1em .14em 0; margin-bottom: -.14em; }
+.tk-h1 .ln > span { display: inline-block; }
+.tk-h1.is-set .ln { overflow: visible; }
+.tk-h1-a { display: block; font-size: clamp(21px, 2.15vw, 36px); line-height: 1.12; letter-spacing: -.024em; color: var(--ink-strong); }
+.tk-h1-b { display: block; margin-top: .08em; font-size: clamp(42px, 5.5vw, 106px); line-height: .96; letter-spacing: -.04em; color: var(--fg); }
+@media (min-width: 1101px) { .tk-h1-b .ln { white-space: nowrap; } }
+.tk-lede { margin: clamp(22px, 3.2svh, 34px) 0 0; max-width: 25em; font-size: clamp(16px, 1.22vw, 19px); line-height: 1.52; color: var(--body); text-wrap: pretty; }
+.tk-copy .tk-ctas { margin-top: clamp(24px, 3.4svh, 36px); }
+
+/* the coin's box: the coin fills it (js/token-hero.js); it also takes the drag */
+.tk-slot {
+  grid-column: 2; grid-row: 1; align-self: center; justify-self: center;
+  width: min(100%, 64svh, 660px); aspect-ratio: 1; touch-action: pan-y; cursor: grab;
+  -webkit-tap-highlight-color: transparent; user-select: none;
+}
+.tk-slot:active { cursor: grabbing; }
+.tk-faces {
+  grid-column: 2; grid-row: 2; justify-self: center; display: flex; align-items: center; gap: 6px;
+  margin-top: clamp(30px, 6svh, 64px); position: relative; z-index: 3;
+}
+.tk-face {
+  position: relative; display: inline-flex; align-items: baseline; gap: 9px; min-height: 44px; padding: 0 14px 0 30px; border: 0;
+  background: none; color: var(--ink-strong); cursor: pointer; font: 500 15px/44px var(--text); letter-spacing: -.005em;
+  opacity: .58; transition: opacity .35s;
+}
+/* a small coin beside each side's name: the one facing you is filled with the coin's rose gold */
+.tk-face::before {
+  content: ''; position: absolute; left: 10px; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; border-radius: 50%;
+  box-shadow: inset 0 0 0 1.2px currentColor; transition: background .35s, box-shadow .35s, transform .5s cubic-bezier(.2, 1.6, .4, 1);
+}
+.tk-face .n { font: 400 10.5px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--q); }
+.tk-face:hover { opacity: .85; }
+.tk-face.is-on { opacity: 1; }
+.tk-face.is-on::before { background: radial-gradient(circle at 35% 30%, #FFE3D4, #E9A88E 45%, #A9573E 100%); box-shadow: 0 1px 2px rgba(92, 38, 24, .5); transform: scale(1.18); }
+.tk-hint { margin: 0 14px 0 0; color: var(--q); }
+.tk-foot { grid-column: 1; grid-row: 2 / span 2; align-self: end; display: grid; gap: 14px; max-width: 36em; }
+.tk-chips .pchip { text-decoration: none; }
+.tk-hero.no-gl .tk-slot { border-radius: 50%; background: center / 128% auto no-repeat url(../img/token/earn-last.webp); box-shadow: 0 0 0 clamp(10px, 2.4vw, 26px) #D9937A, 18px 30px 60px -20px rgba(92, 38, 24, .7); }
+
+@media (max-width: 1100px) {
+  .tk-hero-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto auto; padding-top: clamp(96px, 11svh, 130px); }
+  .tk-copy { grid-column: 1; grid-row: 1; padding-bottom: 0; max-width: 40em; }
+  .tk-slot { grid-column: 1; grid-row: 2; width: min(78vw, 46svh, 560px); margin-top: clamp(24px, 4svh, 48px); }
+  .tk-faces { grid-column: 1; grid-row: 3; margin-top: clamp(28px, 4.6svh, 52px); }
+  .tk-foot { grid-column: 1; grid-row: 4; margin-top: clamp(26px, 4svh, 44px); }
+  .tk-lede { max-width: 32em; }
+  .tk-h1-a { font-size: clamp(20px, 3vw, 30px); }
+  .tk-h1-b { font-size: clamp(42px, 8.2vw, 84px); }
+}
+@media (max-width: 760px) {
+  .tk-hero { min-height: 0; }
+  .tk-hero-grid { padding-top: 86px; padding-bottom: 30px; }
+  .tk-h1-a { font-size: clamp(17px, 4.6vw, 22px); }
+  .tk-h1-b { font-size: clamp(36px, 10.2vw, 52px); letter-spacing: -.042em; }
+  /* on a phone the coin comes straight after the headline, then its two sides, then the buttons; the line after */
+  .tk-copy { display: contents; }
+  .tk-h1 { grid-row: 1; }
+  .tk-slot { grid-row: 2; width: min(76vw, 44svh, 420px); margin-top: 14px; }
+  .tk-faces { grid-row: 3; margin-top: 22px; gap: 0; }
+  .tk-copy .tk-ctas { grid-row: 4; margin-top: 18px; justify-self: center; justify-content: center; }
+  .tk-lede { grid-row: 5; margin-top: 34px; }
+  .tk-foot { grid-row: 6; margin-top: 26px; }
+  .tk-hint, .tk-face .n { display: none; }
+  .tk-face { padding: 0 10px 0 26px; font-size: 14px; white-space: nowrap; }
+  .tk-face::before { left: 8px; }
+}
+
+/* =====================================================================================================================
+   chapters
+   ================================================================================================================== */
+.tk main > section:not(.tk-hero) { position: relative; padding-top: clamp(96px, 13vw, 190px); }
+.tk-sh .sh-label { color: var(--q); }
+
+/* ---------- about: the four kinds of place, a coin rolling past them ---------- */
+.tk-about-body { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); margin-top: clamp(30px, 4vw, 56px); }
+.tk-about-lead { grid-column: 3 / span 5; margin: 0; font: 500 clamp(20px, 1.75vw, 27px)/1.3 var(--display); letter-spacing: -.016em; color: var(--ink-strong); text-wrap: pretty; }
+.tk-gives { grid-column: 9 / span 4; list-style: none; margin: 4px 0 0; padding: 0; }
+.tk-gives li { display: grid; grid-template-columns: 34px 1fr; padding: 12px 0; border-top: 1px solid var(--rule); font-size: 16px; color: var(--body); }
+.tk-gives li:last-child { border-bottom: 1px solid var(--rule); }
+.tk-gives .mono { color: var(--q); padding-top: 3px; }
+.tk-row {
+  position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(16px, 3vw, 52px);
+  margin-top: clamp(56px, 7vw, 104px); padding-bottom: clamp(70px, 7vw, 110px);
+}
+.tk-place:nth-child(2) { margin-top: clamp(30px, 4vw, 64px); }
+.tk-place:nth-child(3) { margin-top: clamp(12px, 1.6vw, 26px); }
+.tk-place:nth-child(4) { margin-top: clamp(44px, 5.6vw, 88px); }
+.tk-place figcaption { display: flex; gap: 10px; align-items: baseline; font: 500 clamp(17px, 1.4vw, 21px)/1.2 var(--display); letter-spacing: -.016em; color: var(--ink-strong) !important; }
+.tk-place figcaption .mono { font-size: 11.5px; color: var(--q) !important; }
+/* the coin that rolls along the row as you read down (js/token.js): every place it passes is part of one economy */
+.tk-roll { position: absolute; left: 0; bottom: 6px; width: clamp(48px, 5vw, 76px); pointer-events: none; z-index: 3; will-change: transform; }
+.tk-roll img { width: 100%; height: auto; position: relative; z-index: 1; }
+.tk-roll .sh { position: absolute; left: 6%; right: -22%; bottom: -5px; height: 12px; border-radius: 50%; background: radial-gradient(closest-side, rgba(92, 38, 24, .5), rgba(92, 38, 24, 0)); filter: blur(1px); transform-origin: 30% 50%; }
+
+/* ---------- what it answers: loyalty (stacks that grow) and cashback (the film's tag) ---------- */
+.tk-answers-head { margin-bottom: clamp(48px, 6vw, 96px); }
+.tk-answer { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: end; padding: clamp(40px, 5vw, 72px) 0; border-top: 1px solid var(--rule); }
+.tk-answer-copy { grid-column: 1 / span 5; align-self: center; }
+.tk-answer-copy .pchips { margin-bottom: 26px; }
+.tk-answer-copy h3 { max-width: 15em; }
+.tk-answer-copy p { margin: 18px 0 22px; max-width: 30em; font-size: 16.5px; line-height: 1.58; color: var(--body); text-wrap: pretty; }
+.tk-answers .pchip.is-on { --pc-ink: var(--teal-ink); }
+
+.tk-stacks { grid-column: 7 / span 6; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(10px, 2vw, 32px); align-items: end; }
+.tk-col { margin: 0; display: flex; flex-direction: column; align-items: center; }
+.tk-col figcaption { margin-top: 18px; text-align: center; font: 500 clamp(14px, 1.1vw, 16.5px)/1.3 var(--text); color: var(--ink-strong); max-width: 11em; }
+.tk-col figcaption .mono { display: block; margin-bottom: 6px; font-size: 11px; color: var(--q); }
+/* a stack of the film's coins: one rendered coin (img/token/coin-flat.webp, S19's light) laid on itself n times */
+.tk-pile { --cw: clamp(84px, 9vw, 150px); position: relative; width: var(--cw); height: calc(var(--cw) * .5 + var(--n, 4) * var(--cw) * .118); }
+.tk-pile .c { position: absolute; left: 0; width: var(--cw); aspect-ratio: 640 / 400; background: url(../img/token/coin-flat.webp) center / 155% auto no-repeat; transform: translate(var(--jx, 0), 0); }
+.tk-pile .c { height: calc(var(--cw) * .496); aspect-ratio: auto; background: url(../img/token/coin-flat.webp) 49.9% 51.6% / 129.6% auto no-repeat; }
+.tk-pile .c.sh { bottom: calc(var(--cw) * -.035); left: 4%; background-image: url(../img/token/coin-flat-sh.webp); background-position: 52% 64%; background-size: 108% auto; opacity: .2; filter: blur(2px); }
+/* the pile's cast shadow: falls right and back (up the screen), longer as the pile grows */
+.tk-pile .pile-cast {
+  position: absolute; left: 40%; bottom: calc(var(--cw) * .08); width: calc(var(--cw) * .7); height: calc(var(--cw) * (.2 + var(--h, 4) * .075));
+  background: linear-gradient(to top, rgba(var(--sh), .3), rgba(var(--sh), .08) 60%, rgba(var(--sh), 0));
+  transform-origin: 0 100%; transform: skewX(-52deg) scaleY(.55); filter: blur(10px); mix-blend-mode: multiply; border-radius: 40% 40% 0 0;
+  transition: opacity .3s;
+}
+
+.tk-tagwrap { grid-column: 7 / span 6; display: flex; flex-direction: column; align-items: center; padding-top: 10px; }
+.tk-tag { position: relative; width: clamp(240px, 27vw, 390px); padding-top: clamp(90px, 9vw, 130px); transform-origin: 50% 0; }
+.tk-tag-string { position: absolute; z-index: 2; left: 50%; top: 0; width: 1.5px; height: calc(clamp(90px, 9vw, 130px) + 25px); margin-left: -1px; background: linear-gradient(#B89A72, #9E7D57); border-radius: 1px; }
+.tk-tag-string::after { content: ''; position: absolute; left: -3px; bottom: -3px; width: 7.5px; height: 7.5px; border-radius: 50%; background: #A7845C; }
+.tk-tag-card {
+  position: relative; display: grid; justify-items: center; padding: clamp(46px, 4.4vw, 60px) 22px clamp(26px, 2.6vw, 36px);
+  background: linear-gradient(170deg, #FBF8F2, #F2ECE2); border-radius: 10px;
+  box-shadow: 0 0 0 .5px rgba(96, 76, 56, .18), 0 1px 0 rgba(255, 255, 255, .7) inset, 14px 24px 34px -18px rgba(96, 76, 56, .55), 4px 6px 10px -6px rgba(96, 76, 56, .35);
+  color: var(--ink);
+}
+.tk-tag-hole { position: absolute; top: 18px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--bone); box-shadow: inset 1px 2px 3px rgba(96, 76, 56, .45), 0 0 0 4px #EFE6D6; }
+.tk-tag-k { font: 400 clamp(16px, 1.4vw, 20px)/1 var(--display); color: #514a43; letter-spacing: -.01em; }
+.tk-tag-big { display: flex; align-items: baseline; gap: 8px; margin-top: 12px; font: 400 clamp(56px, 6vw, 88px)/.92 var(--display); letter-spacing: -.045em; color: #1f1b18; }
+.tk-tag-big small { font: 400 clamp(13px, 1vw, 15px)/1 var(--mono); letter-spacing: .02em; color: #6a625a; }
+.tk-tag-rule { width: 62%; height: 1px; margin: 18px 0 14px; background: rgba(40, 40, 40, .16); }
+.tk-tag-s { font: 500 clamp(14px, 1.1vw, 16px)/1.2 var(--text); color: var(--teal); }
+.tk-tag-note { margin: 30px 0 0; color: var(--q); text-align: center; max-width: 30em; }
+
+/* ---------- the app (teal): the shop film beside the shelf of what is in it ---------- */
+/* the app chapter is a sheet of the film's teal paper laid on the bone (as the footer's end card is): rounded, lit from
+   the upper left, grained, its edge catching the light */
+.tk main > section.tk-app {
+  margin: clamp(80px, 9vw, 140px) clamp(8px, 1.2vw, 18px) 0; padding: clamp(80px, 9vw, 140px) 0 clamp(80px, 9vw, 130px);
+  background: #076D72; border-radius: clamp(18px, 2.2vw, 32px); isolation: isolate;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .14) inset, 0 30px 60px -40px rgba(0, 28, 30, .55);
+}
+.tk-app::before { content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none;
+  background: radial-gradient(90% 70% at 6% -8%, rgba(255, 253, 247, .3), rgba(255, 253, 247, 0) 60%), radial-gradient(70% 60% at 100% 110%, rgba(0, 20, 22, .3), rgba(0, 20, 22, 0) 70%); }
+.tk-app::after { content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none;
+  background: url(../img/grain.png) repeat; background-size: 256px 256px; mix-blend-mode: overlay; opacity: .5; }
+.tk-app-in { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center; }
+.tk-app-film { grid-column: 1 / span 4; }
+.tk-app-film .plate { width: min(100%, 360px); }
+.tk-app-copy { grid-column: 6 / span 7; }
+.tk-app-copy .sh > * { grid-column: 1 / -1; }
+.tk-shelf {
+  list-style: none; margin: clamp(36px, 4vw, 56px) 0 clamp(34px, 3.6vw, 48px); padding: 0;
+  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--rule);
+}
+.tk-shelf li { position: relative; padding: 16px 0 16px; border-bottom: 1px solid var(--rule); font: 500 clamp(17px, 1.5vw, 23px)/1.15 var(--display); letter-spacing: -.016em; color: var(--fg); }
+.tk-shelf li:not(:nth-child(3n + 1)) { padding-left: 18px; border-left: 1px solid var(--rule); }
+.tk-shelf li.is-token { color: #FFF8F1; }
+.tk-shelf li.is-token .mono { display: block; margin-top: 6px; font-size: 11px; color: #E8B8A4; letter-spacing: .08em; text-transform: uppercase; }
+.tk-shelf li.is-token::before { content: ''; position: absolute; inset: 6px 6px 6px 8px; border-radius: 10px; background: rgba(199, 126, 105, .26); z-index: -1; }
+
+/* ---------- holders: the band, the perks, the offers film ---------- */
+.tk-early { padding-top: 0 !important; overflow: hidden; }
+.tk-band { padding: clamp(80px, 10vw, 150px) 0 clamp(50px, 6vw, 90px); white-space: nowrap; }
+.tk-band-line { margin: 0; display: inline-flex; align-items: center; gap: .32em; font: 500 clamp(64px, 11vw, 190px)/.9 var(--display); letter-spacing: -.045em; color: rgba(255, 248, 241, .9); will-change: transform; }
+.tk-band-line i { display: inline-block; width: .16em; height: .16em; border-radius: 50%; background: rgba(52, 24, 16, .5); }
+.tk-band-line span:nth-of-type(even) { color: transparent; -webkit-text-stroke: 0; color: rgba(52, 24, 16, .2); }
+.tk-early-in { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: end; }
+.tk-early-copy { grid-column: 1 / span 7; }
+.tk-early-copy .sh > * { grid-column: 1 / -1; }
+.tk-perks { list-style: none; margin: clamp(30px, 3.6vw, 50px) 0 30px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: clamp(20px, 3vw, 44px); }
+.tk-perks li { display: grid; grid-template-columns: 34px 1fr; row-gap: 6px; padding: 18px 0; border-top: 1px solid var(--rule); }
+.tk-perks .mono { grid-row: 1 / span 2; color: var(--q); padding-top: 4px; }
+.tk-perks b { font: 500 clamp(18px, 1.5vw, 22px)/1.2 var(--display); letter-spacing: -.016em; color: var(--ink-strong); }
+.tk-perks span:not(.mono) { font-size: 15px; line-height: 1.5; color: var(--body); }
+.tk-early-film { grid-column: 9 / span 4; }
+.tk-early-film .plate { width: min(100%, 330px); margin-left: auto; }
+.tk-early-film figcaption { text-align: right; }
+
+/* ---------- the token, page by page: four doors ---------- */
+.tk-doors { list-style: none; margin: clamp(48px, 6vw, 88px) 0 0; padding: 0; border-top: 1px solid var(--rule); }
+.tk-door a {
+  position: relative; display: grid; grid-template-columns: 1fr 3fr 4fr 4fr 40px; align-items: center; column-gap: var(--col-gap);
+  padding: clamp(24px, 2.8vw, 40px) 0; border-bottom: 1px solid var(--rule); text-decoration: none; color: inherit;
+  transition: background-color .4s;
+}
+.tk-door a::before { content: ''; position: absolute; inset: 0 calc(var(--gut) * -1); background: rgba(199, 126, 105, .08); opacity: 0; transition: opacity .4s; z-index: -1; }
+.tk-door a:hover::before, .tk-door a:focus-visible::before { opacity: 1; }
+.tk-door .dn { color: var(--q); align-self: start; padding-top: .7em; }
+.tk-door .dt { font: 500 clamp(30px, 3.3vw, 54px)/1 var(--display); letter-spacing: -.034em; color: var(--fg); transition: transform .5s var(--ease-out); }
+.tk-door a:hover .dt { transform: translateX(8px); }
+.tk-door .dd { font-size: 15.5px; line-height: 1.5; color: var(--body); max-width: 26em; text-wrap: pretty; }
+.tk-door .dv { font: 400 12px/1.3 var(--mono); color: var(--q); }
+.tk-door .dgo { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1px var(--rule); color: var(--fg); transition: background-color .35s, color .35s, transform .45s var(--ease-out); }
+.tk-door .dgo svg { width: 15px; height: 10px; }
+.tk-door a:hover .dgo { background: var(--teal); color: #fff; box-shadow: none; transform: translateX(3px); }
+.dv-figs { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: baseline; }
+.dv-figs b { font: 500 clamp(18px, 1.5vw, 23px)/1 var(--display); letter-spacing: -.02em; color: var(--fg); }
+.dv-figs i { font-style: normal; }
+.dv-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; gap: 2px; }
+.dv-bar i { flex: var(--p) 0 0; background: #C77E69; }
+.dv-bar i:nth-child(2) { background: #B8925A; }
+.dv-bar i:nth-child(3) { background: var(--teal); }
+.dv-bar i.tbp { background: repeating-linear-gradient(135deg, rgba(11, 63, 68, .2) 0 1.5px, transparent 1.5px 6px); box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .22); border-radius: 0 7px 7px 0; }
+.dv-key { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin-top: 12px; }
+.dv-key span::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 2px; background: #C77E69; }
+.dv-key span:nth-child(2)::before { background: #B8925A; }
+.dv-key span:nth-child(3)::before { background: var(--teal); }
+.dv-key span:nth-child(4)::before { background: none; box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .4); }
+.dv-steps, .dv-q { display: flex; align-items: center; gap: 0; }
+.dv-steps i, .dv-q i { font-style: normal; position: relative; flex: 1; padding-top: 18px; }
+.dv-steps i::before, .dv-q i::before { content: ''; position: absolute; left: 0; top: 4px; width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.2px var(--teal); background: var(--bone-lt); z-index: 1; }
+.dv-steps i::after, .dv-q i::after { content: ''; position: absolute; left: 0; right: 0; top: 7px; height: 1px; background: rgba(0, 121, 129, .35); }
+.dv-steps i:last-child::after, .dv-q i:last-child::after { right: auto; width: 0; }
+
+/* ---------- who we work with: four kinds of place, their films ---------- */
+.tk-partners-in { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); }
+.tk-partners-in > .sh { grid-column: 1 / span 12; }
+.tk-kinds { grid-column: 1 / span 8; list-style: none; margin: clamp(46px, 5vw, 80px) 0 0; padding: 0; }
+.tk-kinds li { position: relative; padding: clamp(6px, .8vw, 12px) 0; border-bottom: 1px solid var(--rule); cursor: default; }
+.tk-kinds .k { display: inline-block; font: 500 clamp(46px, 7.2vw, 128px)/1 var(--display); letter-spacing: -.045em; color: rgba(11, 63, 68, .2); transition: color .5s var(--ease-out), transform .6s var(--ease-out); }
+.tk-kinds li.is-on .k { color: var(--teal-ink); transform: translateX(clamp(8px, 1.2vw, 18px)); }
+.tk-kinds-film { grid-column: 10 / span 3; align-self: center; position: sticky; top: 18vh; margin-top: clamp(46px, 5vw, 80px); }
+.tk-kinds-film .plate { width: min(100%, 300px); margin-left: auto; }
+.tk-kinds-film video { transition: opacity .35s; }
+.tk-partners-foot { grid-column: 1 / span 12; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 30px; margin-top: clamp(40px, 4vw, 60px); }
+.tk-logos { flex: 1 1 420px; min-height: 92px; display: grid; place-items: center; color: var(--q); }
+
+/* ---------- invest: the last coin lands on the pile ---------- */
+.tk-join { padding-bottom: clamp(30px, 5vw, 70px); }
+.tk-join-in { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: end; }
+.tk-join-copy { grid-column: 1 / span 8; }
+.tk-join-copy .t-1 { color: var(--fg); }
+.tk-join-text { margin: clamp(22px, 2.6vw, 34px) 0 clamp(26px, 3vw, 38px); font: 500 clamp(19px, 1.6vw, 25px)/1.3 var(--display); letter-spacing: -.014em; color: var(--ink-strong); }
+.tk-join-copy .tk-risk { margin-top: 26px; }
+.tk-join-more { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 26px 0 0; }
+.tk-join-pile { grid-column: 10 / span 3; display: flex; justify-content: center; padding-bottom: 10px; }
+.tk-join-pile .tk-pile { --cw: clamp(110px, 12vw, 190px); }
+
+/* ---------- phones and tablets ---------- */
+@media (max-width: 1100px) {
+  .tk-about-lead { grid-column: 1 / span 7; }
+  .tk-gives { grid-column: 8 / span 5; }
+  .tk-door a { grid-template-columns: 1fr 4fr 6fr 40px; }
+  .tk-door .dv { grid-column: 2 / span 2; grid-row: 2; margin-top: 18px; }
+  .tk-door .dgo { grid-column: 4; grid-row: 1; }
+  .tk-app-film { grid-column: 1 / span 5; }
+  .tk-app-copy { grid-column: 6 / span 7; }
+  .tk-early-copy { grid-column: 1 / span 8; }
+  .tk-early-film { grid-column: 9 / span 4; }
+}
+@media (max-width: 760px) {
+  .tk main > section:not(.tk-hero) { padding-top: 88px; }
+  .tk-about-body { display: block; margin-top: 26px; }
+  .tk-gives { margin-top: 26px; }
+  .tk-row { grid-template-columns: 1fr 1fr; row-gap: 40px; padding-bottom: 80px; }
+  .tk-place:nth-child(n) { margin-top: 0; }
+  .tk-place:nth-child(even) { margin-top: 36px; }
+  .tk-answer { display: block; padding: 40px 0 48px; }
+  .tk-stacks { margin-top: 36px; gap: 8px; }
+  .tk-pile { --cw: clamp(72px, 25vw, 110px); }
+  .tk-col figcaption { font-size: 13.5px; }
+  .tk-tagwrap { margin-top: 30px; }
+  .tk-app-in { display: flex; flex-direction: column-reverse; align-items: stretch; }
+  .tk-app-film { margin-top: 44px; }
+  .tk-app-film .plate { width: min(64vw, 280px); margin: 0 auto; }
+  .tk-shelf li { font-size: 16px; padding: 13px 0; }
+  .tk-shelf li:not(:nth-child(3n + 1)) { padding-left: 10px; }
+  .tk-early-in { display: block; }
+  .tk-perks { grid-template-columns: 1fr; }
+  .tk-early-film { margin-top: 36px; }
+  .tk-early-film .plate { width: min(62vw, 270px); margin: 0 auto; }
+  .tk-early-film figcaption { text-align: center; }
+  .tk-door a { grid-template-columns: 34px 1fr 40px; row-gap: 10px; }
+  .tk-door .dn { grid-column: 1; grid-row: 1; padding-top: .5em; }
+  .tk-door .dt { grid-column: 2; grid-row: 1; }
+  .tk-door .dgo { grid-column: 3; grid-row: 1; }
+  .tk-door .dd { grid-column: 2 / span 2; grid-row: 2; }
+  .tk-door .dv { grid-column: 2 / span 2; grid-row: 3; margin-top: 8px; }
+  .tk-kinds { grid-column: 1 / -1; }
+  .tk-kinds-film { display: none; }
+  .tk-join-in { display: block; }
+  .tk-join-pile { justify-content: flex-start; margin-top: 40px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .tk-band-line { transform: none !important; }
+  .tk-hint { display: none; }
+  .tk-slot { cursor: default; }
+}

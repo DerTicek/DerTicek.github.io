@@ -10,8 +10,10 @@
 <link rel="preload" href="../assets/fonts/RedHatDisplay-VF.ttf" as="font" type="font/ttf" crossorigin>
 <link rel="stylesheet" href="../assets/fonts/fonts.css">
 <link rel="stylesheet" href="css/paper.css">
+<link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/home.css">
 <link rel="stylesheet" href="css/helper.css">
+<link rel="stylesheet" href="css/home-story.css">
 <link rel="modulepreload" href="../assets/vendor/three.module.min.js">
 <meta name="robots" content="noindex, nofollow">
 <meta property="og:title" content="VIBEZ hero: the Pin Ring">
@@ -22,7 +24,7 @@
 <meta name="twitter:card" content="summary_large_image">
 <style id="showcase">
 /* showcase: the hero only */
-main > section:not(.hero), body > footer, main footer, .foot { display: none !important; }
+main > :not(.hero), body > footer, main footer, .foot, .site-foot { display: none !important; }
 </style>
 </head>
 <body>
@@ -30,29 +32,106 @@ main > section:not(.hero), body > footer, main footer, .foot { display: none !im
 <div class="ground" aria-hidden="true"></div>
 <a class="skip" href="#main">Skip to content</a>
 
-<header class="mast">
+<!-- site:header -->
+<script>
+/* page transitions, the arriving half (the leaving half is in js/site.js; the look is in css/site.css). It has to be
+   here, inline before the page's first paint, to catch 'pagereveal'. The page opens out of the pin's dot where the last
+   page was left, through a round window with a mint rim; the dot itself flies to this page's place in the nav. */
+(() => {
+  if (!('CSSViewTransitionRule' in window)) return;
+  const R = document.documentElement;
+  addEventListener('pagereveal', (e) => {
+    const vt = e.viewTransition; if (!vt) return;
+    let o = null;
+    try { o = JSON.parse(sessionStorage.getItem('vz-pt') || 'null'); sessionStorage.removeItem('vz-pt'); } catch (_) {}
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const W = innerWidth, H = innerHeight, fresh = o && Date.now() - o.t < 9000;
+    const x = fresh ? Math.min(W, Math.max(0, o.x)) : W / 2, y = fresh ? Math.min(H, Math.max(0, o.y)) : H * 0.42;
+    const far = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) + 12;
+    R.style.setProperty('--pt-x', x + 'px'); R.style.setProperty('--pt-y', y + 'px'); R.style.setProperty('--pt-far', far + 'px');
+    R.style.setProperty('--pt-d', (0.62 + Math.min(0.26, far / 7000)).toFixed(3) + 's');
+    R.classList.add('pt-on');
+    const add = (cls, xy) => { const n = document.createElement(cls === 'pt-rim' ? 'div' : 'i'); n.className = cls; n.setAttribute('aria-hidden', 'true'); if (xy) { n.style.left = x + 'px'; n.style.top = y + 'px'; } document.body.appendChild(n); return n; };
+    const rim = add('pt-rim');
+    const here = document.querySelector('.mast .here');
+    let dot = null;
+    if (here && here.getClientRects().length && getComputedStyle(here.closest('.mast-nav')).display !== 'none') here.classList.add('pt-dst');
+    else if (fresh) { dot = add('pt-dot is-new pt-dst', true); }
+    const skip = () => { try { vt.skipTransition(); } catch (_) {} };
+    const evs = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+    evs.forEach((t) => addEventListener(t, skip, { once: true, passive: true }));
+    vt.finished.finally(() => {
+      R.classList.remove('pt-on'); rim.remove(); dot && dot.remove(); here && here.classList.remove('pt-dst');
+      evs.forEach((t) => removeEventListener(t, skip));
+    });
+  });
+})();
+</script>
+<script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"selector_matches":"[target],[download],[data-no-pt]"}}]},"eagerness":"moderate"}]}</script>
+<header class="mast" data-tone="light">
   <div class="mast-id">
-    <a class="brand" href="./" aria-label="VIBEZ, home"><img src="../assets/brand/wordmark-teal.svg" alt="VIBEZ" width="104" height="45"></a>
+    <a class="brand" href="index.html" aria-label="VIBEZ, home"><img class="wm-dark" src="../assets/brand/wordmark-teal.svg" alt="VIBEZ" width="104" height="45"><img class="wm-light" src="../assets/brand/wordmark-white.svg" alt="" width="104" height="45"></a>
     <p class="mast-where">London<span class="sep" aria-hidden="true">·</span>Dubai<span class="sep" aria-hidden="true">·</span>Istanbul</p>
   </div>
   <nav class="mast-nav" aria-label="Main">
     <ul class="mast-main">
-      <li><a href="#app">The app</a></li>
-      <li><a href="#how">Travel</a></li>
-      <li><a href="#rewards">Rewards</a></li>
-      <li><a href="#cities">Cities</a></li>
+      <li><a href="app.html" data-nav="app">The app</a></li>
+      <li><a href="going-out.html" data-nav="going-out">Going out</a></li>
+      <li><a href="travel.html" data-nav="travel">Travel</a></li>
+      <li><a href="rewards.html" data-nav="rewards">Rewards</a></li>
+      <li><a href="cities.html" data-nav="cities">Cities</a></li>
     </ul>
     <ul class="mast-more">
-      <li><a href="#venues">For venues</a></li>
-      <li><a href="#journal">Journal</a></li>
-      <li><a href="#">Token<span class="ne" aria-hidden="true">↗</span></a></li>
+      <li><a href="business.html" data-nav="business">For venues</a></li>
+      <li><a href="#" data-nav="token">Token<span class="ne" aria-hidden="true">↗</span></a></li>
     </ul>
   </nav>
-  <a class="mast-cta" href="#get">Get the app</a>
-  <button class="mast-menu" type="button" aria-label="Open menu"><span></span></button>
+  <a class="mast-cta" href="#get-app"><span class="roll" data-t="Get the app"><span>Get the app</span></span></a>
+  <button class="mast-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="msheet"><span></span></button>
 </header>
+<div class="msheet" id="msheet" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+  <div class="msheet-top">
+    <a class="brand" href="index.html" aria-label="VIBEZ, home"><img src="../assets/brand/wordmark-teal.svg" alt="VIBEZ" width="104" height="45"></a>
+    <button class="msheet-x" type="button" aria-label="Close menu"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg></button>
+  </div>
+  <nav aria-label="Menu">
+    <ul class="msheet-main">
+      <li style="--i:0"><a href="app.html" data-nav="app"><span class="n reveal-i">01</span><span class="t"><span class="tw"><span>The app</span></span></span><span class="print-xs reveal-i"><img src="img/shell/t-shop.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+      <li style="--i:1"><a href="going-out.html" data-nav="going-out"><span class="n reveal-i">02</span><span class="t"><span class="tw"><span>Going out</span></span></span><span class="print-xs reveal-i"><img src="img/shell/t-table.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+      <li style="--i:2"><a href="travel.html" data-nav="travel"><span class="n reveal-i">03</span><span class="t"><span class="tw"><span>Travel</span></span></span><span class="print-xs reveal-i"><img src="img/shell/t-flight.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+      <li style="--i:3"><a href="rewards.html" data-nav="rewards"><span class="n reveal-i">04</span><span class="t"><span class="tw"><span>Rewards</span></span></span><span class="print-xs reveal-i"><img src="img/shell/t-points.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+      <li style="--i:4"><a href="cities.html" data-nav="cities"><span class="n reveal-i">05</span><span class="t"><span class="tw"><span>Cities</span></span></span><span class="print-xs reveal-i"><img src="img/shell/t-favourites.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+    </ul>
+    <ul class="msheet-more reveal-i" style="--i:5">
+      <li><a href="business.html" data-nav="business">For venues</a></li>
+      <li><a href="about.html" data-nav="about">About</a></li>
+      <li><a href="faq.html" data-nav="faq">FAQ</a></li>
+      <li><a href="#" data-nav="token">The VIBEZ Token<span class="ne" aria-hidden="true">&nbsp;↗</span></a></li>
+    </ul>
+  </nav>
+  <nav class="msheet-problems reveal-i" style="--i:6" aria-label="Six problems, six answers">
+    <p class="label">Your problem, solved</p>
+    <ul class="pchips">
+      <li><a class="pchip" href="app.html#time"><span class="pc-n">01</span>Time / Speed</a></li>
+      <li><a class="pchip" href="app.html#clarity"><span class="pc-n">02</span>Clarity</a></li>
+      <li><a class="pchip" href="going-out.html#certainty"><span class="pc-n">03</span>Certainty</a></li>
+      <li><a class="pchip" href="going-out.html#connection"><span class="pc-n">04</span>Connection</a></li>
+      <li><a class="pchip" href="rewards.html#loyalty"><span class="pc-n">05</span>Loyalty</a></li>
+      <li><a class="pchip" href="rewards.html#cashback"><span class="pc-n">06</span>Cashback</a></li>
+    </ul>
+  </nav>
+  <div class="msheet-foot reveal-i" style="--i:7">
+    <div class="badges">
+      <a href="#get-app" data-close-menu aria-label="Download on the App Store"><img src="../assets/brand/badge-ios.svg" alt="Download on the App Store" width="120" height="40"></a>
+      <a href="#get-app" data-close-menu aria-label="Get it on Google Play"><img src="../assets/brand/badge-play.png" alt="Get it on Google Play" width="134" height="40"></a>
+    </div>
+    <p class="mono">London · Dubai · Istanbul</p>
+  </div>
+</div>
+<span class="msheet-rim" aria-hidden="true" hidden></span>
+<!-- /site:header -->
 
-<main id="main">
+<main id="main" data-page="home">
   <!-- 00 · Hero: the Pin Ring -->
   <section class="hero" id="top" aria-label="VIBEZ, own your night">
     <canvas class="hero-gl" aria-hidden="true"></canvas>
@@ -98,149 +177,417 @@ main > section:not(.hero), body > footer, main footer, .foot { display: none !im
     </div>
   </section>
 
-  <!-- 01 · Statement + the four doors -->
-  <section class="chapter statement wrap" id="app">
-    <div class="grid">
-      <p class="label s-label">01 — The app</p>
-      <h2 class="statement-text reveal">For locals and tourists, VIBEZ brings the city to life<span class="stop">.</span> <span class="lo">Discover the best events, cafes, restaurants and more, all in one app.</span></h2>
-      <p class="statement-about">With a focus on user experience and a reward system of its own, VIBEZ is a new approach to managing your social life, for locals and tourists alike.</p>
+  <!-- ======================================================================================================
+       Below the hero (the home agent's, 5 Dec): css/home-story.css, js/home-story.js.
+       Six people, six problems, each answered by VIBEZ with its film; how it works; the cities; create the moment;
+       join. Every film here is the launch film's own (assets/film/), the things around the prints are rendered from
+       its Blender scenes (img/home/: the coins, the pegs, the brass posts, the rope, the ticket, the clouds).
+       ====================================================================================================== -->
+
+  <!-- 01 · The six problems: the index of the story -->
+  <section class="hs-intro wrap" id="problems" aria-labelledby="hs-intro-h">
+    <div class="hs-intro-head">
+      <p class="hs-label">Six problems, one app</p>
+      <h2 class="hs-h2 reveal" id="hs-intro-h">Everyone has their own problem<span class="stop">.</span></h2>
+      <p class="hs-lede">Too many apps to manage your social and travel plans? Whatever yours is, VIBEZ answers it in one app. Find yours.</p>
     </div>
-    <div class="doors grid">
-      <article class="door d1">
-        <div class="plate"><div class="print"><video muted loop playsinline preload="none" poster="media/posters/nearby.jpg" data-src="media/loops/nearby.mp4" aria-label="A brass compass with the VIBEZ pin as its needle; a guitar, a palm and a coffee around it"></video></div><span class="cast"></span><span class="contact"></span></div>
-        <div class="caption"><span class="mono">01 — Discover</span><h3>Things to do near you.</h3><p>Restaurants, clubs, cafes, events and attractions, with photos, reviews and ratings.</p><a class="link" href="#how">The app <span aria-hidden="true">→</span></a></div>
-      </article>
-      <article class="door d2">
-        <div class="plate"><div class="print"><video muted loop playsinline preload="none" poster="media/posters/venues.jpg" data-src="media/loops/venues.mp4" aria-label="An arched door with a split-flap clock at 19:30 and a red carpet marked Reserved"></video></div><span class="cast"></span><span class="contact"></span></div>
-        <div class="caption"><span class="mono">02 — Book</span><h3>Reserve in real time.</h3><p>Check live availability and book tables, venues, tickets, flights and hotels in the app.</p><a class="link" href="#how">Travel <span aria-hidden="true">→</span></a></div>
-      </article>
-      <article class="door d3">
-        <div class="plate"><div class="print"><video muted loop playsinline preload="none" poster="media/posters/friends.jpg" data-src="media/loops/friends.mp4" aria-label="A paper city block with little figures walking to a sign that says Meet at 9?"></video></div><span class="cast"></span><span class="contact"></span></div>
-        <div class="caption"><span class="mono">03 — Go out together</span><h3>See who’s out.</h3><p>Friends and new faces nearby. Invite friends in one click and meet up.</p><a class="link" href="#cities">Cities <span aria-hidden="true">→</span></a></div>
-      </article>
-      <article class="door d4">
-        <div class="plate"><div class="print"><video muted loop playsinline preload="none" poster="media/posters/offers.jpg" data-src="media/loops/offers.mp4" aria-label="A net catching falling offer tags"></video></div><span class="cast"></span><span class="contact"></span></div>
-        <div class="caption"><span class="mono">04 — Earn</span><h3>Catch the best offers.</h3><p>Points and cashback on every visit, and offers picked for you.</p><a class="link" href="#rewards">Rewards <span aria-hidden="true">→</span></a></div>
-      </article>
-    </div>
+    <ol class="hs-index">
+      <li><a href="#p-time"><span class="ix-n">01</span><span class="ix-name">Time <i>/</i> Speed</span><span class="ix-ans">It can be easier and faster</span></a></li>
+      <li><a href="#p-clarity"><span class="ix-n">02</span><span class="ix-name">Clarity</span><span class="ix-ans">Find new favourites</span></a></li>
+      <li><a href="#p-certainty"><span class="ix-n">03</span><span class="ix-name">Certainty</span><span class="ix-ans">Reserve in real time</span></a></li>
+      <li><a href="#p-connection"><span class="ix-n">04</span><span class="ix-name">Connection</span><span class="ix-ans">See who’s out</span></a></li>
+      <li><a href="#p-loyalty"><span class="ix-n">05</span><span class="ix-name">Loyalty</span><span class="ix-ans">Grow your status</span></a></li>
+      <li><a href="#p-cashback"><span class="ix-n">06</span><span class="ix-name">Cashback</span><span class="ix-ans">Earn points and cashback</span></a></li>
+    </ol>
   </section>
 
-  <!-- 02 · How it works: the film's middle chapter, scrubbed by scroll -->
-  <section class="chapter scrub" id="how" aria-label="How it works">
-    <div class="scrub-pin">
-      <div class="wrap scrub-in">
-        <div class="scrub-copy">
-          <p class="label">02 — How it works</p>
-          <div class="scrub-titles" aria-live="polite">
-            <h2 class="st is-on" data-i="0">All in one place<span class="stop">.</span></h2>
-            <h2 class="st" data-i="1">Planning a trip<span class="stop">.</span></h2>
-            <h2 class="st" data-i="2">Book your flight<span class="stop">.</span></h2>
-            <h2 class="st" data-i="3">And your stay<span class="stop">.</span></h2>
-            <h2 class="st" data-i="4">Find restaurants<span class="stop">.</span> <span class="lo">Book a table.</span></h2>
-            <h2 class="st" data-i="5">Find new favourites<span class="stop">.</span></h2>
-            <h2 class="st" data-i="6">Reserve the best venues in real time<span class="stop">.</span></h2>
-            <h2 class="st" data-i="7">Catch the best offers<span class="stop">.</span></h2>
+  <!-- 02 · The story: one person, one problem, one answer, six times. The bar keeps the six in view; the pin marks
+       where you are. Each beat holds still (sticky) while its film plays and its things step out on to the page. -->
+  <div class="story" id="story">
+    <nav class="story-bar" aria-label="The six problems">
+      <ol>
+        <li><a href="#p-time"><span class="sb-n">01</span><span class="sb-t">Time / Speed</span></a></li>
+        <li><a href="#p-clarity"><span class="sb-n">02</span><span class="sb-t">Clarity</span></a></li>
+        <li><a href="#p-certainty"><span class="sb-n">03</span><span class="sb-t">Certainty</span></a></li>
+        <li><a href="#p-connection"><span class="sb-n">04</span><span class="sb-t">Connection</span></a></li>
+        <li><a href="#p-loyalty"><span class="sb-n">05</span><span class="sb-t">Loyalty</span></a></li>
+        <li><a href="#p-cashback"><span class="sb-n">06</span><span class="sb-t">Cashback</span></a></li>
+      </ol>
+      <span class="sb-pin" aria-hidden="true"><img src="../assets/brand/pin-teal.svg" alt="" width="14" height="21"></span>
+      <span class="sb-line" aria-hidden="true"><i></i></span>
+    </nav>
+
+    <!-- 01 Time / Speed: night, the man on his sofa, app after app; the pin lands and the lights come on -->
+    <section class="beat b-time is-right" id="p-time" data-beat="time" aria-labelledby="p-time-h">
+      <div class="beat-stage">
+        <div class="beat-copy">
+          <p class="beat-name"><span class="bn-n">01</span><span class="bn-t">Time / Speed</span></p>
+          <div class="chat chat-film">
+            <p class="bubble"><span class="sr">He says: </span>Hours of searching, app after app.</p>
           </div>
-          <div class="scrub-lines">
-            <p class="sl is-on">Social, entertainment and travel, in one app.</p>
-            <p class="sl">From planning to arriving, with Google Maps and Uber.</p>
-            <p class="sl">1,700+ airlines, at member prices.</p>
-            <p class="sl">3 million+ hotels. Earn up to 10% back on eligible bookings.</p>
-            <p class="sl">Check real-time availability and book in the app.</p>
-            <p class="sl">Tips from people who’ve been there. Save places, make lists by city.</p>
-            <p class="sl">Clubs, events and attractions, with live availability.</p>
-            <p class="sl">Recommendations and offers that match your interests.</p>
-          </div>
-          <ol class="scrub-steps mono">
-            <li class="is-on">Box</li><li>Trip</li><li>Flight</li><li>Stay</li><li>Table</li><li>Favourites</li><li>Venues</li><li>Offers</li>
-          </ol>
+          <h2 class="beat-h" id="p-time-h"><span class="sr">VIBEZ: </span>It can be easier and faster<span class="stop">.</span></h2>
+          <ul class="beat-facts">
+            <li>One app for flights, stays, tables and tickets. All in one place.</li>
+            <li>Book in a few taps, with real-time availability.</li>
+            <li>Google Maps and Uber built in, from planning to arriving.</li>
+          </ul>
+          <p class="beat-next"><a class="hs-link" href="app.html">The app <span aria-hidden="true">→</span></a><a class="hs-link" href="travel.html">Travel <span aria-hidden="true">→</span></a></p>
         </div>
-        <div class="scrub-stage">
-          <div class="plate scrub-plate">
-            <div class="print"><video class="scrub-video" muted playsinline preload="auto" poster="../assets/film/posters/box.jpg" aria-label="The VIBEZ film, middle chapter: a box opens, a suitcase, a plane, a bed, a laid table, a map, an arched door, a net of offers"></video></div>
+        <div class="beat-set" aria-hidden="true">
+          <div class="tiles">
+            <span class="tile t-plane"><svg viewBox="0 0 24 24"><path d="M2.6 12.2l3.2-.5L4.2 8h1.5l3 3.3 3.4-.5L8.6 3.8h2l5 6.7 3.5-.5c1.7-.2 2.9.6 2.9 1.5s-1.2 1.7-2.9 1.5l-3.5-.5-5 6.7h-2l3.1-7-3.4-.5-3 3.3H4.2l1.6-3.7-3.2-.6z"/></svg></span>
+            <span class="tile t-fork"><svg viewBox="0 0 24 24"><path d="M6.6 3h1.2v5.6h.9V3h1.2v5.6h.9V3H12v6.3c0 1-.7 1.9-1.7 2.1V21H8.5v-9.6c-1-.2-1.9-1.1-1.9-2.1zM17.4 3v18h-1.8v-7.6h-2.2V9.2c0-3 1.4-5.3 4-6.2z"/></svg></span>
+            <span class="tile t-bed"><svg viewBox="0 0 24 24"><path d="M2.8 6.5h1.8V13h16.6V18h-1.8v-1.8H4.6V18H2.8zM6.2 10.3a1.9 1.9 0 1 1 3.8 0 1.9 1.9 0 0 1-3.8 0zM11.2 8.4h6.6c1.6 0 2.8 1.2 2.8 2.8v.8h-9.4z"/></svg></span>
+            <span class="tile t-cal"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7.3 2.8h1.8v1.8h5.8V2.8h1.8v1.8h1.9c1.2 0 2.1.9 2.1 2.1v12.1c0 1.2-.9 2.1-2.1 2.1H5.4c-1.2 0-2.1-.9-2.1-2.1V6.7c0-1.2.9-2.1 2.1-2.1h1.9zM5.1 9.6v9.1c0 .2.1.3.3.3h13.2c.2 0 .3-.1.3-.3V9.6zM7 11.6h3.4V15H7z"/></svg></span>
+            <span class="tile t-chat"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5.3 4h13.4C20 4 21 5 21 6.3v8.4c0 1.3-1 2.3-2.3 2.3h-7.4l-4.6 3.6V17H5.3C4 17 3 16 3 14.7V6.3C3 5 4 4 5.3 4zm2.6 6.5a1.3 1.3 0 1 0 0-.02zm4.1 0a1.3 1.3 0 1 0 0-.02zm4.1 0a1.3 1.3 0 1 0 0-.02z"/></svg></span>
+          </div>
+          <div class="print-plate">
+            <div class="print">
+              <video data-own class="pv pv-a" muted loop playsinline preload="none" poster="../assets/film/posters/sofa.jpg" data-src="../assets/film/loops/sofa.mp4"></video>
+              <video data-own class="pv pv-b" muted playsinline preload="none" poster="../assets/film/posters/lightson.jpg" data-scrub="img/home/lightson-scrub.mp4"></video>
+            </div>
             <span class="cast"></span><span class="contact"></span>
           </div>
-          <div class="scrub-meta mono"><span class="frame">Frame 0000 / 0832</span><span class="scrub-rail" aria-hidden="true"><i></i><b style="left:17.07%"></b><b style="left:26.08%"></b><b style="left:36.9%"></b><b style="left:45.91%"></b><b style="left:56.73%"></b><b style="left:76.56%"></b><b style="left:89.18%"></b></span><span>Scroll to play</span></div>
         </div>
       </div>
-    </div>
-  </section>
+    </section>
 
-  <!-- 03 · Cities -->
-  <section class="chapter cities wrap" id="cities">
-    <div class="grid">
-      <div class="cities-head">
-        <p class="label">03 — Cities</p>
-        <h2 class="reveal">Live in three cities<span class="stop">.</span> <span class="lo">Worldwide soon.</span></h2>
+    <!-- 02 Clarity: "what's the plan tonight?"; the map of favourites, and its postcards fall out on to the page -->
+    <section class="beat b-clarity is-left" id="p-clarity" data-beat="clarity" data-room="#DCE8E2" aria-labelledby="p-clarity-h">
+      <div class="beat-stage">
+        <div class="beat-copy">
+          <p class="beat-name"><span class="bn-n">02</span><span class="bn-t">Clarity</span></p>
+          <div class="chat">
+            <p class="bubble"><img class="peg" src="img/home/peg-1.webp" alt="" width="40" height="80"><span class="sr">One friend: </span>So… what’s the plan tonight?</p>
+            <p class="bubble is-reply"><img class="peg" src="img/home/peg-2.webp" alt="" width="40" height="76"><span class="sr">Another: </span>idk, anywhere?</p>
+          </div>
+          <h2 class="beat-h" id="p-clarity-h"><span class="sr">VIBEZ: </span>Find new favourites<span class="stop">.</span></h2>
+          <ul class="beat-facts">
+            <li>Detailed information, high-quality photos, reviews and ratings for every place.</li>
+            <li>Tips from people who’ve been there, and recommendations that match your interests.</li>
+            <li>Save your favourites and make lists by genre or by city.</li>
+          </ul>
+          <p class="beat-next"><a class="hs-link" href="app.html">The app <span aria-hidden="true">→</span></a></p>
+        </div>
+        <div class="beat-set" aria-hidden="true">
+          <div class="print-plate">
+            <div class="print"><video data-own class="pv" muted loop playsinline preload="none" poster="../assets/film/posters/favourites.jpg" data-src="../assets/film/loops/favourites.mp4"></video></div>
+            <span class="cast"></span><span class="contact"></span>
+          </div>
+          <div class="cards">
+            <figure class="pcard c1"><img src="../assets/img/places/p-camel.jpg" alt="" width="400" height="300" loading="lazy" decoding="async"><figcaption><b>Dubai desert</b><span>“Great experience at the Dubai desert!”</span></figcaption></figure>
+            <figure class="pcard c2"><img src="../assets/img/places/p-rove-dusk.jpg" alt="" width="400" height="300" loading="lazy" decoding="async"><figcaption><b>Rove at the park</b><span class="mono">4.9 · 1.2 km away</span></figcaption></figure>
+            <figure class="pcard c3"><img src="../assets/img/places/p-laperle.jpg" alt="" width="400" height="300" loading="lazy" decoding="async"><figcaption><b>La Perle</b><span class="mono">Saved · Dubai</span></figcaption></figure>
+          </div>
+        </div>
       </div>
-      <ol class="cities-list">
-        <li><span class="c-name">London</span><span class="c-num mono">1<span class="cm">,</span>000</span><span class="c-note mono">locations at your fingertips</span></li>
-        <li><span class="c-name">Dubai</span><span class="c-num mono">500+</span><span class="c-note mono">locations</span></li>
-        <li><span class="c-name">Istanbul</span><span class="c-num mono">2<span class="cm">,</span>000+</span><span class="c-note mono">locations, through our partners</span></li>
-        <li class="soon"><span class="c-name">Worldwide</span><span class="c-num mono">Soon</span><span class="c-note mono">coming soon</span></li>
+    </section>
+
+    <!-- 03 Certainty: "will there be a table?"; the door with its rope, and the ticket slides out of the film -->
+    <section class="beat b-certainty is-right" id="p-certainty" data-beat="certainty" data-room="#EBDDBF" aria-labelledby="p-certainty-h">
+      <div class="beat-stage">
+        <div class="beat-copy">
+          <p class="beat-name"><span class="bn-n">03</span><span class="bn-t">Certainty</span></p>
+          <div class="chat">
+            <p class="bubble"><img class="peg" src="img/home/peg-4.webp" alt="" width="40" height="76"><span class="sr">She asks: </span>Will there even be a table?</p>
+          </div>
+          <h2 class="beat-h" id="p-certainty-h"><span class="sr">VIBEZ: </span>Reserve in real time<span class="stop">.</span></h2>
+          <ul class="beat-facts">
+            <li>Check live availability for restaurants, clubs, events and attractions, and book in the app.</li>
+            <li>Secure payment. Your phone is your ticket.</li>
+            <li>Transparent cashback: you see exactly what you spend and exactly what you earn.</li>
+          </ul>
+          <p class="beat-next"><a class="hs-link" href="going-out.html">Going out <span aria-hidden="true">→</span></a><a class="hs-link" href="travel.html">Travel <span aria-hidden="true">→</span></a></p>
+        </div>
+        <div class="beat-set" aria-hidden="true">
+          <img class="ticket" src="img/home/ticket.webp" alt="" width="360" height="638" loading="lazy" decoding="async">
+          <div class="print-plate">
+            <div class="print"><video data-own class="pv" muted loop playsinline preload="none" poster="../assets/film/posters/venues.jpg" data-src="../assets/film/loops/venues.mp4"></video></div>
+            <span class="cast"></span><span class="contact"></span>
+          </div>
+          <div class="rope">
+            <span class="post p1"><img src="img/home/post.webp" alt="" width="112" height="240" loading="lazy"></span>
+            <span class="cord"><img src="img/home/rope.webp" alt="" width="785" height="81" loading="lazy"></span>
+            <span class="post p2"><img src="img/home/post.webp" alt="" width="112" height="240" loading="lazy"></span>
+          </div>
+          <p class="tag-reserved"><span class="mono">Reserved</span><b>Table for 3 · 20:30</b></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 04 Connection: "who's out tonight?"; the people from the other problems walk to the film and meet -->
+    <section class="beat b-connection is-left" id="p-connection" data-beat="connection" data-room="#C9DBD5" aria-labelledby="p-connection-h">
+      <div class="beat-stage">
+        <div class="beat-copy">
+          <p class="beat-name"><span class="bn-n">04</span><span class="bn-t">Connection</span></p>
+          <div class="chat">
+            <p class="bubble"><img class="peg" src="img/home/peg-0.webp" alt="" width="40" height="62"><span class="sr">He asks: </span>Who’s out tonight?</p>
+          </div>
+          <h2 class="beat-h" id="p-connection-h"><span class="sr">VIBEZ: </span>See who’s out<span class="stop">.</span></h2>
+          <ul class="beat-facts">
+            <li>Friends and new faces nearby, on the map.</li>
+            <li>Invite friends in one click and meet up.</li>
+            <li>Share the moments you love with your friends and the community.</li>
+          </ul>
+          <p class="beat-next"><a class="hs-link" href="going-out.html">Going out <span aria-hidden="true">→</span></a></p>
+        </div>
+        <div class="beat-set" aria-hidden="true">
+          <div class="print-plate">
+            <div class="print"><video data-own class="pv" muted loop playsinline preload="none" poster="../assets/film/posters/friends.jpg" data-src="img/home/loops/friends.mp4"></video></div>
+            <span class="cast"></span><span class="contact"></span>
+          </div>
+          <div class="crowd">
+            <span class="walker w0"><img src="img/home/peg-0.webp" alt="" width="152" height="234"></span>
+            <span class="walker w1"><img src="img/home/peg-1.webp" alt="" width="132" height="264"></span>
+            <span class="walker w2"><img src="img/home/peg-2.webp" alt="" width="124" height="234"></span>
+            <span class="walker w3"><img src="img/home/peg-3.webp" alt="" width="124" height="234"></span>
+            <span class="walker w4"><img src="img/home/peg-4.webp" alt="" width="124" height="234"></span>
+          </div>
+          <p class="meet"><span>Meet at 9?</span></p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 05 Loyalty: the ground turns rose; "does it count?"; every visit adds to a tower of coins -->
+    <section class="beat b-loyalty is-right on-rose" id="p-loyalty" data-beat="loyalty" data-room="#C77E69" aria-labelledby="p-loyalty-h">
+      <div class="beat-stage">
+        <div class="beat-copy">
+          <p class="beat-name"><span class="bn-n">05</span><span class="bn-t">Loyalty</span></p>
+          <div class="chat">
+            <p class="bubble"><img class="peg" src="img/home/peg-3.webp" alt="" width="40" height="76"><span class="sr">He asks: </span>I’m a regular. Does it count?</p>
+          </div>
+          <h2 class="beat-h" id="p-loyalty-h"><span class="sr">VIBEZ: </span>Grow your status<span class="stop">.</span></h2>
+          <ul class="beat-facts">
+            <li>Points on every visit: the reward system rewards coming back.</li>
+            <li>Tier-based benefits: the more you take part, the more you get at higher tiers.</li>
+            <li>Use VIBEZ Tokens for travel bookings, experiences and tier upgrades.</li>
+          </ul>
+          <p class="beat-next"><a class="hs-link" href="rewards.html">Rewards <span aria-hidden="true">→</span></a><a class="hs-link" href="#">The VIBEZ Token <span aria-hidden="true">↗</span></a></p>
+        </div>
+        <div class="beat-set" aria-hidden="true">
+          <div class="print-plate">
+            <div class="print"><video data-own class="pv" muted loop playsinline preload="none" poster="../assets/film/posters/points.jpg" data-src="../assets/film/loops/points.mp4"></video></div>
+            <span class="cast"></span><span class="contact"></span>
+          </div>
+          <div class="towers"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 06 Cashback: "where does the money go?"; the film's own tags swing out on to the page -->
+    <section class="beat b-cashback is-left on-rose" id="p-cashback" data-beat="cashback" data-room="#C77E69" aria-labelledby="p-cashback-h">
+      <div class="beat-stage">
+        <div class="beat-copy">
+          <p class="beat-name"><span class="bn-n">06</span><span class="bn-t">Cashback</span></p>
+          <div class="chat">
+            <p class="bubble"><img class="peg" src="img/home/peg-1.webp" alt="" width="40" height="80"><span class="sr">She asks: </span>Where did all that money go?</p>
+          </div>
+          <h2 class="beat-h" id="p-cashback-h"><span class="sr">VIBEZ: </span>Earn points and cashback<span class="stop">.</span> <span class="lo">Spend them.</span></h2>
+          <ul class="beat-facts">
+            <li>Spend them on free drinks, meals and more.</li>
+            <li>Up to 10% back in VIBEZ Tokens on eligible bookings, including hotel stays, cruises and activities.</li>
+          </ul>
+          <p class="beat-next"><a class="hs-link" href="rewards.html">Rewards <span aria-hidden="true">→</span></a><a class="hs-link" href="travel.html">Travel <span aria-hidden="true">→</span></a><a class="hs-link" href="#">The VIBEZ Token <span aria-hidden="true">↗</span></a></p>
+          <p class="beat-risk">Crypto-assets are high-risk and their value can go down as well as up. Not available in all countries. This is not financial advice.</p>
+        </div>
+        <div class="beat-set" aria-hidden="true">
+          <div class="print-plate">
+            <div class="print"><video data-own class="pv" muted loop playsinline preload="none" poster="../assets/film/posters/spend.jpg" data-src="img/home/loops/spend.mp4"></video></div>
+            <span class="cast"></span><span class="contact"></span>
+          </div>
+          <div class="tags">
+            <span class="htag g1"><i class="string"></i><span class="tag-card"><span class="mono">Cashback</span><b>£102</b><em>+£10</em></span></span>
+            <span class="htag g2"><i class="string"></i><span class="tag-card"><span class="mono">VIBEZ Tokens</span><b>Up to 10%</b><small>back on eligible bookings</small></span></span>
+          </div>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- 03 · How it works: four steps along a route; the pin walks it as you scroll -->
+  <section class="hs-how wrap" id="how" aria-labelledby="hs-how-h">
+    <div class="how-head">
+      <div><p class="hs-label">How it works</p>
+      <h2 class="hs-h2 reveal" id="hs-how-h">Discover new places today<span class="stop">.</span></h2></div>
+      <div class="badges how-badges"><a href="#get-app" aria-label="Download on the App Store"><img src="../assets/brand/badge-ios.svg" alt="Download on the App Store" width="120" height="40" loading="lazy"></a><a href="#get-app" aria-label="Get it on Google Play"><img src="../assets/brand/badge-play.png" alt="Get it on Google Play" width="134" height="40" loading="lazy"></a></div>
+    </div>
+    <div class="route">
+      <svg class="route-svg" aria-hidden="true" preserveAspectRatio="none"><path class="route-bed"/><path class="route-ink"/></svg>
+      <span class="route-pin" aria-hidden="true"><img src="../assets/brand/pin-teal.svg" alt="" width="22" height="32"></span>
+      <ol class="stops">
+        <li>
+          <div class="stop-text"><span class="st-n"><i>01</i></span><h3>Download the app</h3><p>On the App Store and Google Play. Install VIBEZ in seconds.</p></div>
+          <div class="screen s-tilt-l"><img src="../assets/img/app/scr-home-clean.jpg" alt="The VIBEZ app’s home screen: new invites, places coming up, your tickets and favourites" width="644" height="1400" loading="lazy" decoding="async"></div>
+        </li>
+        <li>
+          <div class="stop-text"><span class="st-n"><i>02</i></span><h3>Log in or sign up</h3><p>Join the VIBEZ community: venues, events and rewards for you and your friends.</p></div>
+          <div class="screen s-tilt-r"><img src="../assets/img/app/scr-profile.jpg" alt="A VIBEZ profile: followers, following, posts, and a feed of photos" width="644" height="1400" loading="lazy" decoding="async"></div>
+        </li>
+        <li>
+          <div class="stop-text"><span class="st-n"><i>03</i></span><h3>Discover places and events</h3><p>The best restaurants, bars, cafes and things to do in your city, with friends or on your own.</p></div>
+          <div class="screen s-tilt-l"><img src="../assets/img/app/scr-map.jpg" alt="The VIBEZ map: find the event you’ll never forget, with places and friends nearby" width="643" height="1400" loading="lazy" decoding="async"></div>
+        </li>
+        <li>
+          <div class="stop-text"><span class="st-n"><i>04</i></span><h3>Earn rewards</h3><p>Every visit brings bonuses and perks. Get the most out of your social life.</p></div>
+          <div class="screen s-tilt-r"><img src="../assets/img/app/scr-events.jpg" alt="VIBEZ events: each one shows the points it earns, +100 pts" width="646" height="1400" loading="lazy" decoding="async"></div>
+        </li>
       </ol>
-      <div class="cities-plate">
-        <div class="plate"><div class="print"><video muted loop playsinline preload="none" poster="media/posters/favourites.jpg" data-src="media/loops/favourites.mp4" aria-label="A paper map with mint pins and postcards with tips"></video></div><span class="cast"></span><span class="contact"></span></div>
-        <p class="mono plate-cap">Find new favourites — tips from people who’ve been there</p>
-      </div>
     </div>
   </section>
 
-  <!-- 04 · Rewards: the ground turns rose -->
-  <section class="chapter rewards wrap" id="rewards" data-ground="rose">
-    <div class="grid">
-      <div class="rewards-head">
-        <p class="label">04 — Rewards</p>
-        <h2 class="reveal">Earn points and cashback<span class="stop">.</span> <span class="lo">Spend them.</span></h2>
-        <p class="rewards-text">Every visit brings bonuses and perks. Spend your points on free drinks, meals and more, and earn up to 10% back in VIBEZ Tokens on eligible bookings.</p>
-        <a class="link" href="#">The VIBEZ Token <span aria-hidden="true">↗</span></a>
+  <!-- 04 · Cities: three live, the world next -->
+  <section class="hs-cities wrap" id="cities" aria-labelledby="hs-cities-h">
+    <div class="cities-top">
+      <div>
+        <p class="hs-label">Cities</p>
+        <h2 class="hs-h2 reveal" id="hs-cities-h">Live in three cities<span class="stop">.</span> <span class="lo">Worldwide soon.</span></h2>
       </div>
-      <div class="rw rw1">
-        <div class="plate on-rose"><div class="print"><video muted loop playsinline preload="none" poster="media/posters/points.jpg" data-src="media/loops/points.mp4" aria-label="Rose-gold coin stacks and a tag: Cashback £102, +£10"></video></div><span class="cast"></span><span class="contact"></span></div>
-        <p class="mono plate-cap">01 — Earn points and cashback</p>
-      </div>
-      <div class="rw rw2">
-        <div class="plate on-rose"><div class="print"><video muted loop playsinline preload="none" poster="media/posters/spend.jpg" data-src="media/loops/spend.mp4" aria-label="A cloche, a gift box and a tag: Free drink"></video></div><span class="cast"></span><span class="contact"></span></div>
-        <p class="mono plate-cap">02 — Spend them: free drinks, meals and more</p>
-      </div>
+      <a class="hs-link" href="cities.html">All the cities <span aria-hidden="true">→</span></a>
+    </div>
+    <ul class="city-rows">
+      <li><a href="cities.html#london"><span class="cr-name">London<span class="cr-pin" aria-hidden="true"><img src="../assets/brand/pin-teal.svg" alt="" width="16" height="24"></span></span><span class="cr-num" data-to="1000">1,000</span><span class="cr-line">locations at your fingertips. From iconic landmarks to trendy neighbourhoods, London comes alive.</span></a></li>
+      <li><a href="cities.html#dubai"><span class="cr-name">Dubai<span class="cr-pin" aria-hidden="true"><img src="../assets/brand/pin-teal.svg" alt="" width="16" height="24"></span></span><span class="cr-num" data-to="500" data-plus="1">500+</span><span class="cr-line">locations. From vibrant nightlife to hidden gems across the city.</span></a></li>
+      <li><a href="cities.html#istanbul"><span class="cr-name">Istanbul<span class="cr-pin" aria-hidden="true"><img src="../assets/brand/pin-teal.svg" alt="" width="16" height="24"></span></span><span class="cr-num" data-to="2000" data-plus="1">2,000+</span><span class="cr-line">locations through our partners. Where cultures meet.</span></a></li>
+      <li class="is-soon"><a href="cities.html#soon"><span class="cr-name">Worldwide</span><span class="cr-num">Soon</span><span class="cr-line">More cities are coming.</span></a></li>
+    </ul>
+  </section>
+
+  <!-- 05 · Create the moment: the six things to do, a row of prints that drifts as you scroll -->
+  <section class="hs-moment" id="moment" aria-labelledby="hs-moment-h">
+    <div class="wrap moment-head">
+      <p class="hs-label">Going out</p>
+      <h2 class="hs-h2 reveal" id="hs-moment-h">Create the moment. Find new connections<span class="stop">.</span> <span class="lo">Share the vibe. Find new energy.</span></h2>
+      <a class="hs-link" href="going-out.html">Going out with VIBEZ <span aria-hidden="true">→</span></a>
+    </div>
+    <div class="strip-wrap">
+      <ol class="strip">
+        <li><div class="sprint"><video data-own muted loop playsinline preload="none" poster="../assets/film/posters/nearby.jpg" data-src="../assets/film/loops/nearby.mp4" aria-hidden="true"></video></div><p><span class="mono">01</span>Discover top places near you</p></li>
+        <li><div class="sprint"><video data-own muted loop playsinline preload="none" poster="../assets/film/posters/ticket.jpg" data-src="../assets/film/loops/ticket.mp4" aria-hidden="true"></video></div><p><span class="mono">02</span>Join exciting events</p></li>
+        <li><div class="sprint"><video data-own muted loop playsinline preload="none" poster="../assets/film/posters/invite.jpg" data-src="img/home/loops/invite.mp4" aria-hidden="true"></video></div><p><span class="mono">03</span>Invite friends in one click</p></li>
+        <li><div class="sprint"><video data-own muted loop playsinline preload="none" poster="../assets/film/posters/plans.jpg" data-src="../assets/film/loops/plans.mp4" aria-hidden="true"></video></div><p><span class="mono">04</span>Plan unforgettable nights out</p></li>
+        <li><div class="sprint"><video data-own muted loop playsinline preload="none" poster="../assets/film/posters/offers.jpg" data-src="img/home/loops/offers.mp4" aria-hidden="true"></video></div><p><span class="mono">05</span>Discover trending spots</p></li>
+        <li><div class="sprint"><video data-own muted loop playsinline preload="none" poster="../assets/film/posters/spend.jpg" data-src="img/home/loops/spend.mp4" aria-hidden="true"></video></div><p><span class="mono">06</span>Earn rewards with friends</p></li>
+      </ol>
     </div>
   </section>
 
-  <!-- 05 · Download: the ground turns teal -->
-  <section class="chapter get wrap" id="get" data-ground="teal">
-    <div class="grid">
-      <div class="get-head">
-        <p class="label">05 — Get the app</p>
-        <h2 class="reveal"><span class="lo">What are you waiting for?</span> Join VIBEZ today<span class="stop">.</span></h2>
-        <p class="get-text">VIBEZ helps you discover the best new places, connect with new people and explore your city like never before. Available on iOS and Android.</p>
-        <div class="badges">
-          <a href="#get" aria-label="Download on the App Store"><img src="../assets/brand/badge-ios.svg" alt="Download on the App Store" width="120" height="40"></a>
-          <a href="#get" aria-label="Get it on Google Play"><img src="../assets/brand/badge-play.png" alt="Get it on Google Play" width="134" height="40"></a>
+  <!-- 06 · Join: the ground turns teal (the film's last chapter); the invitation comes out of its envelope on to the page -->
+  <section class="hs-join wrap" id="join" aria-labelledby="hs-join-h">
+    <div class="join-set" aria-hidden="true">
+      <div class="print-plate">
+        <div class="print"><video class="pv" muted loop playsinline preload="none" poster="../assets/film/posters/invite.jpg" data-src="img/home/loops/invite.mp4"></video></div>
+        <span class="cast"></span><span class="contact"></span>
+      </div>
+    </div>
+    <div class="invite">
+      <div class="invite-card">
+        <p class="ic-label">You’re invited</p>
+        <h2 class="ic-h reveal" id="hs-join-h"><span class="lo">What are you waiting for?</span> Join VIBEZ today<span class="stop">.</span></h2>
+        <p class="ic-text">Transform your social experience in just a day: the best new places, new people, and your city like never before.</p>
+        <ul class="ic-stamps" aria-hidden="true"><li><span class="st-img st-city"></span>Your city</li><li><span class="st-img st-night"></span>Tonight</li><li><span class="st-img st-tog"></span>Together</li></ul>
+        <div class="ic-act">
+          <div class="badges"><a href="#get-app" aria-label="Download on the App Store"><img src="../assets/brand/badge-ios.svg" alt="Download on the App Store" width="120" height="40"></a><a href="#get-app" aria-label="Get it on Google Play"><img src="../assets/brand/badge-play.png" alt="Get it on Google Play" width="134" height="40"></a></div>
+          <p class="ic-os">Available on iOS and Android</p>
         </div>
       </div>
-      <div class="get-plate">
-        <div class="plate on-teal"><div class="print"><video muted loop playsinline preload="none" poster="media/posters/invite.jpg" data-src="media/loops/invite.mp4" aria-label="An envelope sealed with the VIBEZ pin and a card: Join VIBEZ today"></video></div><span class="cast"></span><span class="contact"></span></div>
-      </div>
     </div>
-
-    <footer class="foot">
-      <div class="foot-top">
-        <a class="foot-brand" href="#top" aria-label="VIBEZ, back to top"><img src="../assets/brand/wordmark-white.svg" alt="VIBEZ" width="150" height="65"></a>
-        <p class="foot-line">Discover restaurants, clubs, events and more, all in one app.</p>
-      </div>
-      <nav class="foot-cols" aria-label="Sitemap">
-        <div><p class="label">The app</p><ul><li><a href="#app">The app</a></li><li><a href="#how">Travel</a></li><li><a href="#rewards">Rewards</a></li><li><a href="#cities">Cities</a></li></ul></div>
-        <div><p class="label">VIBEZ</p><ul><li><a href="#venues">For venues</a></li><li><a href="#journal">Journal</a></li><li><a href="#about">About</a></li><li><a href="#help">Help</a></li></ul></div>
-        <div><p class="label">Token</p><ul><li><a href="#">The VIBEZ Token ↗</a></li><li><a href="#">Tokenomics ↗</a></li></ul></div>
-      </nav>
-      <div class="foot-legal mono">
-        <span>© 2026 VIBEZ</span>
-        <span class="legal-links"><a href="#privacy">Privacy</a><a href="#terms">Terms</a><a href="#cookies">Cookies</a></span>
-        <span>London · Dubai · Istanbul</span>
-      </div>
-    </footer>
   </section>
 </main>
+
+<!-- site:footer -->
+<footer class="site-foot" id="site-foot">
+  <div class="sf-sheet">
+    <div class="sf-end" id="get-app">
+      <div class="sf-end-copy">
+        <p class="label">Get the app</p>
+        <h2 class="reveal">One app. Endless plans. <span class="lo">All sorted<span class="stop">.</span></span></h2>
+        <p data-reveal="fade">VIBEZ helps you discover the best new places, connect with new people and explore your city like never before. Available on iOS and Android.</p>
+        <div class="sf-end-act">
+          <div class="badges">
+            <a href="#get-app" data-slot="App Store link" aria-label="Download on the App Store"><img src="../assets/brand/badge-ios.svg" alt="Download on the App Store" width="120" height="40" loading="lazy"></a>
+            <a href="#get-app" data-slot="Google Play link" aria-label="Get it on Google Play"><img src="../assets/brand/badge-play.png" alt="Get it on Google Play" width="134" height="40" loading="lazy"></a>
+          </div>
+        </div>
+      </div>
+      <div class="sf-film" aria-hidden="true">
+        <video muted loop playsinline preload="none" poster="../assets/film/posters/endcard.jpg" data-src="../assets/film/loops/endcard.mp4"></video>
+      </div>
+    </div>
+
+    <nav class="sf-problems" aria-labelledby="sf-problems-h">
+      <div class="sf-problems-head">
+        <p class="label" id="sf-problems-h">Six problems, one app</p>
+        <p>Whatever stands between you and a good night or a good trip.</p>
+      </div>
+      <ol class="pindex">
+  <li><a href="app.html#time" data-nav="p-time"><span class="pi-n">01</span><span class="pi-t">Time / Speed</span><span class="pi-a">It can be easier and faster: one app, from planning to arriving.</span><span class="pi-go">The app<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-box.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="app.html#clarity" data-nav="p-clarity"><span class="pi-n">02</span><span class="pi-t">Clarity</span><span class="pi-a">Photos, reviews, ratings and tips from people who’ve been there.</span><span class="pi-go">The app<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-favourites.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="going-out.html#certainty" data-nav="p-certainty"><span class="pi-n">03</span><span class="pi-t">Certainty</span><span class="pi-a">Real-time availability. Reserved, paid, and your phone is your ticket.</span><span class="pi-go">Going out<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-venues.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="going-out.html#connection" data-nav="p-connection"><span class="pi-n">04</span><span class="pi-t">Connection</span><span class="pi-a">See who’s out. Invite friends in one click and share the moments you love.</span><span class="pi-go">Going out<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-friends.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="rewards.html#loyalty" data-nav="p-loyalty"><span class="pi-n">05</span><span class="pi-t">Loyalty</span><span class="pi-a">Points on every visit. Grow your status, tier by tier.</span><span class="pi-go">Rewards<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-points.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="rewards.html#cashback" data-nav="p-cashback"><span class="pi-n">06</span><span class="pi-t">Cashback</span><span class="pi-a">Spend it on free drinks, meals and more. Up to 10% back in VIBEZ Tokens.</span><span class="pi-go">Rewards<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-spend.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+</ol>
+    </nav>
+
+    <nav class="sf-map" aria-label="Sitemap">
+      <div class="sf-col sf-brand">
+        <a class="sf-mark" href="index.html" aria-label="VIBEZ, home"><svg viewBox="0 0 565 245" aria-hidden="true" focusable="false"><path class="wm-ink" d="M164.413 80.844C164.413 51.171 142.612 15.1393 109.911 3.63344C107.792 2.72508 105.672 2.11951 103.553 1.51393C98.1028 0.302787 93.8638 0 93.8638 0V23.0118L97.4972 23.9202C101.131 24.8285 106.884 27.2508 108.7 28.1592C128.684 38.1511 141.704 58.4378 141.704 80.844C141.704 86.2942 140.796 91.1388 139.585 95.9834C138.071 102.039 141.704 108.398 148.063 110.214C148.971 110.517 149.879 110.517 150.788 110.517C155.935 110.517 160.78 107.187 161.991 102.039C163.505 95.075 164.413 88.1109 164.413 80.844Z"/><path class="wm-ink" d="M512.315 207.712L565 126.565H537.446L462.961 242.229H562.275V218.915H518.674C512.618 218.915 508.984 212.556 512.315 207.712Z"/><path class="wm-ink" d="M398.77 125.959C366.372 125.959 343.966 152.907 343.966 185.305C343.966 219.823 367.886 244.349 399.981 244.349C423.599 244.349 442.068 230.723 449.941 208.923H425.415C419.965 217.401 410.579 221.337 399.981 221.337C383.328 221.337 370.611 209.831 367.886 194.086H451.152C451.758 190.453 451.758 188.031 451.758 184.397C451.758 152.907 431.168 125.959 398.77 125.959Z"/><path class="wm-ink" d="M427.535 173.8H368.189C370.611 158.66 383.025 148.365 398.77 148.365C414.515 148.365 424.81 158.66 427.535 173.8Z"/><path class="wm-ink" d="M275.839 125.959C262.213 125.959 248.891 130.804 241.926 139.585V80.844H218.612V242.229H241.926V231.632C249.193 240.11 261.608 244.349 275.839 244.349C310.053 244.349 329.432 216.795 329.432 185.608C329.432 154.421 310.053 125.959 275.839 125.959Z"/><path class="wm-ink" d="M274.022 221.337C258.277 221.337 241.018 209.831 241.018 185.608C241.018 161.385 258.277 148.365 274.022 148.365C293.097 148.365 306.117 166.23 306.117 185.608C306.117 204.987 293.097 221.337 274.022 221.337Z"/><path class="wm-ink" d="M472.65 149.879C472.65 149.879 472.347 149.879 500.506 149.879C506.865 149.577 512.315 144.429 512.315 138.071C512.315 131.712 506.865 126.565 500.506 126.565H472.65C466.291 126.565 461.144 131.712 461.144 138.071C461.144 144.429 466.291 149.577 472.65 149.879Z"/><path class="wm-ink" d="M125.959 126.565L69.6408 242.229H95.0749L151.696 126.565H125.959Z"/><path class="wm-ink" d="M71.1548 192.27L39.0594 126.565H13.3225L50.2625 202.564C52.9876 208.014 60.2544 210.437 65.7046 207.712C71.7603 204.684 74.1826 198.325 71.1548 192.27Z"/><path class="wm-ink" d="M171.377 126.565V242.229H194.692V126.565H171.377Z"/><path class="wm-arc" d="M25.1313 95.9834C26.6452 102.039 23.0118 108.398 16.6533 110.214C15.7449 110.517 14.8365 110.517 13.9282 110.517C8.78081 110.517 3.93623 107.187 2.72508 102.039C0.90836 95.075 0 88.1109 0 80.844C0 46.0236 22.1034 15.1393 54.8044 3.63344C56.9239 2.72508 59.0434 2.11951 61.1629 1.51393C67.5214 5.96046e-07 73.88 3.63344 75.3939 9.99196C77.2106 16.0477 73.2744 22.4062 67.2187 23.9202C65.7047 24.5257 64.1908 24.8285 62.6768 25.4341C39.0595 33.6093 23.0118 56.0155 23.0118 80.844C23.0118 86.2942 23.9201 91.1388 25.1313 95.9834Z"/><path class="wm-dot" d="M82.0552 97.8001C72.9716 97.8001 65.0991 90.2304 65.0991 80.844C65.0991 71.1549 72.9716 63.2824 82.0552 63.2824C91.7444 63.2824 99.6168 71.4577 99.6168 80.844C99.6168 90.2304 91.7444 97.8001 82.0552 97.8001Z"/></svg></a>
+        <p>Discover restaurants, clubs, events and more, all in one app. For locals and tourists alike.</p>
+        <p class="sf-contact"><span class="slot-tag">Contact details to come</span></p>
+      </div>
+      <div class="sf-col">
+        <p class="label">The app</p>
+        <ul>
+          <li><a href="app.html" data-nav="app">The app</a></li>
+          <li><a href="going-out.html" data-nav="going-out">Going out</a></li>
+          <li><a href="travel.html" data-nav="travel">Travel</a></li>
+          <li><a href="rewards.html" data-nav="rewards">Rewards</a></li>
+          <li><a href="cities.html" data-nav="cities">Cities</a></li>
+        </ul>
+      </div>
+      <div class="sf-col">
+        <p class="label">VIBEZ</p>
+        <ul>
+          <li><a href="business.html" data-nav="business">For venues</a></li>
+          <li><a href="about.html" data-nav="about">About</a></li>
+          <li><a href="about.html#team">Team</a></li>
+          <li><a href="about.html#news">News</a></li>
+          <li><a href="faq.html" data-nav="faq">FAQ</a></li>
+        </ul>
+      </div>
+      <div class="sf-col">
+        <p class="label">Token</p>
+        <ul>
+          <li><a href="#">The VIBEZ Token<span class="ne" aria-hidden="true">↗</span></a></li>
+          <li><a href="token-utility.html">Utility</a></li>
+          <li><a href="token-tokenomics.html">Tokenomics</a></li>
+          <li><a href="token-buy.html">How to buy</a></li>
+          <li><a href="token-roadmap.html">Roadmap</a></li>
+        </ul>
+      </div>
+      <div class="sf-col sf-follow">
+  <p class="label">Follow</p>
+  <ul>
+    <li><span class="slot-link">Instagram</span></li>
+    <li><span class="slot-link">TikTok</span></li>
+    <li><span class="slot-link">YouTube</span></li>
+    <li><span class="slot-link">X</span></li>
+    <li><span class="slot-link">Telegram</span></li>
+    <li><span class="slot-link">Facebook</span></li>
+  </ul>
+  <p class="slot-tag sf-slot">Links to come</p>
+</div>
+    </nav>
+
+    <div class="sf-legal">
+      <span>© 2026 VIBEZ. All rights reserved.</span>
+      <nav aria-label="Legal"><a href="legal.html#privacy" data-nav="legal">Privacy policy</a><a href="legal.html#offer">Public offer</a></nav>
+      <span>London · Dubai · Istanbul</span>
+      <button class="sf-top" type="button">Back to top<svg viewBox="0 0 9 12" aria-hidden="true"><path d="M4.5 11V1M1 4.5L4.5 1 8 4.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </div>
+</footer>
+<!-- /site:footer -->
 
 <div id="vz-help" class="vh" hidden></div>   <!-- help launcher: the film's man in a porthole (js/helper.js, css/helper.css, assets/mascot/) -->
 <script type="module" src="js/helper.js"></script>
@@ -249,7 +596,9 @@ main > section:not(.hero), body > footer, main footer, .foot { display: none !im
 <script src="../assets/vendor/ScrollTrigger.min.js"></script>
 <script src="../assets/vendor/SplitText.min.js"></script>
 <script src="../assets/vendor/lenis.min.js"></script>
+<script type="module" src="js/site.js"></script>
 <script type="module" src="js/home.js"></script>
+<script type="module" src="js/home-story.js"></script>
 <div class="showcase-tail" aria-hidden="true" style="height:140vh"></div>
 </body>
 </html>

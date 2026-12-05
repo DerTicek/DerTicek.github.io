@@ -11,7 +11,8 @@
 //   stay        (stay.js) two of the film's clouds sail in from the page and are the bed's pillows; then the room key
 //               comes in from the page through the sun and lands on them
 //   table       (table.js) the three glasses of rosé come down out of the page's air, each from its own side, and
-//               into the picture, where they are set on the table and raise the toast
+//               into the picture, where they are set on the table and raise the toast; the page's own glass rises
+//               in front of the print and joins the toast; (table-bank.js) the film's tables stand round the print
 //   venues      (venues-set.js) the film's rope swings in from beyond the picture's edge and out past it again, and as
 //               the camera rushes in the film's set grows out past every edge; brass posts spring up along the carpet
 //               as it rolls past them, their teal ropes swinging on like the film's; they swing open with the film's,
@@ -39,6 +40,7 @@ import { createPoints } from './points.js';
 import { createTowers } from './points-towers.js';
 import { createTicket } from './ticket.js';
 import { createTable } from './table.js';
+import { createTableBank } from './table-bank.js';
 
 const ROOT = new URL('../img/', import.meta.url).href;
 const load = (src) => { const im = new Image(); im.decoding = 'async'; im.src = ROOT + src; im.decode?.().catch(() => {}); return im; };   // decoded off the main thread, before its first draw
@@ -75,7 +77,7 @@ export function createProps(hero) {
   const S = {};
   const sheets = {
     coins: () => { if (!S.coin) { S.coin = [0, 1, 2, 3].map((i) => load(`coins/coin-${i}.webp`)).concat([load('coins/coin-shadow.webp')]); pointsCells.load(); towers.load(); } },
-    glasses: () => table.load(),   // (table.js decodes its own sheets off the main thread)
+    glasses: () => { table.load(); bank.load(); },   // (table.js and table-bank.js decode their own sheets off the main thread)
     posts: () => { if (!S.post) { S.post = load('props/post.webp'); S.postSh = load('props/post-sh.webp'); vset.want(false); } },
     clouds: () => { if (!S.cloud) { S.cloud = load('props/cloud.webp'); S.cloudB = load('props/cloud-blur.webp'); S.cloudSh = load('props/cloud-sh.webp'); S.plane = load('props/plane-cells.webp'); } },
     map: () => { if (!S.pin) { S.pin = load('props/pin.webp'); S.palm = load('props/palm.webp'); S.palmSh = load('props/palm-sh.webp'); favcards.load(); favpile.load(); } },
@@ -472,7 +474,9 @@ export function createProps(hero) {
   const ticket = createTicket({ S, load, ready, clamp, smooth, back, sctx, ctx, hero, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
   sheets.ticket = ticket.load; need.ticket = ['ticket'];
   const table = createTable({ smooth, ctx, sctx, hero, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
-  const SCENES = { flight: { draw: drawFlight, tail: 1.7 }, ticket: { draw: ticket.draw, tail: ticket.tail }, points: { draw: drawCoins, tail: 4 }, table: { draw: table.draw, tail: 1 }, venues: { draw: drawVenues, tail: 1 }, favourites: { draw: drawFavourites, tail: Math.max(1, favpile.tail) }, friends: { draw: friends.draw, tail: friends.tail } };
+  const bank = createTableBank({ ctx, sctx, env: () => env, dpr: () => dpr, W: () => W, H: () => H });   // the film's tables round the print
+  const drawTable = (age, end) => { const a = bank.draw(age, end); const b = table.draw(age, end); return a || b; };
+  const SCENES = { flight: { draw: drawFlight, tail: 1.7 }, ticket: { draw: ticket.draw, tail: ticket.tail }, points: { draw: drawCoins, tail: 4 }, table: { draw: drawTable, tail: 1 }, venues: { draw: drawVenues, tail: 1 }, favourites: { draw: drawFavourites, tail: Math.max(1, favpile.tail) }, friends: { draw: friends.draw, tail: friends.tail } };
   SCENES.stay = { draw: stayFilm.draw, tail: 1 };   // (stay.js)
   let shows = [], freeze = null;
   return {

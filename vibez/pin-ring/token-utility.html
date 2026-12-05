@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Utility · The VIBEZ Token</title>
+<meta name="description" content="What the VIBEZ Token does: rewards and tiers, one app for travel and lifestyle, AI that plans with you, and travel bookings that earn up to 10% back in tokens.">
+<meta name="theme-color" content="#C77E69">
+<link rel="icon" href="../assets/brand/pin-teal.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/RedHatDisplay-VF.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="img/token-pages/coin-tumble.webp" as="image">
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="css/paper.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/token-pages.css">
+</head>
+<body class="tp tone-rose" data-ground="rose">
+<div class="ground" aria-hidden="true"></div>
+<a class="skip" href="#main">Skip to content</a>
+<!-- site:token-header -->
+<script>
+/* page transitions, the arriving half (the leaving half is in js/site.js; the look is in css/site.css). It has to be
+   here, inline before the page's first paint, to catch 'pagereveal'. The page opens out of the pin's dot where the last
+   page was left, through a round window with a mint rim; the dot itself flies to this page's place in the nav. */
+(() => {
+  if (!('CSSViewTransitionRule' in window)) return;
+  const R = document.documentElement;
+  addEventListener('pagereveal', (e) => {
+    const vt = e.viewTransition; if (!vt) return;
+    let o = null;
+    try { o = JSON.parse(sessionStorage.getItem('vz-pt') || 'null'); sessionStorage.removeItem('vz-pt'); } catch (_) {}
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const W = innerWidth, H = innerHeight, fresh = o && Date.now() - o.t < 9000;
+    const x = fresh ? Math.min(W, Math.max(0, o.x)) : W / 2, y = fresh ? Math.min(H, Math.max(0, o.y)) : H * 0.42;
+    const far = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) + 12;
+    R.style.setProperty('--pt-x', x + 'px'); R.style.setProperty('--pt-y', y + 'px'); R.style.setProperty('--pt-far', far + 'px');
+    R.style.setProperty('--pt-d', (0.62 + Math.min(0.26, far / 7000)).toFixed(3) + 's');
+    R.classList.add('pt-on');
+    const add = (cls, xy) => { const n = document.createElement(cls === 'pt-rim' ? 'div' : 'i'); n.className = cls; n.setAttribute('aria-hidden', 'true'); if (xy) { n.style.left = x + 'px'; n.style.top = y + 'px'; } document.body.appendChild(n); return n; };
+    const rim = add('pt-rim');
+    const here = document.querySelector('.mast .here');
+    let dot = null;
+    if (here && here.getClientRects().length && getComputedStyle(here.closest('.mast-nav')).display !== 'none') here.classList.add('pt-dst');
+    else if (fresh) { dot = add('pt-dot is-new pt-dst', true); }
+    const skip = () => { try { vt.skipTransition(); } catch (_) {} };
+    const evs = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+    evs.forEach((t) => addEventListener(t, skip, { once: true, passive: true }));
+    vt.finished.finally(() => {
+      R.classList.remove('pt-on'); rim.remove(); dot && dot.remove(); here && here.classList.remove('pt-dst');
+      evs.forEach((t) => removeEventListener(t, skip));
+    });
+  });
+})();
+</script>
+<script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"selector_matches":"[target],[download],[data-no-pt]"}}]},"eagerness":"moderate"}]}</script>
+<header class="mast mast--token" data-tone="warm">
+  <div class="mast-id">
+    <a class="brand" href="token.html" aria-label="The VIBEZ Token, home"><img class="wm-dark" src="../assets/brand/wordmark-ink.svg" alt="VIBEZ" width="104" height="45"><img class="wm-light" src="../assets/brand/wordmark-white.svg" alt="" width="104" height="45"></a>
+    <p class="mast-where">The VIBEZ Token</p>
+  </div>
+  <nav class="mast-nav" aria-label="Token site">
+    <ul class="mast-main">
+      <li><a href="token.html#about" data-nav="token-about">About</a></li>
+      <li><a href="token-utility.html" data-nav="token-utility" aria-current="page">Utility<i class="here" aria-hidden="true"></i></a></li>
+      <li><a href="token-tokenomics.html" data-nav="token-tokenomics">Tokenomics</a></li>
+      <li><a href="token-buy.html" data-nav="token-buy">How to buy</a></li>
+      <li><a href="token-roadmap.html" data-nav="token-roadmap">Roadmap</a></li>
+    </ul>
+    <ul class="mast-more">
+      <li><a href="index.html" data-nav="home">The app<span class="ne" aria-hidden="true">↗</span></a></li>
+    </ul>
+  </nav>
+  <a class="mast-cta" href="token-buy.html"><span class="roll" data-t="Buy tokens"><span>Buy tokens</span></span></a>
+  <button class="mast-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="msheet"><span></span></button>
+</header>
+<div class="msheet msheet--token" id="msheet" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+  <div class="msheet-top">
+    <a class="brand" href="token.html" aria-label="The VIBEZ Token, home"><img src="../assets/brand/wordmark-ink.svg" alt="VIBEZ" width="104" height="45"></a>
+    <button class="msheet-x" type="button" aria-label="Close menu"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg></button>
+  </div>
+  <nav aria-label="Menu">
+    <ul class="msheet-main">
+      <li style="--i:0"><a href="token.html#about" data-nav="token-about"><span class="n reveal-i">01</span><span class="t"><span class="tw"><span>About</span></span></span><span class="print-xs reveal-i"><img src="img/shell/t-invite.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+      <li style="--i:1"><a href="token-utility.html" data-nav="token-utility" aria-current="page"><span class="n reveal-i">02</span><span class="t"><span class="tw"><span>Utility</span></span></span><span class="print-xs reveal-i"><img src="img/shell/t-shop.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+      <li style="--i:2"><a href="token-tokenomics.html" data-nav="token-tokenomics"><span class="n reveal-i">03</span><span class="t"><span class="tw"><span>Tokenomics</span></span></span><span class="print-xs reveal-i"><img src="img/shell/t-points.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+      <li style="--i:3"><a href="token-buy.html" data-nav="token-buy"><span class="n reveal-i">04</span><span class="t"><span class="tw"><span>How to buy</span></span></span><span class="print-xs reveal-i"><img src="img/shell/t-ticket.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+      <li style="--i:4"><a href="token-roadmap.html" data-nav="token-roadmap"><span class="n reveal-i">05</span><span class="t"><span class="tw"><span>Roadmap</span></span></span><span class="print-xs reveal-i"><img src="img/shell/t-plans.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+    </ul>
+    <ul class="msheet-more reveal-i" style="--i:5">
+      <li><a href="about.html#team" data-nav="about">Team</a></li>
+      <li><a href="faq.html#token" data-nav="faq">FAQ</a></li>
+      <li><a href="token.html#partners">Partners</a></li>
+      <li><a href="index.html" data-nav="home">The VIBEZ app<span class="ne" aria-hidden="true">&nbsp;↗</span></a></li>
+    </ul>
+  </nav>
+  <div class="msheet-foot reveal-i" style="--i:6">
+    <a class="btn" href="token-buy.html"><span class="roll" data-t="Buy tokens"><span>Buy tokens</span></span></a>
+    <p class="msheet-risk mono">Crypto-assets are high-risk and their value can go down as well as up. Not available in all countries. This is not financial advice.</p>
+  </div>
+</div>
+<span class="msheet-rim" aria-hidden="true" hidden></span>
+<!-- /site:token-header -->
+
+<main id="main" data-page="token-utility">
+
+  <!-- the loop: four prints stand round a ring on the rose paper, the VIBEZ pin at its centre; the coin goes round -->
+  <section class="ut tone-rose wrap" aria-labelledby="ut-title">
+    <header class="tp-head ut-head">
+      <p class="tp-kicker tp-fade"><span class="label">VIBEZ Token</span><span class="bar" aria-hidden="true"></span><span class="n">01 / 04 · Utility</span></p>
+      <h1 class="tp-h1" id="ut-title">
+        <span class="line"><span>Real utility</span></span>
+        <span class="line"><span>from day one<span class="stop">.</span></span></span>
+      </h1>
+      <p class="tp-lede tp-fade">Every interaction has value. The VIBEZ Token connects clubs, restaurants, cafes, events and travel in one ecosystem: it works in four places, and each one leads to the next.</p>
+      <ol class="ut-index tp-fade" aria-label="The four uses">
+        <li><a href="#ut-rewards"><span class="mono">01</span>Rewards</a></li>
+        <li><a href="#ut-app"><span class="mono">02</span>App</a></li>
+        <li><a href="#ut-ai"><span class="mono">03</span>AI</a></li>
+        <li><a href="#ut-travel"><span class="mono">04</span>Book travel</a></li>
+      </ol>
+    </header>
+
+    <div class="ut-stage-wrap">
+      <div class="ut-stage">
+        <svg class="ut-ring" aria-hidden="true"><ellipse class="ut-ring-a"/><ellipse class="ut-ring-b"/><path class="ut-trail"/></svg>
+        <canvas class="coin-layer is-shade ut-shade" aria-hidden="true"></canvas>
+        <figure class="ut-st" data-st="0">
+          <div class="plate on-rose"><div class="print"><video data-own muted loop playsinline preload="none" poster="../assets/film/posters/points.jpg" data-src="../assets/film/loops/points.mp4" aria-label="Rose-gold coin stacks and a tag: Cashback £102, +£10"></video></div><span class="cast"></span><span class="contact"></span></div>
+          <figcaption class="mono"><span>01</span> Rewards</figcaption>
+        </figure>
+        <figure class="ut-st" data-st="1">
+          <div class="plate on-rose"><div class="print"><video data-own muted loop playsinline preload="none" poster="../assets/film/posters/shop.jpg" data-src="../assets/film/loops/shop.mp4" aria-label="The VIBEZ shop: shelves of cubbies for venues, events, attractions, planning, ticketing, connections, loyalty, reservations and much more"></video></div><span class="cast"></span><span class="contact"></span></div>
+          <figcaption class="mono"><span>02</span> App</figcaption>
+        </figure>
+        <figure class="ut-st" data-st="2">
+          <div class="plate on-rose"><div class="print"><video data-own muted loop playsinline preload="none" poster="../assets/film/posters/nearby.jpg" data-src="../assets/film/loops/nearby.mp4" aria-label="A brass compass with the VIBEZ pin as its needle; a guitar, a palm and a coffee around it"></video></div><span class="cast"></span><span class="contact"></span></div>
+          <figcaption class="mono"><span>03</span> AI</figcaption>
+        </figure>
+        <figure class="ut-st" data-st="3">
+          <div class="plate on-rose"><div class="print"><video data-own muted loop playsinline preload="none" poster="../assets/film/posters/flight.jpg" data-src="../assets/film/loops/flight.mp4" aria-label="A plane over clouds and a boarding pass, LHR to DXB"></video></div><span class="cast"></span><span class="contact"></span></div>
+          <figcaption class="mono"><span>04</span> Book travel</figcaption>
+        </figure>
+        <canvas class="ut-pin" aria-hidden="true"></canvas>
+        <canvas class="coin-layer ut-coin" aria-hidden="true"></canvas>
+      </div>
+    </div>
+
+    <div class="ut-chapters">
+      <article class="ut-ch" id="ut-rewards" data-st="0" aria-labelledby="ut-h0">
+        <p class="ut-n mono" aria-hidden="true">01</p>
+        <h2 class="tp-h2 reveal" id="ut-h0">Rewards<span class="stop">.</span> <span class="lo">Earn it, use it.</span></h2>
+        <ul class="pchips tp-chips" aria-label="The problems it answers"><li><a class="pchip" href="rewards.html#loyalty"><span class="pc-n">05</span>Loyalty</a></li><li><a class="pchip" href="rewards.html#cashback"><span class="pc-n">06</span>Cashback</a></li></ul>
+        <ol class="ut-items">
+          <li><p class="label">Tier-based benefits</p><h3>Grow your status</h3><p>Our loyalty programme rewards taking part. With structured cashback and tier-based mechanics, higher membership tiers get more benefits: the more you use VIBEZ, the more you can unlock.</p></li>
+          <li><p class="label">Clear reward structure</p><h3>Transparent cashback</h3><p>We don’t compete on upfront discounts. Instead, eligible bookings and lifestyle experiences earn cashback in VIBEZ Tokens, credited under the reward structure in place when you book. You see exactly what you spend and exactly what you earn.</p></li>
+          <li><p class="label">Ecosystem utility</p><h3>Designed for real-world use</h3><p>VIBEZ Tokens are utility tokens for use across our growing network. Subject to platform terms, you can use them for future travel bookings, lifestyle experiences in the VIBEZ app and membership tier upgrades.</p></li>
+        </ol>
+        <a class="ut-pass mono" href="#ut-app">Next in the loop <span aria-hidden="true">→</span> 02 App</a>
+      </article>
+
+      <article class="ut-ch" id="ut-app" data-st="1" aria-labelledby="ut-h1">
+        <p class="ut-n mono" aria-hidden="true">02</p>
+        <h2 class="tp-h2 reveal" id="ut-h1">App<span class="stop">.</span> <span class="lo">Discover and book.</span></h2>
+        <ul class="pchips tp-chips" aria-label="The problems it answers"><li><a class="pchip" href="app.html#time"><span class="pc-n">01</span>Time / Speed</a></li><li><a class="pchip" href="app.html#clarity"><span class="pc-n">02</span>Clarity</a></li></ul>
+        <ol class="ut-items">
+          <li><p class="label">Discover new locations</p><h3>Connect with your destination</h3><p>VIBEZ goes beyond booking a flight or a hotel. It connects you to restaurants, beach clubs, nightclubs, event venues and attractions: curated local experiences wherever you travel.</p></li>
+          <li><p class="label">Integrated booking</p><h3>One platform for travel and lifestyle</h3><p>Travel and local activities in one ecosystem. VIBEZ connects where you stay with how you live, with one booking engine for global travel and for local venues.</p></li>
+          <li><p class="label">Unified rewards</p><h3>Earn across every experience</h3><p>We are building one loyalty layer across travel bookings, restaurants, clubs and lifestyle experiences, so the rewards you earn work on your travels and in your everyday life.</p></li>
+        </ol>
+        <a class="ut-pass mono" href="#ut-ai">Next in the loop <span aria-hidden="true">→</span> 03 AI</a>
+      </article>
+
+      <article class="ut-ch" id="ut-ai" data-st="2" aria-labelledby="ut-h2">
+        <p class="ut-n mono" aria-hidden="true">03</p>
+        <h2 class="tp-h2 reveal" id="ut-h2">AI<span class="stop">.</span> <span class="lo">Plans, made faster.</span></h2>
+        <ul class="pchips tp-chips" aria-label="The problems it answers"><li><a class="pchip" href="app.html#time"><span class="pc-n">01</span>Time / Speed</a></li><li><a class="pchip" href="app.html#clarity"><span class="pc-n">02</span>Clarity</a></li></ul>
+        <ol class="ut-items">
+          <li><p class="label">AI recommendations</p><h3>Intelligent travel suggestions</h3><p>AI-driven recommendations take the friction out of planning a trip. The platform weighs the options and suggests what suits your preferences, so you find the right destinations, hotels and activities faster.</p></li>
+          <li><p class="label">Smart detection</p><h3>Dynamic experience discovery</h3><p>As you move through the platform, it is designed to bring up relevant venues and trending spots, so the best local options are always to hand.</p></li>
+          <li><p class="label">Personalised travel</p><h3>Tailored itineraries</h3><p>Intelligent planning and personal suggestions for your trips, from flights to local nightlife: a trip that fits how you like to live.</p></li>
+        </ol>
+        <a class="ut-pass mono" href="#ut-travel">Next in the loop <span aria-hidden="true">→</span> 04 Book travel</a>
+      </article>
+
+      <article class="ut-ch" id="ut-travel" data-st="3" aria-labelledby="ut-h3">
+        <p class="ut-n mono" aria-hidden="true">04</p>
+        <h2 class="tp-h2 reveal" id="ut-h3">Book travel<span class="stop">.</span> <span class="lo">Trips into tokens.</span></h2>
+        <ul class="pchips tp-chips" aria-label="The problems it answers"><li><a class="pchip" href="app.html#time"><span class="pc-n">01</span>Time / Speed</a></li><li><a class="pchip" href="rewards.html#cashback"><span class="pc-n">06</span>Cashback</a></li></ul>
+        <dl class="ut-figs">
+          <div><dt class="label">Hotels and stays</dt><dd class="mono">3M+</dd></div>
+          <div><dt class="label">Airlines</dt><dd class="mono" data-reveal="count">1,700+</dd></div>
+          <div><dt class="label">Activities</dt><dd class="mono" data-reveal="count">100,000+</dd></div>
+        </dl>
+        <ol class="ut-items">
+          <li><p class="label">Global scale</p><h3>Unmatched access to global inventory</h3><p>Through our booking engine, VIBEZ members can book from one of the largest travel inventories in the world: over 3 million hotels and stays, 1,700+ airlines and 100,000+ activities.</p></li>
+          <li><p class="label">Competitive pricing</p><h3>Optimised for the best deals</h3><p>Like the major platforms, we bring together travel inventory from around the world. Unlike them, VIBEZ is built to deliver highly competitive global rates and member-only prices.</p></li>
+          <li><p class="label">Earn on bookings</p><h3>Turn trips into tokens</h3><p>Members can earn up to 10% back in VIBEZ Tokens on eligible bookings, including hotel stays, cruises and activities.</p></li>
+        </ol>
+        <a class="ut-pass mono" href="#ut-rewards">Back round the loop <span aria-hidden="true">→</span> 01 Rewards</a>
+      </article>
+    </div>
+  </section>
+
+  <!-- the loop, to be read at a glance; then the way on -->
+  <section class="ut-sum tone-bone wrap" data-ground="bone" aria-labelledby="ut-sum-title">
+    <div class="grid">
+      <p class="label ut-sum-label">The loop</p>
+      <h2 class="tp-h2 reveal ut-sum-h" id="ut-sum-title">One token, four uses<span class="stop">.</span> <span class="lo">One loop.</span></h2>
+    </div>
+    <ol class="ut-loop">
+      <li><span class="mono">01</span><b>Rewards</b><span>Cashback in VIBEZ Tokens and tier benefits.</span></li>
+      <li><span class="mono">02</span><b>App</b><span>Discover and book, at home and away.</span></li>
+      <li><span class="mono">03</span><b>AI</b><span>Suggestions, discovery and itineraries.</span></li>
+      <li><span class="mono">04</span><b>Book travel</b><span>Up to 10% back on eligible bookings.</span></li>
+    </ol>
+  </section>
+
+  <section class="tp-on tone-bone wrap" aria-label="Next">
+    <a class="tp-next" href="token-tokenomics.html">
+      <span class="label">Next · 02 / 04</span>
+      <span class="nx-title">Tokenomics <span class="nx-arrow" aria-hidden="true">→</span></span>
+      <span class="nx-line">How the five billion tokens are split, as published.</span>
+    </a>
+    <ul class="tp-pages" aria-label="The token pages">
+      <li><a href="token.html">The token</a></li>
+      <li><a href="token-utility.html" aria-current="page">01 Utility</a></li>
+      <li><a href="token-tokenomics.html">02 Tokenomics</a></li>
+      <li><a href="token-buy.html">03 How to buy</a></li>
+      <li><a href="token-roadmap.html">04 Roadmap</a></li>
+    </ul>
+  </section>
+</main>
+
+<!-- site:footer -->
+<footer class="site-foot site-foot--token" id="site-foot">
+  <div class="sf-sheet">
+    <div class="sf-end" id="get-tokens">
+      <div class="sf-end-copy">
+        <p class="label">The VIBEZ Token</p>
+        <h2 class="reveal">Join the VIBEZ economy<span class="stop">.</span></h2>
+        <p data-reveal="fade">The VIBEZ Token connects people, places and experiences into one ecosystem, where every interaction has value.</p>
+        <div class="sf-end-act">
+          <a class="btn on-dark" href="token-buy.html"><span class="roll" data-t="How to buy"><span>How to buy</span></span><svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a class="btn ghost on-dark" href="token-tokenomics.html"><span class="roll" data-t="Tokenomics"><span>Tokenomics</span></span></a>
+        </div>
+        <p class="risk-line" id="risk"><b>Risk.</b> Crypto-assets are high-risk and their value can go down as well as up. Not available in all countries. This is not financial advice.</p>
+      </div>
+      <div class="sf-film" aria-hidden="true">
+        <video muted loop playsinline preload="none" poster="../assets/film/posters/invite.jpg" data-src="../assets/film/loops/invite.mp4"></video>
+      </div>
+    </div>
+
+    <nav class="sf-problems" aria-labelledby="sf-problems-h">
+      <div class="sf-problems-head">
+        <p class="label" id="sf-problems-h">Six problems, one app</p>
+        <p>The VIBEZ app, where the token is earned and spent.</p>
+      </div>
+      <ol class="pindex">
+  <li><a href="app.html#time" data-nav="p-time"><span class="pi-n">01</span><span class="pi-t">Time / Speed</span><span class="pi-a">It can be easier and faster: one app, from planning to arriving.</span><span class="pi-go">The app<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-box.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="app.html#clarity" data-nav="p-clarity"><span class="pi-n">02</span><span class="pi-t">Clarity</span><span class="pi-a">Photos, reviews, ratings and tips from people who’ve been there.</span><span class="pi-go">The app<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-favourites.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="going-out.html#certainty" data-nav="p-certainty"><span class="pi-n">03</span><span class="pi-t">Certainty</span><span class="pi-a">Real-time availability. Reserved, paid, and your phone is your ticket.</span><span class="pi-go">Going out<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-venues.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="going-out.html#connection" data-nav="p-connection"><span class="pi-n">04</span><span class="pi-t">Connection</span><span class="pi-a">See who’s out. Invite friends in one click and share the moments you love.</span><span class="pi-go">Going out<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-friends.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="rewards.html#loyalty" data-nav="p-loyalty"><span class="pi-n">05</span><span class="pi-t">Loyalty</span><span class="pi-a">Points on every visit. Grow your status, tier by tier.</span><span class="pi-go">Rewards<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-points.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="rewards.html#cashback" data-nav="p-cashback"><span class="pi-n">06</span><span class="pi-t">Cashback</span><span class="pi-a">Spend it on free drinks, meals and more. Up to 10% back in VIBEZ Tokens.</span><span class="pi-go">Rewards<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-spend.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+</ol>
+    </nav>
+
+    <nav class="sf-map" aria-label="Sitemap">
+      <div class="sf-col sf-brand">
+        <a class="sf-mark" href="token.html" aria-label="The VIBEZ Token, home"><svg viewBox="0 0 565 245" aria-hidden="true" focusable="false"><path class="wm-ink" d="M164.413 80.844C164.413 51.171 142.612 15.1393 109.911 3.63344C107.792 2.72508 105.672 2.11951 103.553 1.51393C98.1028 0.302787 93.8638 0 93.8638 0V23.0118L97.4972 23.9202C101.131 24.8285 106.884 27.2508 108.7 28.1592C128.684 38.1511 141.704 58.4378 141.704 80.844C141.704 86.2942 140.796 91.1388 139.585 95.9834C138.071 102.039 141.704 108.398 148.063 110.214C148.971 110.517 149.879 110.517 150.788 110.517C155.935 110.517 160.78 107.187 161.991 102.039C163.505 95.075 164.413 88.1109 164.413 80.844Z"/><path class="wm-ink" d="M512.315 207.712L565 126.565H537.446L462.961 242.229H562.275V218.915H518.674C512.618 218.915 508.984 212.556 512.315 207.712Z"/><path class="wm-ink" d="M398.77 125.959C366.372 125.959 343.966 152.907 343.966 185.305C343.966 219.823 367.886 244.349 399.981 244.349C423.599 244.349 442.068 230.723 449.941 208.923H425.415C419.965 217.401 410.579 221.337 399.981 221.337C383.328 221.337 370.611 209.831 367.886 194.086H451.152C451.758 190.453 451.758 188.031 451.758 184.397C451.758 152.907 431.168 125.959 398.77 125.959Z"/><path class="wm-ink" d="M427.535 173.8H368.189C370.611 158.66 383.025 148.365 398.77 148.365C414.515 148.365 424.81 158.66 427.535 173.8Z"/><path class="wm-ink" d="M275.839 125.959C262.213 125.959 248.891 130.804 241.926 139.585V80.844H218.612V242.229H241.926V231.632C249.193 240.11 261.608 244.349 275.839 244.349C310.053 244.349 329.432 216.795 329.432 185.608C329.432 154.421 310.053 125.959 275.839 125.959Z"/><path class="wm-ink" d="M274.022 221.337C258.277 221.337 241.018 209.831 241.018 185.608C241.018 161.385 258.277 148.365 274.022 148.365C293.097 148.365 306.117 166.23 306.117 185.608C306.117 204.987 293.097 221.337 274.022 221.337Z"/><path class="wm-ink" d="M472.65 149.879C472.65 149.879 472.347 149.879 500.506 149.879C506.865 149.577 512.315 144.429 512.315 138.071C512.315 131.712 506.865 126.565 500.506 126.565H472.65C466.291 126.565 461.144 131.712 461.144 138.071C461.144 144.429 466.291 149.577 472.65 149.879Z"/><path class="wm-ink" d="M125.959 126.565L69.6408 242.229H95.0749L151.696 126.565H125.959Z"/><path class="wm-ink" d="M71.1548 192.27L39.0594 126.565H13.3225L50.2625 202.564C52.9876 208.014 60.2544 210.437 65.7046 207.712C71.7603 204.684 74.1826 198.325 71.1548 192.27Z"/><path class="wm-ink" d="M171.377 126.565V242.229H194.692V126.565H171.377Z"/><path class="wm-arc" d="M25.1313 95.9834C26.6452 102.039 23.0118 108.398 16.6533 110.214C15.7449 110.517 14.8365 110.517 13.9282 110.517C8.78081 110.517 3.93623 107.187 2.72508 102.039C0.90836 95.075 0 88.1109 0 80.844C0 46.0236 22.1034 15.1393 54.8044 3.63344C56.9239 2.72508 59.0434 2.11951 61.1629 1.51393C67.5214 5.96046e-07 73.88 3.63344 75.3939 9.99196C77.2106 16.0477 73.2744 22.4062 67.2187 23.9202C65.7047 24.5257 64.1908 24.8285 62.6768 25.4341C39.0595 33.6093 23.0118 56.0155 23.0118 80.844C23.0118 86.2942 23.9201 91.1388 25.1313 95.9834Z"/><path class="wm-dot" d="M82.0552 97.8001C72.9716 97.8001 65.0991 90.2304 65.0991 80.844C65.0991 71.1549 72.9716 63.2824 82.0552 63.2824C91.7444 63.2824 99.6168 71.4577 99.6168 80.844C99.6168 90.2304 91.7444 97.8001 82.0552 97.8001Z"/></svg></a>
+        <p>A digital asset enabling a new loyalty era: real-world utility, gamification and blockchain rewards.</p>
+        <p class="sf-contact"><span class="slot-tag">Contact details to come</span></p>
+      </div>
+      <div class="sf-col">
+        <p class="label">Token</p>
+        <ul>
+          <li><a href="token.html#about" data-nav="token-about">About</a></li>
+          <li><a href="token-utility.html" data-nav="token-utility" aria-current="page">Utility</a></li>
+          <li><a href="token-tokenomics.html" data-nav="token-tokenomics">Tokenomics</a></li>
+          <li><a href="token-buy.html" data-nav="token-buy">How to buy</a></li>
+          <li><a href="token-roadmap.html" data-nav="token-roadmap">Roadmap</a></li>
+        </ul>
+      </div>
+      <div class="sf-col">
+        <p class="label">More</p>
+        <ul>
+          <li><a href="token.html#partners">Partners</a></li>
+          <li><a href="about.html#team">Team</a></li>
+          <li><a href="faq.html#token">FAQ</a></li>
+          <li><a href="legal.html#risk">Risk disclosure</a></li>
+        </ul>
+      </div>
+      <div class="sf-col">
+        <p class="label">The app</p>
+        <ul>
+          <li><a href="index.html">The VIBEZ app<span class="ne" aria-hidden="true">↗</span></a></li>
+          <li><a href="rewards.html">Rewards</a></li>
+          <li><a href="travel.html">Travel</a></li>
+          <li><a href="cities.html">Cities</a></li>
+          <li><a href="business.html">For venues</a></li>
+        </ul>
+      </div>
+      <div class="sf-col sf-follow">
+  <p class="label">Follow</p>
+  <ul>
+    <li><span class="slot-link">Instagram</span></li>
+    <li><span class="slot-link">TikTok</span></li>
+    <li><span class="slot-link">YouTube</span></li>
+    <li><span class="slot-link">X</span></li>
+    <li><span class="slot-link">Telegram</span></li>
+    <li><span class="slot-link">Facebook</span></li>
+  </ul>
+  <p class="slot-tag sf-slot">Links to come</p>
+</div>
+    </nav>
+
+    <div class="sf-legal">
+      <span>© 2026 VIBEZ. All rights reserved.</span>
+      <nav aria-label="Legal"><a href="legal.html#privacy">Privacy policy</a><a href="legal.html#offer">Public offer</a><a href="legal.html#risk">Risk disclosure</a></nav>
+      <span>Not available in all countries</span>
+      <button class="sf-top" type="button">Back to top<svg viewBox="0 0 9 12" aria-hidden="true"><path d="M4.5 11V1M1 4.5L4.5 1 8 4.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </div>
+</footer>
+<!-- /site:footer -->
+
+<script src="../assets/vendor/gsap.min.js"></script>
+<script src="../assets/vendor/ScrollTrigger.min.js"></script>
+<script src="../assets/vendor/SplitText.min.js"></script>
+<script type="module" src="js/site.js"></script>
+<script type="module" src="js/token-utility.js"></script>
+</body>
+</html>

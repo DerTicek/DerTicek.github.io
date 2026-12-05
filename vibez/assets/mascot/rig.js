@@ -1,9 +1,11 @@
 // VIBEZ mascot · the rig: the film's man (film/runs/man.py) as three.js bones, posed the way the film poses him.
 // Model space (the GLB, Y up): he faces +Z, his left is +X, his feet would be at y 0 (his legs are cut at the hem).
 // Spine, neck and head bones: +X bows / nods forward, +Y turns the face to his left, +Z tips the top to his right
-// (film/runs/man_life.py measured the same on the Blender rig). Arms: two-bone IK from a wrist target and an elbow
-// pole, swing only (no roll from rest), the hand turned in world space from where its fingers point and which way the
-// palm faces, and the forearm's twist bone taking the hand's roll (man_hands.forearm_twist). Fingers: man_hands.relaxed.
+// (film/runs/man_life.py measured the same on the Blender rig). Arms: the upper arm and the forearm are aimed at an
+// elbow and a wrist (swing only, no roll from rest: the sleeve never wrings), the hand is turned in world space from
+// where its fingers point and which way the palm faces, and the forearm's twist bone takes the hand's roll
+// (man_hands.forearm_twist). Fingers: each joint curls about its own knuckle line toward the palm and fans about the
+// palm's normal (both found from the rest pose, so either hand takes the same numbers).
 import * as THREE from '../vendor/three.module.min.js';
 
 const D2R = Math.PI / 180;
@@ -29,15 +31,39 @@ export class Rig {
       bone.userData.restPos = bone.position.clone();
     }
     root.updateMatrixWorld(true);
-    // arm lengths and rest joints (model space)
+    // arm lengths
     this.arm = {};
     for (const s of ['L', 'R']) {
       const n = SIDES[s].name;
       const S = this.b[`${n}Arm`].getWorldPosition(V()), E = this.b[`${n}ForeArm`].getWorldPosition(V()), W = this.b[`${n}Hand`].getWorldPosition(V());
-      this.arm[s] = { L1: S.distanceTo(E), L2: E.distanceTo(W), S0: S.clone(), W0: W.clone() };
+      this.arm[s] = { L1: S.distanceTo(E), L2: E.distanceTo(W) };
     }
     this.headRest = this.b.Head.getWorldPosition(V());
     this.morph = mesh.morphTargetDictionary?.blink ?? 0;
+    // the hands: per finger joint, the axis it curls about (the knuckle line: + = toward the palm) and the axis it
+    // fans about (the palm's normal: + = toward the thumb), in the bone's own frame
+    this.hand = {};
+    for (const s of ['L', 'R']) {
+      const n = SIDES[s].name, sg = SIDES[s].sg;
+      const at = (name) => this.b[`${n}Hand${name}`].getWorldPosition(V());
+      const W = this.b[`${n}Hand`].getWorldPosition(V());
+      const across = at('Index1').sub(at('Pinky1')), along = at('Middle1').sub(W);
+      const normal = V().crossVectors(across, along).normalize().multiplyScalar(-sg);     // out of the palm
+      const joints = {};
+      for (const f of [...FINGERS, 'Thumb']) {
+        for (let j = 1; j <= 3; j++) {
+          const bone = this.b[`${n}Hand${f}${j}`];
+          const next = this.b[`${n}Hand${f}${Math.min(j + 1, 3)}`], prev = this.b[`${n}Hand${f}${j - 1}`];
+          const d = j < 3 ? next.getWorldPosition(V()).sub(bone.getWorldPosition(V())) : bone.getWorldPosition(V()).sub(prev.getWorldPosition(V()));
+          d.normalize();
+          const inv = bone.getWorldQuaternion(new THREE.Quaternion()).invert();
+          const curl = V().crossVectors(d, normal).normalize().applyQuaternion(inv);
+          const fan = normal.clone().multiplyScalar(sg).applyQuaternion(inv);
+          joints[`${f}${j}`] = { bone, curl, fan };
+        }
+      }
+      this.hand[s] = joints;
+    }
   }
 
   // every bone back to rest (the frame starts here; layers add on top)
@@ -71,41 +97,13 @@ export class Rig {
     bone.updateWorldMatrix(false, true);
   }
 
-  // model space -> world (the armature's root may move and lean)
-  toWorld(v, out = V()) { return out.copy(v).applyMatrix4(this.root.matrixWorld); }
-  dirToWorld(v, out = V()) { return out.copy(v).transformDirection(this.root.matrixWorld); }
-
-  // two-bone IK: the wrist to `target` (model space), the elbow toward `pole` (model space point). Returns the elbow.
-  ik(s, target, pole) {
-    const n = SIDES[s].name, A = this.arm[s];
+  // the arm laid along a known elbow and wrist (world space): the upper arm aimed at the elbow, the forearm at the wrist
+  armTo(s, E, W) {
+    const n = SIDES[s].name;
     const up = this.b[`${n}Arm`], fo = this.b[`${n}ForeArm`];
-    this.root.updateMatrixWorld(true);
-    const S = up.getWorldPosition(_a);
-    const T = this.toWorld(target, _b);
-    const P = this.toWorld(pole, _c);
-    const k = this.root.matrixWorld.getMaxScaleOnAxis();
-    const L1 = A.L1 * k, L2 = A.L2 * k;
-    const d = _x.subVectors(T, S);
-    let dist = d.length();
-    dist = Math.min(Math.max(dist, Math.abs(L1 - L2) + 1e-4), (L1 + L2) * 0.9995);
-    d.normalize();
-    const a = (L1 * L1 - L2 * L2 + dist * dist) / (2 * dist);
-    const h = Math.sqrt(Math.max(0, L1 * L1 - a * a));
-    const pv = _z.subVectors(P, S);
-    pv.addScaledVector(d, -pv.dot(d));
-    if (pv.lengthSq() < 1e-10) pv.set(0, -1, 0);
-    pv.normalize();
-    const E = V().copy(S).addScaledVector(d, a).addScaledVector(pv, h);
-    const W = V().copy(S).addScaledVector(d, dist);
-    this.aim(up, V().subVectors(E, S));
-    this.aim(fo, V().subVectors(W, E));
-    return E;
-  }
-
-  // the same from world-space points (the gesturing arm builds its elbow and wrist from the shoulder as it is now)
-  ikWorld(s, T, P) {
-    _m.copy(this.root.matrixWorld).invert();
-    return this.ik(s, _d.copy(T).applyMatrix4(_m), V().copy(P).applyMatrix4(_m));
+    up.getWorldPosition(_a);
+    this.aim(up, _b.subVectors(E, _a));
+    this.aim(fo, _c.subVectors(W, E));
   }
 
   // a hand orientation in model space from where its fingers point and which way its palm faces
@@ -141,20 +139,28 @@ export class Rig {
     tw.quaternion.copy(tw.userData.rest).multiply(_q.setFromAxisAngle(Y, a * share));
   }
 
-  // fingers: a loose curl c (0 straight .. 1 well curled), spread sp (degrees, fanned out)
-  fingers(s, c = 0.5, sp = 0, thumb = null) {
-    const n = SIDES[s].name, sg = SIDES[s].sg;
+  // a finger joint turned about its curl and fan axes (degrees)
+  bendJoint(J, curl, fan = 0) {
+    if (curl) J.bone.quaternion.multiply(_q.setFromAxisAngle(J.curl, curl * D2R));
+    if (fan) J.bone.quaternion.multiply(_q.setFromAxisAngle(J.fan, fan * D2R));
+  }
+
+  // fingers: a loose curl c (0 straight .. 1 a loose fist) that deepens from the index to the little finger, the way
+  // a relaxed hand hangs; spread sp (degrees between neighbours, fanned out from the middle finger); the thumb
+  // t (0 = out to the side, an open hand .. 1 = in beside the index), apart from the fingers either way
+  fingers(s, c = 0.5, sp = 0, t = null) {
+    const H = this.hand[s];
     FINGERS.forEach((f, i) => {
-      const k = 1 + 0.18 * i;
-      const fan = sp * (i - 1.2) * 0.55;          // (the bones are mirrored: the same turn fans either hand out)
-      this.rot(`${n}Hand${f}1`, c * 22 * k, 0, fan);
-      this.rot(`${n}Hand${f}2`, c * 42 * k);
-      this.rot(`${n}Hand${f}3`, c * 24 * k);
+      const k = c * (0.8 + 0.17 * i) + 0.02 * i;
+      const fan = sp * (1.15 - i) * 0.6;
+      this.bendJoint(H[`${f}1`], k * 30, fan);
+      this.bendJoint(H[`${f}2`], k * 44);
+      this.bendJoint(H[`${f}3`], k * 24);
     });
-    const t = thumb ?? c;
-    this.rot(`${n}HandThumb1`, t * 8);
-    this.rot(`${n}HandThumb2`, t * 14);
-    this.rot(`${n}HandThumb3`, t * 16);
+    const th = t ?? c;
+    this.bendJoint(H.Thumb1, -6 + 16 * th, 20 - 30 * th);
+    this.bendJoint(H.Thumb2, 0, -4 - 14 * th);
+    this.bendJoint(H.Thumb3, 0, -2 - 18 * th);
   }
 
   blink(v) {

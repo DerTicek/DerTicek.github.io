@@ -1,0 +1,477 @@
+/* VIBEZ · Paper Studio · The app (app.html), and the parts going-out.html shares with it (the phone, the film's cards
+   stepping out of their prints, the feature head). Load after paper.css and site.css.
+   The page is the film's first act told again by scroll: the night (hours of searching, app after app), the pin, the
+   lights on (it can be easier and faster), and the box with everything in it. Then the five features, grouped by the
+   two problems they answer: 01 Time / Speed and 02 Clarity. */
+
+.ap-body { --night: #04383D; --night-2: #021F24; --ivory-ink: #F4EEE3; }
+
+/* ---------- shared: a phone of the film's (teal body, the real VIBEZ screen in it), standing on the paper ---------- */
+.ap-phone {
+  position: relative; width: 100%; aspect-ratio: 644 / 1400; border-radius: 13.5% / 6.4%;
+  background: linear-gradient(118deg, #0B8A91 0%, #007981 38%, #05666D 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 255, 255, .16), inset 1.5px 1.5px 0 rgba(255, 255, 255, .22), inset -2px -2px 3px rgba(0, 30, 33, .3),
+    14px 22px 30px -18px rgba(var(--sh), .55), 2px 3px 4px -1px rgba(var(--sh), .28);
+}
+.ap-phone::before {   /* its shadow on the paper: falls right and back, as the prints' do */
+  content: ''; position: absolute; z-index: -1; left: 30%; right: -26%; bottom: 0; height: 34%; pointer-events: none;
+  background: linear-gradient(to top, rgba(var(--sh), .3), rgba(var(--sh), 0)); transform-origin: 50% 100%; transform: skewX(-48deg);
+  filter: blur(12px); border-radius: 40% 40% 6px 6px; mix-blend-mode: multiply;
+}
+.ap-phone img { position: absolute; left: 3.4%; right: 3.4%; top: 1.6%; bottom: 1.6%; width: 93.2%; height: 96.8%; object-fit: cover; border-radius: 10.4% / 4.8%; background: #0E2E33; }
+
+/* the feature head: a mono line (the site's own feature number, and the problem it answers), the headline, the copy */
+.ap-fno { display: flex; align-items: center; gap: 14px; margin: 0 0 26px; color: var(--q-ink); text-transform: uppercase; letter-spacing: .1em; font-size: 11.5px; font-weight: 500; }
+.ap-fno-p { display: inline-flex; align-items: center; gap: 8px; }
+.ap-fno-p::before { content: ''; width: 18px; height: 1px; background: currentColor; opacity: .5; }
+.ap-feat-text { margin-top: 26px; }
+.ap-links { display: flex; gap: 28px; margin: 30px 0 0; }
+.ap-kicker { display: flex; align-items: center; gap: 14px; margin: 0 0 30px; }
+.ap-kicker .label { margin: 0; }
+.ap-chip { height: 30px; font-size: 13px; pointer-events: none; }
+
+/* headline reveal (js/app.js): lines rise out of their own baseline, the mint stop lands last */
+.js .ap-rv .rl { display: block; overflow: hidden; padding-bottom: .1em; margin-bottom: -.1em; }
+.js .ap-rv .rl > span { display: inline-block; }
+.js .ap-rv:not(.is-set) .stop::after { opacity: 0; }
+.js .ap-rv.is-set .stop::after { animation: stopLand .62s cubic-bezier(.3, 0, .2, 1) both; }
+.js [data-ap-fade]:not(.is-in) { opacity: 0; transform: translateY(10px); }
+.js [data-ap-fade] { transition: opacity .9s var(--ease-out) var(--d, 0s), transform 1.1s var(--ease-out) var(--d, 0s); }
+
+/* =====================================================================================================================
+   the lead: the night, the pin, the lights on
+   ================================================================================================================== */
+.ap-lead { position: relative; height: 330vh; }
+.ap-lead-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.ap-night, .ap-day, .ap-sky { position: absolute; inset: 0; pointer-events: none; }
+.ap-night {
+  z-index: 0; background: radial-gradient(70% 80% at 72% 46%, #0A4B51 0%, var(--night) 46%, var(--night-2) 100%);
+  /* the lights come on: the night opens from the film's lamp outward (js sets --lx, --ly, --lr) */
+  -webkit-mask-image: radial-gradient(circle at var(--lx, 70%) var(--ly, 60%), transparent var(--lr, 0px), #000 calc(var(--lr, 0px) + var(--lsoft, 160px)));
+  mask-image: radial-gradient(circle at var(--lx, 70%) var(--ly, 60%), transparent var(--lr, 0px), #000 calc(var(--lr, 0px) + var(--lsoft, 160px)));
+}
+.ap-night::after { content: ''; position: absolute; inset: 0; background: url(../img/grain.png) repeat; background-size: 256px 256px; opacity: .2; mix-blend-mode: overlay; }
+/* the city's lit windows, faint, in the night's own air round the picture (the film's window light, #F2C46D) */
+.ap-night-glow {
+  position: absolute; left: 50%; top: 8%; width: 48%; height: 80%;
+  background: radial-gradient(50% 50% at 60% 46%, rgba(242, 196, 109, .07), rgba(242, 196, 109, 0) 70%);
+}
+.ap-day { z-index: 0; }
+.ap-sky { z-index: 3; width: 100%; height: 100%; }
+.ap-lead-in {
+  position: relative; z-index: 2; height: 100%; padding: calc(var(--mast-h) + 4px) var(--gut) 0;
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); grid-template-rows: 1fr auto;
+}
+.ap-lead-copy { grid-column: 1 / span 7; grid-row: 1; align-self: center; padding-bottom: 6vh; position: relative; z-index: 4; }
+.ap-h1 { display: grid; margin: 0; font: 500 clamp(40px, 5.15vw, 98px)/.96 var(--display); letter-spacing: -.038em; }
+.ap-say { grid-area: 1 / 1; display: block; }
+.ap-ln { display: block; overflow: hidden; padding: 0 .1em .11em 0; margin-bottom: -.11em; }
+.ap-ln > span { display: inline-block; will-change: transform; }
+.ap-say-n { color: var(--ivory-ink); }
+.ap-say-d { color: var(--teal-ink); }
+.ap-say-d { visibility: hidden; }
+.ap-lead.is-ready .ap-say-d { visibility: visible; }
+.ap-dim { position: relative; display: inline-block; color: transparent; width: .3em; }
+.ap-dim::after { content: ''; position: absolute; left: .045em; bottom: .085em; width: .165em; height: .165em; border-radius: 50%; background: rgba(244, 238, 227, .3); }
+.ap-say-d .stop::after { opacity: 0; }
+.ap-lead.is-lit .ap-say-d .stop::after { opacity: 1; animation: stopLand .62s cubic-bezier(.3, 0, .2, 1) .42s both; }
+.ap-ledes { display: grid; margin-top: 30px; max-width: 30em; }
+.ap-lede { grid-area: 1 / 1; margin: 0; font-size: clamp(16.5px, 1.25vw, 19.5px); line-height: 1.5; transition: opacity .6s var(--ease-out), transform .8s var(--ease-out); text-wrap: pretty; }
+.ap-lede-n { color: rgba(244, 238, 227, .74); }
+.ap-lede-d { color: var(--body); opacity: 0; transform: translateY(8px); }
+.ap-lead.is-lit .ap-lede-n { opacity: 0; transform: translateY(-6px); transition-duration: .35s; }
+.ap-lead.is-lit .ap-lede-d { opacity: 1; transform: none; transition-delay: .3s; }
+.ap-kicker .label { transition: color .5s; }
+.ap-lead:not(.is-lit) .ap-kicker .label { color: rgba(244, 238, 227, .7); }
+.ap-lead .ap-chip { transition: color .5s, box-shadow .5s; }
+.ap-lead:not(.is-lit) .ap-chip { --pc-ink: var(--ivory-ink); --pc-rule: rgba(244, 238, 227, .32); --pc-q: rgba(244, 238, 227, .66); }
+
+.ap-lead-film { grid-column: 7 / span 5; grid-row: 1 / span 2; position: relative; margin: 0; align-self: center; justify-self: center; z-index: 2; }
+.ap-plate { --pw: calc(min(76svh, 840px) * 9 / 16); width: var(--pw); margin-top: 1svh; }
+.ap-plate .print { border-radius: 16px; padding: 4px; background: #E9E1D1; transition: background-color .6s; }
+.ap-lead:not(.is-lit) .ap-plate .print { background: #0C4A50; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .3), 0 30px 60px -30px rgba(0, 0, 0, .55); }
+.ap-plate .print video, .ap-plate .print img { position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); border-radius: 12.5px; object-fit: cover; background: #0C3F44; }
+.ap-plate .ap-loop { transition: opacity .5s; }
+.ap-plate .ap-loop.is-off { opacity: 0; }
+.ap-plate .ap-still { display: none; }
+.ap-lead:not(.is-lit) .ap-plate .cast, .ap-lead:not(.is-lit) .ap-plate .contact { opacity: .25; }
+.ap-plate .cast, .ap-plate .contact { transition: opacity .8s; }
+.ap-box-tag {
+  position: absolute; left: calc(100% + 26px); bottom: 22%; margin: 0; width: max-content; max-width: 14em;
+  opacity: 0; transform: translateX(-10px); transition: opacity .6s var(--ease-out), transform .8s var(--ease-out);
+}
+.ap-box-tag .mono { display: block; color: var(--teal-ink); font-weight: 500; letter-spacing: .06em; text-transform: uppercase; font-size: 11.5px; }
+.ap-box-parts { display: grid; gap: 6px; margin-top: 12px; font: 500 15px/1.2 var(--display); letter-spacing: -.01em; color: var(--q-ink); }
+.ap-box-parts span { display: flex; align-items: center; gap: 10px; }
+.ap-box-parts span::before { content: ''; width: 14px; height: 1px; background: currentColor; opacity: .6; }
+.ap-lead.is-box .ap-box-tag { opacity: 1; transform: none; }
+.ap-cue {
+  grid-column: 1 / span 6; grid-row: 2; align-self: end; display: flex; align-items: center; gap: 14px; margin: 0 0 34px;
+  color: rgba(244, 238, 227, .66); transition: color .5s, opacity .5s;
+}
+.ap-lead.is-lit .ap-cue { color: var(--q-ink); }
+.ap-cue-line { position: relative; width: 120px; height: 1px; background: currentColor; opacity: .5; overflow: hidden; }
+.ap-cue-line i { position: absolute; inset: 0; background: currentColor; transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }
+.ap-lead.is-box .ap-cue { opacity: 0; }
+
+/* =====================================================================================================================
+   01 · about: explore the world with VIBEZ, and the shop
+   ================================================================================================================== */
+.ap-about { padding-top: clamp(120px, 16vh, 200px); }
+.ap-about-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: start; }
+.ap-about-label { grid-column: 1 / span 2; grid-row: 1; margin: 1.1em 0 0; }
+.ap-statement { grid-column: 3 / span 10; grid-row: 1; font: 500 clamp(40px, 6.2vw, 116px)/.96 var(--display); letter-spacing: -.04em; margin: 0; }
+.ap-about-text { grid-column: 3 / span 5; grid-row: 2; margin-top: clamp(40px, 5vw, 72px); display: grid; gap: 22px; }
+.ap-shop { grid-column: 9 / span 4; grid-row: 2 / span 2; margin: clamp(40px, 5vw, 72px) 0 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--col-gap); align-items: end; }
+.ap-shop-plate { grid-column: 1 / span 2; width: 74%; justify-self: end; }
+.ap-shop figcaption { grid-column: 1 / span 2; margin-top: 30px; }
+.ap-shop-cap { color: var(--q-ink); margin: 0 0 12px; }
+/* the shop's nine cubbies, named as in the film, on the same lattice */
+.ap-shelves { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
+.ap-shelves li {
+  border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 12px 10px 11px;
+  font: 500 13.5px/1.2 var(--display); letter-spacing: -.005em; color: var(--teal-ink);
+}
+.js .ap-shelves li { opacity: 0; transform: translateY(6px); transition: opacity .5s var(--ease-out), transform .7s var(--ease-out); transition-delay: calc(var(--i) * .07s); }
+.ap-shelves.is-in li { opacity: 1; transform: none; }
+
+/* =====================================================================================================================
+   the features
+   ================================================================================================================== */
+.ap-feat { padding-top: clamp(150px, 22vh, 260px); }
+.ap-feat-head { max-width: 40em; }
+.ap-feat .t-2 { max-width: 13em; }
+
+/* 02 · book it: two of the film's prints, and their cards stepping out on to the page */
+.ap-book { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center; }
+.ap-book .ap-feat-head { grid-column: 1 / span 5; }
+.ap-book-stage { grid-column: 7 / span 6; position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: end; }
+.ap-bk { position: relative; margin: 0; }
+.ap-bk-1 { grid-column: 1 / span 3; }
+.ap-bk-2 { grid-column: 4 / span 3; padding-top: 22%; }
+.ap-bk-2 .plate { width: 86%; margin-left: auto; }
+.ap-bk-cap { margin-top: 22px; }
+.ap-bk-t { font: 500 clamp(19px, 1.6vw, 24px)/1.1 var(--display); letter-spacing: -.024em; color: var(--teal-ink); }
+.ap-bk-2 .ap-bk-cap { text-align: right; }
+/* the boarding pass (as printed in the film): out of the picture, on to the paper */
+.ap-pass {
+  position: absolute; z-index: 3; left: 46%; bottom: 17%; width: 76%; display: grid; gap: 6px; padding: 10px 12px 11px;
+  border-radius: 6px; background: #FBF8F2; color: var(--teal-ink);
+  box-shadow: 0 0 0 .5px rgba(var(--sh), .2), 10px 16px 22px -14px rgba(var(--sh), .6), 1px 2px 3px rgba(var(--sh), .2);
+  transform: rotate(-4deg);
+}
+.ap-pass-top { display: flex; justify-content: space-between; align-items: center; margin: -10px -12px 0; padding: 6px 12px; border-radius: 6px 6px 0 0; background: var(--teal); color: #fff; font: 500 9px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
+.ap-pass-top b { font-weight: 500; }
+.ap-pass-top i { font-style: normal; padding: 2px 5px; border-radius: 2px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .7); }
+.ap-pass-route { display: flex; align-items: center; gap: 8px; font: 500 clamp(18px, 1.6vw, 24px)/1 var(--display); letter-spacing: -.02em; }
+.ap-pass-plane { flex: 1; height: 1px; background: repeating-linear-gradient(90deg, rgba(11, 63, 68, .4) 0 3px, transparent 3px 6px); }
+.ap-pass-from { display: flex; justify-content: space-between; font: 400 10px/1 var(--mono); color: var(--q-ink); letter-spacing: .04em; }
+/* the room key card (Rove at the park, 3 nights), as on the film's bed */
+.ap-keycard {
+  position: absolute; z-index: 3; left: -6%; top: 46%; width: 70%; padding: 12px 13px 13px; border-radius: 7px;
+  background: var(--teal); color: #fff; display: grid; gap: 5px;
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12), 10px 16px 22px -14px rgba(var(--sh), .65), 1px 2px 3px rgba(var(--sh), .25);
+  transform: rotate(5deg);
+}
+.ap-keycard b { font: 500 clamp(14px, 1.15vw, 17px)/1.1 var(--display); letter-spacing: -.012em; }
+.ap-keycard span { font: 400 10.5px/1.2 var(--mono); letter-spacing: .03em; opacity: .82; }
+
+/* 04 · from planning to arriving: the route, and the pin that goes along it */
+.ap-route { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); }
+.ap-route .ap-feat-head { grid-column: 1 / span 6; }
+.ap-route-stage { grid-column: 1 / -1; position: relative; margin-top: clamp(56px, 7vw, 110px); height: clamp(380px, 34vw, 560px); }
+.ap-route-phone { position: absolute; left: 0; top: 0; width: clamp(150px, 13.5vw, 230px); }
+.ap-route-path { position: absolute; left: 14%; right: 1%; top: 14%; height: 58%; width: 85%; overflow: visible; }
+.ap-route-path path { fill: none; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.ap-rp-base { stroke: rgba(11, 63, 68, .2); stroke-width: 1.2; stroke-dasharray: 2 7; }
+.ap-rp-draw { stroke: var(--teal); stroke-width: 2; }
+.ap-route-pin { position: absolute; left: 0; top: 0; width: 26px; height: auto; margin: -38px 0 0 -13px; filter: drop-shadow(5px 6px 4px rgba(96, 76, 56, .32)); will-change: transform; }
+.ap-stops { list-style: none; margin: 0; padding: 0; }
+.ap-stop { position: absolute; width: 15em; display: grid; gap: 4px; padding-top: 18px; transform: translate(-6px, 0); }
+.ap-stop::before { content: ''; position: absolute; left: 0; top: 0; width: 9px; height: 9px; border-radius: 50%; background: var(--bone); box-shadow: inset 0 0 0 1.5px var(--teal); transform: translate(-4.5px, -4.5px); transition: background-color .4s; }
+.ap-stop.is-past::before { background: var(--teal); }
+.ap-stop .mono { color: var(--q-ink); }
+.ap-stop b { font: 500 clamp(19px, 1.6vw, 25px)/1.1 var(--display); letter-spacing: -.024em; color: var(--teal-ink); }
+.ap-stop > span:last-child { font-size: 14.5px; color: var(--body); }
+/* the stops sit on the path's own points (viewBox 1000 x 300, mapped into the svg's box) */
+.ap-stop.s1 { left: calc(14% + 85% * .02); top: calc(14% + 58% * .70); }
+.ap-stop.s2 { left: calc(14% + 85% * .36); top: calc(14% + 58% * .233); }
+.ap-stop.s3 { left: calc(14% + 85% * .69); top: calc(14% + 58% * .667); }
+.ap-stop.s4 { left: calc(14% + 85% * .98); top: calc(14% + 58% * .30); width: 13em; }
+.ap-stop.s4 { transform: translate(calc(-100% + 6px), 0); text-align: right; justify-items: end; }
+.ap-stop.s4::before { left: auto; right: 0; transform: translate(4.5px, -4.5px); }
+
+/* ---------- 02 · Clarity: the act's opening ---------- */
+.ap-act { padding-top: clamp(170px, 26vh, 320px); }
+.ap-act-in { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: end; border-top: 1px solid var(--rule); padding-top: clamp(28px, 3vw, 44px); }
+.ap-act-no { grid-column: 1 / span 4; margin: 0 0 -.06em -.05em; font: 300 clamp(150px, 19vw, 340px)/.78 var(--display); letter-spacing: -.07em; color: var(--teal); }
+.ap-act-copy { grid-column: 6 / span 7; }
+.ap-act-h { font: 500 var(--t-2)/1.02 var(--display); letter-spacing: -.032em; color: var(--fg); margin: 0 0 28px; max-width: 10.4em; }
+
+/* 01 · detailed information: the app's own venue page, labelled like a specimen */
+.ap-info { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); }
+.ap-info .ap-feat-head { grid-column: 1 / span 6; }
+.ap-info-stage { grid-column: 1 / -1; position: relative; margin-top: clamp(40px, 5vw, 80px); display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center; }
+.ap-info-phone { grid-column: 5 / span 4; grid-row: 1; justify-self: center; width: min(100%, 320px); }
+.ap-mark {
+  position: absolute; left: calc(3.4% + 93.2% * var(--x)); top: calc(1.6% + 96.8% * var(--y)); width: 22px; height: 22px; margin: -11px 0 0 -11px;
+  border-radius: 50%; background: var(--paper); box-shadow: 0 0 0 1.5px var(--teal), 0 3px 8px rgba(0, 20, 22, .35);
+  display: grid; place-items: center; font: 500 10.5px/1 var(--mono); font-style: normal; color: var(--teal-ink);
+}
+.ap-mark::before { content: attr(data-n); }
+.js .ap-mark { transform: scale(0); transition: transform .5s cubic-bezier(.2, 1.5, .4, 1) var(--d, 0s); }
+.ap-info-stage.is-in .ap-mark { transform: none; }
+.ap-leaders { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.ap-leaders path { fill: none; stroke: var(--teal); stroke-width: 1; stroke-linecap: round; }
+.ap-leaders circle { fill: var(--teal); }
+.ap-notes { display: contents; list-style: none; }
+.ap-note { grid-row: 1; align-self: start; display: grid; gap: 5px; max-width: 17em; position: relative; }
+.ap-note[data-side="l"] { grid-column: 1 / span 3; justify-self: start; text-align: left; }
+.ap-note[data-side="r"] { grid-column: 10 / span 3; justify-self: end; text-align: left; }
+.ap-note[data-n="1"] { margin-top: 6%; }
+.ap-note[data-n="2"] { margin-top: 30%; }
+.ap-note[data-n="3"] { margin-top: 62%; }
+.ap-note[data-n="4"] { margin-top: 84%; }
+.ap-note .mono { color: var(--q-ink); }
+.ap-note b { font: 500 clamp(19px, 1.55vw, 24px)/1.1 var(--display); letter-spacing: -.024em; color: var(--teal-ink); }
+.ap-note > span:last-child { font-size: 15px; line-height: 1.45; color: var(--body); }
+.js .ap-note { opacity: 0; transform: translateY(8px); transition: opacity .7s var(--ease-out) var(--d, 0s), transform .9s var(--ease-out) var(--d, 0s); }
+.ap-info-stage.is-in .ap-note { opacity: 1; transform: none; }
+
+/* 03 · recommendations and the AI: the film's compass, its teal ring carried out on to the paper */
+.ap-ai { position: relative; height: 300vh; margin-top: clamp(80px, 12vh, 160px); }
+.ap-ai-pin { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; overflow: hidden; }
+.ap-ai-in { width: 100%; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center; }
+.ap-ai-head { grid-column: 1 / span 5; position: relative; z-index: 3; }
+.ap-ai-list { list-style: none; margin: 34px 0 0; padding: 0; border-top: 1px solid var(--rule); }
+.ap-ai-item { border-bottom: 1px solid var(--rule); padding: 16px 0 15px; display: grid; gap: 4px; cursor: pointer; }
+.ap-ai-item .mono { color: var(--q-ink); text-transform: uppercase; letter-spacing: .1em; font-size: 11px; font-weight: 500; transition: color .4s; }
+.ap-ai-item b { font: 500 clamp(19px, 1.5vw, 23px)/1.15 var(--display); letter-spacing: -.022em; color: rgba(11, 63, 68, .5); transition: color .4s; }
+.ap-ai-item p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--body); max-height: 0; overflow: hidden; opacity: 0; transition: max-height .6s var(--ease-io), opacity .5s, margin .6s var(--ease-io); }
+.ap-ai-item.is-on b { color: var(--teal-ink); }
+.ap-ai-item.is-on .mono { color: var(--teal); }
+.ap-ai-item.is-on p { max-height: 6em; opacity: 1; margin-top: 4px; }
+.ap-compass { grid-column: 6 / span 7; position: relative; height: min(78svh, 760px); }
+.ap-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.ap-ring ellipse { fill: none; }
+.ap-ring-film { stroke: #0F7A80; stroke-width: 2.4; }   /* the film's own ring, where it leaves the picture */
+.ap-ring-orbit { stroke: rgba(0, 121, 129, .42); stroke-width: 1.2; }
+.ap-compass-plate { position: absolute; z-index: 2; left: 50%; bottom: 8%; width: calc(min(60svh, 560px) * 9 / 16); transform: translateX(-50%); }
+.ap-orbit { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.ap-ob { position: absolute; left: 0; top: 0; will-change: transform; transform-origin: 50% 100%; }
+.ap-ob img { display: block; width: 100%; height: auto; }
+.ap-ob-guitar { width: 42px; margin: -128px 0 0 -21px; }
+.ap-ob-palm { width: 92px; margin: -122px 0 0 -46px; }
+.ap-ob-tag { margin: 0; }
+.ap-ob-tag span {
+  display: block; transform: translate(-50%, -100%); white-space: nowrap; padding: 8px 12px 7px; border-radius: 5px; background: var(--paper);
+  font: 500 12px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--teal-ink);
+  box-shadow: 0 0 0 .5px rgba(var(--sh), .22), 8px 12px 16px -10px rgba(var(--sh), .6);
+  transition: background-color .4s, color .4s;
+}
+.ap-ob-tag.is-on span { background: var(--teal); color: #fff; }
+.ap-ob.is-behind { z-index: -1; }
+
+/* 05 · favourites and lists */
+.ap-fav { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center; }
+.ap-fav .ap-feat-head { grid-column: 1 / span 5; }
+.ap-fav-stage { grid-column: 7 / span 6; position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: end; }
+.ap-fav-film { grid-column: 1 / span 4; grid-row: 1; margin: 0; }
+.ap-fav-phone { grid-column: 4 / span 3; grid-row: 1; width: 82%; justify-self: end; margin-bottom: -10%; z-index: 2; }
+.ap-fav-list { grid-column: 1 / span 6; list-style: none; margin: clamp(56px, 6vw, 90px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--col-gap); }
+.ap-fav-list li { border-top: 1px solid var(--rule); padding-top: 14px; font: 500 clamp(16px, 1.25vw, 19px)/1.2 var(--display); letter-spacing: -.016em; color: var(--teal-ink); }
+.ap-fav-list .mono { display: block; margin-bottom: 8px; color: var(--q-ink); font-weight: 400; }
+
+/* the app, screen by screen: a reel of phones standing on the paper, pulled sideways by the scroll */
+.ap-screens { position: relative; margin-top: clamp(150px, 22vh, 260px); }
+.ap-screens-pin { position: sticky; top: 0; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; overflow: hidden; padding: calc(var(--mast-h) - 20px) 0 40px; }
+.ap-reel { margin-top: clamp(36px, 5vh, 64px); overflow: hidden; outline-offset: -3px; }
+.ap-reel-track { list-style: none; margin: 0; padding: 0 var(--gut) 40px; display: flex; gap: clamp(28px, 3.6vw, 64px); width: max-content; will-change: transform; }
+.ap-sc { width: clamp(180px, 15.5vw, 260px); flex: none; }
+.ap-sc .ap-phone { width: 100%; }
+.ap-sc:nth-child(even) { margin-top: 7vh; }
+.ap-sc p { margin: 26px 0 0; font-size: 14.5px; line-height: 1.45; color: var(--body); max-width: 16em; }
+.ap-sc p .mono { display: block; color: var(--q-ink); margin-bottom: 6px; }
+.ap-sc p b { display: block; font: 500 20px/1.1 var(--display); letter-spacing: -.022em; color: var(--teal-ink); margin-bottom: 6px; }
+
+/* next */
+.ap-next { padding-top: clamp(140px, 20vh, 240px); }
+.ap-next-in { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: end; border-top: 1px solid var(--rule); padding-top: clamp(40px, 5vw, 72px); }
+.ap-next-copy { grid-column: 1 / span 6; }
+.ap-next-copy .t-body { margin: 24px 0 26px; }
+.ap-nextcard {
+  grid-column: 8 / span 5; display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 22px; padding: 22px 0;
+  color: var(--teal-ink); text-decoration: none; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+}
+.ap-nextcard .print-xs { width: 54px; transition: transform .6s cubic-bezier(.2, 1.4, .4, 1); }
+.ap-nextcard:hover .print-xs { transform: translateY(-4px) rotate(-3deg); }
+.ap-nextcard-t { display: grid; gap: 6px; }
+.ap-nextcard-t .mono { color: var(--q-ink); }
+.ap-nextcard-t b { font: 500 clamp(26px, 2.4vw, 38px)/1 var(--display); letter-spacing: -.03em; }
+.ap-nextcard-l { font-size: 14.5px; color: var(--body); }
+.ap-nextcard .arr { width: 22px; height: 14px; transition: transform .45s var(--ease-out); }
+.ap-nextcard:hover .arr { transform: translateX(5px); }
+/* the next page, big */
+.ap-nextbig {
+  display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: 24px; row-gap: 12px; padding: clamp(28px, 3vw, 44px) 0;
+  border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); color: var(--teal-ink); text-decoration: none;
+}
+.ap-nextbig > .mono { grid-column: 1; color: var(--q-ink); }
+.ap-nextbig-t { grid-column: 1; display: flex; align-items: center; gap: .25em; font: 500 clamp(56px, 9vw, 168px)/.9 var(--display); letter-spacing: -.05em; }
+.ap-nextbig-arr { display: inline-grid; place-items: center; width: .5em; height: .5em; transition: transform .6s var(--ease-out); }
+.ap-nextbig-arr svg { width: 100%; height: auto; }
+.ap-nextbig:hover .ap-nextbig-arr { transform: translateX(.12em); }
+.ap-nextbig-l { grid-column: 1; font-size: 16px; color: var(--body); }
+.ap-nextbig-print { grid-column: 2; grid-row: 1 / span 3; width: clamp(70px, 7vw, 110px); align-self: center; }
+.ap-nextbig:hover .ap-nextbig-print { transform: translateY(-6px) rotate(-3deg); }
+
+
+/* ---------- tablet ---------- */
+@media (max-width: 1100px) {
+  .ap-lead-copy { grid-column: 1 / span 7; }
+  .ap-lead-film { grid-column: 7 / span 5; }
+  .ap-plate { --pw: calc(min(64svh, 640px) * 9 / 16); }
+  .ap-box-tag { left: auto; right: 0; bottom: auto; top: calc(100% + 14px); }
+  .ap-book .ap-feat-head, .ap-fav .ap-feat-head, .ap-route .ap-feat-head, .ap-info .ap-feat-head { grid-column: 1 / span 10; }
+  .ap-book-stage, .ap-fav-stage { grid-column: 1 / span 10; margin-top: 60px; }
+  .ap-shop { grid-column: 8 / span 5; }
+  .ap-about-text { grid-column: 1 / span 6; }
+  .ap-statement { grid-column: 1 / -1; grid-row: 2; margin-top: 20px; }
+  .ap-about-text { grid-row: 3; }
+  .ap-shop { grid-row: 3 / span 2; }
+  .ap-about-label { grid-column: 1 / -1; }
+  .ap-ai-head { grid-column: 1 / span 6; }
+  .ap-compass { grid-column: 7 / span 6; }
+  .ap-info-phone { grid-column: 4 / span 6; }
+  .ap-note[data-side="l"] { grid-column: 1 / span 4; }
+  .ap-note[data-side="r"] { grid-column: 9 / span 4; }
+  .ap-act-no { grid-column: 1 / span 5; }
+  .ap-nextcard { grid-column: 1 / -1; margin-top: 50px; }
+  .ap-next-copy { grid-column: 1 / -1; }
+}
+
+/* ---------- phone ---------- */
+@media (max-width: 760px) {
+  .ap-lead { height: 300vh; }
+  .ap-lead-in { display: flex; flex-direction: column; padding-top: calc(var(--mast-h) + 6px); }
+  .ap-lead-copy { padding-bottom: 0; align-self: stretch; }
+  .ap-kicker { margin-bottom: 16px; gap: 10px; }
+  .ap-kicker .label { font-size: 10.5px; }
+  .ap-chip { height: 26px; font-size: 12px; padding: 0 11px 0 9px; }
+  .ap-h1 { font-size: clamp(32px, 9.4vw, 46px); line-height: .98; }
+  .ap-ledes { margin-top: 14px; }
+  .ap-lede { font-size: 15px; line-height: 1.42; }
+  .ap-lead-film { align-self: flex-start; margin-top: 18px; flex: 1; min-height: 0; display: flex; align-items: flex-start; }
+  .ap-plate { --pw: min(calc(max(220px, min(100svh - 360px, 520px)) * 9 / 16), calc(100vw - 2 * var(--gut) - 118px)); margin-top: 0; }
+  .ap-box-tag { left: calc(100% + 12px); top: auto; bottom: 10%; right: auto; max-width: 7.4em; }
+  .ap-box-tag .mono { font-size: 10px; }
+  .ap-box-parts { font-size: 13px; }
+  .ap-box-parts span::before { width: 8px; }
+  .ap-cue { display: none; }
+
+  .ap-about { padding-top: 110px; }
+  .ap-statement { font-size: clamp(40px, 11.6vw, 56px); }
+  .ap-about-text, .ap-shop { grid-column: 1 / -1; }
+  .ap-shop { grid-row: 4; margin-top: 56px; }
+  .ap-shop-plate { width: 62%; justify-self: start; }
+
+  .ap-feat { padding-top: 120px; }
+  .ap-book-stage, .ap-fav-stage { grid-column: 1 / -1; margin-top: 48px; }
+  .ap-book .ap-feat-head, .ap-fav .ap-feat-head, .ap-route .ap-feat-head, .ap-info .ap-feat-head, .ap-ai-head { grid-column: 1 / -1; }
+  .ap-pass { width: 92%; left: 30%; bottom: 10%; padding: 8px 9px 9px; }
+  .ap-pass-top { margin: -8px -9px 0; padding: 5px 9px; font-size: 8px; }
+  .ap-pass-route { font-size: 16px; }
+  .ap-keycard { width: 88%; left: -12%; padding: 9px 10px 10px; }
+  .ap-keycard b { font-size: 13px; }
+  .ap-keycard span { font-size: 9.5px; }
+  .ap-bk-t { font-size: 17px; }
+
+  .ap-route-stage { height: auto; margin-top: 44px; display: grid; grid-template-columns: 38% 1fr; column-gap: 22px; }
+  .ap-route-phone { position: relative; width: 100%; grid-row: 1; }
+  .ap-route-path { display: none; }
+  .ap-route-pin { display: none; }
+  .ap-stops { grid-column: 2; grid-row: 1; position: relative; display: grid; align-content: space-between; padding: 6px 0 4px 20px; }
+  .ap-stops::before { content: ''; position: absolute; left: 0; top: 10px; bottom: 30px; width: 1px; background: repeating-linear-gradient(rgba(11, 63, 68, .3) 0 3px, transparent 3px 7px); }
+  .ap-stop, .ap-stop.s1, .ap-stop.s2, .ap-stop.s3, .ap-stop.s4 { position: relative; left: auto; top: auto; width: auto; transform: none; text-align: left; justify-items: start; padding: 0 0 18px; }
+  .ap-stop::before, .ap-stop.s4::before { left: -20px; right: auto; top: 6px; transform: translate(-4.5px, 0); }
+  .ap-stop b { font-size: 18px; }
+  .ap-stop > span:last-child { font-size: 13.5px; }
+
+  .ap-act { padding-top: 140px; }
+  .ap-act-in { display: block; }
+  .ap-act-no { font-size: 124px; margin-bottom: 24px; }
+
+  .ap-info-stage { display: block; margin-top: 40px; }
+  .ap-info-phone { width: 62%; margin: 0 auto; }
+  .ap-leaders { display: none; }
+  .ap-notes { display: grid; grid-template-columns: 1fr 1fr; gap: 22px 18px; margin: 40px 0 0; padding: 0; }
+  .ap-note, .ap-note[data-side] { grid-column: auto; grid-row: auto; margin-top: 0 !important; max-width: none; }
+  .ap-note b { font-size: 17px; }
+  .ap-note > span:last-child { font-size: 13.5px; }
+
+  .ap-ai { height: auto; }
+  .ap-ai-pin { position: relative; height: auto; display: block; overflow: visible; }
+  .ap-ai-in { display: flex; flex-direction: column; }
+  .ap-ai-item p { max-height: none; opacity: 1; margin-top: 4px; }
+  .ap-ai-item b { color: var(--teal-ink); }
+  .ap-compass { order: -1; width: 100%; height: 112vw; margin: 0 0 24px; overflow: hidden; }
+  .ap-compass-plate { width: 46%; bottom: 10%; }
+  .ap-ring { top: 70%; }
+  .ap-ob-tag span { font-size: 9.5px; padding: 6px 8px 5px; }
+  .ap-ob-guitar { width: 26px; margin: -80px 0 0 -13px; }
+  .ap-ob-palm { width: 56px; margin: -75px 0 0 -28px; }
+
+  .ap-fav-list { grid-template-columns: 1fr; row-gap: 0; margin-top: 70px; }
+  .ap-fav-list li { padding: 14px 0; display: flex; gap: 14px; align-items: baseline; }
+  .ap-fav-list .mono { width: 4em; margin: 0; }
+
+  .ap-screens { margin-top: 120px; }
+  .ap-screens-pin { position: relative; min-height: 0; padding: 0; }
+  .ap-reel { overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+  .ap-reel::-webkit-scrollbar { display: none; }
+  .ap-reel-track { padding-bottom: 30px; gap: 22px; }
+  .ap-sc { width: 58vw; scroll-snap-align: center; }
+  .ap-sc:nth-child(even) { margin-top: 0; }
+  .ap-sc:first-child { scroll-snap-align: start; }
+
+  .ap-next { padding-top: 120px; }
+  .ap-nextbig-t { font-size: clamp(56px, 18vw, 84px); }
+  .ap-nextbig-print { width: 58px; }
+}
+
+/* ---------- reduced motion: the answer stands, still; the problem is its quiet first line ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ap-lead { height: auto; }
+  .ap-lead-pin { position: relative; height: auto; min-height: 100svh; }
+  .ap-night, .ap-sky, .ap-cue { display: none; }
+  .ap-say-n { color: var(--q-ink); font-size: .42em; letter-spacing: -.02em; grid-area: auto; margin-bottom: .5em; }
+  .ap-say-n .ap-ln { display: inline; }
+  .ap-say { grid-area: auto; }
+  .ap-say-d { visibility: visible; }
+  .ap-say-d .stop::after { opacity: 1 !important; animation: none !important; }
+  .ap-lede-n { display: none; }
+  .ap-lede-d { opacity: 1; transform: none; }
+  .ap-lead .ap-kicker .label { color: var(--fg-2); }
+  .ap-plate .ap-scrub, .ap-plate .ap-loop { display: none; }
+  .ap-plate .ap-still { display: block; }
+  .ap-box-tag { opacity: 1; transform: none; }
+  .ap-lead-in { padding-bottom: 60px; }
+  .ap-ai { height: auto; }
+  .ap-ai-pin { position: relative; height: auto; padding: 60px 0; }
+  .ap-ai-item p { max-height: none; opacity: 1; margin-top: 4px; }
+  .ap-ai-item b { color: var(--teal-ink); }
+  .ap-screens-pin { position: relative; }
+  .ap-reel { overflow-x: auto; }
+}
+
+/* ---------- tablets held upright (768 x 1024, 1024 x 1366): the lead stacks as on a phone, larger ---------- */
+@media (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
+  .ap-lead-in { display: flex; flex-direction: column; padding-top: calc(var(--mast-h) + 24px); }
+  .ap-lead-copy { padding-bottom: 0; align-self: stretch; }
+  .ap-h1 { font-size: clamp(44px, 7vw, 76px); }
+  .ap-lead-film { align-self: center; margin-top: 36px; flex: 1; min-height: 0; }
+  .ap-plate { --pw: calc(max(300px, min(100svh - 520px, 900px)) * 9 / 16); margin-top: 0; }
+  .ap-box-tag { left: calc(100% + 28px); top: auto; right: auto; bottom: 18%; }
+  .ap-cue { display: none; }
+}

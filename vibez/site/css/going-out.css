@@ -1,0 +1,405 @@
+/* VIBEZ · Paper Studio · Going out (going-out.html). Loads after app.css (the phone, the feature head, the reveals).
+   One night, on the film's clock: the arched door at 19:30 (its split-flap clock steps out of the picture and keeps
+   the page's time), the table at 20:30, the gig at 21:00 (03 Certainty); the group chat that never decides, then
+   see who's out, invite in one click, share the moments (04 Connection). */
+
+/* =====================================================================================================================
+   the split-flap clock: the film's (a brass case, ivory flaps, dark numerals), as a thing on the paper
+   ================================================================================================================== */
+.go-clock { --fw: clamp(46px, 4.4vw, 74px); --fh: calc(var(--fw) * 1.42); position: relative; width: max-content; }
+.go-clock-case {
+  position: relative; display: flex; align-items: center; gap: calc(var(--fw) * .07); padding: calc(var(--fw) * .14) calc(var(--fw) * .16);
+  border-radius: calc(var(--fw) * .12);
+  background: linear-gradient(160deg, #DCC08E 0%, #C49E62 34%, #A57F45 70%, #8D6A37 100%);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 246, 225, .65), inset 0 -2px 2px rgba(70, 44, 14, .35), inset 1px 0 0 rgba(255, 240, 210, .35),
+    0 1px 1px rgba(var(--sh), .3), 16px 26px 34px -20px rgba(var(--sh), .62), 4px 6px 8px -4px rgba(var(--sh), .35);
+}
+.go-clock-case::before {   /* the dark slot the flaps sit in */
+  content: ''; position: absolute; inset: calc(var(--fw) * .09) calc(var(--fw) * .11); border-radius: calc(var(--fw) * .07);
+  background: #1D2A2C; box-shadow: inset 0 2px 4px rgba(0, 0, 0, .55);
+}
+.fl { position: relative; z-index: 1; width: var(--fw); height: var(--fh); perspective: calc(var(--fw) * 6); font: 500 calc(var(--fw) * 1.12)/1 var(--mono); color: #1C2628; }
+.fl > span { position: absolute; left: 0; right: 0; height: 50%; overflow: hidden; backface-visibility: hidden; -webkit-backface-visibility: hidden; }
+.fl > span > b { position: absolute; left: 0; right: 0; height: var(--fh); display: grid; place-items: center; font-weight: 500; letter-spacing: 0; }
+.fl .ft, .fl .ff { top: 0; border-radius: calc(var(--fw) * .07) calc(var(--fw) * .07) 0 0; background: linear-gradient(#FBF7EF, #ECE5D7); }
+.fl .fb, .fl .fk { bottom: 0; border-radius: 0 0 calc(var(--fw) * .07) calc(var(--fw) * .07); background: linear-gradient(#E6DECF, #F3EDE2); }
+.fl .ft > b, .fl .ff > b { top: 0; }
+.fl .fb > b, .fl .fk > b { bottom: 0; }
+.fl .ff { transform-origin: 50% 100%; z-index: 3; }
+.fl .fk { transform-origin: 50% 0; z-index: 3; transform: rotateX(90deg); }
+.fl::after {   /* the hinge: a hairline of shadow across the middle */
+  content: ''; position: absolute; z-index: 4; left: 0; right: 0; top: 50%; height: 1px; margin-top: -.5px; background: rgba(28, 38, 40, .55);
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .25);
+}
+.fl.is-flip .ff { animation: flTop .19s cubic-bezier(.5, 0, .9, .5) both; }
+.fl.is-flip .fk { animation: flBot .26s cubic-bezier(.2, .6, .35, 1.25) .17s both; }
+@keyframes flTop { from { transform: rotateX(0); filter: brightness(1); } to { transform: rotateX(-90deg); filter: brightness(.82); } }
+@keyframes flBot { from { transform: rotateX(90deg); filter: brightness(1.12); } to { transform: rotateX(0); filter: brightness(1); } }
+.go-colon { position: relative; z-index: 1; display: grid; gap: calc(var(--fw) * .3); padding: 0 calc(var(--fw) * .03); }
+.go-colon i { width: calc(var(--fw) * .13); height: calc(var(--fw) * .13); border-radius: 50%; background: #E9E1D2; box-shadow: inset 0 -1px 1px rgba(0, 0, 0, .25); }
+.go-clock-cap { display: flex; gap: 12px; align-items: baseline; margin: 16px 0 0 4px; color: var(--q-ink); min-height: 1.4em; }
+.go-cap-a { color: var(--teal-ink); font-weight: 500; letter-spacing: .08em; text-transform: uppercase; font-size: 11.5px; }
+.go-clock-sm { --fw: 30px; }
+
+/* =====================================================================================================================
+   the lead: the door at 19:30
+   ================================================================================================================== */
+.go-lead { position: relative; min-height: 100svh; }
+.go-lead-in {
+  min-height: 100svh; padding: calc(var(--mast-h) + 10px) var(--gut) 40px;
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center;
+}
+.go-lead-copy { grid-column: 1 / span 7; position: relative; z-index: 3; padding-bottom: 4vh; }
+.go-h1 { margin: 0; font: 500 clamp(38px, 4.62vw, 90px)/.96 var(--display); letter-spacing: -.038em; color: var(--teal-ink); }
+.go-h1 .ap-ln > span { will-change: transform; }
+.go-lede { margin: 32px 0 0; max-width: 27em; font-size: clamp(16.5px, 1.25vw, 19.5px); line-height: 1.5; color: var(--body); text-wrap: pretty; }
+.go-types { list-style: none; margin: 34px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.go-types li {
+  height: 34px; display: inline-flex; align-items: center; padding: 0 14px; border-radius: 999px; font: 500 13.5px/1 var(--text);
+  color: var(--teal-ink); box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .2); background: rgba(247, 243, 235, .4);
+}
+.go-door { grid-column: 8 / span 5; position: relative; height: min(86svh, 900px); }
+.go-door-plate { position: absolute; right: 16%; bottom: 3%; width: calc(min(78svh, 820px) * 9 / 16); }
+.go-door-plate .print { border-radius: 16px; padding: 4px; }
+.go-door-plate .print video { border-radius: 12.5px; }
+/* the clock stands on the paper in front of the picture's foot, a little to its left: out of the picture, bigger */
+.go-door .go-clock { position: absolute; z-index: 3; left: -14%; bottom: 9%; }
+.go-door .go-clock::after {   /* where it meets the paper */
+  content: ''; position: absolute; z-index: -1; left: 4%; right: -6%; bottom: calc(1.4em + 16px - 6px); height: 12px;
+  background: radial-gradient(closest-side, rgba(var(--sh), .45), rgba(var(--sh), 0)); filter: blur(2px);
+}
+
+/* =====================================================================================================================
+   certainty, hour by hour
+   ================================================================================================================== */
+.go-hours { padding-top: clamp(120px, 16vh, 200px); }
+.go-hours-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); }
+.go-hours-clock { grid-column: 1 / span 2; grid-row: 1 / span 9; align-self: stretch; }
+.go-hours-clock > .go-clock { position: sticky; top: calc(50svh - 30px); }
+.go-hours-note { position: sticky; top: calc(50svh + 40px); color: var(--q-ink); margin: 14px 0 0; }
+.go-hour { grid-column: 3 / span 10; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center; min-height: 92svh; }
+.go-hour + .go-hour { margin-top: clamp(40px, 6vh, 80px); }
+.go-hour-copy { grid-column: 1 / span 4; }
+.go-hour-time { display: flex; gap: 14px; align-items: baseline; margin: 0 0 24px; color: var(--q-ink); text-transform: uppercase; letter-spacing: .1em; font-size: 11.5px; font-weight: 500; }
+.go-hour-time span:first-child { color: var(--teal); font-size: 13px; letter-spacing: .04em; }
+.go-hour .t-body { margin-top: 26px; }
+.go-hour-stage { grid-column: 6 / span 5; position: relative; margin: 0; }
+.go-hour-stage .plate { width: 64%; margin-left: 18%; }
+
+/* the table's tent card (Reserved, table for 3, 20:30), as on the film's table: stepped out, standing on the paper */
+.go-tent { position: absolute; z-index: 3; left: -4%; bottom: 7%; width: clamp(150px, 13vw, 210px); aspect-ratio: 1.55; perspective: 700px; }
+.go-tent-face, .go-tent-back { position: absolute; inset: 0; border-radius: 4px; transform-origin: 50% 100%; }
+.go-tent-back { z-index: 0; background: linear-gradient(#055C62, #034B50); transform: rotateX(-30deg) scaleY(.96); }
+.go-tent-face {
+  display: grid; align-content: center; justify-items: start; gap: 4px; padding: 0 9% 0 12%;
+  z-index: 1; background: linear-gradient(170deg, #0A8A92, #007981 55%, #066A70); color: #fff; transform: rotateX(12deg);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .25), 0 1px 0 rgba(0, 0, 0, .15), 14px 20px 22px -14px rgba(var(--sh), .7);
+}
+.go-tent-face b { font: 500 clamp(22px, 2vw, 32px)/1 var(--display); letter-spacing: -.03em; }
+.go-tent-face > span:last-child { font: 400 clamp(10px, .82vw, 12.5px)/1.2 var(--mono); letter-spacing: .03em; opacity: .86; }
+.go-tent-pin { position: absolute; right: 9%; top: 14%; width: 13px; opacity: .9; }
+.go-tent-pin img { width: 100%; height: auto; }
+
+/* the ticket (the film's own print of it) leans on the picture's foot; the padlock's line under it */
+.go-ticket-print {
+  position: absolute; z-index: 3; right: 2%; bottom: 4%; width: clamp(120px, 10.5vw, 170px); height: auto; border-radius: 6px;
+  transform: rotate(7deg); transform-origin: 50% 100%;
+  box-shadow: 0 0 0 .5px rgba(var(--sh), .2), 14px 22px 24px -14px rgba(var(--sh), .6), 2px 3px 4px rgba(var(--sh), .22);
+}
+.go-ticket-lock { position: absolute; left: 18%; bottom: -46px; display: flex; align-items: center; gap: 10px; margin: 0; color: var(--q-ink); }
+.go-lock { position: relative; width: 12px; height: 10px; border-radius: 2px; background: var(--teal); margin-top: 5px; }
+.go-lock::before { content: ''; position: absolute; left: 2px; right: 2px; top: -6px; height: 8px; border: 1.6px solid var(--teal); border-bottom: 0; border-radius: 5px 5px 0 0; }
+
+/* =====================================================================================================================
+   the group chat: the night comes back, for a moment (it does not decide)
+   ================================================================================================================== */
+.go-chat { position: relative; height: 220vh; margin-top: clamp(80px, 12vh, 140px); }
+.go-chat-pin {
+  position: sticky; top: 0; height: 100svh; overflow: hidden; display: flex; align-items: center; color: #F4EEE3;
+  background: radial-gradient(70% 80% at 62% 46%, #0A4B51 0%, #04383D 46%, #021F24 100%);
+  clip-path: inset(var(--ci, 0px) round var(--cr, 0px));
+}
+.go-chat-pin::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: url(../img/grain.png) repeat; background-size: 256px 256px; opacity: .1; }
+.go-chat-in { position: relative; z-index: 1; width: 100%; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center; }
+.go-chat-copy { grid-column: 1 / span 5; grid-row: 1; }
+.go-chat-label { color: rgba(244, 238, 227, .66); margin: 0 0 26px; }
+.go-chat-h { margin: 0; font: 500 var(--t-2)/1.02 var(--display); letter-spacing: -.034em; color: #F4EEE3; }
+.go-chat-film { grid-column: 6 / span 3; grid-row: 1; margin: 0; }
+.go-chat-film .plate { --sh: 0, 10, 12; }
+.go-chat-film .print { background: #0C4A50; }
+.go-bubbles { grid-column: 9 / span 4; grid-row: 1; list-style: none; margin: 0; padding: 0; position: relative; height: 70svh; }
+/* the film's bubbles, out of the picture: ivory and puffed, the answers in the film's teal and sand */
+.go-bub {
+  position: absolute; max-width: 15em; padding: 14px 20px 15px; border-radius: 26px; font: 500 clamp(16px, 1.35vw, 21px)/1.2 var(--display); letter-spacing: -.016em;
+  box-shadow: inset 0 2px 1px rgba(255, 255, 255, .5), inset 0 -3px 4px rgba(0, 0, 0, .12), 0 18px 30px -16px rgba(0, 0, 0, .6);
+}
+.go-bub::after { content: ''; position: absolute; bottom: -7px; width: 18px; height: 18px; border-radius: 0 0 0 16px; background: inherit; }
+.go-bub.b1 { left: 0; top: 8%; background: #F1ECE3; color: #1F3B3F; font-size: clamp(20px, 1.8vw, 28px); border-radius: 30px; }
+.go-bub.b1::after { left: 18px; transform: skewX(-24deg); }
+.go-bub.b2 { right: 4%; top: 32%; background: #3F7D82; color: #EAF3F2; }
+.go-bub.b2::after { right: 18px; transform: scaleX(-1) skewX(-24deg); }
+.go-bub.b3 { left: 8%; top: 52%; background: #CDB894; color: #3A2E1D; }
+.go-bub.b3::after { left: 18px; transform: skewX(-24deg); }
+.go-bub.b4 { right: 12%; top: 74%; display: flex; gap: 6px; padding: 16px 18px; background: #F1ECE3; }
+.go-bub.b4::after { right: 14px; transform: scaleX(-1) skewX(-24deg); }
+.go-bub.b4 i { width: 9px; height: 9px; border-radius: 50%; background: #5B6E70; animation: goType 1.2s ease-in-out infinite; }
+.go-bub.b4 i:nth-child(2) { animation-delay: .15s; } .go-bub.b4 i:nth-child(3) { animation-delay: .3s; }
+@keyframes goType { 0%, 60%, 100% { transform: translateY(0); opacity: .55; } 30% { transform: translateY(-4px); opacity: 1; } }
+.js .go-bub { opacity: 0; transform: translateY(18px) scale(.86); transform-origin: 20% 100%; }
+.go-bub.is-in { opacity: 1; transform: none; transition: opacity .35s, transform .7s cubic-bezier(.2, 1.5, .35, 1); }
+
+/* =====================================================================================================================
+   04 · Connection: see who's out
+   ================================================================================================================== */
+.go-who { padding-top: clamp(140px, 20vh, 240px); }
+.go-who-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center; }
+.go-who-copy { grid-column: 1 / span 6; }
+.go-big { font: 500 clamp(48px, 7.4vw, 140px)/.92 var(--display); letter-spacing: -.045em; margin: 0 0 34px; color: var(--teal-ink); }
+.go-who-stage { grid-column: 8 / span 5; position: relative; margin: 0; }
+.go-who-stage .plate { width: 76%; margin-left: 16%; }
+/* the film's peg friends, out on the paper in front of the picture; they come out one by one */
+.go-crowd { position: absolute; z-index: 3; left: -10%; right: -4%; bottom: -3%; height: 34%; pointer-events: none; }
+.go-peg {
+  position: absolute; bottom: 0; width: clamp(38px, 3.6vw, 58px); aspect-ratio: 160 / 280;
+  background: url(../img/props/people.webp) no-repeat; background-size: 500% 100%; background-position: calc(var(--i) * 25%) 0;
+  transform-origin: 50% 100%;
+}
+.go-peg::after {   /* its shadow on the paper, right and back */
+  content: ''; position: absolute; z-index: -1; left: 30%; bottom: 2%; width: 120%; height: 18%; border-radius: 50%;
+  background: radial-gradient(closest-side, rgba(var(--sh), .38), rgba(var(--sh), 0)); transform: skewX(-40deg); filter: blur(2px);
+}
+.go-peg:nth-child(1) { left: 0; bottom: 6%; }
+.go-peg:nth-child(2) { left: 9%; bottom: 0; transform: scale(1.08); }
+.go-peg:nth-child(3) { left: 17%; bottom: 9%; transform: scale(.92); }
+.go-peg:nth-child(4) { right: 6%; bottom: 3%; left: auto; }
+.go-peg:nth-child(5) { right: 0; bottom: 11%; left: auto; transform: scale(.9); }
+.js .go-peg { opacity: 0; translate: 0 22px; scale: .7; }
+.go-crowd.is-in .go-peg { opacity: 1; translate: 0 0; scale: 1; transition: opacity .3s calc(var(--i) * .14s), translate .7s cubic-bezier(.2, 1.6, .4, 1) calc(var(--i) * .14s), scale .7s cubic-bezier(.2, 1.6, .4, 1) calc(var(--i) * .14s); }
+.go-sign {
+  position: absolute; left: 22%; bottom: 52%; padding: 9px 13px 10px; border-radius: 6px; background: var(--teal); color: #fff;
+  font: 500 clamp(13px, 1.05vw, 16px)/1 var(--display); letter-spacing: -.01em; transform: rotate(-3deg);
+  box-shadow: 10px 14px 18px -12px rgba(var(--sh), .7);
+}
+.go-sign::after { content: ''; position: absolute; left: 50%; top: 100%; width: 2px; height: 34px; margin-left: -1px; background: linear-gradient(#D9C9A8, #B8925A); }
+.js .go-sign { opacity: 0; transform: rotate(-3deg) translateY(10px); }
+.go-crowd.is-in .go-sign { opacity: 1; transform: rotate(-3deg); transition: opacity .4s .8s, transform .7s cubic-bezier(.2, 1.5, .4, 1) .8s; }
+
+/* =====================================================================================================================
+   invite friends in one click: a sheet of the film's teal laid on the paper; the envelope opens at one click
+   ================================================================================================================== */
+.go-invite { padding-top: clamp(120px, 16vh, 200px); }
+.go-invite-sheet {
+  position: relative; margin: 0 calc(var(--gut) * .5); padding-top: clamp(64px, 8vw, 120px); padding-bottom: clamp(64px, 8vw, 120px);
+  background: var(--teal-ground); color: #fff; border-radius: clamp(18px, 2.2vw, 32px); overflow: hidden; isolation: isolate;
+  --fg: #fff; --fg-2: rgba(255, 255, 255, .7); --body: rgba(255, 255, 255, .84); --rule: rgba(255, 255, 255, .2); --sh: 0, 28, 30;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .14), 0 30px 50px -40px rgba(96, 76, 56, .7);
+}
+.go-invite-sheet::before { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: radial-gradient(90% 70% at 6% -8%, rgba(255, 253, 247, .12), rgba(255, 253, 247, 0) 60%); }
+.go-invite-sheet::after { content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none; opacity: .12; background: url(../img/grain.png) repeat; background-size: 256px 256px; }
+.go-invite-sheet .label { color: rgba(255, 255, 255, .72); }
+.go-invite-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center; }
+.go-invite-copy { grid-column: 1 / span 5; }
+.go-invite-copy .t-2 { margin-top: 26px; }
+.go-invite-copy .t-body { margin-top: 26px; }
+.go-invite-hint { margin: 34px 0 0; color: rgba(255, 255, 255, .7); display: flex; align-items: center; gap: 10px; }
+.go-invite-hint::before { content: ''; width: 28px; height: 1px; background: currentColor; }
+.go-invite-stage { grid-column: 7 / span 6; position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: end; }
+.go-invite-film { grid-column: 1 / span 3; margin: 0; }
+/* the envelope: ivory paper, a flap that opens, the card inside rises; the seal is the pin */
+.go-env { --ew: clamp(220px, 21vw, 340px); grid-column: 4 / span 3; position: relative; width: var(--ew); aspect-ratio: 1.42; justify-self: start; margin: 0 0 6% -18%; perspective: 900px; transform: rotate(-5deg); }
+.go-env-body {
+  position: absolute; inset: 0; border-radius: 5px; z-index: 2;
+  background:
+    linear-gradient(to top right, transparent 49.6%, rgba(0, 0, 0, .06) 50%, transparent 50.6%) left bottom / 50% 100% no-repeat,
+    linear-gradient(to top left, transparent 49.6%, rgba(0, 0, 0, .06) 50%, transparent 50.6%) right bottom / 50% 100% no-repeat,
+    linear-gradient(170deg, #FBF8F2, #EFE8DB);
+  box-shadow: inset 0 1px 0 #fff, 20px 30px 36px -22px rgba(0, 20, 22, .75), 2px 3px 5px rgba(0, 20, 22, .25);
+  clip-path: polygon(0 0, 50% 52%, 100% 0, 100% 100%, 0 100%);
+}
+.go-env::before {   /* the inside of the envelope, seen when it opens */
+  content: ''; position: absolute; inset: 0; z-index: 0; border-radius: 5px; background: linear-gradient(#E3DACA, #D8CDB9);
+}
+.go-env-flap {
+  position: absolute; left: 0; right: 0; top: 0; height: 56%; z-index: 4; transform-origin: 50% 0; transform-style: preserve-3d;
+  background: linear-gradient(#F6F1E7, #E9E1D2); clip-path: polygon(0 0, 100% 0, 50% 100%);
+  transition: transform .7s cubic-bezier(.5, 0, .2, 1), z-index 0s .35s;
+}
+.go-env-card {
+  position: absolute; z-index: 1; left: 7%; right: 7%; top: 8%; height: 84%; border-radius: 4px; padding: 9% 9% 0;
+  background: #FBF8F2; color: var(--teal-ink); display: grid; align-content: start; gap: 6px; text-align: center; justify-items: center;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
+  transition: transform .9s cubic-bezier(.2, 1.15, .35, 1) .38s, z-index 0s .6s;
+}
+.go-env-card .mono { font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--q-ink); }
+.go-env-card b { font: 500 clamp(18px, 1.7vw, 26px)/1.05 var(--display); letter-spacing: -.03em; }
+.go-env-stamps { display: flex; gap: 6px; margin-top: 6px; }
+.go-env-stamps i { font: 400 8.5px/1 var(--mono); font-style: normal; color: var(--q-ink); padding: 18px 5px 4px; border-radius: 3px; box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .2); background: linear-gradient(rgba(0, 121, 129, .12), rgba(0, 121, 129, .12)) top / 100% 13px no-repeat; }
+.go-env-seal {
+  position: absolute; z-index: 6; left: 50%; top: 56%; width: 54px; height: 54px; margin: -27px 0 0 -27px; border: 0; padding: 0; cursor: pointer;
+  border-radius: 50%; background: radial-gradient(circle at 35% 30%, #F8F4EC, #E5DCCB); display: grid; place-items: center;
+  box-shadow: 0 0 0 4px rgba(255, 255, 255, .0), 0 6px 12px -4px rgba(0, 20, 22, .55), inset 0 1px 0 #fff, inset 0 -2px 3px rgba(0, 0, 0, .12);
+  transition: transform .5s cubic-bezier(.2, 1.5, .4, 1), opacity .3s, box-shadow .4s;
+}
+.go-env-seal img { width: 22px; height: auto; }
+.go-env-seal:hover { transform: scale(1.08); box-shadow: 0 0 0 5px rgba(255, 255, 255, .16), 0 8px 16px -4px rgba(0, 20, 22, .55), inset 0 1px 0 #fff; }
+.go-env-seal:active { transform: scale(.94); }
+.go-env-seal:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
+.go-env.is-open .go-env-flap { transform: rotateX(178deg); z-index: 0; }
+.go-env.is-open .go-env-card { transform: translateY(-62%); z-index: 3; }
+.go-env.is-open .go-env-seal { transform: translateY(-120%) scale(.6); opacity: 0; pointer-events: none; }
+.go-env-seal::after {   /* it breathes until it is clicked: a ring out of the seal */
+  content: ''; position: absolute; inset: -6px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255, 255, 255, .5); animation: goSeal 2.4s ease-out infinite; pointer-events: none;
+}
+@keyframes goSeal { 0% { transform: scale(.85); opacity: .9; } 80%, 100% { transform: scale(1.5); opacity: 0; } }
+
+/* =====================================================================================================================
+   share the moments you love: the night's photos, landed on the paper beside the film's camera
+   ================================================================================================================== */
+.go-moments { padding-top: clamp(150px, 22vh, 260px); }
+.go-moments-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center; }
+.go-moments-copy { grid-column: 1 / span 5; }
+.go-moments-copy .t-2 { margin-top: 26px; }
+.go-moments-copy .t-body { margin-top: 26px; }
+.go-moments-stage { grid-column: 7 / span 6; position: relative; height: clamp(520px, 46vw, 760px); }
+.go-moments-film { position: absolute; left: 4%; top: 0; width: 44%; margin: 0; z-index: 1; }
+.go-photos { position: absolute; inset: 0; z-index: 2; pointer-events: none; }
+.go-ph {
+  position: absolute; display: block; width: var(--w, 34%); aspect-ratio: 1.2; padding: 3.5% 3.5% 11%; background: #FBF8F2; border-radius: 3px;
+  box-shadow: 0 0 0 .5px rgba(var(--sh), .18), 12px 18px 22px -14px rgba(var(--sh), .6), 1px 2px 3px rgba(var(--sh), .2);
+  transform: translate(var(--x, 0), var(--y, 0)) rotate(var(--r, 0deg));
+}
+.go-ph img { width: 100%; height: 100%; object-fit: cover; border-radius: 1px; }
+.go-ph:nth-child(1) { --w: 34%; left: 52%; top: 4%; --r: 7deg; }
+.go-ph:nth-child(2) { --w: 26%; left: 74%; top: 30%; --r: -6deg; aspect-ratio: 1; }
+.go-ph:nth-child(3) { --w: 36%; left: 48%; top: 48%; --r: -3deg; }
+.go-ph:nth-child(4) { --w: 28%; left: 72%; top: 66%; --r: 9deg; }
+.go-ph:nth-child(5) { --w: 22%; left: 30%; top: 76%; --r: -11deg; aspect-ratio: .78; }
+.js .go-ph { opacity: 0; }
+.go-ph.is-in { opacity: 1; animation: goLand .75s cubic-bezier(.3, 0, .2, 1) both; }
+@keyframes goLand {
+  0% { opacity: 0; transform: translate(calc(var(--x, 0px) - 60px), calc(var(--y, 0px) - 90px)) rotate(calc(var(--r) - 14deg)) scale(1.12); }
+  55% { opacity: 1; transform: translate(var(--x, 0), var(--y, 0)) rotate(calc(var(--r) + 2deg)) scale(.985, .97); }
+  100% { opacity: 1; transform: translate(var(--x, 0), var(--y, 0)) rotate(var(--r)) scale(1); }
+}
+
+/* =====================================================================================================================
+   create the moment, and the six things to do
+   ================================================================================================================== */
+.go-create { padding-top: clamp(150px, 22vh, 260px); }
+.go-create-lines { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); row-gap: 28px; }
+.go-cl { margin: 0; font: 500 clamp(36px, 4.7vw, 88px)/.98 var(--display); letter-spacing: -.04em; color: var(--teal-ink); }
+.go-cl:nth-child(1) { grid-column: 1 / span 7; }
+.go-cl:nth-child(2) { grid-column: 6 / span 7; }
+.go-cl .lo { color: var(--fg-2); }
+.go-six { list-style: none; margin: clamp(64px, 8vw, 120px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--col-gap); border-top: 1px solid var(--rule); }
+.go-six li { border-bottom: 1px solid var(--rule); }
+.go-six a { display: grid; grid-template-columns: 2.2em 1fr auto; align-items: center; gap: 14px; min-height: 92px; padding: 18px 0; text-decoration: none; color: var(--teal-ink); }
+.go-six .mono { color: var(--q-ink); }
+.go-six b { font: 500 clamp(18px, 1.5vw, 23px)/1.15 var(--display); letter-spacing: -.02em; }
+.go-six .print-xs { grid-column: 3; grid-row: 1; width: 32px; }
+.go-six a:hover .print-xs, .go-six a:focus-visible .print-xs { transform: translateY(-4px) rotate(-4deg); }
+.go-six a:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+
+/* ---------- tablet ---------- */
+@media (max-width: 1100px) {
+  .go-lead-copy { grid-column: 1 / span 7; }
+  .go-door { grid-column: 7 / span 6; height: min(70svh, 760px); }
+  .go-door-plate { width: calc(min(60svh, 640px) * 9 / 16); right: 0; }
+  .go-door .go-clock { --fw: 38px; left: -4%; }
+  .go-hours-clock { display: none; }
+  .go-hour { grid-column: 1 / -1; }
+  .go-hour-copy { grid-column: 1 / span 5; }
+  .go-chat-copy { grid-column: 1 / span 6; }
+  .go-chat-film { grid-column: 6 / span 3; }
+  .go-bubbles { grid-column: 9 / span 4; }
+  .go-who-copy, .go-invite-copy, .go-moments-copy { grid-column: 1 / span 6; }
+  .go-who-stage { grid-column: 7 / span 6; }
+  .go-invite-stage, .go-moments-stage { grid-column: 1 / -1; margin-top: 60px; }
+  .go-six { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .go-cl:nth-child(1), .go-cl:nth-child(2) { grid-column: 1 / -1; }
+}
+
+/* ---------- phone ---------- */
+@media (max-width: 760px) {
+  .go-lead-in { display: flex; flex-direction: column; align-items: stretch; padding-top: calc(var(--mast-h) + 6px); padding-bottom: 20px; min-height: 0; }
+  .go-lead-copy { padding-bottom: 0; }
+  .go-h1 { font-size: clamp(29px, 8.15vw, 46px); line-height: .98; }
+  .go-lead-copy { display: contents; }
+  .go-lead-copy > * { order: 0; }
+  .go-types { order: 2; }
+  .go-lede { margin-top: 16px; font-size: 15.5px; }
+  .go-types { margin-top: 18px; gap: 6px; }
+  .go-types li { height: 30px; font-size: 12.5px; padding: 0 11px; }
+  .go-door { order: 1; height: auto; margin-top: 22px; display: flex; align-items: flex-end; justify-content: flex-end; min-height: 0; }
+  .go-door-plate { position: relative; right: auto; bottom: auto; width: min(54%, calc((100svh - 330px) * 9 / 16)); margin-right: 4%; }
+  .go-door .go-clock { --fw: 34px; left: 0; bottom: 12%; }
+  .go-clock-cap { margin-top: 10px; gap: 8px; font-size: 10.5px; }
+  .go-cap-a { font-size: 10px; }
+
+  .go-hours { padding-top: 90px; }
+  .go-hour { min-height: 0; display: block; padding-top: 70px; }
+  .go-hour-stage { margin-top: 44px; }
+  .go-hour-stage .plate { width: 66%; margin-left: 24%; }
+  .go-tent { width: 128px; left: 0; }
+  .go-ticket-print { width: 104px; right: 0; }
+  .go-ticket-lock { left: 24%; }
+
+  .go-chat { height: 200vh; }
+  .go-chat-in { display: flex; flex-direction: column; align-items: stretch; }
+  .go-chat-copy { order: 0; }
+  .go-chat-h { font-size: clamp(32px, 9vw, 44px); }
+  .go-chat-film { width: 40%; margin: 22px 0 0 0; }
+  .go-bubbles { position: absolute; right: var(--gut); bottom: 2svh; width: 56%; height: 36svh; }
+  .go-bub { font-size: 14.5px; padding: 10px 14px 11px; border-radius: 18px; max-width: 12em; }
+  .go-bub.b1 { font-size: 16px; left: auto; right: 0; top: 0; border-radius: 20px; }
+  .go-bub.b2 { right: 0; top: 30%; }
+  .go-bub.b3 { left: auto; right: 6%; top: 52%; }
+  .go-bub.b4 { right: 0; top: 76%; padding: 12px 14px; }
+  .go-bub.b4 i { width: 7px; height: 7px; }
+
+  .go-who { padding-top: 120px; }
+  .go-who-copy, .go-who-stage, .go-invite-copy, .go-moments-copy { grid-column: 1 / -1; }
+  .go-big { font-size: clamp(46px, 13.6vw, 64px); margin-bottom: 20px; }
+  .go-who-stage { margin-top: 48px; }
+  .go-who-stage .plate { width: 64%; margin-left: 26%; }
+  .go-crowd { left: -2%; right: 0; }
+  .go-peg { width: 34px; }
+
+  .go-invite { padding-top: 100px; }
+  .go-invite-sheet { margin: 0 8px; padding-left: calc(var(--gut) - 8px); padding-right: calc(var(--gut) - 8px); }
+  .go-invite-stage { margin-top: 44px; display: block; position: relative; }
+  .go-invite-film { width: 58%; }
+  .go-env { --ew: 210px; position: absolute; right: -6px; bottom: -10px; margin: 0; }
+
+  .go-moments { padding-top: 120px; }
+  .go-moments-stage { grid-column: 1 / -1; height: 116vw; margin-top: 40px; }
+  .go-moments-film { width: 52%; left: 0; }
+
+  .go-create { padding-top: 120px; }
+  .go-cl { font-size: clamp(32px, 9.6vw, 46px); }
+  .go-six { grid-template-columns: 1fr; }
+  .go-six a { min-height: 72px; }
+
+}
+
+/* ---------- reduced motion ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .go-chat { height: auto; }
+  .go-chat-pin { position: relative; height: auto; min-height: 100svh; padding: 80px 0; }
+  .go-bub, .go-peg, .go-sign, .go-ph { opacity: 1 !important; transform: none; translate: none; scale: none; animation: none !important; }
+  .go-ph { transform: rotate(var(--r)); }
+  .go-env-seal::after { animation: none; }
+  .go-bub.b4 i { animation: none; }
+}
+
+/* ---------- tablets held upright: the lead stacks, the door and its clock under the copy ---------- */
+@media (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
+  .go-lead-in { display: flex; flex-direction: column; align-items: stretch; padding-top: calc(var(--mast-h) + 24px); min-height: 0; }
+  .go-lead-copy { display: contents; }
+  .go-types { order: 2; margin-top: 28px; }
+  .go-h1 { font-size: clamp(44px, 6.6vw, 74px); }
+  .go-door { order: 1; height: auto; margin-top: 40px; display: flex; justify-content: flex-end; }
+  .go-door-plate { position: relative; right: auto; bottom: auto; width: calc(max(300px, min(100svh - 520px, 860px)) * 9 / 16); margin-right: 8%; }
+  .go-door .go-clock { --fw: clamp(48px, 7vw, 76px); left: 2%; bottom: 12%; }
+}

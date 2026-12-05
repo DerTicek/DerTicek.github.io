@@ -1,0 +1,249 @@
+/* VIBEZ · Paper Studio · For venues (business.html, js/business.js)
+   The guest's films, seen from the venue's side. Bone paper, the film's light; the warm note is the red carpet. The
+   lead is the venue's own door: at 19:30 its carpet rolls out of the film on to the page, the rope line springs up
+   along it, and when the film's rope opens, the page's does too. Then each benefit's print turns round: on its back,
+   the venue's side. */
+
+.bz-body { --rope: #0E6E73; }
+
+/* ---------------------------------------------------------------- 00 · the lead */
+.bz-lead { position: relative; height: 100svh; min-height: 680px; max-height: 1180px; overflow: hidden; }
+.bz-lead-in {
+  position: relative; height: 100%;
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap);
+  padding-top: calc(var(--mast-h) + 10px); padding-bottom: 40px;
+}
+.bz-lead-copy { grid-column: 1 / span 6; grid-row: 1; align-self: center; position: relative; z-index: 3; margin-top: -2vh; }
+.bz-kicker { margin: 0 0 clamp(22px, 3.2vh, 34px); }
+.bz-h1 { font-size: clamp(44px, 5.4vw, 100px); }
+.bz-h1 .line { display: block; overflow: hidden; padding: 0 .1em .11em 0; margin-bottom: -.11em; white-space: nowrap; }
+.bz-h1 .line > span { display: inline-block; }
+.bz-h1 .line:first-child { margin-left: -.05em; }
+.bz-h1.is-set .line { overflow: visible; }
+.bz-lede { margin-top: clamp(24px, 3.4vh, 36px); max-width: 27em; }
+.bz-act { display: flex; align-items: center; gap: 14px 28px; flex-wrap: wrap; margin-top: clamp(28px, 4vh, 40px); }
+.bz-lead-film {
+  grid-column: 8 / span 4; grid-row: 1; align-self: start; justify-self: center; position: relative; z-index: 1; margin: 0;
+  margin-top: clamp(10px, 3vh, 40px);
+  width: min(100%, calc((100svh - var(--mast-h)) * .54 * 9 / 16), 380px);
+}
+.bz-lead-plate .print { border-radius: 14px; padding: 3.5px; }
+.bz-lead-plate .print video { border-radius: 11px; background: #EEE8DC; }
+/* the film's split-flap clock, read out on the page in mono: it turns with the film's */
+.bz-clock {
+  position: absolute; right: calc(100% + 18px); top: 14%; margin: 0; display: grid; gap: 6px; justify-items: end; text-align: right;
+  color: var(--q-ink); white-space: nowrap;
+}
+.bz-clock-t { display: inline-flex; gap: 2px; font: 500 15px/1 var(--mono); letter-spacing: .02em; color: var(--teal-ink); }
+.bz-clock-t i { display: inline-block; min-width: .62em; padding: 4px 2px 3px; border-radius: 2px; background: #22302F; color: #F2ECE0; font-style: normal; text-align: center; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .08), 0 1px 0 rgba(0, 0, 0, .06); }
+.bz-clock-t i.c { background: none; color: var(--teal-ink); min-width: .3em; padding: 4px 0 3px; box-shadow: none; }
+.bz-clock-t i.flip { animation: bzFlip .22s cubic-bezier(.5, 0, .5, 1); }
+@keyframes bzFlip { 0% { transform: scaleY(1); } 50% { transform: scaleY(.08); filter: brightness(.6); } 100% { transform: scaleY(1); } }
+.bz-clock-l { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; transition: color .4s; }
+.bz-clock-l.is-open { color: var(--teal); }
+.bz-set { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 2; pointer-events: none; }
+
+/* ---------------------------------------------------------------- 01 · seen from your side */
+.bz-side { padding-top: clamp(120px, 18vh, 220px); }
+.bz-rows { list-style: none; margin: clamp(60px, 9vh, 120px) 0 0; padding: 0; }
+.bz-row {
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center;
+  min-height: 88svh; padding: 4vh 0;
+}
+.bz-card { grid-column: 2 / span 3; grid-row: 1; position: relative; perspective: 1500px; cursor: pointer; border-radius: 14px; outline-offset: 6px; }
+.bz-copy { grid-column: 7 / span 5; grid-row: 1; }
+.bz-row:nth-child(even) .bz-card { grid-column: 9 / span 3; }
+.bz-row:nth-child(even) .bz-copy { grid-column: 2 / span 5; }
+.bz-card-in { position: relative; z-index: 1; aspect-ratio: 9 / 16; transform-style: preserve-3d; will-change: transform; }
+.bz-face {
+  position: absolute; inset: 0; border-radius: 13px; overflow: hidden; padding: 3.5px; background: var(--paper);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 0 0 .5px rgba(var(--sh), .16);
+}
+.bz-face video { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; background: #E9E3D5; display: block; }
+/* the back: the film's world as a ground, a medallion with the pin and the ring's line, the venue's side in ivory */
+.bz-face.is-back {
+  --bk: #0B3F44; --bk2: #07494F;
+  transform: rotateY(180deg); padding: 0; color: #FBF8F2; background: radial-gradient(120% 80% at 18% 0%, var(--bk2), var(--bk) 70%);
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.bz-face.is-back::before { content: ''; position: absolute; inset: 9px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(251, 248, 242, .18); pointer-events: none; }
+.bz-face.is-back::after { content: ''; position: absolute; inset: 0; background: url(../img/grain.png) repeat; background-size: 256px; opacity: .22; mix-blend-mode: overlay; pointer-events: none; }
+.bz-row[data-tone="night"] .bz-face.is-back { --bk: #04383D; --bk2: #0A4A50; }
+.bz-row[data-tone="rose"] .bz-face.is-back { --bk: #7A3B2C; --bk2: #9C5240; }
+.bz-row[data-tone="dusk"] .bz-face.is-back { --bk: #22343A; --bk2: #34484C; }
+.bz-row[data-tone="table"] .bz-face.is-back { --bk: #075C61; --bk2: #0B6E73; }
+.bz-back-n { position: relative; z-index: 1; padding: 22px 0 0 22px; color: rgba(251, 248, 242, .72); }
+.bz-medal { position: absolute; left: 50%; top: 44%; width: 62%; aspect-ratio: 1; transform: translate(-50%, -50%); display: grid; place-items: center; }
+.bz-medal svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: bzRing 40s linear infinite; }
+.bz-medal text { font: 500 11.4px/1 var(--mono); letter-spacing: .26em; fill: rgba(251, 248, 242, .62); }
+.bz-medal img { position: relative; width: 26%; height: auto; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .3)); }
+.bz-medal::before { content: ''; position: absolute; inset: 21%; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(251, 248, 242, .22); }
+@keyframes bzRing { to { transform: rotate(360deg); } }
+.bz-back-t { position: relative; z-index: 1; padding: 0 22px 24px; font: 500 clamp(18px, 1.55vw, 24px)/1.08 var(--display); letter-spacing: -.024em; }
+.bz-card-cast {   /* its shadow on the paper: falls right and back; narrows as the print turns edge on */
+  position: absolute; z-index: 0; left: 10%; right: -6%; bottom: 0; height: 44%; pointer-events: none;
+  background: linear-gradient(to top, rgba(var(--sh), .34), rgba(var(--sh), .1) 55%, rgba(var(--sh), 0) 95%);
+  transform-origin: 50% 100%; transform: skewX(-46deg) scaleY(.9); filter: blur(12px); border-radius: 40% 40% 6px 6px; mix-blend-mode: multiply;
+}
+.bz-card::after {   /* contact */
+  content: ''; position: absolute; z-index: 0; left: 1%; right: -4%; bottom: -7px; height: 14px; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(var(--sh), .5), rgba(var(--sh), 0)); filter: blur(1.5px); mix-blend-mode: multiply;
+}
+.bz-guest { margin: 0; display: grid; gap: 12px; }
+.bz-guest .mono { color: var(--q-ink); }
+.bz-guest q { quotes: none; font: 500 clamp(26px, 2.5vw, 38px)/1.06 var(--display); letter-spacing: -.03em; color: var(--fg); }
+.bz-guest q .lo { color: var(--fg-2); }
+.bz-title {
+  position: relative; margin: clamp(30px, 4vh, 44px) 0 0; padding-top: clamp(26px, 3.4vh, 36px); border-top: 1px solid var(--rule);
+  font: 500 var(--t-3)/1.12 var(--display); letter-spacing: -.026em; color: var(--teal-ink); display: flex; gap: 14px; align-items: baseline;
+}
+.bz-title::before {   /* the turn: a short arrow from the guest's line down to yours */
+  content: ''; position: absolute; left: 0; top: -1px; width: 56px; height: 1px; background: var(--teal); transform-origin: 0 50%;
+  transform: scaleX(var(--turn, 0)); transition: transform .6s var(--ease-out);
+}
+.bz-n { color: var(--teal); font-size: 12px; }
+.bz-copy .t-body { margin-top: 16px; }
+.bz-copy .link { margin-top: 22px; }
+
+/* the offers you promote: the film's offer tags (film/tex/s10-tag-*.html), set live, fallen into a row */
+.bz-offers { list-style: none; margin: 34px 0 0; padding: 0; display: flex; gap: clamp(10px, 1.4vw, 20px); align-items: flex-end; min-height: 200px; }
+.bz-tag {
+  position: relative; width: clamp(92px, 7.4vw, 118px); aspect-ratio: 360 / 640; border-radius: 6px; background: #F7F3EB; color: #0B3F44; overflow: visible;
+  box-shadow: 0 0 0 .5px rgba(var(--sh), .14), 4px 10px 16px -10px rgba(var(--sh), .55); container-type: inline-size; transform-origin: 50% 100%;
+}
+.bz-tag:nth-child(1) { transform: rotate(-7deg); }
+.bz-tag:nth-child(2) { transform: rotate(3deg) translateY(-6px); }
+.bz-tag:nth-child(3) { transform: rotate(9deg); }
+.bz-tag-band { position: absolute; left: 0; right: 0; top: 0; height: 32%; background: #007981; border-radius: 6px 6px 0 0; }
+.bz-tag-band i { position: absolute; left: 50%; top: 52%; width: 15cqw; height: 15cqw; margin: -7.5cqw 0 0 -7.5cqw; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #E9CF97, #B8925A 55%, #7E6236); box-shadow: inset 0 0 0 4cqw rgba(0, 0, 0, 0), 0 1px 1px rgba(0, 0, 0, .25); }
+.bz-tag-band i::after { content: ''; position: absolute; inset: 30%; border-radius: 50%; background: #0A585D; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .5); }
+.bz-tag-band::after {   /* the clay string */
+  content: ''; position: absolute; left: 50%; bottom: 52%; width: 1.5px; height: 46px; margin-left: -.75px; background: #B16B53; transform-origin: 50% 100%; transform: rotate(8deg);
+}
+.bz-tag-k { position: absolute; left: 9.4cqw; top: 38%; font: 600 5.8cqw/1 var(--text); letter-spacing: .24em; text-transform: uppercase; color: #007981; }
+.bz-tag-n { position: absolute; left: 8.9cqw; right: 6cqw; top: 45%; font: 500 15.5cqw/1.02 var(--display); letter-spacing: -.022em; }
+.bz-tag-n::after { content: ''; position: absolute; left: 0; right: 4cqw; top: calc(100% + 9cqw); border-top: 1px solid rgba(11, 63, 68, .16); }
+
+/* the film's Reserved tent card (film/tex/s07-reserved.html), set live */
+.bz-resv {
+  position: relative; margin-top: 34px; width: clamp(210px, 17vw, 270px); aspect-ratio: 1080 / 640; border-radius: 6px; background: #007981; color: #F2EEE6;
+  container-type: inline-size; transform: perspective(900px) rotateX(10deg) rotateZ(-2deg); transform-origin: 50% 100%;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .14) inset, 6px 14px 20px -12px rgba(var(--sh), .7);
+}
+.bz-resv-pin { position: absolute; left: 5.6cqw; top: 5cqw; width: 7.8cqw; height: auto; color: #F2EEE6; }
+.bz-resv-l { position: absolute; right: 5.8cqw; top: 6.5cqw; font: 600 2.8cqw/1 var(--text); letter-spacing: .18em; text-transform: uppercase; opacity: .8; }
+.bz-resv-n { position: absolute; left: 5cqw; bottom: 14.8cqw; font: 500 13.9cqw/1 var(--display); letter-spacing: -.026em; white-space: nowrap; }
+.bz-resv-d { position: absolute; left: 5.6cqw; bottom: 5.7cqw; font: 500 7.2cqw/1 var(--display); letter-spacing: -.016em; opacity: .78; white-space: nowrap; }
+
+/* ---------------------------------------------------------------- 02 · who we work with */
+.bz-who { padding-top: clamp(120px, 16vh, 200px); }
+.bz-kinds { list-style: none; margin: clamp(48px, 7vh, 80px) 0 0; padding: 0; border-bottom: 1px solid var(--rule); counter-reset: k; }
+.bz-kinds li {
+  position: relative; display: grid; grid-template-columns: 2.6em minmax(0, 1fr) minmax(0, 18em) 40px; align-items: center; column-gap: var(--col-gap);
+  padding: clamp(18px, 2.4vh, 26px) 0; border-top: 1px solid var(--rule);
+}
+.bz-k-n { color: var(--q-ink); }
+.bz-k-t { font: 500 clamp(34px, 4.4vw, 72px)/1 var(--display); letter-spacing: -.036em; color: var(--teal-ink); transition: transform .6s var(--ease-out), color .4s; }
+.bz-k-l { color: var(--body); font-size: 15.5px; }
+.bz-kinds .print-xs { width: 34px; justify-self: end; transform: translateY(6px) rotate(4deg); opacity: 0; transition: transform .6s cubic-bezier(.2, 1.4, .4, 1), opacity .4s; }
+.bz-kinds li:hover .print-xs { opacity: 1; transform: none; }
+.bz-kinds li:hover .bz-k-t { transform: translateX(10px); }
+.js .bz-kinds .print-xs.is-in { opacity: 1; transform: none; }
+.bz-where { display: flex; align-items: baseline; gap: 14px 28px; flex-wrap: wrap; margin-top: 30px; }
+.bz-where-k { margin: 0; color: var(--q-ink); }
+.bz-where-list { display: flex; gap: 10px 30px; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; flex: 1; }
+.bz-where-list li { display: flex; align-items: baseline; gap: 10px; }
+.bz-where-list b { font: 500 19px/1.2 var(--display); letter-spacing: -.016em; color: var(--teal-ink); }
+.bz-where-list .mono { color: var(--q-ink); }
+.bz-where-list .is-soon b { color: var(--q-ink); }
+.bz-logos { margin-top: clamp(40px, 6vh, 64px); min-height: 120px; display: grid; place-items: center; padding: 24px; }
+
+/* ---------------------------------------------------------------- 03 · get in touch */
+.bz-contact { padding-top: clamp(140px, 20vh, 240px); padding-bottom: clamp(120px, 16vh, 200px); }
+.bz-contact-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center; }
+.bz-tent { grid-column: 1 / span 5; position: relative; perspective: 1400px; display: grid; place-items: center; padding: 40px 0 60px; }
+.bz-tent-in { position: relative; width: min(100%, 460px); transform-style: preserve-3d; transform: rotateX(var(--rx, 14deg)) rotateY(var(--ry, -10deg)); transition: transform .9s var(--ease-out); }
+.bz-tent-card {
+  position: relative; aspect-ratio: 1080 / 640; border-radius: 8px; background: #007981; color: #F2EEE6; container-type: inline-size; overflow: hidden;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .16) inset, 0 -1px 0 rgba(0, 0, 0, .12) inset;
+}
+.bz-tent-card::after {   /* the window's light across the card, following the tilt */
+  content: ''; position: absolute; inset: -20%; pointer-events: none; mix-blend-mode: soft-light;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .55) 46%, rgba(255, 255, 255, 0) 60%);
+  transform: translateX(var(--gx, -10%)); transition: transform .9s var(--ease-out);
+}
+.bz-tent-pin { position: absolute; left: 5.6cqw; top: 5cqw; width: 7.8cqw; height: auto; color: #F2EEE6; }
+.bz-tent-l { position: absolute; right: 5.8cqw; top: 6.5cqw; font: 600 2.8cqw/1 var(--text); letter-spacing: .18em; text-transform: uppercase; opacity: .8; }
+.bz-tent-n { position: absolute; left: 5cqw; bottom: 14.8cqw; font: 500 13.9cqw/1 var(--display); letter-spacing: -.026em; white-space: nowrap; }
+.bz-tent-d { position: absolute; left: 5.6cqw; bottom: 5.7cqw; font: 500 7.2cqw/1 var(--display); letter-spacing: -.016em; opacity: .78; white-space: nowrap; }
+.bz-tent-sh { position: absolute; left: 18%; right: 0; bottom: 34px; height: 46px; border-radius: 50%; background: rgba(var(--sh), .32); filter: blur(16px); mix-blend-mode: multiply; transform: skewX(-30deg); }
+.bz-contact-copy { grid-column: 7 / span 6; }
+.bz-contact-copy h2 { margin: 24px 0 24px; }
+.bz-slots { margin: 34px 0 0; padding: 0; display: grid; gap: 12px; max-width: 34em; }
+.bz-slots .slot { display: grid; grid-template-columns: 8.5em 1fr; align-items: center; gap: 16px; padding: 18px 20px; }
+.bz-slots dt { color: var(--q-ink); }
+.bz-slots dd { margin: 0; }
+.bz-slot-note { margin: 16px 0 0; color: var(--q-ink); }
+
+/* ---------------------------------------------------------------- tablet */
+@media (max-width: 1100px) {
+  .bz-lead-copy { grid-column: 1 / span 7; }
+  .bz-lead-film { grid-column: 8 / span 5; }
+  .bz-h1 { font-size: clamp(40px, 6vw, 66px); }
+  .bz-clock { display: none; }
+  .bz-card { grid-column: 1 / span 4; }
+  .bz-copy { grid-column: 6 / span 7; }
+  .bz-row:nth-child(even) .bz-card { grid-column: 9 / span 4; }
+  .bz-row:nth-child(even) .bz-copy { grid-column: 1 / span 7; }
+  .bz-tent { grid-column: 1 / span 6; }
+  .bz-contact-copy { grid-column: 7 / span 6; }
+  .bz-slots .slot { grid-template-columns: 1fr; gap: 10px; }
+  .bz-slots .slot-tag { white-space: normal; line-height: 1.4; }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  .bz-lead { height: auto; min-height: 0; max-height: none; }
+  .bz-lead-in { display: flex; flex-direction: column; padding-bottom: 56px; }
+  .bz-lead-copy { display: contents; }
+  .bz-kicker { order: 1; margin-top: clamp(20px, 5vh, 56px); }
+  .bz-h1 { order: 2; }
+  .bz-lead-film { order: 3; align-self: center; width: min(50%, 300px); margin: clamp(30px, 5vh, 56px) 0 0; }
+  .bz-lede { order: 4; margin-top: clamp(150px, 30vw, 260px); }
+  .bz-act { order: 5; }
+}
+
+/* ---------------------------------------------------------------- phone */
+@media (max-width: 760px) {
+  .bz-h1 { font-size: clamp(34px, 9.6vw, 46px); }
+  .bz-lead-film { width: 54%; }
+  .bz-lede { margin-top: 44vw; font-size: 17px; }
+
+  .bz-side { padding-top: 110px; }
+  .bz-rows { margin-top: 48px; }
+  .bz-row { display: flex; flex-direction: column; align-items: stretch; min-height: 0; padding: 56px 0 30px; }
+  .bz-card, .bz-row:nth-child(even) .bz-card { width: 58%; align-self: flex-start; margin-left: 4%; }
+  .bz-row:nth-child(even) .bz-card { align-self: flex-end; margin: 0 4% 0 0; }
+  .bz-copy { margin-top: 40px; }
+  .bz-guest q { font-size: 27px; }
+  .bz-offers { min-height: 0; }
+  .bz-tag { width: 30%; }
+  .bz-resv { width: 64%; }
+
+  .bz-who { padding-top: 120px; }
+  .bz-kinds li { grid-template-columns: 2em minmax(0, 1fr) 30px; row-gap: 6px; }
+  .bz-k-t { font-size: 36px; }
+  .bz-k-l { grid-column: 2 / span 2; grid-row: 2; font-size: 14.5px; }
+  .bz-kinds .print-xs { grid-column: 3; grid-row: 1; width: 26px; opacity: 1; transform: none; }
+  .bz-where { flex-direction: column; gap: 12px; }
+  .bz-where-list { flex-direction: column; gap: 8px; }
+
+  .bz-contact { padding-top: 120px; }
+  .bz-contact-grid { display: flex; flex-direction: column; align-items: stretch; }
+  .bz-tent { padding: 10px 0 44px; }
+  .bz-tent-in { width: 86%; }
+  .bz-slots .slot { grid-template-columns: 1fr; gap: 10px; padding: 16px; }
+  .bz-slots .slot-tag { white-space: normal; line-height: 1.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bz-medal svg { animation: none; }
+}

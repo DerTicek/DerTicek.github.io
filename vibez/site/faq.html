@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>FAQ · VIBEZ</title>
+<meta name="description" content="Questions about VIBEZ, answered: the app, booking, rewards, travel, the VIBEZ Token and venues.">
+<meta name="theme-color" content="#ECE6D9">
+<link rel="icon" href="../assets/brand/pin-teal.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/RedHatDisplay-VF.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="css/paper.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/faq.css">
+<meta name="robots" content="noindex, nofollow">
+</head>
+<body>
+<div class="ground" aria-hidden="true"></div>
+<a class="skip" href="#main">Skip to content</a>
+<!-- site:header -->
+<script>
+/* page transitions, the arriving half (the leaving half is in js/site.js; the look is in css/site.css). It has to be
+   here, inline before the page's first paint, to catch 'pagereveal'. The page opens out of the pin's dot where the last
+   page was left, through a round window with a mint rim; the dot itself flies to this page's place in the nav. */
+(() => {
+  if (!('CSSViewTransitionRule' in window)) return;
+  const R = document.documentElement;
+  addEventListener('pagereveal', (e) => {
+    const vt = e.viewTransition; if (!vt) return;
+    let o = null;
+    try { o = JSON.parse(sessionStorage.getItem('vz-pt') || 'null'); sessionStorage.removeItem('vz-pt'); } catch (_) {}
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const W = innerWidth, H = innerHeight, fresh = o && Date.now() - o.t < 9000;
+    const x = fresh ? Math.min(W, Math.max(0, o.x)) : W / 2, y = fresh ? Math.min(H, Math.max(0, o.y)) : H * 0.42;
+    const far = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) + 12;
+    R.style.setProperty('--pt-x', x + 'px'); R.style.setProperty('--pt-y', y + 'px'); R.style.setProperty('--pt-far', far + 'px');
+    R.style.setProperty('--pt-d', (0.62 + Math.min(0.26, far / 7000)).toFixed(3) + 's');
+    R.classList.add('pt-on');
+    const add = (cls, xy) => { const n = document.createElement(cls === 'pt-rim' ? 'div' : 'i'); n.className = cls; n.setAttribute('aria-hidden', 'true'); if (xy) { n.style.left = x + 'px'; n.style.top = y + 'px'; } document.body.appendChild(n); return n; };
+    const rim = add('pt-rim');
+    const here = document.querySelector('.mast .here');
+    let dot = null;
+    if (here && here.getClientRects().length && getComputedStyle(here.closest('.mast-nav')).display !== 'none') here.classList.add('pt-dst');
+    else if (fresh) { dot = add('pt-dot is-new pt-dst', true); }
+    const skip = () => { try { vt.skipTransition(); } catch (_) {} };
+    const evs = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+    evs.forEach((t) => addEventListener(t, skip, { once: true, passive: true }));
+    vt.finished.finally(() => {
+      R.classList.remove('pt-on'); rim.remove(); dot && dot.remove(); here && here.classList.remove('pt-dst');
+      evs.forEach((t) => removeEventListener(t, skip));
+    });
+  });
+})();
+</script>
+<script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"selector_matches":"[target],[download],[data-no-pt]"}}]},"eagerness":"moderate"}]}</script>
+<header class="mast" data-tone="light">
+  <div class="mast-id">
+    <a class="brand" href="index.html" aria-label="VIBEZ, home"><img class="wm-dark" src="../assets/brand/wordmark-teal.svg" alt="VIBEZ" width="104" height="45"><img class="wm-light" src="../assets/brand/wordmark-white.svg" alt="" width="104" height="45"></a>
+    <p class="mast-where">London<span class="sep" aria-hidden="true">·</span>Dubai<span class="sep" aria-hidden="true">·</span>Istanbul</p>
+  </div>
+  <nav class="mast-nav" aria-label="Main">
+    <ul class="mast-main">
+      <li><a href="app.html" data-nav="app">The app</a></li>
+      <li><a href="going-out.html" data-nav="going-out">Going out</a></li>
+      <li><a href="travel.html" data-nav="travel">Travel</a></li>
+      <li><a href="rewards.html" data-nav="rewards">Rewards</a></li>
+      <li><a href="cities.html" data-nav="cities">Cities</a></li>
+    </ul>
+    <ul class="mast-more">
+      <li><a href="business.html" data-nav="business">For venues</a></li>
+      <li><a href="token.html" data-nav="token">Token<span class="ne" aria-hidden="true">↗</span></a></li>
+    </ul>
+  </nav>
+  <a class="mast-cta" href="#get-app"><span class="roll" data-t="Get the app"><span>Get the app</span></span></a>
+  <button class="mast-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="msheet"><span></span></button>
+</header>
+<div class="msheet" id="msheet" role="dialog" aria-modal="true" aria-label="Menu" hidden>
+  <div class="msheet-top">
+    <a class="brand" href="index.html" aria-label="VIBEZ, home"><img src="../assets/brand/wordmark-teal.svg" alt="VIBEZ" width="104" height="45"></a>
+    <button class="msheet-x" type="button" aria-label="Close menu"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg></button>
+  </div>
+  <nav aria-label="Menu">
+    <ul class="msheet-main">
+      <li style="--i:0"><a href="app.html" data-nav="app"><span class="n reveal-i">01</span><span class="t"><span class="tw"><span>The app</span></span></span><span class="print-xs reveal-i"><img src="img/shell/t-shop.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+      <li style="--i:1"><a href="going-out.html" data-nav="going-out"><span class="n reveal-i">02</span><span class="t"><span class="tw"><span>Going out</span></span></span><span class="print-xs reveal-i"><img src="img/shell/t-table.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+      <li style="--i:2"><a href="travel.html" data-nav="travel"><span class="n reveal-i">03</span><span class="t"><span class="tw"><span>Travel</span></span></span><span class="print-xs reveal-i"><img src="img/shell/t-flight.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+      <li style="--i:3"><a href="rewards.html" data-nav="rewards"><span class="n reveal-i">04</span><span class="t"><span class="tw"><span>Rewards</span></span></span><span class="print-xs reveal-i"><img src="img/shell/t-points.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+      <li style="--i:4"><a href="cities.html" data-nav="cities"><span class="n reveal-i">05</span><span class="t"><span class="tw"><span>Cities</span></span></span><span class="print-xs reveal-i"><img src="img/shell/t-favourites.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+    </ul>
+    <ul class="msheet-more reveal-i" style="--i:5">
+      <li><a href="business.html" data-nav="business">For venues</a></li>
+      <li><a href="about.html" data-nav="about">About</a></li>
+      <li><a href="faq.html" data-nav="faq" aria-current="page">FAQ</a></li>
+      <li><a href="token.html" data-nav="token">The VIBEZ Token<span class="ne" aria-hidden="true">&nbsp;↗</span></a></li>
+    </ul>
+  </nav>
+  <nav class="msheet-problems reveal-i" style="--i:6" aria-label="Six problems, six answers">
+    <p class="label">Your problem, solved</p>
+    <ul class="pchips">
+      <li><a class="pchip" href="app.html#time"><span class="pc-n">01</span>Time / Speed</a></li>
+      <li><a class="pchip" href="app.html#clarity"><span class="pc-n">02</span>Clarity</a></li>
+      <li><a class="pchip" href="going-out.html#certainty"><span class="pc-n">03</span>Certainty</a></li>
+      <li><a class="pchip" href="going-out.html#connection"><span class="pc-n">04</span>Connection</a></li>
+      <li><a class="pchip" href="rewards.html#loyalty"><span class="pc-n">05</span>Loyalty</a></li>
+      <li><a class="pchip" href="rewards.html#cashback"><span class="pc-n">06</span>Cashback</a></li>
+    </ul>
+  </nav>
+  <div class="msheet-foot reveal-i" style="--i:7">
+    <div class="badges">
+      <a href="#get-app" data-close-menu aria-label="Download on the App Store"><img src="../assets/brand/badge-ios.svg" alt="Download on the App Store" width="120" height="40"></a>
+      <a href="#get-app" data-close-menu aria-label="Get it on Google Play"><img src="../assets/brand/badge-play.png" alt="Get it on Google Play" width="134" height="40"></a>
+    </div>
+    <p class="mono">London · Dubai · Istanbul</p>
+  </div>
+</div>
+<span class="msheet-rim" aria-hidden="true" hidden></span>
+<!-- /site:header -->
+
+<main id="main" data-page="faq">
+  <!-- the lead: the film's compass, its needle the pin -->
+  <section class="fq-lead wrap" aria-labelledby="fq-h">
+    <div class="fq-lead-copy">
+      <p class="label">Help</p>
+      <h1 class="t-1 fq-h" id="fq-h"><span class="line"><span>Questions,</span></span> <span class="line"><span>answered<span class="stop">.</span></span></span></h1>
+      <p class="t-lede fq-lede">The app, booking, rewards, travel, the VIBEZ Token and venues. Can’t find yours? Ask the team.</p>
+      <div class="fq-act">
+        <button class="btn fq-ask" type="button"><span class="roll" data-t="Ask the VIBEZ team"><span>Ask the VIBEZ team</span></span><svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+        <label class="fq-find"><span class="sr">Search the questions</span><svg viewBox="0 0 16 16" aria-hidden="true"><circle cx="7" cy="7" r="5.2" fill="none" stroke="currentColor" stroke-width="1.4"/><path d="M11 11l3.6 3.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/></svg><input type="search" placeholder="Search the questions" autocomplete="off" enterkeyhint="search"></label>
+      </div>
+    </div>
+    <figure class="fq-film" data-land>
+      <div class="plate"><div class="print"><video muted loop playsinline preload="none" poster="../assets/film/posters/nearby.jpg" data-src="../assets/film/loops/nearby.mp4" aria-label="A brass compass whose needle is the VIBEZ pin, with a guitar, a palm and a coffee around it"></video></div><span class="cast"></span><span class="contact"></span></div>
+      <figcaption class="mono">Things to do near you</figcaption>
+    </figure>
+  </section>
+
+  <div class="fq-body wrap">
+    <nav class="fq-index" aria-label="Sections">
+      <p class="label">22 questions</p>
+      <ol>
+        <li><a href="#app" data-sec="app"><span class="fq-n mono">06</span>The app</a></li>
+        <li><a href="#booking" data-sec="booking"><span class="fq-n mono">03</span>Booking and going out</a></li>
+        <li><a href="#rewards" data-sec="rewards"><span class="fq-n mono">04</span>Rewards</a></li>
+        <li><a href="#travel" data-sec="travel"><span class="fq-n mono">03</span>Travel</a></li>
+        <li><a href="#token" data-sec="token"><span class="fq-n mono">04</span>The VIBEZ Token</a></li>
+        <li><a href="#venues" data-sec="venues"><span class="fq-n mono">02</span>For venues</a></li>
+      </ol>
+    </nav>
+    <div class="fq-list">
+      <p class="fq-none" hidden>No question matches that. <button type="button" class="link fq-ask">Ask the VIBEZ team <svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></p>
+      <section class="fq-sec" id="app" aria-labelledby="app-h">
+        <h2 class="fq-sec-h" id="app-h">The app<span class="stop">.</span></h2>
+        <details class="qa" id="q1">
+          <summary><span class="qa-n mono">01</span><span class="qa-q">What is VIBEZ?</span><span class="qa-pm" aria-hidden="true"></span></summary>
+          <div class="qa-a"><div><p>VIBEZ is one app for your social life and travel. Discover restaurants, clubs, cafes, events and attractions, book them, see who’s out, and earn points and cashback as you go. It is made for locals and tourists alike.</p></div></div>
+        </details>
+        <details class="qa" id="q2">
+          <summary><span class="qa-n mono">02</span><span class="qa-q">Where can I use it?</span><span class="qa-pm" aria-hidden="true"></span></summary>
+          <div class="qa-a"><div><p>VIBEZ is live in London, with 1,000 locations; Dubai, with over 500; and Istanbul, with over 2,000 through our partners. More cities, worldwide, are coming soon.</p><a class="link fq-more" href="cities.html">The cities <svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></div>
+        </details>
+        <details class="qa" id="q3">
+          <summary><span class="qa-n mono">03</span><span class="qa-q">How do I get started?</span><span class="qa-pm" aria-hidden="true"></span></summary>
+          <div class="qa-a"><div><p>Download VIBEZ from the App Store or Google Play, log in or sign up, and start discovering places and events. Every visit brings bonuses and perks.</p></div></div>
+        </details>
+        <details class="qa" id="q4">
+          <summary><span class="qa-n mono">04</span><span class="qa-q">How do I choose where to go?</span><span class="qa-pm" aria-hidden="true"></span></summary>
+          <div class="qa-a"><div><p>Every place has a detailed description, high-quality photos, reviews and ratings. VIBEZ also recommends places that match your interests, with tips from people who’ve been there.</p><a class="link fq-more" href="app.html#clarity">Clarity, in the app <svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></div>
+        </details>
+        <details class="qa" id="q5">
+          <summary><span class="qa-n mono">05</span><span class="qa-q">Can I save places for later?</span><span class="qa-pm" aria-hidden="true"></span></summary>
+          <div class="qa-a"><div><p>Yes. Create your profile, save your favourite places and make your own lists, by genre or by city.</p></div></div>
+        </details>
+        <details class="qa" id="q6">
+          <summary><span class="qa-n mono">06</span><span class="qa-q">Does VIBEZ work with Google Maps and Uber?</span><span class="qa-pm" aria-hidden="true"></span></summary>
+          <div class="qa-a"><div><p>Yes. VIBEZ integrates with Google Maps and Uber, from planning a visit to getting there.</p></div></div>
+        </details>
+      </section>
+      <section class="fq-sec" id="booking" aria-labelledby="booking-h">
+        <h2 class="fq-sec-h" id="booking-h">Booking and going out<span class="stop">.</span></h2>
+        <details class="qa" id="q7">
+          <summary><span class="qa-n mono">07</span><span class="qa-q">What can I book?</span><span class="qa-pm" aria-hidden="true"></span></summary>
+          <div class="qa-a"><div><p>Tables at restaurants, venues, events and attractions, with real-time availability, right in the app. Flights and hotels too.</p><a class="link fq-more" href="going-out.html#certainty">Certainty, in Going out <svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></div>
+        </details>
+        <details class="qa" id="q8">
+          <summary><span class="qa-n mono">08</span><span class="qa-q">How do tickets work?</span><span class="qa-pm" aria-hidden="true"></span></summary>
+          <div class="qa-a"><div><p>Your phone is your ticket: what you book lives in the app, and payment is secure.</p></div></div>
+        </details>
+        <details class="qa" id="q9">
+          <summary><span class="qa-n mono">09</span><span class="qa-q">How do I go out with friends?</span><span class="qa-pm" aria-hidden="true"></span></summary>
+          <div class="qa-a"><div><p>See who’s out: your friends and new faces nearby. Invite friends in one click, plan the night together and share the moments you love.</p><a class="link fq-more" href="going-out.html#connection">Connection, in Going out <svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></div>
+        </details>
+      </section>
+      <section class="fq-sec" id="rewards" aria-labelledby="rewards-h">
+        <h2 class="fq-sec-h" id="rewards-h">Rewards<span class="stop">.</span></h2>
+        <details class="qa" id="q10">
+          <summary><span class="qa-n mono">10</span><span class="qa-q">How do I earn rewards?</span><span class="qa-pm" aria-hidden="true"></span></summary>
+          <div class="qa-a"><div><p>Every visit brings bonuses and perks: you earn points and cashback as you go out. The more you take part, the more you unlock at higher membership tiers.</p><a class="link fq-more" href="rewards.html#loyalty">Loyalty, in Rewards <svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></div>
+        </details>
+        <details class="qa" id="q11">
+          <summary><span class="qa-n mono">11</span><span class="qa-q">What can I spend them on?</span><span class="qa-pm" aria-hidden="true"></span></summary>
+          <div class="qa-a"><div><p>Free drinks, meals and more. Subject to the platform’s terms, VIBEZ Tokens can also go towards future travel bookings, experiences in the app and membership tier upgrades.</p></div></div>
+        </details>
+        <details class="qa" id="q12">
+          <summary><span class="qa-n mono">12</span><span class="qa-q">How is cashback worked out?</span><span class="qa-pm" aria-hidden="true"></span></summary>
+          <div class="qa-a"><div><p>VIBEZ doesn’t compete with upfront discounts. Eligible bookings and experiences earn cashback in VIBEZ Tokens, credited under the reward structure that applies when you book. You see exactly what you spend and exactly what you earn.</p><a class="link fq-more" href="rewards.html#cashback">Cashback, in Rewards <svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></div>
+        </details>
+        <details class="qa" id="q13">
+          <summary><span class="qa-n mono">13</span><span class="qa-q">Can I earn with friends?</span><span class="qa-pm" aria-hidden="true"></span></summary>
+          <div class="qa-a"><div><p>Yes. Joining VIBEZ gives you access to venues, events and exclusive rewards for you and your friends, and you earn rewards together.</p></div></div>
+        </details>
+      </section>
+      <section class="fq-sec" id="travel" aria-labelledby="travel-h">
+        <h2 class="fq-sec-h" id="travel-h">Travel<span class="stop">.</span></h2>
+        <details class="qa" id="q14">
+          <summary><span class="qa-n mono">14</span><span class="qa-q">What travel can I book?</span><span class="qa-pm" aria-hidden="true"></span></summary>
+          <div class="qa-a"><div><p>Through VIBEZ’s booking engine: over 3 million hotels and stays, 1,700+ airlines and 100,000+ activities, worldwide.</p><a class="link fq-more" href="travel.html">Travel <svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></div>
+        </details>
+        <details class="qa" id="q15">
+          <summary><span class="qa-n mono">15</span><span class="qa-q">What do members pay?</span><span class="qa-pm" aria-hidden="true"></span></summary>
+          <div class="qa-a"><div><p>VIBEZ brings together travel from around the world and is built to offer highly competitive rates, with prices only members get.</p></div></div>
+        </details>
+        <details class="qa" id="q16">
+          <summary><span class="qa-n mono">16</span><span class="qa-q">Do I earn on travel?</span><span class="qa-pm" aria-hidden="true"></span></summary>
+          <div class="qa-a"><div><p>Members can earn up to 10% back in VIBEZ Tokens on eligible bookings, including hotel stays, cruises and activities.</p></div></div>
+        </details>
+      </section>
+      <section class="fq-sec" id="token" aria-labelledby="token-h">
+        <h2 class="fq-sec-h" id="token-h">The VIBEZ Token<span class="stop">.</span></h2>
+        <details class="qa" id="q17">
+          <summary><span class="qa-n mono">17</span><span class="qa-q">What is the VIBEZ Token?</span><span class="qa-pm" aria-hidden="true"></span></summary>
+          <div class="qa-a"><div><p>A blockchain-based loyalty token for nightlife and lifestyle, with real-world utility: access to exclusive events, participation rewards and staking. It connects clubs, restaurants, cafes and events into one ecosystem where every interaction has value.</p><a class="link fq-more" href="token.html">The token site ↗ </a></div></div>
+        </details>
+        <details class="qa" id="q18">
+          <summary><span class="qa-n mono">18</span><span class="qa-q">How many tokens are there?</span><span class="qa-pm" aria-hidden="true"></span></summary>
+          <div class="qa-a"><div><p>The total supply is 5,000,000,000 VIBEZ. 10% is the staking pool, 10% liquidity and reserve, and 25% rewards and airdrops. The rest of the allocation is still to be published.</p><a class="link fq-more" href="token-tokenomics.html">Tokenomics <svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></div>
+        </details>
+        <details class="qa" id="q19">
+          <summary><span class="qa-n mono">19</span><span class="qa-q">How do I buy tokens?</span><span class="qa-pm" aria-hidden="true"></span></summary>
+          <div class="qa-a"><div><p>In four steps. Create your account: email, password and identity verification (KYC). Choose how to pay: card, or BTC, ETH or USDT. Check the current private placement price and buy within its time window. Confirm, and the tokens arrive in your platform wallet, with the vesting details in your dashboard.</p><a class="link fq-more" href="token-buy.html">How to buy <svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></div>
+        </details>
+        <details class="qa fq-risk" id="q20">
+          <summary><span class="qa-n mono">20</span><span class="qa-q">What are the risks?</span><span class="qa-pm" aria-hidden="true"></span></summary>
+          <div class="qa-a"><div><p>Crypto-assets are high-risk and their value can go down as well as up. The token is not available in all countries. Nothing here is financial advice.</p><a class="link fq-more" href="legal.html#risk">Risk disclosure <svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></div>
+        </details>
+      </section>
+      <section class="fq-sec" id="venues" aria-labelledby="venues-h">
+        <h2 class="fq-sec-h" id="venues-h">For venues<span class="stop">.</span></h2>
+        <details class="qa" id="q21">
+          <summary><span class="qa-n mono">21</span><span class="qa-q">I run a venue. What does VIBEZ do for me?</span><span class="qa-pm" aria-hidden="true"></span></summary>
+          <div class="qa-a"><div><p>It lets you promote your events, discounts and experiences to a wider audience; it brings you visibility as guests share their photos and experiences; and its reward system brings guests back.</p><a class="link fq-more" href="business.html">For venues <svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></div>
+        </details>
+        <details class="qa" id="q22">
+          <summary><span class="qa-n mono">22</span><span class="qa-q">How do I get in touch?</span><span class="qa-pm" aria-hidden="true"></span></summary>
+          <div class="qa-a"><div><p>VIBEZ’s contact details for venues are on their way. Until then, For venues has everything VIBEZ offers.</p><a class="link fq-more" href="business.html">For venues <svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></div></div>
+        </details>
+      </section>
+    </div>
+  </div>
+</main>
+
+<!-- site:footer -->
+<footer class="site-foot" id="site-foot">
+  <div class="sf-sheet">
+    <div class="sf-end" id="get-app">
+      <div class="sf-end-copy">
+        <p class="label">Get the app</p>
+        <h2 class="reveal">One app. Endless plans. <span class="lo">All sorted<span class="stop">.</span></span></h2>
+        <p data-reveal="fade">VIBEZ helps you discover the best new places, connect with new people and explore your city like never before. Available on iOS and Android.</p>
+        <div class="sf-end-act">
+          <div class="badges">
+            <a href="#get-app" data-slot="App Store link" aria-label="Download on the App Store"><img src="../assets/brand/badge-ios.svg" alt="Download on the App Store" width="120" height="40" loading="lazy"></a>
+            <a href="#get-app" data-slot="Google Play link" aria-label="Get it on Google Play"><img src="../assets/brand/badge-play.png" alt="Get it on Google Play" width="134" height="40" loading="lazy"></a>
+          </div>
+        </div>
+      </div>
+      <div class="sf-film" aria-hidden="true">
+        <video muted loop playsinline preload="none" poster="../assets/film/posters/endcard.jpg" data-src="../assets/film/loops/endcard.mp4"></video>
+      </div>
+    </div>
+
+    <nav class="sf-problems" aria-labelledby="sf-problems-h">
+      <div class="sf-problems-head">
+        <p class="label" id="sf-problems-h">Six problems, one app</p>
+        <p>Whatever stands between you and a good night or a good trip.</p>
+      </div>
+      <ol class="pindex">
+  <li><a href="app.html#time" data-nav="p-time"><span class="pi-n">01</span><span class="pi-t">Time / Speed</span><span class="pi-a">It can be easier and faster: one app, from planning to arriving.</span><span class="pi-go">The app<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-box.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="app.html#clarity" data-nav="p-clarity"><span class="pi-n">02</span><span class="pi-t">Clarity</span><span class="pi-a">Photos, reviews, ratings and tips from people who’ve been there.</span><span class="pi-go">The app<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-favourites.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="going-out.html#certainty" data-nav="p-certainty"><span class="pi-n">03</span><span class="pi-t">Certainty</span><span class="pi-a">Real-time availability. Reserved, paid, and your phone is your ticket.</span><span class="pi-go">Going out<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-venues.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="going-out.html#connection" data-nav="p-connection"><span class="pi-n">04</span><span class="pi-t">Connection</span><span class="pi-a">See who’s out. Invite friends in one click and share the moments you love.</span><span class="pi-go">Going out<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-friends.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="rewards.html#loyalty" data-nav="p-loyalty"><span class="pi-n">05</span><span class="pi-t">Loyalty</span><span class="pi-a">Points on every visit. Grow your status, tier by tier.</span><span class="pi-go">Rewards<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-points.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="rewards.html#cashback" data-nav="p-cashback"><span class="pi-n">06</span><span class="pi-t">Cashback</span><span class="pi-a">Spend it on free drinks, meals and more. Up to 10% back in VIBEZ Tokens.</span><span class="pi-go">Rewards<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-spend.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+</ol>
+    </nav>
+
+    <nav class="sf-map" aria-label="Sitemap">
+      <div class="sf-col sf-brand">
+        <a class="sf-mark" href="index.html" aria-label="VIBEZ, home"><svg viewBox="0 0 565 245" aria-hidden="true" focusable="false"><path class="wm-ink" d="M164.413 80.844C164.413 51.171 142.612 15.1393 109.911 3.63344C107.792 2.72508 105.672 2.11951 103.553 1.51393C98.1028 0.302787 93.8638 0 93.8638 0V23.0118L97.4972 23.9202C101.131 24.8285 106.884 27.2508 108.7 28.1592C128.684 38.1511 141.704 58.4378 141.704 80.844C141.704 86.2942 140.796 91.1388 139.585 95.9834C138.071 102.039 141.704 108.398 148.063 110.214C148.971 110.517 149.879 110.517 150.788 110.517C155.935 110.517 160.78 107.187 161.991 102.039C163.505 95.075 164.413 88.1109 164.413 80.844Z"/><path class="wm-ink" d="M512.315 207.712L565 126.565H537.446L462.961 242.229H562.275V218.915H518.674C512.618 218.915 508.984 212.556 512.315 207.712Z"/><path class="wm-ink" d="M398.77 125.959C366.372 125.959 343.966 152.907 343.966 185.305C343.966 219.823 367.886 244.349 399.981 244.349C423.599 244.349 442.068 230.723 449.941 208.923H425.415C419.965 217.401 410.579 221.337 399.981 221.337C383.328 221.337 370.611 209.831 367.886 194.086H451.152C451.758 190.453 451.758 188.031 451.758 184.397C451.758 152.907 431.168 125.959 398.77 125.959Z"/><path class="wm-ink" d="M427.535 173.8H368.189C370.611 158.66 383.025 148.365 398.77 148.365C414.515 148.365 424.81 158.66 427.535 173.8Z"/><path class="wm-ink" d="M275.839 125.959C262.213 125.959 248.891 130.804 241.926 139.585V80.844H218.612V242.229H241.926V231.632C249.193 240.11 261.608 244.349 275.839 244.349C310.053 244.349 329.432 216.795 329.432 185.608C329.432 154.421 310.053 125.959 275.839 125.959Z"/><path class="wm-ink" d="M274.022 221.337C258.277 221.337 241.018 209.831 241.018 185.608C241.018 161.385 258.277 148.365 274.022 148.365C293.097 148.365 306.117 166.23 306.117 185.608C306.117 204.987 293.097 221.337 274.022 221.337Z"/><path class="wm-ink" d="M472.65 149.879C472.65 149.879 472.347 149.879 500.506 149.879C506.865 149.577 512.315 144.429 512.315 138.071C512.315 131.712 506.865 126.565 500.506 126.565H472.65C466.291 126.565 461.144 131.712 461.144 138.071C461.144 144.429 466.291 149.577 472.65 149.879Z"/><path class="wm-ink" d="M125.959 126.565L69.6408 242.229H95.0749L151.696 126.565H125.959Z"/><path class="wm-ink" d="M71.1548 192.27L39.0594 126.565H13.3225L50.2625 202.564C52.9876 208.014 60.2544 210.437 65.7046 207.712C71.7603 204.684 74.1826 198.325 71.1548 192.27Z"/><path class="wm-ink" d="M171.377 126.565V242.229H194.692V126.565H171.377Z"/><path class="wm-arc" d="M25.1313 95.9834C26.6452 102.039 23.0118 108.398 16.6533 110.214C15.7449 110.517 14.8365 110.517 13.9282 110.517C8.78081 110.517 3.93623 107.187 2.72508 102.039C0.90836 95.075 0 88.1109 0 80.844C0 46.0236 22.1034 15.1393 54.8044 3.63344C56.9239 2.72508 59.0434 2.11951 61.1629 1.51393C67.5214 5.96046e-07 73.88 3.63344 75.3939 9.99196C77.2106 16.0477 73.2744 22.4062 67.2187 23.9202C65.7047 24.5257 64.1908 24.8285 62.6768 25.4341C39.0595 33.6093 23.0118 56.0155 23.0118 80.844C23.0118 86.2942 23.9201 91.1388 25.1313 95.9834Z"/><path class="wm-dot" d="M82.0552 97.8001C72.9716 97.8001 65.0991 90.2304 65.0991 80.844C65.0991 71.1549 72.9716 63.2824 82.0552 63.2824C91.7444 63.2824 99.6168 71.4577 99.6168 80.844C99.6168 90.2304 91.7444 97.8001 82.0552 97.8001Z"/></svg></a>
+        <p>Discover restaurants, clubs, events and more, all in one app. For locals and tourists alike.</p>
+        <p class="sf-contact"><span class="slot-tag">Contact details to come</span></p>
+      </div>
+      <div class="sf-col">
+        <p class="label">The app</p>
+        <ul>
+          <li><a href="app.html" data-nav="app">The app</a></li>
+          <li><a href="going-out.html" data-nav="going-out">Going out</a></li>
+          <li><a href="travel.html" data-nav="travel">Travel</a></li>
+          <li><a href="rewards.html" data-nav="rewards">Rewards</a></li>
+          <li><a href="cities.html" data-nav="cities">Cities</a></li>
+        </ul>
+      </div>
+      <div class="sf-col">
+        <p class="label">VIBEZ</p>
+        <ul>
+          <li><a href="business.html" data-nav="business">For venues</a></li>
+          <li><a href="about.html" data-nav="about">About</a></li>
+          <li><a href="about.html#team">Team</a></li>
+          <li><a href="about.html#news">News</a></li>
+          <li><a href="faq.html" data-nav="faq" aria-current="page">FAQ</a></li>
+        </ul>
+      </div>
+      <div class="sf-col">
+        <p class="label">Token</p>
+        <ul>
+          <li><a href="token.html">The VIBEZ Token<span class="ne" aria-hidden="true">↗</span></a></li>
+          <li><a href="token-utility.html">Utility</a></li>
+          <li><a href="token-tokenomics.html">Tokenomics</a></li>
+          <li><a href="token-buy.html">How to buy</a></li>
+          <li><a href="token-roadmap.html">Roadmap</a></li>
+        </ul>
+      </div>
+      <div class="sf-col sf-follow">
+  <p class="label">Follow</p>
+  <ul>
+    <li><span class="slot-link">Instagram</span></li>
+    <li><span class="slot-link">TikTok</span></li>
+    <li><span class="slot-link">YouTube</span></li>
+    <li><span class="slot-link">X</span></li>
+    <li><span class="slot-link">Telegram</span></li>
+    <li><span class="slot-link">Facebook</span></li>
+  </ul>
+  <p class="slot-tag sf-slot">Links to come</p>
+</div>
+    </nav>
+
+    <div class="sf-legal">
+      <span>© 2026 VIBEZ. All rights reserved.</span>
+      <nav aria-label="Legal"><a href="legal.html#privacy" data-nav="legal">Privacy policy</a><a href="legal.html#offer">Public offer</a></nav>
+      <span>London · Dubai · Istanbul</span>
+      <button class="sf-top" type="button">Back to top<svg viewBox="0 0 9 12" aria-hidden="true"><path d="M4.5 11V1M1 4.5L4.5 1 8 4.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </div>
+</footer>
+<!-- /site:footer -->
+<script type="module" src="js/site.js"></script>
+<script type="module" src="js/faq.js"></script>
+</body>
+</html>

@@ -1,0 +1,35 @@
+<script>
+/* page transitions, the arriving half (the leaving half is in js/site.js; the look is in css/site.css). It has to be
+   here, inline before the page's first paint, to catch 'pagereveal'. The page opens out of the pin's dot where the last
+   page was left, through a round window with a mint rim; the dot itself flies to this page's place in the nav. */
+(() => {
+  if (!('CSSViewTransitionRule' in window)) return;
+  const R = document.documentElement;
+  addEventListener('pagereveal', (e) => {
+    const vt = e.viewTransition; if (!vt) return;
+    let o = null;
+    try { o = JSON.parse(sessionStorage.getItem('vz-pt') || 'null'); sessionStorage.removeItem('vz-pt'); } catch (_) {}
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const W = innerWidth, H = innerHeight, fresh = o && Date.now() - o.t < 9000;
+    const x = fresh ? Math.min(W, Math.max(0, o.x)) : W / 2, y = fresh ? Math.min(H, Math.max(0, o.y)) : H * 0.42;
+    const far = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) + 12;
+    R.style.setProperty('--pt-x', x + 'px'); R.style.setProperty('--pt-y', y + 'px'); R.style.setProperty('--pt-far', far + 'px');
+    R.style.setProperty('--pt-d', (0.62 + Math.min(0.26, far / 7000)).toFixed(3) + 's');
+    R.classList.add('pt-on');
+    const add = (cls, xy) => { const n = document.createElement(cls === 'pt-rim' ? 'div' : 'i'); n.className = cls; n.setAttribute('aria-hidden', 'true'); if (xy) { n.style.left = x + 'px'; n.style.top = y + 'px'; } document.body.appendChild(n); return n; };
+    const rim = add('pt-rim');
+    const here = document.querySelector('.mast .here');
+    let dot = null;
+    if (here && here.getClientRects().length && getComputedStyle(here.closest('.mast-nav')).display !== 'none') here.classList.add('pt-dst');
+    else if (fresh) { dot = add('pt-dot is-new pt-dst', true); }
+    const skip = () => { try { vt.skipTransition(); } catch (_) {} };
+    const evs = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+    evs.forEach((t) => addEventListener(t, skip, { once: true, passive: true }));
+    vt.finished.finally(() => {
+      R.classList.remove('pt-on'); rim.remove(); dot && dot.remove(); here && here.classList.remove('pt-dst');
+      evs.forEach((t) => removeEventListener(t, skip));
+    });
+  });
+})();
+</script>
+<script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"selector_matches":"[target],[download],[data-no-pt]"}}]},"eagerness":"moderate"}]}</script>

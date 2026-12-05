@@ -1,0 +1,262 @@
+/* VIBEZ · Paper Studio · Travel (travel.html, js/travel.js)
+   The page is the trip in the film's order: the flight over the clouds, the clouds rolling off to the bed, the
+   inventory on S07's luggage tags, the city you land in, then the rewards chapter on rose. */
+
+.tv-body { --tv-gap: clamp(120px, 14vw, 220px); }
+
+/* =====================================================================================================================
+   00 · the lead: the flight, then the stay (pinned; js/travel.js scrubs it)
+   ================================================================================================================== */
+.tv-lead { position: relative; }
+.tv-pin {
+  position: relative; height: 100vh; height: 100svh; min-height: 600px; overflow: hidden;
+  /* the print's height and where its centre stands, in the viewport (the set and every cloud are measured from it) */
+  --H: min(70svh, 46vw, 720px);
+  --cx: 71.5%;
+  --foot: 15svh;                       /* the print's foot above the viewport's bottom */
+}
+.tv-stage { position: absolute; inset: 0; pointer-events: none; }
+
+/* the set: a box centred on the print, 3.2 prints wide; clouds sit in it by fractions of the print's height */
+.tv-set {
+  position: absolute; left: calc(var(--cx) - var(--H) * 1.6); bottom: var(--foot);
+  width: calc(var(--H) * 3.2); height: calc(var(--H) * 1.0);
+}
+.tv-clouds { position: absolute; inset: 0; }
+.tv-back { z-index: 1; } .tv-flight { z-index: 2; } .tv-mid { z-index: 3; } .tv-stay { z-index: 4; } .tv-front { z-index: 5; }
+.tv-fore { z-index: 7; inset: auto 0 0 0; height: 40svh; }
+.tv-plane { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 6; }
+
+/* a cloud: its shadow on the paper and the cloud, one box (the shadow's box is given in fractions of the cloud's) */
+.tv-cloud { position: absolute; display: block; will-change: transform; transform-origin: 50% 100%; }
+.tv-cloud img { position: absolute; display: block; max-width: none; user-select: none; -webkit-user-drag: none; }
+.tv-cloud .o { left: 0; top: 0; width: 100%; height: 100%; }
+.tv-cloud .s { mix-blend-mode: multiply; opacity: .9; }
+.tv-cloud.soft .o { filter: none; }
+
+/* the prints */
+.tv-print { position: absolute; margin: 0; left: 50%; bottom: 0; width: calc(var(--H) * 9 / 16); transform-origin: 50% 100%; }
+.tv-print .plate { width: 100%; }
+.tv-print .print { background: #ECE7DC; }
+.tv-print video { background: #ECE7DC; }
+.tv-flight { margin-left: calc(var(--H) * -9 / 32); }
+.tv-stay { margin-left: calc(var(--H) * -9 / 32); visibility: hidden; }
+
+/* the copy: two beats in one place (A: the flight, B: the stay) */
+.tv-copy {
+  position: absolute; inset: 0; z-index: 8; pointer-events: none;
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap);
+}
+.tv-beat {
+  grid-column: 1 / span 6; grid-row: 1; align-self: center; pointer-events: auto;
+  padding-top: clamp(84px, 9svh, 110px);
+}
+.tv-beat-b { visibility: hidden; }
+.tv-label { margin: 0 0 22px; color: var(--q-ink); }
+.tv-h { max-width: 9.6em; }
+.tv-sub { margin: .34em 0 0; font: 500 clamp(26px, 2.75vw, 46px)/1.08 var(--display); letter-spacing: -.03em; color: var(--teal-ink); }
+.tv-sub span { color: var(--q-ink); }
+.tv-beat-b .tv-h { max-width: 7em; }
+.tv-lede { margin-top: 30px; max-width: 27em; }
+.tv-chips { margin-top: 26px; }
+.tv-cue {
+  position: absolute; left: var(--gut); bottom: 26px; margin: 0; display: flex; align-items: center; gap: 12px;
+  color: var(--q-ink); letter-spacing: .14em; text-transform: uppercase; font-size: 11px;
+}
+.tv-cue-line { position: relative; width: 1px; height: 34px; background: rgba(11, 63, 68, .16); overflow: hidden; }
+.tv-cue-line::after {
+  content: ''; position: absolute; left: 0; top: -40%; width: 1px; height: 40%; background: var(--teal-ink);
+  animation: tvCue 2s var(--ease-io) infinite;
+}
+@keyframes tvCue { 0% { transform: translateY(0); } 60%, 100% { transform: translateY(350%); } }
+
+/* =====================================================================================================================
+   01 · global inventory: the tags
+   ================================================================================================================== */
+.tv-inv { padding-top: var(--tv-gap); position: relative; }
+.tv-rail {
+  position: relative; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: clamp(24px, 6vw, 120px);
+  width: min(100%, 1060px); margin: clamp(64px, 8vw, 120px) auto 0; padding: 0 clamp(20px, 4vw, 70px);
+}
+.tv-bar {
+  position: absolute; left: 0; right: 0; top: 0; height: 9px; border-radius: 9px;
+  background: linear-gradient(180deg, #E6CC9A 0%, #C9A772 38%, #9C7C49 100%);
+  box-shadow: 0 1px 0 rgba(255, 250, 238, .55) inset, 0 10px 14px -10px rgba(var(--sh), .55);
+}
+.tv-bar::before, .tv-bar::after {   /* the brackets that hold it to the wall */
+  content: ''; position: absolute; top: -10px; width: 12px; height: 26px; border-radius: 4px;
+  background: linear-gradient(90deg, #A88752, #D8BC88 50%, #A88752);
+  box-shadow: 0 8px 10px -8px rgba(var(--sh), .6);
+}
+.tv-bar::before { left: 14px; } .tv-bar::after { right: 14px; }
+.tv-tag {
+  --len: clamp(46px, 5vw, 76px);
+  position: relative; top: 4px; transform-origin: 50% 0; will-change: transform;
+  container-type: inline-size; touch-action: pan-y;
+}
+.tv-tag:nth-child(3) { --len: clamp(70px, 8vw, 118px); }
+.tv-tag:nth-child(4) { --len: clamp(30px, 3.4vw, 52px); }
+/* the strap: a teal cord looped over the rail, down to the eyelet */
+.tv-strap {
+  position: absolute; z-index: 2; left: 50%; top: -4px; width: 7px; height: calc(var(--len) + 4px + 12.6cqw); margin-left: -3.5px; border-radius: 4px;
+  background: linear-gradient(90deg, #08484D, #0B5A60 45%, #063A3E);
+}
+.tv-strap::before {   /* the loop round the bar */
+  content: ''; position: absolute; left: -5px; top: -7px; width: 17px; height: 17px; border-radius: 50%;
+  box-shadow: inset 0 0 0 5px #0A4F55;
+}
+.tv-tag-in { position: relative; margin-top: var(--len); }
+/* its shadow on the wall behind (a box-shadow, not a drop-shadow filter: WebKit paints a filter on this a black box) */
+.tv-tag-in::before {
+  content: ''; position: absolute; left: 1.5%; right: 1.5%; top: 1%; bottom: 1%; border-radius: 5.5% / 3.2%; z-index: -1;
+  box-shadow: 14px 20px 30px -8px rgba(var(--sh), .34), 3px 4px 6px -2px rgba(var(--sh), .22);
+}
+.tv-tag-img { width: 100%; height: auto; }
+.tv-tag-t {
+  position: absolute; left: 10.5%; right: 9%; top: 31.5%; bottom: 8%;
+  display: flex; flex-direction: column; color: var(--teal-ink);
+}
+.tv-tk { font: 600 max(10px, 5.4cqw)/1 var(--text); letter-spacing: .2em; text-transform: uppercase; opacity: .55; }
+.tv-td { margin-top: 7cqw; font: 500 23cqw/.9 var(--display); letter-spacing: -.035em; white-space: nowrap; }
+.tv-tag[data-k="2"] .tv-td { font-size: 15cqw; margin-top: 10cqw; }
+.tv-short { display: none; }
+.tv-tm { margin-top: 5cqw; font: 500 max(13px, 8.6cqw)/1.12 var(--display); letter-spacing: -.02em; color: var(--teal); }
+.tv-tf { margin-top: auto; padding-top: 4cqw; border-top: 1px solid rgba(11, 63, 68, .16); font: 500 max(11px, 5.6cqw)/1 var(--text); color: rgba(11, 63, 68, .62); }
+
+.tv-inv-foot { margin-top: clamp(80px, 9vw, 140px); row-gap: 48px; }
+.tv-price { grid-column: 2 / span 4; }
+.tv-plat { grid-column: 8 / span 4; }
+.tv-inv-foot .t-3 { max-width: 13em; }
+.tv-inv-foot .t-body { margin-top: 16px; }
+
+/* =====================================================================================================================
+   02 · the destination
+   ================================================================================================================== */
+.tv-dest { padding-top: var(--tv-gap); }
+.tv-dest-grid { align-items: start; }
+.tv-dest-film { grid-column: 1 / span 4; }
+.tv-dest-copy { grid-column: 6 / span 7; padding-top: clamp(0px, 4vw, 60px); }
+.tv-dest-copy .label { margin: 0 0 22px; color: var(--q-ink); }
+.tv-dest-copy .t-2 { max-width: 9.5em; }
+.tv-dest-copy .t-lede { margin-top: 28px; }
+.tv-places { list-style: none; margin: 38px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 0 .2em; max-width: 15em; font: 500 clamp(26px, 2.6vw, 42px)/1.16 var(--display); letter-spacing: -.03em; color: var(--teal-ink); }
+.tv-places li { display: inline-flex; align-items: baseline; }
+.tv-places li:not(:last-child)::after { content: ''; display: inline-block; width: .16em; height: .16em; margin: 0 .22em 0 .28em; border-radius: 50%; background: var(--teal); transform: translateY(-.12em); opacity: .5; }
+.tv-places span { display: inline-block; }
+.tv-sure { display: grid; grid-template-columns: 1fr 1fr; gap: 36px; margin-top: 52px; padding-top: 30px; border-top: 1px solid var(--rule); }
+.tv-sure .label { margin: 0 0 14px; color: var(--q-ink); min-height: 28px; display: flex; align-items: center; }
+.tv-mini { letter-spacing: 0; text-transform: none; }
+.tv-to-cities { margin-top: 42px; }
+
+/* =====================================================================================================================
+   03 · cashback, on rose
+   ================================================================================================================== */
+.tv-cash { padding-top: var(--tv-gap); padding-bottom: clamp(40px, 6vw, 80px); }
+.tv-cash-grid { align-items: center; }
+.tv-cash-copy { grid-column: 1 / span 6; }
+.tv-cash-copy .label { margin: 0 0 22px; color: var(--q-ink); }
+.tv-ten { margin: 40px 0 0; display: grid; grid-template-columns: auto 1fr; column-gap: 26px; align-items: end; }
+.tv-upto { grid-column: 1 / span 2; color: var(--q-ink); letter-spacing: .12em; text-transform: uppercase; font-size: 12px; margin-bottom: 4px; }
+.tv-pct { font: 500 clamp(110px, 13vw, 220px)/.8 var(--display); letter-spacing: -.06em; color: var(--fg); display: inline-flex; align-items: flex-start; }
+.tv-sign { font-size: .46em; line-height: 1; margin: .12em 0 0 .04em; letter-spacing: -.02em; }
+.tv-pct-t { max-width: 15em; font: 500 clamp(18px, 1.5vw, 23px)/1.25 var(--display); letter-spacing: -.02em; color: var(--fg); padding-bottom: .5em; }
+.tv-cash-copy .t-body { margin-top: 30px; }
+.tv-cash-copy .pchips { margin-top: 26px; }
+.tv-cash-links { display: flex; flex-wrap: wrap; gap: 14px 30px; margin-top: 30px; }
+.tv-cash-set { grid-column: 8 / span 4; position: relative; }
+.tv-cash-film { position: relative; z-index: 2; width: 72%; margin: 0 auto; }
+.tv-coins { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
+.tv-coins .tv-cloud { z-index: 1; }
+.tv-coins .tv-cloud.back { z-index: 0; }
+
+/* the rose chapter: the paper and the quiet ink go warm (js/travel.js sets data-tone on body as it scrolls in) */
+/* on rose the ink goes warm (the rewards room's: AA on the rose paper) */
+body[data-tone="rose"] .tv-cash { --fg: #34180F; --teal-ink: #34180F; --q-ink: #4A2216; --body: rgba(52, 24, 16, .9); --fg-2: rgba(52, 24, 16, .66); --rule: rgba(52, 24, 16, .22); --pc-ink: #34180F; --pc-q: #4A2216; }
+.tv-cash .t-2, .tv-cash .tv-pct, .tv-cash .tv-pct-t, .tv-cash .t-body, .tv-cash .label, .tv-cash .link, .tv-cash .pchip { transition: color .9s var(--ease-io), border-color .9s var(--ease-io), box-shadow .9s var(--ease-io); }
+body[data-tone="rose"] .tv-cash .pchip { color: #34180F; box-shadow: inset 0 0 0 1px rgba(52, 24, 16, .32); }
+body[data-tone="rose"] .tv-cash .link { border-color: rgba(52, 24, 16, .35); }
+.ground { transition: background-color .9s var(--ease-io); }
+
+/* =====================================================================================================================
+   04 · next: the cities
+   ================================================================================================================== */
+.tv-next { padding-top: clamp(90px, 10vw, 160px); }
+.tv-next-card {
+  position: relative; display: grid; grid-template-columns: 1fr auto; column-gap: 30px; row-gap: 18px; align-items: end;
+  padding: clamp(28px, 3.4vw, 50px) 0; border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule);
+  text-decoration: none; color: var(--teal-ink);
+}
+.tv-next-card .label { grid-column: 1 / -1; color: var(--q-ink); }
+.tv-next-h { display: block; }
+.tv-next-h .lo { display: block; }
+.tv-next-cities { grid-column: 1; display: flex; flex-wrap: wrap; gap: 8px 28px; color: var(--q-ink); font-size: 13px; }
+.tv-next-cities b { font-weight: 500; color: var(--teal-ink); margin-left: .4em; }
+.tv-next-go {
+  grid-column: 2; grid-row: 2 / span 2; align-self: center; width: 76px; height: 76px; border-radius: 50%;
+  display: grid; place-items: center; box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .3); transition: background-color .4s, color .4s, transform .5s var(--ease-out);
+}
+.tv-next-go svg { width: 22px; height: 14px; }
+.tv-next-card:hover .tv-next-go, .tv-next-card:focus-visible .tv-next-go { background: var(--teal); color: #fff; box-shadow: none; transform: translateX(6px); }
+
+/* =====================================================================================================================
+   responsive
+   ================================================================================================================== */
+@media (max-width: 1100px) {
+  .tv-pin { --H: min(62svh, 52vw, 640px); --cx: 70%; }
+  .tv-beat { grid-column: 1 / span 7; }
+  .tv-price { grid-column: 1 / span 6; } .tv-plat { grid-column: 7 / span 6; }
+  .tv-dest-film { grid-column: 1 / span 5; }
+  .tv-dest-copy { grid-column: 6 / span 7; }
+  .tv-cash-copy { grid-column: 1 / span 7; }
+  .tv-cash-set { grid-column: 8 / span 5; }
+}
+/* portrait tablets and phones: the copy on top, the print under it */
+@media (max-width: 860px), (max-aspect-ratio: 4/5) {
+  .tv-pin { --H: min(46svh, 92vw); --cx: 50%; --foot: 9svh; }
+  .tv-beat { grid-column: 1 / -1; align-self: start; padding-top: clamp(86px, 12svh, 130px); }
+  .tv-h { max-width: none; }
+  .tv-lede { margin-top: 18px; max-width: 34em; }
+  .tv-cue { display: none; }
+}
+@media (max-width: 760px) {
+  .tv-body { --tv-gap: 110px; }
+  .tv-pin { --H: min(44svh, 74vw); --foot: 6svh; }
+  .tv-beat { padding-top: 84px; }
+  .tv-label { margin-bottom: 14px; }
+  .tv-h { font-size: clamp(40px, 11.6vw, 54px); }
+  .tv-sub { font-size: clamp(22px, 6.4vw, 28px); margin-top: .3em; }
+  .tv-lede { font-size: 15.5px; line-height: 1.45; margin-top: 14px; }
+  .tv-chips { margin-top: 14px; }
+  .tv-chips .pchip { min-height: 30px; }
+  .tv-rail { column-gap: 14px; padding: 0 12px; margin-top: 56px; }
+  .tv-tag { --len: 34px; }
+  .tv-tag:nth-child(3) { --len: 58px; }
+  .tv-tag:nth-child(4) { --len: 22px; }
+  .tv-td { font-size: 25cqw; }
+  .tv-tag[data-k="2"] .tv-td { font-size: 25cqw; }
+  .tv-long { display: none; } .tv-short { display: inline; }
+  .tv-tk { font-size: max(8.5px, 6cqw); letter-spacing: .14em; }
+  .tv-tm { font-size: max(11.5px, 9.5cqw); }
+  .tv-tf { font-size: max(9.5px, 6.4cqw); }
+  .tv-tag-t { left: 9%; right: 7%; }
+  .tv-inv-foot { margin-top: 64px; row-gap: 40px; }
+  .tv-price, .tv-plat { grid-column: 1 / -1; }
+  .tv-dest-film { grid-column: 2 / span 10; max-width: 300px; justify-self: center; width: 100%; }
+  .tv-dest-copy { grid-column: 1 / -1; padding-top: 56px; }
+  .tv-sure { grid-template-columns: 1fr; gap: 28px; }
+  .tv-cash-copy { grid-column: 1 / -1; }
+  .tv-cash-set { grid-column: 1 / -1; margin-top: 70px; max-width: 320px; width: 100%; justify-self: center; }
+  .tv-ten { column-gap: 16px; }
+  .tv-next-card { grid-template-columns: 1fr; }
+  .tv-next-h { font-size: clamp(30px, 8.6vw, 38px); }
+  .tv-next-go { grid-column: 1; grid-row: auto; width: 56px; height: 56px; }
+}
+@media (max-width: 760px) and (max-height: 700px) {
+  .tv-pin { --H: min(40svh, 70vw); }
+  .tv-chips { display: none; }
+}
+
+/* reduced motion: the scene does not move; the flight and the stay cross-fade as the page passes them */
+@media (prefers-reduced-motion: reduce) {
+  .tv-cue-line::after { animation: none; }
+}

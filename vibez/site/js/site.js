@@ -1,0 +1,414 @@
+// VIBEZ · Paper Studio · the site's shell: the masthead (pinned on the way back up, on the page's own paper), the phone
+// menu (a sheet that opens out of its button through a round window), page transitions (the leaving half: the pin's dot
+// drops where you clicked, or hops along the nav, and the next page opens out of it; the arriving half is inline in the
+// header partial), film frames that play only on screen, reveal motion, smooth scroll, the footer, the help mascot.
+//
+// Every page loads it as a module, before its own scripts: <script type="module" src="js/site.js"></script>.
+// It needs nothing from the page; GSAP and SplitText are loaded from assets/vendor if the page has not loaded them.
+// window.VZ (see the end) is what a page can use. ?embed: no transitions, no smooth scroll, no mascot.
+// Reduced motion: no transitions beyond a short fade (the browser's), nothing rises or lands, videos show posters
+// until they are on screen, then play (they are the content).
+
+const Q = new URLSearchParams(location.search);
+const R = document.documentElement;
+const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const embed = Q.has('embed');
+const fine = matchMedia('(pointer: fine)').matches;
+const VENDOR = new URL('../../assets/vendor/', import.meta.url).href;
+const FILM = '../assets/film/';
+R.classList.add('js');
+
+const loadScript = (src) => new Promise((res, rej) => {
+  const s = document.createElement('script'); s.src = src; s.onload = res; s.onerror = rej; document.head.appendChild(s);
+});
+let gsapP = null;
+const needGsap = () => gsapP || (gsapP = (async () => {
+  if (!window.gsap) await loadScript(VENDOR + 'gsap.min.js');
+  if (!window.SplitText) await loadScript(VENDOR + 'SplitText.min.js');
+  window.gsap.registerPlugin(window.SplitText);
+  return window.gsap;
+})());
+const springEase = (zeta = 0.5, n = 36) => {   // a spring as a CSS easing (prints settle with it)
+  if (!CSS.supports?.('animation-timing-function', 'linear(0, 1)')) return 'cubic-bezier(.2, 1.35, .35, 1)';
+  const w = 11, wd = w * Math.sqrt(1 - zeta * zeta), pts = [];
+  for (let i = 0; i <= n; i++) { const t = i / n; pts.push(+(1 - Math.exp(-zeta * w * t) * (Math.cos(wd * t) + (zeta * w / wd) * Math.sin(wd * t))).toFixed(4)); }
+  pts[n] = 1; return `linear(${pts.join(', ')})`;
+};
+const SPRING = springEase(0.42);
+const ease = { out: 'cubic-bezier(.2, .8, .2, 1)', io: 'cubic-bezier(.65, 0, .35, 1)', expo: 'cubic-bezier(.16, 1, .3, 1)' };
+
+// ------------------------------------------------------------------------------------------------ the mint full stop
+// a line may break before an inline-block: keep the stop with its last word
+document.querySelectorAll('.stop').forEach((stop) => {
+  if (stop.parentElement?.dataset.keep) return;
+  const prev = stop.previousSibling;
+  if (!prev || prev.nodeType !== 3) return;
+  const m = prev.textContent.match(/(\S+)$/);
+  if (!m) return;
+  prev.textContent = prev.textContent.slice(0, -m[1].length);
+  const keep = document.createElement('span');
+  keep.style.whiteSpace = 'nowrap'; keep.dataset.keep = '1';
+  stop.before(keep); keep.append(m[1], stop);
+});
+
+// ------------------------------------------------------------------------------------------------ smooth scroll
+let lenis = window.__lenis || null;
+if (!lenis && !reduced && !embed && fine && window.Lenis !== undefined && document.body.dataset.smooth !== 'off') makeLenis();
+async function makeLenis() {
+  lenis = new window.Lenis({ lerp: 0.11, wheelMultiplier: 0.95 });
+  window.__lenis = lenis;
+  lenis.on('scroll', () => window.ScrollTrigger?.update());
+  const raf = (t) => { lenis.raf(t); requestAnimationFrame(raf); };
+  requestAnimationFrame(raf);
+}
+// (a page that does not load Lenis itself still gets it)
+if (!lenis && !window.Lenis && !reduced && !embed && fine && document.body.dataset.smooth !== 'off') {
+  loadScript(VENDOR + 'lenis.min.js').then(() => { if (!window.__lenis) makeLenis(); }).catch(() => {});
+}
+const scrollToEl = (target, { offset = -76 } = {}) => {
+  const l = window.__lenis;
+  if (l) l.scrollTo(target, { offset, duration: 1.3 });
+  else if (typeof target === 'number') scrollTo({ top: target, behavior: reduced ? 'auto' : 'smooth' });
+  else { const y = target.getBoundingClientRect().top + scrollY + offset; scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' }); }
+};
+// same-page anchors (a page's own handler, if it has one, runs first and wins)
+document.addEventListener('click', (e) => {
+  if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey) return;
+  const a = e.target.closest?.('a[href*="#"]'); if (!a) return;
+  const u = new URL(a.href, location.href);
+  if (u.pathname !== location.pathname || u.search !== location.search || !u.hash) return;
+  const t = u.hash.length > 1 && document.getElementById(decodeURIComponent(u.hash.slice(1)));
+  if (!t) return;
+  e.preventDefault();
+  if (menu.isOpen) menu.close(false);
+  scrollToEl(t);
+  history.replaceState(null, '', u.hash);
+});
+
+// ------------------------------------------------------------------------------------------------ the phone menu
+const menu = (() => {
+  const sheet = document.getElementById('msheet');
+  const btn = document.querySelector('.mast-menu');
+  const rim = document.querySelector('.msheet-rim');
+  const api = { isOpen: false, open() {}, close() {} };
+  if (!sheet || !btn) return api;
+  const xBtn = sheet.querySelector('.msheet-x');
+  let anim = [], lastFocus = null;
+  const outside = () => [...document.body.children].filter((n) => n !== sheet && n !== rim && !n.matches('script, #vz-help, .pt-dot, .pt-ripple'));
+  const origin = () => {
+    const r = btn.getBoundingClientRect();
+    const x = r.left + r.width / 2, y = r.top + r.height / 2;
+    return { x, y, far: Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 8 };
+  };
+  const run = (on, focusBack = true) => {
+    if (on === api.isOpen) return;
+    api.isOpen = on;
+    anim.forEach((a) => a.cancel()); anim = [];
+    const { x, y, far } = origin();
+    R.style.setProperty('--ms-x', x + 'px'); R.style.setProperty('--ms-y', y + 'px');
+    btn.setAttribute('aria-expanded', String(on));
+    if (on) {
+      lastFocus = document.activeElement;
+      sheet.hidden = false; sheet.scrollTop = 0;
+      document.body.classList.add('ms-open');
+      outside().forEach((n) => { n.inert = true; });
+      window.__lenis?.stop();
+      requestAnimationFrame(() => sheet.classList.add('is-open'));
+      if (reduced) { sheet.style.setProperty('--ms-r', far + 'px'); }
+      else {
+        const o = { duration: 760, easing: 'cubic-bezier(.32, 0, .14, 1)', fill: 'forwards' };
+        anim.push(sheet.animate({ '--ms-r': ['0px', far + 'px'] }, o));
+        if (rim) { rim.hidden = false; anim.push(rim.animate({ '--ms-r': ['0px', far + 'px'] }, o)); anim.at(-1).finished.then(() => { rim.hidden = true; }).catch(() => {}); }
+      }
+      setTimeout(() => xBtn?.focus({ preventScroll: true }), reduced ? 0 : 120);
+    } else {
+      sheet.classList.remove('is-open');
+      const done = () => {
+        sheet.hidden = true; sheet.style.removeProperty('--ms-r');
+        document.body.classList.remove('ms-open');
+        outside().forEach((n) => { n.inert = false; });
+        window.__lenis?.start();
+      };
+      if (reduced) done();
+      else {
+        const a = sheet.animate({ '--ms-r': [origin().far + 'px', '0px'] }, { duration: 420, easing: 'cubic-bezier(.5, 0, .75, 0)', fill: 'forwards' });
+        anim.push(a); a.finished.then(done).catch(() => {});
+      }
+      if (focusBack) (lastFocus && lastFocus.isConnected ? lastFocus : btn).focus({ preventScroll: true });
+    }
+  };
+  api.open = () => run(true); api.close = (f = true) => run(false, f);
+  btn.addEventListener('click', () => run(!api.isOpen));
+  xBtn?.addEventListener('click', () => run(false));
+  sheet.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { e.preventDefault(); run(false); return; }
+    if (e.key !== 'Tab') return;
+    const f = [...sheet.querySelectorAll('a[href], button')].filter((n) => n.offsetParent);
+    if (!f.length) return;
+    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f.at(-1).focus(); }
+    else if (!e.shiftKey && document.activeElement === f.at(-1)) { e.preventDefault(); f[0].focus(); }
+  });
+  sheet.querySelectorAll('[data-close-menu]').forEach((a) => a.addEventListener('click', () => run(false, false)));
+  matchMedia('(min-width: 1101px)').addEventListener('change', (m) => { if (m.matches) run(false, false); });
+  return api;
+})();
+
+// ------------------------------------------------------------------------------------------------ the masthead
+const mast = document.querySelector('.mast');
+const ground = document.querySelector('.ground');
+const toneOf = (rgb) => {
+  const m = rgb.match(/[\d.]+/g); if (!m) return null;
+  const [r, g, b] = m.map(Number), a = m[3] === undefined ? 1 : +m[3];
+  if (a < 0.5) return null;
+  const L = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+  if (L > 0.62) return 'light';
+  return r > b + 40 && L > 0.3 ? 'warm' : 'dark';
+};
+// the masthead reads the paper under it: whatever is right under it (a section's own ground, or the page's .ground
+// sheet) sets its ink (light, warm or dark) and, once pinned, its own colour. A picture under it (the hero's films)
+// tells it nothing: it keeps the page's declared tone (<body data-mast-tone>, or the partial's).
+const groundColour = () => (ground ? getComputedStyle(ground).backgroundColor : getComputedStyle(document.body).backgroundColor);
+function paperAt(y) {
+  const xs = [innerWidth * 0.5, Math.max(4, innerWidth * 0.06), innerWidth * 0.94];
+  for (const x of xs) {
+    for (const el of document.elementsFromPoint(x, y)) {
+      if (el.closest('.mast, .msheet, .msheet-rim, #vz-help, .pt-dot, .pt-ripple, .pt-rim')) continue;
+      if (/^(VIDEO|CANVAS|IMG|svg)$/i.test(el.tagName)) break;
+      const c = (el === document.body || el === R) ? groundColour() : getComputedStyle(el).backgroundColor;
+      const t = toneOf(c);
+      if (t) return { c, t };
+    }
+  }
+  return null;
+}
+if (mast) {
+  const baseTone = document.body.dataset.mastTone || mast.dataset.tone || 'light';
+  mast.dataset.tone = baseTone;
+  let pinned = false, shown = false, lastY = scrollY, ticking = false;
+  const paint = () => {
+    const p = paperAt(mast.classList.contains('is-pinned') ? mast.offsetHeight * 0.5 : mast.offsetHeight * 0.5);
+    if (pinned) { const c = p?.c || groundColour(); mast.style.setProperty('--m-bg', c); mast.dataset.tone = toneOf(c) || baseTone; }
+    else mast.dataset.tone = document.body.dataset.mastTone || p?.t || baseTone;
+  };
+  const setPinned = (on) => {
+    if (on === pinned) return;
+    pinned = on;
+    mast.classList.add('no-tr');
+    mast.classList.toggle('is-pinned', on);
+    if (!on) { mast.classList.remove('is-shown'); mast.style.removeProperty('--m-bg'); shown = false; R.style.setProperty('--mast-y', '0px'); }
+    void mast.offsetWidth; mast.classList.remove('no-tr');
+  };
+  const update = () => {
+    ticking = false;
+    const y = scrollY, h = mast.offsetHeight;
+    if (menu.isOpen) return;
+    if (y <= 2) setPinned(false);
+    else if (!pinned && y > h * 2.2) setPinned(true);
+    if (pinned) {
+      const dy = y - lastY;
+      if (dy < -4 && !shown) { shown = true; paint(); mast.classList.add('is-shown'); }
+      else if (dy > 6 && shown && !mast.contains(document.activeElement)) { shown = false; mast.classList.remove('is-shown'); }
+      R.style.setProperty('--mast-y', shown ? mast.offsetHeight + 'px' : '0px');
+      if (shown) paint();
+    } else if (y < h * 3) paint();
+    lastY = y;
+  };
+  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  addEventListener('resize', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
+  mast.addEventListener('focusin', () => { if (pinned && !shown) { shown = true; paint(); mast.classList.add('is-shown'); R.style.setProperty('--mast-y', mast.offsetHeight + 'px'); } });
+  requestAnimationFrame(update);
+  addEventListener('load', () => requestAnimationFrame(update), { once: true });
+  setTimeout(update, 1200);   // (a page that paints its ground from its script)
+}
+
+// ------------------------------------------------------------------------------------------------ page transitions
+// The leaving half. On a click to another page of the site, the pin's dot drops where you clicked (a nav link: the
+// "you are here" dot hops along the nav to it) and waits there, pulsing, while the next page loads; the arriving half
+// (inline in the header partial) opens the next page out of that point. Not for new tabs, downloads, other sites.
+const PT = !embed && !reduced && 'CSSViewTransitionRule' in window;
+let ptClean = null;
+function ptLeave(e) {
+  if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  const a = e.target.closest?.('a[href]');
+  if (!a || (a.target && a.target !== '_self') || a.hasAttribute('download') || a.hasAttribute('data-no-pt')) return;
+  const u = new URL(a.href, location.href);
+  if (u.origin !== location.origin || (u.pathname === location.pathname && u.search === location.search)) return;
+  ptClean?.();
+  const added = [];
+  let x, y;
+  const here = document.querySelector('.mast .here');
+  const inNav = a.closest('.mast-nav');
+  if (inNav && here && here.getClientRects().length) {
+    // the dot hops from this page's link to the chosen one, along the nav
+    const hr = here.getBoundingClientRect(), ar = a.getBoundingClientRect();
+    x = ar.left + ar.width / 2; y = hr.top + hr.height / 2 + (ar.top - here.closest('a').getBoundingClientRect().top);
+    const dx = x - (hr.left + hr.width / 2), dy = y - (hr.top + hr.height / 2);
+    here.classList.add('pt-src');
+    const hop = here.animate([
+      { transform: 'translate(0, 0)' },
+      { transform: `translate(${dx * 0.5}px, ${dy * 0.5 - 11 - Math.min(16, Math.abs(dx) * 0.04)}px) scale(1.25)`, offset: 0.5 },
+      { transform: `translate(${dx}px, ${dy}px) scale(1.5, .62)`, offset: 0.86 },
+      { transform: `translate(${dx}px, ${dy}px) scale(1.35)` },
+    ], { duration: 440, easing: 'cubic-bezier(.45, 0, .25, 1)', fill: 'forwards' });
+    added.push(() => { hop.cancel(); here.classList.remove('pt-src'); });
+  } else {
+    const fromPointer = e.detail > 0 && (e.clientX || e.clientY);
+    const r = a.getBoundingClientRect();
+    x = fromPointer ? e.clientX : r.left + Math.min(r.width / 2, 40); y = fromPointer ? e.clientY : r.top + r.height / 2;
+    const dot = document.createElement('i'); dot.className = 'pt-dot pt-src is-wait'; dot.setAttribute('aria-hidden', 'true');
+    dot.style.left = x + 'px'; dot.style.top = y + 'px';
+    const rip = document.createElement('i'); rip.className = 'pt-ripple'; rip.setAttribute('aria-hidden', 'true');
+    rip.style.left = x + 'px'; rip.style.top = y + 7 + 'px';
+    document.body.append(rip, dot);
+    added.push(() => { dot.remove(); rip.remove(); });
+  }
+  try { sessionStorage.setItem('vz-pt', JSON.stringify({ x: Math.round(x), y: Math.round(y), t: Date.now() })); } catch (_) {}
+  // (no navigation after all: a 204, a stopped load) the dot goes after a while
+  const timer = setTimeout(() => ptClean?.(), 9000);
+  ptClean = () => { clearTimeout(timer); added.forEach((f) => f()); ptClean = null; };
+}
+if (PT) document.addEventListener('click', ptLeave);
+addEventListener('pageshow', (e) => {
+  if (!e.persisted) return;
+  ptClean?.();
+  try { sessionStorage.removeItem('vz-pt'); } catch (_) {}
+  if (menu.isOpen) menu.close(false);
+});
+
+// ------------------------------------------------------------------------------------------------ film frames
+// <div class="plate" data-film="flight"></div> is filled with the print (poster first, the loop when on screen);
+// any video[data-src] plays only while it is on screen; no more than four play at once (the most visible win).
+const filmSrc = (id, kind = 'loops') => `${FILM}${kind}/${id}.mp4`;
+function fillPlate(p) {
+  if (p.querySelector('.print')) return;
+  const id = p.dataset.film, kind = p.dataset.play === 'once' ? 'full' : 'loops';
+  p.innerHTML = `<div class="print"><video muted ${kind === 'loops' ? 'loop ' : ''}playsinline preload="none" poster="${FILM}posters/${id}.jpg" data-src="${filmSrc(id, kind)}"${p.dataset.alt ? ` aria-label="${p.dataset.alt.replace(/"/g, '&quot;')}"` : ' aria-hidden="true"'}></video></div><span class="cast"></span><span class="contact"></span>`;
+}
+document.querySelectorAll('.plate[data-film]').forEach(fillPlate);
+const films = (() => {
+  const seen = new Map();   // video -> visible ratio
+  const MAX = 4;
+  const choose = () => {
+    const vis = [...seen].filter(([, r]) => r > 0.12).sort((a, b) => b[1] - a[1]);
+    const on = new Set(vis.slice(0, MAX).map(([v]) => v));
+    seen.forEach((r, v) => {
+      if (on.has(v) && !document.hidden) {
+        if (!v.src && v.dataset.src) { v.src = v.dataset.src; v.preload = 'auto'; }
+        if (v.paused && !(v.dataset.play === 'once' && v.ended)) v.play().catch(() => {});
+      } else if (!v.paused) v.pause();
+    });
+  };
+  const io = new IntersectionObserver((ens) => { ens.forEach((en) => seen.set(en.target, en.isIntersecting ? en.intersectionRatio : 0)); choose(); },
+    { threshold: [0, 0.12, 0.3, 0.6, 0.9], rootMargin: '60px 0px' });
+  const watch = (root = document) => root.querySelectorAll('video[data-src], video[data-autoplay]').forEach((v) => {
+    if (v.closest('.hero') || v.dataset.own !== undefined || seen.has(v)) return;
+    const once = v.closest('[data-play="once"]'); if (once) v.dataset.play = 'once';
+    seen.set(v, 0); io.observe(v);
+  });
+  document.addEventListener('visibilitychange', choose);
+  watch();
+  return { watch };
+})();
+
+// ------------------------------------------------------------------------------------------------ reveal motion
+const onEnter = (els, fn, { margin = '0px 0px -12% 0px', threshold = 0 } = {}) => {
+  const io = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { io.unobserve(en.target); fn(en.target); } }), { rootMargin: margin, threshold });
+  els.forEach((el) => io.observe(el));
+  return io;
+};
+// headlines: the lines rise out of their own baseline, then the mint full stop lands
+const heads = [...document.querySelectorAll('.reveal')].filter((el) => !el.dataset.rv && !el.closest('.hero'));
+heads.forEach((el) => { el.dataset.rv = 'site'; });
+if (reduced) heads.forEach((el) => el.classList.add('is-set'));
+else if (heads.length) {
+  needGsap().then(async (gsap) => {
+    await document.fonts?.ready;
+    heads.forEach((el) => {
+      const split = new window.SplitText(el, { type: 'lines', linesClass: 'rl', mask: 'lines' });
+      gsap.set(split.lines, { yPercent: 105 });
+      onEnter([el], () => gsap.to(split.lines, { yPercent: 0, duration: 1.05, ease: 'expo.out', stagger: 0.1, onComplete: () => el.classList.add('is-set') }), { margin: '0px 0px -16% 0px' });
+    });
+  }).catch(() => heads.forEach((el) => el.classList.add('is-set')));
+}
+// prints land on the paper: inside a [data-land] group, each print falls a short way, squashes, settles; its shadow
+// sharpens as it meets the paper and a faint teal ripple runs out from its foot
+function land(p, k = 0) {
+  const print = p.querySelector('.print'), cast = p.querySelector('.cast'), contact = p.querySelector('.contact');
+  if (!print) return;
+  const ripple = document.createElement('span'); ripple.className = 'paper-ripple'; ripple.setAttribute('aria-hidden', 'true'); p.appendChild(ripple);
+  if (reduced) return;
+  const d = k * 125;
+  print.style.transformOrigin = '50% 100%';
+  print.animate([{ transform: 'translateY(-48px)', opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 400, delay: d, easing: 'cubic-bezier(.55, 0, 1, .45)', fill: 'backwards' });
+  print.animate([{ transform: 'scale(1.016, .955)' }, { transform: 'none' }], { duration: 760, delay: d + 400, easing: SPRING, fill: 'backwards' });
+  cast?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 400, delay: d, easing: 'ease-in', fill: 'backwards' });
+  contact?.animate([{ opacity: 0, transform: 'scaleX(1.8)' }, { opacity: 1, transform: 'none' }], { duration: 400, delay: d, easing: 'ease-in', fill: 'backwards' });
+  ripple.animate([{ opacity: 0.5, transform: 'scale(.25)' }, { opacity: 0, transform: 'scale(1.6)' }], { duration: 1400, delay: d + 400, easing: ease.out, fill: 'both' });
+}
+document.querySelectorAll('[data-land]').forEach((g) => {
+  const plates = [...g.querySelectorAll('.plate')];
+  if (!reduced) plates.forEach((p) => { const pr = p.querySelector('.print'); if (pr) pr.style.opacity = '0'; });
+  onEnter([g], () => plates.forEach((p, k) => { const pr = p.querySelector('.print'); if (pr) pr.style.opacity = ''; land(p, k); }), { margin: '0px 0px -10% 0px' });
+});
+// quiet copy comes up in light, hairlines draw, real numbers count up
+const fmt = (n, dec, sep) => { const s = n.toFixed(dec); return sep ? s.replace(/\B(?=(\d{3})+(?!\d))/g, sep) : s; };
+function count(el) {
+  const txt = el.textContent, m = txt.match(/(\d[\d,.]*)/);
+  if (!m || reduced) return;
+  const raw = m[1], sep = raw.includes(',') ? ',' : '', dec = (raw.split('.')[1] || '').length;
+  const to = parseFloat(raw.replace(/,/g, '')), pre = txt.slice(0, m.index), post = txt.slice(m.index + raw.length);
+  el.style.fontVariantNumeric = 'tabular-nums';
+  el.setAttribute('aria-label', txt.trim());
+  const t0 = performance.now(), dur = 1400;
+  const step = (t) => {
+    const k = Math.min(1, (t - t0) / dur), e = 1 - Math.pow(1 - k, 4);
+    el.textContent = pre + fmt(to * e, dec, sep) + post;
+    if (k < 1) requestAnimationFrame(step); else el.textContent = txt;
+  };
+  requestAnimationFrame(step);
+}
+const rv = [...document.querySelectorAll('[data-reveal]')];
+if (reduced) rv.forEach((el) => el.classList.add('is-in'));
+else onEnter(rv, (el) => { el.classList.add('is-in'); if (el.dataset.reveal === 'count') count(el); });
+
+// ------------------------------------------------------------------------------------------------ the footer
+const foot = document.querySelector('.site-foot');
+if (foot) {
+  foot.querySelector('.sf-top')?.addEventListener('click', () => { scrollToEl(0, { offset: 0 }); mast?.querySelector('.brand')?.focus({ preventScroll: true }); });
+  const mark = foot.querySelector('.sf-mark');
+  if (mark) { if (reduced) mark.classList.add('is-set'); else onEnter([mark], () => mark.classList.add('is-set'), { margin: '0px 0px -8% 0px' }); }
+  // the store links are slots until VIBEZ gives us the store pages: they stay where they are and say so
+  foot.querySelectorAll('[data-slot]').forEach((a) => {
+    a.title = `${a.dataset.slot} to come`;
+    a.addEventListener('click', (e) => e.preventDefault());
+  });
+}
+
+// ------------------------------------------------------------------------------------------------ the help mascot
+// (js/helper.js, css/helper.css: the film's man in a porthole, bottom right). The home page mounts it itself.
+if (!embed && !Q.has('nohelp') && !document.getElementById('vz-help') && document.body.dataset.help !== 'off') {
+  if (![...document.styleSheets].some((s) => s.href?.endsWith('/css/helper.css'))) {
+    const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../css/helper.css', import.meta.url).href; document.head.appendChild(l);
+  }
+  const m = document.createElement('div'); m.id = 'vz-help'; m.className = 'vh'; m.hidden = true;
+  document.body.appendChild(m);
+  const go = () => import('./helper.js').catch((err) => console.warn('help unavailable', err));
+  if (document.readyState === 'complete') go(); else addEventListener('load', go, { once: true });
+}
+
+// ------------------------------------------------------------------------------------------------ for the pages
+// The six problems, one shared set (names and order are the client's), with the films that carry each and the page
+// that goes deepest. VZ.films.watch(root) picks up videos a page adds later; VZ.scrollTo(el|y) scrolls (Lenis-aware).
+const PROBLEMS = [
+  { n: '01', key: 'time', name: 'Time / Speed', answer: 'It can be easier and faster: one app, from planning to arriving.', films: ['sofa', 'night', 'flight', 'stay', 'box', 'shop'], href: 'app.html#time' },
+  { n: '02', key: 'clarity', name: 'Clarity', answer: 'Photos, reviews, ratings and tips from people who’ve been there.', films: ['favourites', 'shop', 'nearby'], href: 'app.html#clarity' },
+  { n: '03', key: 'certainty', name: 'Certainty', answer: 'Real-time availability. Reserved, paid, and your phone is your ticket.', films: ['venues', 'table', 'ticket'], href: 'going-out.html#certainty' },
+  { n: '04', key: 'connection', name: 'Connection', answer: 'See who’s out. Invite friends in one click and share the moments you love.', films: ['friends', 'moments', 'invite'], href: 'going-out.html#connection' },
+  { n: '05', key: 'loyalty', name: 'Loyalty', answer: 'Points on every visit. Grow your status, tier by tier.', films: ['points', 'spend'], href: 'rewards.html#loyalty' },
+  { n: '06', key: 'cashback', name: 'Cashback', answer: 'Spend it on free drinks, meals and more. Up to 10% back in VIBEZ Tokens.', films: ['points', 'spend'], href: 'rewards.html#cashback' },
+];
+window.VZ = Object.assign(window.VZ || {}, {
+  reduced, embed, problems: PROBLEMS, films, menu,
+  get lenis() { return window.__lenis || null; },
+  scrollTo: scrollToEl, land, needGsap, film: { loop: (id) => filmSrc(id), full: (id) => filmSrc(id, 'full'), poster: (id) => `${FILM}posters/${id}.jpg` },
+});

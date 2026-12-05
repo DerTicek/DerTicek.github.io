@@ -34,22 +34,21 @@ const SPRING = springEase(0.55);
 const SPRING_SOFT = springEase(0.72);
 
 // ---------------------------------------------------------------------------------------------- copy
-// (plausible, general and true to the page's own claims; no contact details: the chat is an in-panel demo)
+// (only what the two VIBEZ sites say; no contact details: the chat is an in-panel demo)
 const FAQ = [
-  ['How do I earn and spend points?', 'You earn points when you book or check in at partner venues through VIBEZ. Spend them on free drinks, meals and other perks; your balance is under Rewards. Eligible bookings also earn up to 10% back in VIBEZ Tokens once they’re complete.'],
-  ['Can I change or cancel a booking?', 'Open it in Plans. Tables and most venue bookings can be changed or cancelled up to the cut-off time shown on the booking. Flights and hotels follow the airline’s or the hotel’s own rules, shown before you pay.'],
-  ['Which payment methods can I use?', 'Cards, Apple Pay and Google Pay. Some venues hold a table with a deposit; it comes off your bill on the night.'],
-  ['Where are my tickets?', 'In Plans, on the event’s page. Show the QR code at the door. Once a ticket has been opened in the app it works offline too.'],
-  ['How do I invite friends?', 'Open a plan and tap Invite. Your friends get a link, can say they’re in and see who else is coming.'],
-  ['I run a venue. How do I join?', 'Go to For venues to list your place, manage live availability and reach locals and visitors in London, Dubai and Istanbul.'],
+  ['How do I earn and spend points?', 'Every visit brings bonuses and perks: you earn points and cashback as you go out, and spend them on free drinks, meals and more. Eligible bookings also earn up to 10% back in VIBEZ Tokens.'],
+  ['Where does VIBEZ work?', 'London, with 1,000 locations; Dubai, with over 500; and Istanbul, with over 2,000 through our partners. More cities are coming soon.'],
+  ['What can I book?', 'Tables at restaurants, venues, events and attractions, with real-time availability, and flights and hotels too, all in the app.'],
+  ['Where are my tickets?', 'On your phone: your phone is your ticket, and payment is secure.'],
+  ['How do I invite friends?', 'See who’s out and invite friends in one click. Plan the night together and share the moments you love.'],
+  ['I run a venue. How do I join?', 'Go to For venues: VIBEZ helps venues promote their events and offers, be seen by more people and bring guests back.'],
 ];
 const TOPICS = [
-  ['booking', 'A booking', 'Happy to help with a booking. Is it a table, an event, a flight or a stay? They’re all under Plans in the app, with what can still be changed.'],
-  ['points', 'Points and cashback', 'Points land after each visit or booking through VIBEZ, and you can spend them under Rewards. Cashback in VIBEZ Tokens shows once a booking is complete.'],
-  ['payments', 'Payments', 'You can pay by card, Apple Pay or Google Pay. If a venue holds your table with a deposit, it comes off your bill on the night.'],
+  ['booking', 'A booking', 'Happy to help with a booking. Is it a table, an event, a flight or a stay?'],
+  ['points', 'Points and cashback', 'Points and cashback come with your visits and bookings through VIBEZ, and you spend them on free drinks, meals and more. What would you like to know?'],
+  ['payments', 'Payments', 'Payments in VIBEZ are secure. Tell us what happened and someone from the team will pick it up here.'],
   ['other', 'Something else', 'Sure. Tell us a bit more and someone from the team will pick it up here.'],
 ];
-
 const ICON = {
   close: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>',
   arrow: '<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg>',
@@ -96,9 +95,9 @@ function init() {
               </li>`).join('')}
           </ul>
           <div class="vh-links">
-            <a href="#help">Help Centre ${ICON.out}</a>
-            <a href="#venues">For venues ${ICON.out}</a>
-            <a href="#terms">Terms and privacy</a>
+            <a href="faq.html">All questions ${ICON.out}</a>
+            <a href="business.html">For venues ${ICON.out}</a>
+            <a href="legal.html">Privacy and terms</a>
           </div>
         </div>
         <div class="vh-view vh-chat" data-view="chat" hidden>
@@ -124,13 +123,27 @@ function init() {
   let man = null, shown = false, isOpen = false, view = 'home', layoutBox = null;
 
   // ------------------------------------------------------------------ layout: the canvas round the disc
-  const px = (v) => parseFloat(getComputedStyle(root).getPropertyValue(v)) || 0;
+  // a custom property's length in px. One written as a plain px value is read as it stands; anything else (the phones'
+  // --vh-bottom is a max() with the safe area in it) is measured on a probe, which needs the launcher to be shown.
+  const probe = document.createElement('i');
+  probe.style.cssText = 'position:absolute;left:0;top:0;width:0;visibility:hidden;pointer-events:none';
+  root.append(probe);
+  const px = (v) => {
+    const raw = getComputedStyle(root).getPropertyValue(v).trim();
+    if (/^-?[\d.]+(px)?$/.test(raw)) return parseFloat(raw);
+    probe.style.height = `var(${v})`;
+    return probe.getBoundingClientRect().height || 0;
+  };
   function layout() {
     const D = px('--vh-d'), rim = px('--vh-rim'), pad = px('--vh-pad');
     const w = Math.round(D * 2.9), h = Math.round(D * 2.05);          // (wide: room for his arm when he holds the panel out)
     root.style.setProperty('--vh-w', `${w}px`);
     root.style.setProperty('--vh-h', `${h}px`);
-    layoutBox = { D, rim, pad, w, h, cx: w - pad - D / 2, cy: h - pad - D / 2, r: D / 2 - rim };
+    // the canvas alone reaches on below the disc, to the foot of the screen: his elbow swings through there on its
+    // way out of the porthole and back, and must never meet the canvas's edge
+    const drop = Math.max(0, Math.min(Math.round(D * 0.3), Math.round(px('--vh-bottom') - pad)));
+    root.style.setProperty('--vh-drop', `${drop}px`);
+    layoutBox = { D, rim, pad, w, h: h + drop, cx: w - pad - D / 2, cy: h - pad - D / 2, r: D / 2 - rim };
     man?.layout(layoutBox);
     avoid();
   }
@@ -173,18 +186,21 @@ function init() {
 
   // ------------------------------------------------------------------ the launcher
   const canvasPoint = (x, y) => { const r = canvas.getBoundingClientRect(); return { x: x - r.left, y: y - r.top }; };
+  // where the panel is for him: a point to look at, and whether it stands over his head (phones) or beside him
   const panelTarget = () => {
-    const r = panel.getBoundingClientRect();
-    return canvasPoint(r.left + r.width * 0.45, r.top + Math.min(r.height * 0.38, 180));
+    const r = panel.getBoundingClientRect(), b = btn.getBoundingClientRect();
+    return { ...canvasPoint(r.left + r.width * 0.45, r.top + Math.min(r.height * 0.38, 180)), above: r.bottom < b.top + b.height * 0.35 };
   };
-  let helloTimer = 0;
+  // the greeting stands beside his head, where his hand waves: it waits until his arm is back in the porthole
+  let helloTimer = 0, helloWait = 0;
   const say = (text, ms = 0) => {
+    clearTimeout(helloTimer); clearTimeout(helloWait);
+    if (man?.armUp) { helloWait = setTimeout(() => say(text, ms), 120); return; }
     helloMsg.textContent = text;
     root.classList.add('say');
-    clearTimeout(helloTimer);
     if (ms) helloTimer = setTimeout(() => root.classList.remove('say'), ms);
   };
-  const hush = () => { clearTimeout(helloTimer); root.classList.remove('say'); };
+  const hush = () => { clearTimeout(helloTimer); clearTimeout(helloWait); root.classList.remove('say'); };
 
   btn.addEventListener('pointerenter', (e) => {
     if (e.pointerType !== 'mouse') return;
@@ -194,6 +210,7 @@ function init() {
   btn.addEventListener('pointerleave', (e) => {
     if (e.pointerType !== 'mouse') return;
     man?.hover(false);
+    clearTimeout(helloWait);
     if (!isOpen) helloTimer = setTimeout(hush, 400);
   });
   let quiet = false;   // (focus handed back on close: no greeting)
@@ -400,8 +417,11 @@ function init() {
     await wait(260);
     man?.enter();
     root.classList.add('is-in');
-    await wait(withMan ? 2750 : 700);                          // (as his hand comes down from the wave, with the nod)
-    if (!isOpen) say('Need a hand?', matchMedia('(hover: none)').matches ? 3800 : 5200);
+    await wait(withMan ? 3300 : 700);                          // (as his hand comes down from the wave, with the nod)
+    // (he says it once a visit: on the next pages of the site he just comes up)
+    let greeted = false;
+    try { greeted = sessionStorage.getItem('vz-help-greeted') === '1'; sessionStorage.setItem('vz-help-greeted', '1'); } catch (e) {}
+    if (!isOpen && !greeted) say('Need a hand?', matchMedia('(hover: none)').matches ? 3800 : 5200);
   }
 
   async function start() {

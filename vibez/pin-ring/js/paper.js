@@ -15,6 +15,7 @@ document.querySelectorAll('.stop').forEach((stop) => {
 });
 
 export function smoothScroll({ reduced, embed }) {
+  if (window.__lenis) return window.__lenis;   // (js/site.js made one already)
   if (reduced || embed || !window.Lenis || matchMedia('(pointer: coarse)').matches) return null;
   const lenis = new window.Lenis({ lerp: 0.11, wheelMultiplier: 0.95 });
   lenis.on('scroll', ScrollTrigger.update);
@@ -71,6 +72,8 @@ export function playWhenVisible(videos) {
 // headline lines rise out of their own baseline; when the last line is set, the mint full stop lands.
 export function revealHeadlines(els, { reduced }) {
   els.forEach((el) => {
+    if (el.dataset.rv) return;   // (js/site.js reveals it)
+    el.dataset.rv = 'paper';
     if (reduced || !window.SplitText) { el.classList.add('is-set'); return; }
     const split = new window.SplitText(el, { type: 'lines', linesClass: 'rl', mask: 'lines' });
     gsap.set(split.lines, { yPercent: 105 });

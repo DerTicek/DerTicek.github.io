@@ -51,7 +51,13 @@
     skip: () => skip(),
     get phase() { try { return phase; } catch (e) { return 'off'; } },   // (for tests)
   };
-  if (!host || Q.has('embed') || Q.has('noloader') || Q.has('freeze') || !window.Path2D || !window.requestAnimationFrame) {
+  // (arriving from another page of the site: the page transition opens the page instead; see css/site.css)
+  let inSite = false;
+  try {
+    const pt = JSON.parse(sessionStorage.getItem('vz-pt') || 'null');
+    inSite = (pt && Date.now() - pt.t < 9000) || performance.getEntriesByType('navigation')[0]?.type === 'back_forward';
+  } catch (e) {}
+  if (!host || inSite || Q.has('embed') || Q.has('noloader') || Q.has('freeze') || !window.Path2D || !window.requestAnimationFrame) {
     if (host) host.remove();
     release();
     return;
