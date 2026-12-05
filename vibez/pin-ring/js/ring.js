@@ -821,8 +821,31 @@ export function initRing(opts) {
   }
 
   // ---------- shots ----------
-  function preload(clip, playerIdx) {
+  // A cut may run on past its `out` into a coda (flight's: tools/flight_web/flight.py --coda; the video is longer than
+  // CUTS says): the plane, gone off to the right at the end of the film, glides back in from the left and settles into
+  // the film's own cruise, which is what its tile shows. The print holds on its film's end (the video waits at `out`)
+  // and plays the coda as it goes back into the ring (closeCard), then hands over to its tile, the same picture. The
+  // look-ahead preload waits for a player that is playing a coda.
+  function codaFrame() {
+    for (const c of cards) {
+      const k = c.coda;
+      if (!k) continue;
+      const v = k.pl.v;
+      if (k.pl.id !== k.id) { c.coda = null; c.fullTarget = 0; c.fullMix = 0; continue; }   // its player went to another film
+      if (!k.going) { if (!v.paused && filmPin == null && v.currentTime >= k.at - 0.5 / 60) v.pause(); continue; }   // the hold: wait on the film's end
+      if (k.fading) {   // handed over: once the tile has the picture, the player is free
+        if (c.fullMix > 0.01 && clock - k.fading < 0.8) continue;
+        c.fullMix = 0; c.coda = null;
+        const pend = k.pl.pending; k.pl.pending = null;
+        if (pend) preload(pend, players.indexOf(k.pl));
+      } else if (v.ended || v.currentTime >= v.duration - 0.1 || clock - k.going > k.len + 1) { c.fullTarget = 0; k.fading = clock; }   // (its last 0.1 s is the tile's picture)
+      else if (v.paused) v.play().catch(() => {});
+    }
+  }
+  function preload(clip, playerIdx, ahead = false) {
     const pl = players[playerIdx];
+    if (ahead && cards.some((c) => c.coda && c.coda.going && c.coda.pl === pl)) { pl.pending = clip; return; }
+    pl.pending = null;
     if (pl.id === clip.id) { if (pl.v.readyState >= 1) seekTo(pl.v, clip.in); return; }   // back to its start now, not at play
     pl.id = clip.id; pl.ready = false;
     pl.v.src = cutSrc(ASSETS, clip.id);   // the best encode for this device
@@ -851,16 +874,17 @@ export function initRing(opts) {
     const got = pl.v.readyState >= 3;
     if (got) { c.uniforms.uFull.value = pl.t; c.fullTarget = 1; }
     shot = { c, pl, clip, start: clock, hold: Math.max(clip.out - clip.in + REST, MIN_OPEN) };
+    c.coda = got && pl.v.duration > clip.out + 0.1 ? { pl, id: clip.id, at: clip.out, len: pl.v.duration - clip.out, going: 0 } : null;
     const hold = shot.hold;
     // preload the next while this one plays
     const nextPlayer = 1 - playerIdx;
-    preload(CLIPS[wrap(c.i + 1)], nextPlayer);
+    preload(CLIPS[wrap(c.i + 1)], nextPlayer, true);
     // the cut plays to its end and stops on its rest pose (the picture its tile shows), which the print keeps until it
     // closes (closeCard hands it back to the tile as it goes)
     while (alive(my) && (clock - shot.start < hold || filmPin != null)) await wait(0.04);
     playerIdx = nextPlayer;
     if (!alive(my)) return false;
-    setTimeout(() => pl.v.pause(), 400);
+    if (!c.coda) setTimeout(() => pl.v.pause(), 400);   // (a coda plays on as the print closes)
     shot = null;
     return true;
   }
@@ -929,6 +953,10 @@ export function initRing(opts) {
   }
   function closeCard(i) {
     const c = cards[i]; c.open.target = 0; c.fullTarget = 0; hideCaption();
+    const k = c.coda;   // its film ended and waits on its coda: play it as the print goes back (codaFrame hands over)
+    if (k && k.going) c.fullTarget = k.fading ? 0 : 1;   // (closed again while it plays: let it)
+    else if (k && k.pl.id === k.id && k.pl.v.currentTime >= k.at - 2 / 60) { k.going = clock; c.fullTarget = 1; k.pl.v.play().catch(() => {}); }
+    else c.coda = null;
     cueOff();
     setTimeout(() => { if (openIdx === i && c.open.target === 0) openIdx = -1; }, 700);
     // it lands back in its slot: a small ripple at its foot
@@ -1170,6 +1198,7 @@ export function initRing(opts) {
       });
       pinState.squash.step(sdt); pinState.yaw.step(sdt); pinState.tx.step(sdt); pinState.tz.step(sdt); pinState.ty.step(sdt);
     }
+    codaFrame();
     cards.forEach((c) => { c.hover.target = (c.i === hovered && openIdx !== c.i) ? 1 : 0; poseCard(c); });
     posePin(dt);
     // ripples
@@ -1233,7 +1262,8 @@ export function initRing(opts) {
     openRect: () => (openIdx >= 0 && cards[openIdx].open.x > 0.6 ? filmRect(cards[openIdx]) : null),   // the open print's picture (viewport px; tests)
     playFilm() { bringToFront(frontIndex(), FILM); },
     propsDebug() { return lights.props?.debug(); },
-    get film() { return shot ? { id: shot.clip.id, t: shot.pl.v.currentTime, ended: shot.pl.v.ended } : null; },   // tests: the open print's film now
+    get film() { return shot ? { id: shot.clip.id, t: shot.pl.v.currentTime, ended: shot.pl.v.ended || !!(shot.c.coda && shot.pl.v.paused && shot.pl.v.currentTime >= shot.c.coda.at - 1 / 60) } : null; },   // tests: the open print's film now (ended: at its end, or waiting there on its coda)
+    get coda() { const c = cards.find((q) => q.coda); return c ? { i: c.i, t: c.coda.pl.v.currentTime, going: !!c.coda.going, fading: !!c.coda.fading, mix: c.fullMix, open: c.open.x } : null; },   // tests: a print's coda now (ring.js codaFrame)
     holdFilm(t) {   // tests: hold the open print's film at time t (null: let it go on)
       filmPin = t; const v = shot && shot.pl.v;
       if (!v) return false;

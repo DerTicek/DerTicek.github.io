@@ -163,7 +163,9 @@ const cv = $('.tv-plane'), cx2 = cv.getContext('2d');
 const OUT = { flight: null, stay: null };
 const sheetOf = (src) => { const im = new Image(); im.decoding = 'async'; im.src = src; return im; };
 import('./plane-data.js').then((m) => {
-  if (m.PLANE?.cells) OUT.flight = { fps: m.PLANE.fps || 60, sets: () => [[m.PLANE.cells, OUT.flight.sheet]], sheet: sheetOf('img/props/plane-cells.webp') };
+  if (m.PLANE?.cells) OUT.flight = { fps: m.PLANE.fps || 60, sets: () => [[m.PLANE.cells, OUT.flight.sheet]], sheet: sheetOf('img/props/plane-cells.webp'), hold: 0.25 };
+  // (the cut holds its first frame PLANE_HOLD s before the plane's cells begin: plane.js)
+  import('./plane.js').then((pl) => { if (OUT.flight && typeof pl.PLANE_HOLD === 'number') OUT.flight.hold = pl.PLANE_HOLD; }).catch(() => {});
 }).catch(() => {});
 import('./stay-data.js').then((m) => {
   const S = m.STAY;
@@ -193,7 +195,7 @@ function drawOne(id, video, a, sr) {
   const vr = video.getBoundingClientRect();
   if (vr.width < 2) return;
   const kx = vr.width / 1080, ky = vr.height / 1920, ox = vr.left - sr.left, oy = vr.top - sr.top;
-  const i = Math.floor(T[id] * o.fps + 1e-4);
+  const i = Math.floor((T[id] - (o.hold || 0)) * o.fps + 1e-4);   // (before its cells begin, i < 0: nothing is drawn)
   let clipped = false;
   for (const [cells, sheet] of o.sets()) {
     const c = cells[i];

@@ -214,21 +214,23 @@ void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec3 room, ino
     float cl = smoothstep(0.46, 0.64 + px * 1.5, n) * (0.55 + 0.45 * far);
     M *= mix(vec3(1.0), skyShade, cl * 0.42);
     F *= 1.0 + vec3(0.06, 0.05, 0.025) * (1.0 - cl);   // the sun between them
-    // the plane: comes in from the left as it flies into the picture
-    float e = clamp((a - 0.05) / 2.3, 0.0, 1.0);
+    // the plane: comes in from the left as it flies into the picture (on the film's plane: its cut holds its first
+    // frame 0.25 s while the print opens, plane.js PLANE_HOLD)
+    float ap = a - 0.25;
+    float e = clamp((ap - 0.05) / 2.3, 0.0, 1.0);
     e = e * e * (3.0 - 2.0 * e) * 0.3 + e * 0.7;
     vec2 hd = normalize(vec2(1.0, -0.32)), pr = vec2(-hd.y, hd.x);
     vec2 P = vec2(-13.0, uFoot.y - 1.2) + hd * (32.0 * e);
     vec2 lp = vec2(dot(q - P, hd), dot(q - P, pr)) / 1.9;
-    float sh = planeSh(lp, 0.07 + px * 0.9) * band(a, 0.05, 2.5, 0.05);
+    float sh = planeSh(lp, 0.07 + px * 0.9) * band(ap, 0.05, 2.5, 0.05);
     M *= mix(vec3(1.0), vec3(0.62, 0.69, 0.78), sh * 0.5);
     // and as it flies off the picture and across the page (the website's cut, 2.3 s on), its shadow races off to the
     // right ahead of it, growing and softening as the plane comes nearer and climbs
-    float e2 = clamp((a - 2.3) / 1.1, 0.0, 1.0); e2 = e2 * e2;
+    float e2 = clamp((ap - 2.3) / 1.1, 0.0, 1.0); e2 = e2 * e2;
     vec2 hd2 = normalize(vec2(1.0, 0.1)), pr2 = vec2(-hd2.y, hd2.x);
     vec2 P2 = vec2(uFoot.x + 0.9 + 17.0 * e2, uFoot.y - 0.7 + 1.6 * e2);
     vec2 lp2 = vec2(dot(q - P2, hd2), dot(q - P2, pr2)) / (1.9 + 1.2 * e2);
-    float sh2 = planeSh(lp2, 0.08 + 0.12 * e2 + px * 0.9) * band(a, 2.32, 3.4, 0.08);
+    float sh2 = planeSh(lp2, 0.08 + 0.12 * e2 + px * 0.9) * band(ap, 2.32, 3.4, 0.08);
     M *= mix(vec3(1.0), vec3(0.62, 0.69, 0.78), sh2 * (0.5 - 0.2 * e2));
   } else if (id < 1.5) {
     // ---- stay: the morning sun through the window (on the film's clock). A cool half-light while the curtains are

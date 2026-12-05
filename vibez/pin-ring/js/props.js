@@ -31,7 +31,7 @@
 // picture when their film closes (no new ones start); things standing on the paper sink back into it.
 
 import { createFriends } from './friends.js';
-import { createPlane } from './plane.js';
+import { createPlane, PLANE_HOLD } from './plane.js';
 import { createStay } from './stay.js';
 import { createVenuesSet } from './venues-set.js';
 import { createFavCards } from './favcards.js';
@@ -79,8 +79,16 @@ export function createProps(hero) {
     coins: () => { if (!S.coin) { S.coin = [0, 1, 2, 3].map((i) => load(`coins/coin-${i}.webp`)).concat([load('coins/coin-shadow.webp')]); pointsCells.load(); towers.load(); } },
     glasses: () => { table.load(); bank.load(); },   // (table.js and table-bank.js decode their own sheets off the main thread)
     posts: () => { if (!S.post) { S.post = load('props/post.webp'); S.postSh = load('props/post-sh.webp'); vset.want(false); } },
-    clouds: () => { if (!S.cloud) { S.cloud = load('props/cloud.webp'); S.cloudB = load('props/cloud-blur.webp'); S.cloudSh = load('props/cloud-sh.webp'); S.plane = load('props/plane-cells.webp'); } },
+    clouds: () => { if (!S.cloud) { S.cloud = load('props/cloud.webp'); S.cloudB = load('props/cloud-blur.webp'); S.cloudSh = load('props/cloud-sh.webp'); S.plane = load('props/plane-cells.webp'); warm('plane'); } },
     map: () => { if (!S.pin) { S.pin = load('props/pin.webp'); S.palm = load('props/palm.webp'); S.palmSh = load('props/palm-sh.webp'); favcards.load(); favpile.load(); } },
+  };
+  // a sheet drawn once (one pixel at 1 %) as soon as it has loaded and decoded, so the first frame that shows it does
+  // not stall on uploading it (the plane's, 2048 x 1853, cost 58 ms 0.3 s into flight the first time it opened; on the
+  // page with its loading screen the sheets load during the intro, so it is uploaded there)
+  const warm = (key) => {
+    const im = S[key];
+    const go = () => { ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.01; ctx.drawImage(im, 0, 0, 1, 1, 0, 0, 1, 1); ctx.restore(); };   // (on the canvas: a draw outside it is culled and uploads nothing; the canvas is cleared each frame)
+    (im.decode ? im.decode() : Promise.resolve()).then(go, () => im.addEventListener('load', go, { once: true }));
   };
   const need = { flight: ['clouds'], points: ['coins'], table: ['glasses'], venues: ['posts'], favourites: ['map'] };
   const want = (id) => (need[id] || []).forEach((k) => sheets[k]());
@@ -219,7 +227,7 @@ export function createProps(hero) {
 
   // ---------- flight: the plaster clouds ----------
   // S08's clouds stand on the paper like set pieces (cloud.webp: five of them, 520x300 cells, 3 a row; -blur and -sh
-  // at half size). They come up out of the paper round the print and drift slowly left as the plane flies right; a
+  // at half size). They drift in and settle round the print and drift slowly left as the plane flies right; a
   // couple more float high in the sky; the plane's shadow (stagelight.js draws it on the paper) passes over them too.
   const CLOUD = { cw: 520, ch: 300, cols: 3, k: [[0.5067, 0.781, 0.6377, 0.3803], [0.5002, 0.752, 0.5687, 0.3392], [0.534, 0.808, 0.728, 0.4342], [0.4885, 0.7333, 0.5633, 0.336], [0.5073, 0.7067, 0.4633, 0.2763]] };
   // The print sits half-buried in a bank of them: a row in front of its foot (they carry on the film's own clouds, low
@@ -275,6 +283,20 @@ export function createProps(hero) {
   // disappear with a nicer animation".)
   const CLOUD_OUT = 1.35;   // s each cloud takes to go, after its turn
   const cloudGo = (age, end, dz) => end === Infinity ? 0 : clamp((age - end - (dz > 0 ? 0 : dz > -0.5 ? 0.12 : 0.26)) / CLOUD_OUT);
+  // They arrive the way they leave, the other way round and eased to land (5 Dec, round two; Adrian: "make the clouds
+  // appear with the same animation like they disappear"; before, they popped up out of the paper with an overshoot).
+  // Each in its turn (the two behind the print first, then its sides, the row at its foot, the stragglers and the one
+  // close to us: the order they go in, reversed), it drifts in toward the print out of its soft, out-of-focus self, a
+  // little swollen and up off the paper, sharpening and shrinking a hair as it comes, and settles down on to the paper
+  // last, its shadow firming up under it as it lands. The drift is a long ease-out over the first 82 % (nothing
+  // overshoots) and the settle a softer one over the whole, so it lands on the paper rather than stopping in the air.
+  // The sky one comes the same way, in from the right and a little higher, on the wind that takes it off.
+  // p: how much of its drift is still to come, l: of its lift, a: its opacity, b: how soft, sw: its swell, sh: its shadow
+  const CLOUD_IN = 1.15;   // s each cloud takes to arrive, from its turn
+  const cloudCome = (age, t0) => {
+    const v = clamp((age - t0) / CLOUD_IN), q = 1 - clamp(v / 0.82);
+    return { on: age > t0, p: q * q * q, l: Math.pow(1 - v, 2.2), a: smooth(v / 0.4), b: 1 - smooth((v - 0.12) / 0.5), sw: 1 - smooth(v / 0.75), sh: smooth((v - 0.25) / 0.75) };
+  };
   function drawFlight(age, end) {
     if (!ready(S.cloud) || !ready(S.cloudB) || !ready(S.cloudSh)) return false;
     const phone = W < 760;
@@ -282,12 +304,12 @@ export function createProps(hero) {
     const [fx, fz] = env.foot;
     // the sky ones first (they are far), then the standing ones far to near
     if (!phone) for (const [i, x0, y0, hf, t0] of SKY) {
-      const t = age - t0; if (t <= 0) continue;
+      const t = age - t0, cm = cloudCome(age, t0); if (!cm.on || t0 > end) continue;
       const g = cloudGo(age, end, 1), gd = g * g;
-      const [ax, ay, chf] = CLOUD.k[i], h = H * hf * (1 + 0.12 * smooth(g)), s = h / (chf * CLOUD.ch);
-      const x = W * (x0 - 0.028 * t - 0.09 * gd), y = H * (y0 - 0.02 * gd) + Math.sin(t * 0.7 + i) * H * 0.003;
+      const [ax, ay, chf] = CLOUD.k[i], h = H * hf * (1 + 0.12 * Math.max(smooth(g), cm.sw)), s = h / (chf * CLOUD.ch);
+      const x = W * (x0 - 0.028 * t - 0.09 * gd + 0.07 * cm.p), y = H * (y0 - 0.02 * gd - 0.02 * cm.l) + Math.sin(t * 0.7 + i) * H * 0.003;
       if (x + CLOUD.cw * s < 0) continue;
-      const a = clamp(t / 0.4) * (1 - smooth((g - 0.2) / 0.8)), b = smooth(g / 0.6);
+      const a = cm.a * (1 - smooth((g - 0.2) / 0.8)), b = Math.max(smooth(g / 0.6), cm.b);
       const sx = (i % CLOUD.cols) * CLOUD.cw, sy = Math.floor(i / CLOUD.cols) * CLOUD.ch;
       ctx.setTransform(dpr, 0, 0, dpr, x * dpr, y * dpr);
       ctx.globalAlpha = a * (1 - b);
@@ -298,21 +320,22 @@ export function createProps(hero) {
     ctx.globalAlpha = 1;
     const list = CLOUDS.map(([i, dx, dz, h, t0, blur], j) => {
       const g = cloudGo(age, end, dz), drift = g * g * (1.6 - 0.6 * g);   // slow to start, then away on the wind
+      const cm = cloudCome(age, t0), d = drift + cm.p;                       // (a print closed while they come: both)
       const out = (dx >= 0 ? 1 : -1) * (0.75 + 0.3 * Math.min(Math.abs(dx), 2.8));
-      return { i, x: fx + dx - 0.025 * age + 0.035 * Math.sin(age * 0.5 + j * 1.7) + out * drift, z: fz + dz + 0.25 * drift * (dz > 0.5 ? 1 : 0), h: h * (1 + 0.16 * smooth(g)),
-        u: back((age - t0) / 0.9), lift: 0.22 * drift * h, a: 1 - smooth((g - 0.3) / 0.7), b: blur ? 1 : smooth(g / 0.55), blur, j };
+      return { i, x: fx + dx - 0.025 * age + 0.035 * Math.sin(age * 0.5 + j * 1.7) + out * d, z: fz + dz + 0.25 * d * (dz > 0.5 ? 1 : 0), h: h * (1 + 0.16 * Math.max(smooth(g), cm.sw)),
+        on: cm.on && t0 <= end, lift: 0.22 * (drift + cm.l) * h, a: cm.a * (1 - smooth((g - 0.3) / 0.7)), b: blur ? 1 : Math.max(smooth(g / 0.55), cm.b), sh: cm.sh, blur, j };
     }).sort((a, b) => a.z - b.z);
     for (const c of list) {
-      if (c.u <= 0.01 || c.a <= 0.003) continue;
+      if (!c.on || c.a <= 0.003) continue;
       const [ax, ay, hf] = CLOUD.k[c.i];
       const breathe = 1 + 0.012 * Math.sin(age * 1.1 + c.j * 2.3);
       const o = { sh: S.cloudSh, kh: 0.5, f: c.i, cols: CLOUD.cols, cw: CLOUD.cw, ch: CLOUD.ch, ax, ay, hf, x: c.x, z: c.z, h: c.h, lift: c.lift,
-        sy: c.u * breathe, sx: (0.86 + 0.14 * c.u) / breathe, flip: c.j % 3 === 1, clip: c.z < fz };
-      // sharp, crossing into its out-of-focus self as it goes (one shadow, under the pair)
-      if (c.b < 0.999) stand({ ...o, im: S.cloud, alpha: c.a * (1 - c.b), shA: c.blur ? 0 : 0.22, shAlpha: c.a });
-      if (c.b > 0.001) stand({ ...o, im: S.cloudB, ki: 0.5, alpha: c.a * c.b, shA: c.b < 0.999 || c.blur ? 0 : 0.22, shAlpha: c.a });
+        sy: breathe, sx: 1 / breathe, flip: c.j % 3 === 1, clip: c.z < fz };
+      // sharp, crossing into its out-of-focus self as it goes and out of it as it comes (one shadow, under the pair)
+      if (c.b < 0.999) stand({ ...o, im: S.cloud, alpha: c.a * (1 - c.b), shA: c.blur ? 0 : 0.22, shAlpha: c.a * c.sh });
+      if (c.b > 0.001) stand({ ...o, im: S.cloudB, ki: 0.5, alpha: c.a * c.b, shA: c.b < 0.999 || c.blur ? 0 : 0.22, shAlpha: c.a * c.sh });
     }
-    planeShadow(age, 0.3);
+    planeShadow(age - PLANE_HOLD, 0.3);   // (on the film's plane: after the cut's held first frame)
     plane.draw(age, end);   // the film's plane, wherever it is outside the picture (plane.js)
     return true;
   }

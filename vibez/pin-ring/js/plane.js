@@ -4,7 +4,9 @@
 // the website too so it seems like it's also flying off of the video a bit that would be epic". The website's own cut
 // of S08 (tools/flight_web/flight.py, a re-render of the film's run) has the plane fly in from the left, cruise with
 // its nose past the picture's right edge while the pass is stamped, then fly off to the right, out of the picture,
-// where the film's move on to the bed used to be; it ends on the clouds and the stamped pass.
+// where the film's move on to the bed used to be; it ends on the clouds and the stamped pass. (Round two: it holds its
+// first frame 0.25 s while the print opens, PLANE_HOLD; and past its end a coda brings the plane back into the film's
+// own cruise, which ring.js plays as the print closes, so the print hands back to its tile, the plane in it.)
 //
 // The page draws the plane wherever it is outside the picture: its tail as it comes in, its nose while it cruises,
 // all of it as it flies off across the page. Cells rendered by the film's camera over a frame three times the film's
@@ -14,6 +16,10 @@
 // outside the page's, never two.
 
 import { PLANE } from './plane-data.js';
+
+// the cut holds its first frame this long while the print opens (its rest, the plane cruising, dissolves out first;
+// tools/make_cuts.py WEB_CUTS flight: 15 frames): the cells are numbered from the film's first frame after it
+export const PLANE_HOLD = 0.25;
 
 export function createPlane(k) {
   const { S, ready, smooth, ctx } = k;
@@ -54,9 +60,9 @@ export function createPlane(k) {
     lastAge = age;
     const film = env.film && env.film.id === 'flight' ? env.film : null;
     zoom = film ? film.zoom : 1;
-    if (held) return { i: Math.round(age * 60), a: 1 };
+    if (held) return { i: Math.round((age - PLANE_HOLD) * 60), a: 1 };
     if (!film) return null;
-    return { i: Math.floor(film.t * 60 + 1e-4), a: smooth((film.mix - 0.85) / 0.13) };   // the frame that has begun at t (rounding ran the page a frame ahead of the film for half of each frame)
+    return { i: Math.floor((film.t - PLANE_HOLD) * 60 + 1e-4), a: smooth((film.mix - 0.85) / 0.13) };   // the frame that has begun at t (rounding ran the page a frame ahead of the film for half of each frame)
   }
   function draw(age, end) {
     env = k.env(); dpr = k.dpr(); W = k.W(); H = k.H();
