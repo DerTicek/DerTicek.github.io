@@ -12,10 +12,12 @@
 // the film's own moments, on the film's clock: its coins' landings (0.80, 0.96, 1.10, 1.60 s), the pound's (1.47), the
 // beats after (2.10, 2.60).
 // When the print closes they topple, the ones before it first, then its sides, then the ones behind (as the clouds
-// part): each tower rocks back a hair and tips over (away from the print, but the ones before its right corner tip
-// inwards, across its foot), slowly then faster; a quarter of the way over it comes apart and its coins fly on with
-// the swing, still turning, spreading out in depth; each meets the paper, slaps flat, rattles down (the film's rattle
-// again) and slides on a little; then they sink into the paper.
+// part), away from the print (but the ones before its right corner inwards, across its foot). Round four (Adrian: "the
+// coin towers dont fall very naturally"): each plays a take of a real rigid-body simulation of its stack (Blender's
+// Bullet, tools/points_web/topple_sim.py; js/points-topple-data.js): a tall one tips over nearly whole about the edge
+// of its bottom coin, slowly then faster, shears as it goes (the top coins sliding off), meets the paper, the coins
+// bounce a hair, lean on each other and lie down in a row, fanned out the way it fell; a short one is shoved at its
+// top and its top coins slide off and drop over the edge. Once the last coin is still they sink into the paper.
 //
 // The coins are cells rendered in S19's own scene and light (tools/points_web/towers.py: a coin at the bottom of a
 // stack, in the middle, on top, alone; falling; its rattle; tipping over sideways) at the page camera's 17.5 deg,
@@ -24,11 +26,11 @@
 // shadows join into one band without doubling up. Towers behind the print are clipped by its card.
 
 import { TOWERS as T } from './points-towers-data.js';
+import { TOPPLE } from './points-topple-data.js';
 
 const CR = T.coin[0], CT = T.coin[1], CH = CT / 2;
 const LIFT0 = T.lift[0];   // film metres: the coin's centre above its rest at first contact (12 deg)
 function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
-const lift = (th) => Math.abs(CR * Math.sin(th)) + Math.abs(CH * Math.cos(th));   // a coin's centre over what it rests on
 
 // The towers, from the open print's foot (world x, z; as props.js CLOUDS): the coins each gets, when its last coin
 // lands (film s), when its first does, out of focus, which way it topples (else away from the print; the ones before
@@ -81,7 +83,10 @@ function plan(list, seed) {
       });
     }
     for (let i = 1; i < n; i++) coins[i].tl = Math.max(coins[i].tl, coins[i - 1].tl + 0.045);
-    return { dx, dz, n, crown, blur: !!blur, coins, dir: dir || (dx > 0.05 ? 1 : dx < -0.05 ? -1 : (j % 2 ? 1 : -1)), j, wob: r() * 6.28 };
+    // the heading it falls along, off the picture plane (rad, + towards us): the ones before the print back towards it
+    const hr = rng(seed * 7 + j * 31)();
+    const head = dz > FRONT ? -(0.14 + 0.16 * hr) : (hr - 0.5) * 0.4;
+    return { dx, dz, n, crown, blur: !!blur, coins, dir: dir || (dx > 0.05 ? 1 : dx < -0.05 ? -1 : (j % 2 ? 1 : -1)), j, wob: r() * 6.28, head };
   });
 }
 
@@ -143,13 +148,26 @@ export function createTowers(k) {
     const hx = Math.abs(p2[0] - p0[0]);
     return { x, z, gx: p0[0], gy: p0[1], vy: p0[1] - p1[1], lean: p1[0] - p0[0], hx, q: hx / (t.blur ? T.kb : T.k) };
   }
-  function cell(g, t, name, X, Y, alpha) {
+  // where the cells go: the objects canvas, or while a pile sinks into the paper a layer of its own (drawn whole, then
+  // laid on the page faded, so its coins do not show through each other): the size of the pile (grown as needed, never
+  // the screen's), its top left at (ox, oy) device px
+  let cv = ctx, lay = null, ox = 0, oy = 0;
+  function pileLayer(bx, by, bw, bh) {
+    if (!lay) lay = document.createElement('canvas').getContext('2d');
+    if (lay.canvas.width < bw || lay.canvas.height < bh) {
+      lay.canvas.width = Math.max(lay.canvas.width, Math.ceil(bw / 64) * 64); lay.canvas.height = Math.max(lay.canvas.height, Math.ceil(bh / 64) * 64);
+    }
+    ox = bx; oy = by;
+    return lay;
+  }
+  function cell(g, t, name, X, Y, alpha, rot = 0) {
     const c = (t.blur ? T.blur : T.cells)[name];
     if (!c || alpha <= 0.003) return;
-    const [sx, sy, sw, shh, ax, ay] = c;
-    ctx.globalAlpha = Math.min(1, alpha);
-    ctx.setTransform(g.q * dpr, 0, 0, g.q * dpr, X * dpr, Y * dpr);
-    ctx.drawImage(t.blur ? shB : sh, sx, sy, sw, shh, -ax, -ay, sw, shh);
+    const [sx, sy, sw, shh, ax, ay] = c, k = g.q * dpr, ca = rot ? Math.cos(rot) * k : k, sa = rot ? Math.sin(rot) * k : 0;
+    cv.globalAlpha = Math.min(1, alpha);
+    if (cv === ctx) cv.setTransform(ca, sa, -sa, ca, X * dpr, Y * dpr);   // (turned about its anchor: + clockwise on screen)
+    else cv.setTransform(ca, sa, -sa, ca, X * dpr - ox, Y * dpr - oy);
+    cv.drawImage(t.blur ? shB : sh, sx, sy, sw, shh, -ax, -ay, sw, shh);
   }
   // a coin's shadow: its disc on the paper, cast up and right by the page's light from height v (css px), as stand()
   function shade(g, X, v, a, gy = g.gy) {
@@ -161,48 +179,30 @@ export function createTowers(k) {
   }
 
   // ---------- the topple ----------
-  const G = 15;   // film metres / s^2 (the film's coins are big: this is what makes a tower fall at a heavy pace)
-  // a coin of the column, its centre hi up, the column turned by a (+: over to the right, about its right edge)
-  function column(a, hi) {
-    const b = Math.abs(a), sg = a < 0 ? -1 : 1;
-    return { u: sg * (CR * (1 - Math.cos(b)) + hi * Math.sin(b)), h: CR * Math.sin(b) + hi * Math.cos(b) };
+  // Each tower height's take of Blender's Bullet (tools/points_web/topple_sim.py; js/points-topple-data.js): every
+  // coin's path in the picture plane, 60 samples a second, decoded once. A tower lays its take along a heading of its
+  // own a little off the picture plane (the ones before the print back towards it), mirrored when it falls to the left.
+  const takes = {};
+  function take(n) {
+    if (takes[n] !== undefined) return takes[n];
+    const d = TOPPLE.n[n];
+    if (!d) return (takes[n] = null);
+    const coins = d.c.map((a) => {
+      const f = new Float32Array(a.length);
+      let u = 0, h = 0, th = 0;
+      for (let i = 0; i < a.length; i += 3) { u += a[i]; h += a[i + 1]; th += a[i + 2]; f[i] = u / 1000; f[i + 1] = h / 1000; f[i + 2] = th / 1000; }
+      return f;
+    });
+    return (takes[n] = { rest: d.rest, coins });
   }
-  const fly = (f, x) => ({ u: f.u0 + f.vu * x, h: f.h0 + f.vh * x - 0.5 * G * x * x, w: f.vw * x, a: f.a0 + f.om * x });
-  // how a tower of n coins comes apart, closed at `end` (worked out once): when it lets go, each coin's flight, when it
-  // meets the paper (its centre down to its edge's height), where and how it lies down flat
-  function spill(t, n, end) {
-    const key = n + '|' + end;
-    if (t.spill && t.spill.key === key) return t.spill;
-    const r = rng(97 + t.j * 13), d = t.dir;
-    const TR = n > 1 ? 0.26 + 0.035 * Math.sqrt(n) : 0, AR = 0.5, W0 = n > 1 ? 2 * AR / (TR - 0.09) : 0;
-    const th = (x) => x < 0.09 ? -0.045 * Math.sin(x / 0.09 * Math.PI) : AR * Math.pow((x - 0.09) / (TR - 0.09), 2);
-    const coins = [];
-    // where a coin starts its fall, across from its tower (-1 .. 1 of a twentieth of the screen): the ones before the
-    // print come down outside its picture's edge, so they never cross the film's own coins coming in there
-    const out = (v) => dz > FRONT ? Math.sign(dx || 1) * (0.7 + 0.6 * v) : (v - 0.5) * 2;
-    for (let i = 0; i < n; i++) {
-      const hi = CH + i * CT, R = [r(), r(), r(), r()];
-      let f;
-      if (n > 1) {
-        const { u, h } = column(d * AR, hi), sa = Math.sin(AR), ca = Math.cos(AR);
-        f = { u0: u, h0: h, a0: d * AR, vu: d * W0 * (CR * sa + hi * ca) * (0.8 + 0.45 * R[0]), vh: W0 * (CR * ca - hi * sa) + 0.2 + 1.4 * R[1],
-          vw: (R[2] - 0.5) * (0.4 + 1.9 * hi), om: d * (W0 + 3 + 12 * R[3]) };
-        // the ones before the print spill shorter and back towards it (clear of the reel's arrows and the mascot)
-        if (t.dz > FRONT) { f.vu *= 0.72; f.vw = f.vw * 0.6 - 0.35 * hi; }
-      } else f = { u0: 0, h0: CH, a0: 0, vu: d * 0.3, vh: 2.1, vw: (R[2] - 0.5) * 0.3, om: d * 12.5 };
-      // first contact: stepped, then halved down to a 60th of a frame
-      let lo = 0.02, hiT = 0.02;
-      const below = (x) => f.h0 + f.vh * x - 0.5 * G * x * x <= lift(f.a0 + f.om * x);
-      while (hiT < 2 && !below(hiT)) { lo = hiT; hiT += 0.02; }
-      for (let k = 0; k < 8; k++) { const m = (lo + hiT) / 2; if (below(m)) hiT = m; else lo = m; }
-      const p = fly(f, hiT);
-      f.tc = hiT; f.uc = p.u; f.wc = p.w; f.ac = p.a;
-      f.af = Math.PI * Math.round(p.a / Math.PI);                 // the nearest way to lie flat
-      f.ts = 0.04 + 0.08 * Math.abs(f.af - f.ac) / (Math.PI / 2);   // the slap down to it
-      coins.push(f);
-    }
-    t.spill = { key, TR, th, coins };
-    return t.spill;
+  // a coin's pose x s into its take (between samples: the two around it, mixed)
+  function pose(f, x, o) {
+    const m = f.length / 3 - 1, X = Math.max(0, x * TOPPLE.fps);
+    const i = Math.min(m, Math.floor(X)), j = Math.min(m, i + 1), k = X - Math.floor(X);
+    o.u = f[i * 3] + (f[j * 3] - f[i * 3]) * k;
+    o.h = f[i * 3 + 1] + (f[j * 3 + 1] - f[i * 3 + 1]) * k;
+    o.th = f[i * 3 + 2] + (f[j * 3 + 2] - f[i * 3 + 2]) * k;
+    return o;
   }
 
   // where each coin is and what it shows at `age` (film s), the print closed at `end` (or Infinity)
@@ -255,50 +255,60 @@ export function createTowers(k) {
       }
     } else if (n) {
       // ---------- toppling over ----------
-      // The column tips about the edge of its bottom coin away from the print (after a hair of a rock back), slowly
-      // then faster; a quarter of the way over it comes apart: each coin flies on with the swing, still turning, the
-      // higher ones further and spreading out more in depth. Each meets the paper, slaps flat, rattles down (the
-      // film's rattle) and slides on a little; then they sink into the paper, the first down first. A coin alone hops
-      // and flips over where it lies.
-      const sp = spill(t, n, end);
-      blob(g.x, g.z, CR * s * 1.15, 0.2 * (1 - smooth((tau - sp.TR) / 0.25)));
+      // Its take (see take()): a tall one tips over nearly whole about the edge of its bottom coin, slowly then
+      // faster, shears as it goes (the top coins sliding off), meets the paper; the coins bounce a hair, lean on each
+      // other and lie down in a row, fanned out the way it fell. A short one is shoved at its top: the top coins
+      // slide off and drop over the edge. Once the last is still they sink into the paper. A coin alone stays put.
+      const tk = n > 1 ? take(n) : null, rest = tk ? tk.rest : 0.3;
+      blob(g.x, g.z, CR * s * 1.15, 0.2 * clamp(n / 2) * (1 - smooth(tau / 0.4)));
       sctx.globalCompositeOperation = 'darken';
-      const list = [];
+      const list = [], d = t.dir, cw = Math.cos(t.head), sw = Math.sin(t.head), P0 = { u: 0, h: 0, th: 0 };
+      const al = 1 - smooth((tau - rest - 0.12) / 0.35);   // (sinking into the paper once its last coin is still)
+      if (al <= 0.003) { sctx.globalCompositeOperation = 'source-over'; if (behind) { ctx.restore(); sctx.restore(); } return false; }
       for (let i = 0; i < n; i++) {
-        const c = t.coins[i], f = sp.coins[i];
-        let u, h, w = 0, a, al = 1, name = null;
-        if (tau < sp.TR && n > 1) {
-          a = sp.th(tau) * t.dir;
-          ({ u, h } = column(a, CH + i * CT));
-          if (Math.abs(a) < 0.13) name = i === 0 ? 'bottom' : i === n - 1 ? `top${c.look}` : 'mid';
-        } else {
-          const x = tau - (n > 1 ? sp.TR : 0);
-          if (x < f.tc) ({ u, h, w, a } = fly(f, x));
-          else {
-            const y = x - f.tc, k = 1 - Math.exp(-y * 7);
-            u = f.uc + f.vu * 0.3 * k; w = f.wc + f.vw * 0.3 * k;
-            if (y < f.ts) { a = f.ac + (f.af - f.ac) * smooth(y / f.ts); h = lift(a); }
-            else {   // flat on the paper: the film's rattle from its third frame, then still
-              const fr = 2 + Math.floor((y - f.ts) * 60);
-              h = CH; a = f.af;
-              name = fr < 16 ? `rattle${c.look}${String(fr).padStart(2, '0')}` : `single${c.look}`;
-            }
-            al = 1 - smooth((y - 0.24 - 0.012 * i) / 0.32);
-          }
+        const c = t.coins[i];
+        let u = 0, h = CH, th = 0;
+        if (tk) {
+          const f = tk.coins[i], o = pose(f, tau, P0);
+          // (from where it stood: its take's own start eased off over its first 0.3 s)
+          const e = 1 - smooth(tau / 0.3);
+          u = o.u - f[0]; h = o.h + (CH + i * CT - f[1]) * e; th = o.th;
         }
-        list.push({ i, u: u + c.jx, h, w, a, al, name });
+        list.push({ i, u: d * u * cw + c.jx, w: u * sw, h, th: d * th, key: h + 0.3 * u * sw });
       }
-      list.sort((A, B) => A.w - B.w || A.i - B.i);
+      list.sort((A, B) => A.key - B.key || A.i - B.i);
+      const fading = al < 1, rad = 2 * CR * g.hx + 8;
+      let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
       for (const o of list) {
         // its ground point through the ring's camera; its height over it as the tower's own (it stays close to it)
-        const Gp = env.project(g.x + o.u * s, 0, g.z + o.w * s), P = [Gp[0] + g.lean * o.h, Gp[1] - g.vy * o.h];
-        shade(g, P[0], Math.max(0, g.vy * o.h), o.al, Gp[1]);
-        if (o.al <= 0.003) continue;
-        live = true;
-        if (o.name) { cell(g, t, o.name, P[0], P[1], o.al); continue; }
-        // the roll cells: 15 deg apart, -180 .. 165 (+: its face tips to the right)
-        const deg = ((o.a * 180 / Math.PI + 180) % 360 + 360) % 360 - 180;
-        cell(g, t, `roll${String(((Math.round((deg + 180) / 15) % 24) + 24) % 24).padStart(2, '0')}`, P[0], P[1], o.al);
+        const Gp = env.project(g.x + o.u * s, 0, g.z + o.w * s);
+        o.P = [Gp[0] + g.lean * o.h, Gp[1] - g.vy * o.h];
+        shade(g, o.P[0], Math.max(0, g.vy * o.h), al, Gp[1]);
+        x0 = Math.min(x0, o.P[0] - rad); x1 = Math.max(x1, o.P[0] + rad); y0 = Math.min(y0, o.P[1] - rad); y1 = Math.max(y1, o.P[1] + rad);
+      }
+      live = true;
+      const bx = Math.floor(x0 * dpr), by = Math.floor(y0 * dpr), bw = Math.ceil(x1 * dpr) - bx, bh = Math.ceil(y1 * dpr) - by;
+      if (fading) cv = pileLayer(bx, by, bw, bh);
+      for (const o of list) {
+        const P = o.P;
+        // the roll cells: 15 deg apart, -180 .. 165 (+: its face tips to the right), turned on by what is left over
+        const deg = o.th * 180 / Math.PI, kk = Math.round(deg / 15), res = (deg - kk * 15) * Math.PI / 180;
+        // (its first 0.25 s, still in the column: the stack's own cells, faded out; their tops are shadowed, so never
+        //  on a coin left lying in the open)
+        const st = tk ? 1 - smooth((tau - 0.04) / 0.2) : 1;
+        const a = fading ? 1 : al;
+        if (st < 1) cell(g, t, `roll${String((((kk + 12) % 24) + 24) % 24).padStart(2, '0')}`, P[0], P[1], a, res);
+        if (st > 0) {
+          const c = t.coins[o.i], top = o.i === n - 1;
+          cell(g, t, o.i === 0 ? (top ? `single${c.look}` : 'bottom') : top ? `top${c.look}` : 'mid', P[0], P[1], a * st, o.th);
+        }
+      }
+      if (fading) {
+        // the pile, whole, laid on the page faded; then the layer cleared for the next
+        cv = ctx;
+        ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = al;
+        ctx.drawImage(lay.canvas, 0, 0, bw, bh, bx, by, bw, bh);
+        lay.setTransform(1, 0, 0, 1, 0, 0); lay.clearRect(0, 0, bw, bh);
       }
     }
     sctx.globalCompositeOperation = 'source-over';
