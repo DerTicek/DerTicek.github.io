@@ -17,7 +17,8 @@
 //               and give way to the film's set and the door's warm as the camera rushes in, for good (when the print
 //               closes the ones still there sink; none come back, none start)
 //   favourites  the map's pins drop on to the page's map with a bounce, and paper palms come up on its shore;
-//               (favcards.js) the two postcards and the stamp come from the page's side into the film
+//               (favcards.js) the two postcards and the stamp come from the page's side into the film; (fav-pile.js)
+//               more postcards and envelopes flutter down and pile up round the print, two leaning on it
 //   friends     (friends.js) the film's white city rises round the print; the friends walk out of it and hop up into
 //               the picture, handed over to the film on its own clock
 //   ticket      (ticket.js) S16's March calendar lies on the paper beside the print; its 16th is torn off, flips over
@@ -32,6 +33,7 @@ import { createPlane } from './plane.js';
 import { createStay } from './stay.js';
 import { createVenuesSet } from './venues-set.js';
 import { createFavCards } from './favcards.js';
+import { createFavPile } from './fav-pile.js';
 import { createPoints } from './points.js';
 import { createTicket } from './ticket.js';
 import { createTable } from './table.js';
@@ -74,7 +76,7 @@ export function createProps(hero) {
     glasses: () => table.load(),   // (table.js decodes its own sheets off the main thread)
     posts: () => { if (!S.post) { S.post = load('props/post.webp'); S.postSh = load('props/post-sh.webp'); vset.want(false); } },
     clouds: () => { if (!S.cloud) { S.cloud = load('props/cloud.webp'); S.cloudB = load('props/cloud-blur.webp'); S.cloudSh = load('props/cloud-sh.webp'); S.plane = load('props/plane-cells.webp'); } },
-    map: () => { if (!S.pin) { S.pin = load('props/pin.webp'); S.palm = load('props/palm.webp'); S.palmSh = load('props/palm-sh.webp'); favcards.load(); } },
+    map: () => { if (!S.pin) { S.pin = load('props/pin.webp'); S.palm = load('props/palm.webp'); S.palmSh = load('props/palm-sh.webp'); favcards.load(); favpile.load(); } },
   };
   const need = { flight: ['clouds'], points: ['coins'], table: ['glasses'], venues: ['posts'], favourites: ['map'] };
   const want = (id) => (need[id] || []).forEach((k) => sheets[k]());
@@ -412,19 +414,24 @@ export function createProps(hero) {
 
   // ---------- favourites: pins on the map, palms on its shore ----------
   const PIN = { cw: 100, ch: 130, cols: 6, n: 12, ax: 0.5, ay: 0.9777, hf: 0.954 };
-  const PINS = [[-0.95, 0.74, 0.5], [2.45, 1.05, 0.66], [-0.85, -1.15, 0.82], [2.25, -0.55, 0.98], [-1.05, -0.3, 1.14], [0.55, -1.75, 1.3], [3.05, 0.9, 1.46], [-0.3, 0.92, 1.6]];
+  const PINS = [[-0.72, 0.86, 0.5], [2.45, 1.05, 0.66], [-0.85, -1.15, 0.82], [2.25, -0.55, 0.98], [-1.25, -0.42, 1.14], [0.55, -1.75, 1.3], [3.05, 0.9, 1.46], [-0.3, 0.92, 1.6]];
   const PALMS = [[-1.75, -1.05, 1.22, 1.0], [3.45, -0.15, 1.36, 0.82], [3.7, -1.3, 1.5, 0.9]];
   const PALM = { cw: 192, ch: 256, ax: 0.4033, ay: 0.9222, hf: 0.922 };
   function drawFavourites(age, end) {
     if (!ready(S.pin) || !ready(S.palm) || !ready(S.palmSh)) return false;
     const k = stay(age, end);
-    if (k <= 0) return false;
+    const pile = favpile.items(age, end);   // the postcards and envelopes that settle round the print (fav-pile.js)
+    if (k <= 0 && !pile.length) return false;
     const [fx, fz] = env.foot, list = [];
-    for (const [x, z, t0] of PINS) list.push({ kind: 'pin', x: fx + x, z: fz + z, t: age - t0 });
-    for (const [x, z, t0, s] of PALMS) list.push({ kind: 'palm', x: fx + x, z: fz + z, t: age - t0, s });
+    if (k > 0) {
+      for (const [x, z, t0] of PINS) list.push({ kind: 'pin', x: fx + x, z: fz + z, t: age - t0 });
+      for (const [x, z, t0, s] of PALMS) list.push({ kind: 'palm', x: fx + x, z: fz + z, t: age - t0, s });
+    }
+    for (const it of pile) list.push({ kind: 'pile', z: it.z, t: 1, draw: it.draw });
     list.sort((a, b) => a.z - b.z);
     for (const o of list) {
       if (o.t <= 0) continue;
+      if (o.kind === 'pile') { o.draw(); continue; }
       if (o.kind === 'pin') {
         // drops from above, turning, lands with a squash and a little bounce
         const T = 0.34, h0 = 1.3, hP = 0.36;
@@ -439,7 +446,7 @@ export function createProps(hero) {
         stand({ im: S.palm, sh: S.palmSh, cw: PALM.cw, ch: PALM.ch, ax: PALM.ax, ay: PALM.ay, hf: PALM.hf, x: o.x, z: o.z, h: 0.92 * o.s, sy: u, sx: 0.85 + 0.15 * u, shA: 0.3, tilt: Math.sin(age * 1.3 + o.x) * 0.02, clip: o.z < fz });
       }
     }
-    favcards.draw(age, end);   // the postcards and the stamp, on their way into the film (in front of everything)
+    if (k > 0) favcards.draw(age, end);   // the postcards and the stamp, on their way into the film (in front of everything)
     return true;
   }
 
@@ -453,11 +460,12 @@ export function createProps(hero) {
   sheets.stay = stayFilm.load; need.stay = ['stay']; need.flight = need.flight.concat('stay');   // (stay follows flight on the ring: its cells load while flight plays)
   const vset = createVenuesSet({ load, ready, ctx, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
   const favcards = createFavCards({ smooth, ctx, hero, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
+  const favpile = createFavPile({ smooth, clamp, ctx, sctx, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
   const pointsCells = createPoints({ root: ROOT, smooth, ctx, sctx, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
   const ticket = createTicket({ S, load, ready, clamp, smooth, back, sctx, ctx, hero, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
   sheets.ticket = ticket.load; need.ticket = ['ticket'];
   const table = createTable({ smooth, ctx, sctx, hero, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
-  const SCENES = { flight: { draw: drawFlight, tail: 1.7 }, ticket: { draw: ticket.draw, tail: ticket.tail }, points: { draw: drawCoins, tail: 4 }, table: { draw: table.draw, tail: 1 }, venues: { draw: drawVenues, tail: 1 }, favourites: { draw: drawFavourites, tail: 1 }, friends: { draw: friends.draw, tail: friends.tail } };
+  const SCENES = { flight: { draw: drawFlight, tail: 1.7 }, ticket: { draw: ticket.draw, tail: ticket.tail }, points: { draw: drawCoins, tail: 4 }, table: { draw: table.draw, tail: 1 }, venues: { draw: drawVenues, tail: 1 }, favourites: { draw: drawFavourites, tail: Math.max(1, favpile.tail) }, friends: { draw: friends.draw, tail: friends.tail } };
   SCENES.stay = { draw: stayFilm.draw, tail: 1 };   // (stay.js)
   let shows = [], freeze = null;
   return {
@@ -469,6 +477,7 @@ export function createProps(hero) {
     stop(clock) { for (const s of shows) if (s.end === Infinity) s.end = clock - s.t0; },
     sync(id, t0) { for (const s of shows) if (s.id === id && s.end === Infinity) s.t0 = t0; },   // a show on its film's own clock
     stayShadow: (e) => stayFilm.shadow(e),   // stay: the cloud's and the key's shadows for the stage light (stay.js)
+    pileDebug: () => favpile.debug(),
     debug() { return env && { qk: env.qk, quad: Array.from(env.quad), print: Array.from(env.print), foot: Array.from(env.foot), W, H,
       grid: [[0, 0.5], [0.3, 0.7], [0.5, 0.75], [0.7, 0.7], [0.5, 0.95], [0.9, 0.9], [0.4, 0.62]].map(([u, v]) => [u, v, ...env.floorAt(u * W, v * H)]),
       unit: env.project(env.foot[0], 1, env.foot[1])[1] - env.project(env.foot[0], 0, env.foot[1])[1] }; },
