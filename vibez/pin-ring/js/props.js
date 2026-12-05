@@ -6,6 +6,8 @@
 //   points      the rose-gold coins fall past at every depth: far ones small and a little soft, the middle ones sharp
 //               and casting a shadow on the page, near ones big and out of focus, all tumbling (32 frames of a turn)
 //   flight      (plane.js) the film's plane flies out of the picture on to the page and off across it
+//   stay        (stay.js) two of the film's clouds sail in from the page and are the bed's pillows; then the room key
+//               comes in from the page through the sun and lands on them
 //   table       the striped balloons rise out from behind the picture and drift up the page at three depths, the sun
 //               through their stripes throwing coloured shadows on the paper
 //   venues      brass posts spring up along the carpet as it rolls past them, their teal ropes swinging on like the
@@ -19,6 +21,7 @@
 
 import { createFriends } from './friends.js';
 import { createPlane } from './plane.js';
+import { createStay } from './stay.js';
 
 const ROOT = new URL('../img/', import.meta.url).href;
 const load = (src) => { const im = new Image(); im.decoding = 'async'; im.src = ROOT + src; im.decode?.().catch(() => {}); return im; };   // decoded off the main thread, before its first draw
@@ -587,7 +590,10 @@ export function createProps(hero) {
     sctx, ctx, hero, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
   sheets.city = friends.load; need.friends = ['city'];
   const plane = createPlane({ S, ready, smooth, ctx, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
+  const stayFilm = createStay({ S, load, ready, smooth, clamp, ctx, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
+  sheets.stay = stayFilm.load; need.stay = ['stay']; need.flight = need.flight.concat('stay');   // (stay follows flight on the ring: its cells load while flight plays)
   const SCENES = { flight: { draw: drawFlight, tail: 1.7 }, ticket: { draw: drawTicket, tail: 1 }, points: { draw: drawCoins, tail: 4 }, table: { draw: drawTable, tail: 6 }, venues: { draw: drawVenues, tail: 1 }, favourites: { draw: drawFavourites, tail: 1 }, friends: { draw: friends.draw, tail: friends.tail } };
+  SCENES.stay = { draw: stayFilm.draw, tail: 1 };   // (stay.js)
   let shows = [], freeze = null;
   return {
     start(id, clock) {
@@ -597,6 +603,7 @@ export function createProps(hero) {
     },
     stop(clock) { for (const s of shows) if (s.end === Infinity) s.end = clock - s.t0; },
     sync(id, t0) { for (const s of shows) if (s.id === id && s.end === Infinity) s.t0 = t0; },   // a show on its film's own clock
+    stayShadow: (e) => stayFilm.shadow(e),   // stay: the cloud's and the key's shadows for the stage light (stay.js)
     debug() { return env && { qk: env.qk, quad: Array.from(env.quad), print: Array.from(env.print), foot: Array.from(env.foot), W, H,
       grid: [[0, 0.5], [0.3, 0.7], [0.5, 0.75], [0.7, 0.7], [0.5, 0.95], [0.9, 0.9], [0.4, 0.62]].map(([u, v]) => [u, v, ...env.floorAt(u * W, v * H)]),
       unit: env.project(env.foot[0], 1, env.foot[1])[1] - env.project(env.foot[0], 0, env.foot[1])[1] }; },

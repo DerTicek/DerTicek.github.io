@@ -6,8 +6,10 @@
 // print's edges on to the paper (as motionwisp's films run on into their page), timed to what happens in the film:
 //   flight      (on the film's own clock) morning sky: cloud shadows drift over the paper, and the plane's shadow
 //               sweeps across the page as the plane flies into the picture, and races off ahead of it as it leaves
-//   stay        morning sun through the window up to the left: the curtains open, a four-paned patch of sun lies
-//               across the paper, a sheer curtain stirring in it and a palm outside swaying its fronds' shadow through it
+//   stay        (on the film's own clock) morning sun through the window up to the left: a cool half-light, then the
+//               curtains swish open and the sun lands hard, a four-paned patch of it across the paper, a sheer curtain
+//               stirring in it and a palm outside swaying its fronds' shadow through it; the film's clouds and its key
+//               come in from the page (stay.js) and their shadows cross the patch, seen only where the sun falls
 //   table       a sunny lunch: balloons drift up out of the picture (props.js), their stripes throwing teal light;
 //               when the glasses meet, the rosé's light rings out from them
 //   venues      (on the film's own clock) 19:00 to 19:30: each turn of the clock drops the light a step; at 19:30 the
@@ -45,6 +47,8 @@ uniform vec3 uRoomA, uRoomB;                                   // the page's col
 uniform vec3 uHead;                                            // the paper under the headline: x z, a radius that spans it
 uniform vec4 uPrint;                                           // the open print's picture: top centre (css px), height, width
 uniform float uLeft;                                           // the paper's x left of which the copy stands
+uniform vec4 uKeyA, uKeyB; uniform vec2 uKeyK;                 // stay: the key's shadow on the paper (a quad, css px), its strength, softness
+uniform vec4 uCloudSh;                                         // stay: the left cloud's shadow on the paper: x z, radius, strength
 float gSolid = 0.0;                                            // a cue drew something solid in front of the print here
 float gK = 1.0;                                                // the cue being drawn: how far up it is (1 on, falling to 0 as its print closes)
 
@@ -177,6 +181,17 @@ float palmSh(vec2 p, float t, float soft) {
   return max(sh, crown);
 }
 
+// a convex quad's signed distance (css px, negative inside), any winding
+float quadSd(vec2 p, vec2 a, vec2 b, vec2 c, vec2 d) {
+  float s = sign((b.x - a.x) * (c.y - a.y) - (b.y - a.y) * (c.x - a.x));
+  vec2 e0 = b - a, e1 = c - b, e2 = d - c, e3 = a - d;
+  float d0 = s * (e0.x * (p.y - a.y) - e0.y * (p.x - a.x)) / max(length(e0), 1e-3);
+  float d1 = s * (e1.x * (p.y - b.y) - e1.y * (p.x - b.x)) / max(length(e1), 1e-3);
+  float d2 = s * (e2.x * (p.y - c.y) - e2.y * (p.x - c.x)) / max(length(e2), 1e-3);
+  float d3 = s * (e3.x * (p.y - d.y) - e3.y * (p.x - d.x)) / max(length(e3), 1e-3);
+  return -min(min(d0, d1), min(d2, d3));
+}
+
 // a soft star of light (a glint)
 float star(vec2 d, float r) {
   float l = length(d);
@@ -217,21 +232,31 @@ void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec3 room, ino
     float sh2 = planeSh(lp2, 0.08 + 0.12 * e2 + px * 0.9) * band(a, 2.32, 3.4, 0.08);
     M *= mix(vec3(1.0), vec3(0.62, 0.69, 0.78), sh2 * (0.5 - 0.2 * e2));
   } else if (id < 1.5) {
-    // ---- stay: the morning sun through the window, the curtains drawing open ----
-    M *= vec3(0.93, 0.955, 0.965);
+    // ---- stay: the morning sun through the window (on the film's clock). A cool half-light while the curtains are
+    // drawn (a crack of sun between them; the cue's light is up by then); they swish open from the middle (0.28 - 0.88 s,
+    // bunching with a small overshoot) and the sun lands hard. The left cloud's shadow and the key's (stay.js) take the sun away as they
+    // pass, so they are seen only in it. As the print closes the curtains draw shut again (gK) ----
+    M *= mix(vec3(0.84, 0.88, 0.925), vec3(0.905, 0.935, 0.955), smooth01((a - 0.35) / 0.9));
     vec2 dl = vec2(0.823, -0.568), pl = vec2(0.568, 0.823);
     vec2 r = q - vec2(uFoot.x - 2.1, uFoot.y - 2.3);
     float al = dot(r, dl), ac = dot(r, pl) + 0.42 * al;
     float soft = 0.05 + 0.035 * max(al + 3.0, 0.0) + px;
-    float open = smooth01((a - 0.1) / 1.25);
+    float oc = clamp((a - 0.28) / 0.6, 0.0, 1.0) - 1.0;
+    float open = (1.0 + 1.9 * oc * oc * oc + 0.9 * oc * oc) * (a < 0.8 ? 1.0 : smooth01((gK - 0.12) / 0.7));
     float patch = band(al, -3.4, 3.4, soft) * band(ac, -1.6, 1.6, soft);
     float cur = 1.0 - smoothstep(open * 1.75 - 0.3, open * 1.75 + 0.3, abs(ac));   // drawn from the middle out
     float bars = (1.0 - exp(-sq(ac / (0.055 + soft * 0.6)))) * (1.0 - exp(-sq((al + 0.2) / (0.07 + soft * 0.6))));
     float sheer = 0.8 + 0.2 * sin(ac * 6.5 + 1.4 * sin(uTime * 0.8 + al * 0.7));
     float lit = patch * cur * bars * sheer;
     if (lit > 0.003) lit *= 1.0 - 0.72 * palmSh(vec2(al, ac), uTime, soft * 0.9 + 0.02) * smooth01((a - 0.5) / 0.8);   // the palm outside
+    if (lit > 0.003) {
+      float ksh = 0.0;
+      if (uKeyK.x > 0.001) ksh = (1.0 - smoothstep(-uKeyK.y, uKeyK.y, quadSd(css, uKeyA.xy, uKeyA.zw, uKeyB.xy, uKeyB.zw))) * uKeyK.x;
+      if (uCloudSh.w > 0.001) ksh = max(ksh, (1.0 - smoothstep(0.3, 1.0, length((q - uCloudSh.xy) / uCloudSh.z))) * uCloudSh.w);
+      lit *= 1.0 - ksh;
+    }
     M = mix(M, vec3(1.0), lit);
-    F *= 1.0 + vec3(0.22, 0.15, 0.05) * lit;
+    F *= 1.0 + vec3(0.32, 0.21, 0.07) * lit;
     // dust in the sunbeam
     vec2 g = css / 46.0; vec2 gi = floor(g);
     vec2 o = h22(gi); vec2 dp = (fract(g) - 0.5 - (o - 0.5) * 0.7) * 46.0;
@@ -490,13 +515,14 @@ function layer(hero, mode) {
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const U = {};
   ['uRes', 'uScale', 'uSize', 'uInvVP', 'uTime', 'uMode', 'uCueA', 'uCueB', 'uFoot', 'uAxes', 'uQ0', 'uQ1', 'uQ2', 'uQ3', 'uQK', 'uFilm',
-    'uRoomA', 'uRoomB', 'uHead', 'uPrint', 'uLeft'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+    'uRoomA', 'uRoomB', 'uHead', 'uPrint', 'uLeft', 'uKeyA', 'uKeyB', 'uKeyK', 'uCloudSh'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
   gl.uniform1f(U.uMode, mode);
   hero.appendChild(canvas);
   return { canvas, gl, U };
 }
 
 export const CUE = { flight: 0, stay: 1, table: 2, venues: 3, favourites: 4, friends: 5, ticket: 6, points: 7 };
+const NO_STAY = { key: [0, 0, 0, 0, 0, 0, 0, 0], kk: [0, 1], cloud: [0, 0, 1, 0] };   // stay: no shadows
 
 export function createStageLight(hero) {
   const shade = layer(hero, 0);
@@ -517,7 +543,8 @@ export function createStageLight(hero) {
   const show = (on) => { if (on === shown) return; shown = on; layers.forEach((L) => { L.canvas.style.visibility = on ? 'visible' : 'hidden'; }); };
   show(false);
   return {
-    // s: { time, invVP, a: [id, k, age], b: [id, k, age], roomA: [3], roomB: [3], foot, axes, quad: [8], qk, film: [3], head: [3], print: [4], left, fade }
+    // s: { time, invVP, a: [id, k, age], b: [id, k, age], roomA: [3], roomB: [3], foot, axes, quad: [8], qk, film: [3], head: [3], print: [4], left, fade,
+    //      stay: { key: [8] css quad, kk: [strength, softness], cloud: [x, z, r, strength] } (stay.js) }
     render(s) {
       const on = (s.a[1] > 0.001 || s.b[1] > 0.001) && s.fade > 0.001;
       show(on);
@@ -537,6 +564,9 @@ export function createStageLight(hero) {
         gl.uniform1f(U.uQK, s.qk); gl.uniform3fv(U.uFilm, s.film);
         gl.uniform3fv(U.uRoomA, s.roomA); gl.uniform3fv(U.uRoomB, s.roomB);
         gl.uniform3fv(U.uHead, s.head); gl.uniform4fv(U.uPrint, s.print); gl.uniform1f(U.uLeft, s.left);
+        const st = s.stay || NO_STAY;
+        gl.uniform4f(U.uKeyA, st.key[0], st.key[1], st.key[2], st.key[3]); gl.uniform4f(U.uKeyB, st.key[4], st.key[5], st.key[6], st.key[7]);
+        gl.uniform2f(U.uKeyK, st.kk[0], st.kk[1]); gl.uniform4fv(U.uCloudSh, st.cloud);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
     },

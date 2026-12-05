@@ -493,6 +493,7 @@ export function initRing(opts) {
     lights.props?.start(id, clock);
   }
   function cueOff() { lights.cues.forEach((q) => { q.target = 0; }); lights.props?.stop(clock); }
+  const ON_FILM_CLOCK = new Set(['flight', 'venues', 'stay', 'table', 'ticket']);   // (see stageFrame)
   const NO_ROOM = [0.93, 0.9, 0.85];
   const sv = new THREE.Vector3();
   const scr = (x, y, z) => { sv.set(x, y, z).project(camera); return [(sv.x * 0.5 + 0.5) * W, (-sv.y * 0.5 + 0.5) * H]; };
@@ -530,10 +531,10 @@ export function initRing(opts) {
     // the open print's film as it plays: its own time and the picture's push-in (friends.js hands its figures to it)
     const sf = shot && openIdx >= 0 && shot.c === cards[openIdx] ? shot : null;
     const film = sf ? { id: sf.clip.id, t: sf.pl.v.currentTime, zoom: sf.c.zoom, mix: sf.c.fullMix } : null;
-    // Book your flight and Reserve in real time run on their film's own clock while it plays (the plane's shadow
-    // races off with the plane; the page's ropes open with the film's, the door's warm floods the page on the film's
-    // warm frame); after that the cue's clock carries on from there
-    if (film && (film.id === 'venues' || film.id === 'flight') && film.t > 0 && !sf.pl.v.paused && !sf.pl.v.ended && !lights.freeze) {
+    // the films in ON_FILM_CLOCK run their cue on the film's own clock while it plays (the plane's shadow races off
+    // with the plane; the page's ropes open with the film's, the door's warm floods the page on the film's warm frame);
+    // after that the cue's clock carries on from there
+    if (film && ON_FILM_CLOCK.has(film.id) && film.t > 0 && !sf.pl.v.paused && !sf.pl.v.ended && !lights.freeze) {
       for (const q of lights.cues) if (q.id === CUE[film.id] && q.target === 1) q.t0 = clock - film.t;
       lights.props?.sync(film.id, clock - film.t);
     }
@@ -557,6 +558,7 @@ export function initRing(opts) {
     lights.light.render({
       time: clock, invVP: room.invVP.elements, a: cueV(A), b: cueV(B), roomA: A ? A.room : NO_ROOM, roomB: B ? B.room : NO_ROOM, foot, axes,
       quad: lights.quad, qk, film: lights.film, head: lights.head, print: lights.print, left: lights.left, fade,
+      stay: lights.props?.stayShadow({ film, qk, quad: lights.quad, foot, project: scr }) || null,   // (stay.js: its shadows in the sun)
     });
     // the pin on the open print, on screen (things behind the print pass behind it too): its tip, head centre, radius
     const pp = pinState.pos, pk = pinState.k ?? 1;
