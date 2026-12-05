@@ -4,7 +4,8 @@
 // this layer adds the film's things themselves, drawn from sprites rendered out of the films' own Blender scenes
 // (img/props/, img/coins/: the same models, materials and light):
 //   points      the rose-gold coins fall past at every depth: far ones small and a little soft, the middle ones sharp
-//               and casting a shadow on the page, near ones big and out of focus, all tumbling (32 frames of a turn)
+//               and casting a shadow on the page, near ones big and out of focus, all tumbling (32 frames of a turn);
+//               (points.js) four of them and the brass pound are the film's own, and fall on into the picture
 //   flight      (plane.js) the film's plane flies out of the picture on to the page and off across it
 //   stay        (stay.js) two of the film's clouds sail in from the page and are the bed's pillows; then the room key
 //               comes in from the page through the sun and lands on them
@@ -27,6 +28,7 @@ import { createPlane } from './plane.js';
 import { createStay } from './stay.js';
 import { createVenuesSet } from './venues-set.js';
 import { createFavCards } from './favcards.js';
+import { createPoints } from './points.js';
 
 const ROOT = new URL('../img/', import.meta.url).href;
 const load = (src) => { const im = new Image(); im.decoding = 'async'; im.src = ROOT + src; im.decode?.().catch(() => {}); return im; };   // decoded off the main thread, before its first draw
@@ -62,7 +64,7 @@ export function createProps(hero) {
   // sheets load once the page has settled (or at once when a film that needs them opens first)
   const S = {};
   const sheets = {
-    coins: () => { if (!S.coin) S.coin = [0, 1, 2, 3].map((i) => load(`coins/coin-${i}.webp`)).concat([load('coins/coin-shadow.webp')]); },
+    coins: () => { if (!S.coin) { S.coin = [0, 1, 2, 3].map((i) => load(`coins/coin-${i}.webp`)).concat([load('coins/coin-shadow.webp')]); pointsCells.load(); } },
     balloons: () => { if (!S.bal) S.bal = ['a0', 'a1', 'a2', 'ash'].map((i) => load(`props/balloon-${i}.webp`)); },
     posts: () => { if (!S.post) { S.post = load('props/post.webp'); S.postSh = load('props/post-sh.webp'); vset.want(false); } },
     clouds: () => { if (!S.cloud) { S.cloud = load('props/cloud.webp'); S.cloudB = load('props/cloud-blur.webp'); S.cloudSh = load('props/cloud-sh.webp'); S.plane = load('props/plane-cells.webp'); } },
@@ -95,10 +97,12 @@ export function createProps(hero) {
     coins.phone = phone;
   }
   function drawCoins(age, end) {
-    if (!S.coin || !S.coin.every(ready)) return false;
+    if (!S.coin || !S.coin.every(ready)) return pointsCells.draw(age, end);
     const D = 0.085 * Math.min(W, 1.1 * H), phone = coins.phone();
-    let any = false;
+    let any = false, film = false;
     for (const c of coins) {
+      // the film's own coins (points.js) fall at the picture's depth: behind the near ones, in front of the rest
+      if (!film && c.depth >= 2) { film = true; if (pointsCells.draw(age, end)) any = true; }
       if (phone && c.phoneSkip) continue;
       const t = age - c.t;
       if (t < 0 || c.t > end) continue;
@@ -122,6 +126,7 @@ export function createProps(hero) {
       ctx.setTransform(cos, sin, -sin, cos, x * dpr, y * dpr);
       ctx.drawImage(S.coin[L], sx, sy, cell, cell, -size / 2, -size / 2, size, size);
     }
+    if (!film && pointsCells.draw(age, end)) any = true;
     return any;
   }
 
@@ -546,6 +551,7 @@ export function createProps(hero) {
   sheets.stay = stayFilm.load; need.stay = ['stay']; need.flight = need.flight.concat('stay');   // (stay follows flight on the ring: its cells load while flight plays)
   const vset = createVenuesSet({ load, ready, ctx, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
   const favcards = createFavCards({ smooth, ctx, hero, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
+  const pointsCells = createPoints({ root: ROOT, smooth, ctx, sctx, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
   const SCENES = { flight: { draw: drawFlight, tail: 1.7 }, ticket: { draw: drawTicket, tail: 1 }, points: { draw: drawCoins, tail: 4 }, table: { draw: drawTable, tail: 6 }, venues: { draw: drawVenues, tail: 1 }, favourites: { draw: drawFavourites, tail: 1 }, friends: { draw: friends.draw, tail: friends.tail } };
   SCENES.stay = { draw: stayFilm.draw, tail: 1 };   // (stay.js)
   let shows = [], freeze = null;
