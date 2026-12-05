@@ -21,9 +21,8 @@
 //               come up (props.js)
 //   friends     a warm evening light; the film's white city rises out of the paper round the print and the friends
 //               walk out of its streets and hop up into the picture, where the film carries on with them (friends.js)
-//   ticket      the scanner's line runs down the page as the ticket comes up; then the house lights dip, three soft
-//               beams sweep the haze from behind the print (the stage), a crowd in front of it holds phones up
-//               (props.js) and a follow spot finds the headline
+//   ticket      (on the film's own clock) the room stays the warm peach: S16's calendar lies on the paper and its
+//               16th flies into the picture as the ticket (props.js, ticket.js); only a soft warmth comes up with it
 //   points      the film's own coins fall past at every depth, tumbling, the near ones out of focus (props.js)
 // The open print is the one thing the cue never touches: it is the screen, and in a dark room it glows.
 //
@@ -410,50 +409,10 @@ void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec3 room, ino
     // friends walk off the page into the film (the city, the friends and the hand-off: friends.js) ----
     F *= 1.0 + vec3(0.04, 0.035, 0.02) * smooth01(a / 0.5);
   } else if (id < 6.5) {
-    // ---- ticket: the scanner reads the ticket as it comes up out of the phone (its line runs down the page); then
-    // the house goes down and the show starts: moving heads through the haze, pumping on the beat, a crowd in front
-    // with their phones up, and a follow spot finds the headline ----
-    float ts = (a - 0.12) / 0.8;
-    if (ts > -0.1 && ts < 1.2) {
-      float ys = mix(-0.04, 1.04, ts) * uSize.y, dy = css.y - ys;
-      float line = exp(-dy * dy / (uSize.y * uSize.y * 0.000008));
-      float glow = exp(-abs(dy) / (uSize.y * 0.025));
-      float k = band(ts, 0.0, 1.0, 0.03);
-      F *= 1.0 + vec3(0.2, 0.62, 0.5) * (line * 0.8 + glow * 0.16) * k;
-      M = mix(M, vec3(1.0), line * k * 0.6);
-    }
-    float ok = a - 0.98;
-    F *= 1.0 + vec3(0.04, 0.14, 0.1) * (ok > 0.0 ? exp(-ok / 0.25) * smoothstep(0.0, 0.05, ok) : 0.0);
-    // the house lights dip (a little: it stays the page), the haze takes three soft beams from behind the stage
-    float low = smooth01((a - 1.05) / 0.7);
-    vec3 house = mix(vec3(0.80, 0.76, 0.85), vec3(0.88, 0.85, 0.89), uv.y) * (1.0 - 0.1 * smoothstep(0.3, 1.0, vig));
-    M *= mix(vec3(1.0), house, low);
-    float show = smooth01((a - 1.3) / 0.7);
-    float bt = max(a - 1.3, 0.0) / 0.5;
-    float pump = 0.82 + 0.18 * exp(-fract(bt) * 3.5);
-    float smoke = 0.6 + 0.4 * fbm(vec3(css / (uSize.y * 0.25) + vec2(uTime * 0.05, -uTime * 0.08), uTime * 0.12));
-    vec3 beams = vec3(0.0);
-    vec2 stage = vec2(uPrint.x, uPrint.y + uPrint.z * 0.5);
-    for (int k = 0; k < 3; k++) {
-      float fk = float(k);
-      vec3 col = k == 0 ? vec3(0.1, 0.6, 0.55) : k == 1 ? vec3(0.72, 0.36, 0.5) : vec3(0.42, 0.34, 0.68);
-      vec2 src = vec2(stage.x + (fk - 1.0) * uPrint.w * 0.9, -0.04 * uSize.y);
-      float ang = 0.3 * sin(a * (0.55 + 0.1 * fk) + fk * 2.1) + (fk - 1.0) * 0.22;
-      vec2 dir = vec2(sin(ang), cos(ang)), v = css - src;
-      float al = dot(v, dir), ac = abs(v.x * dir.y - v.y * dir.x);
-      float hw = al * 0.055;
-      float cone = (1.0 - smoothstep(hw * 0.35, hw * 1.2, ac)) * smoothstep(0.0, uSize.y * 0.05, al);
-      beams += col * cone * exp(-al / (uSize.y * 1.1)) * smoke;
-    }
-    F *= 1.0 + beams * 0.38 * show * pump;
-    // a follow spot finds the headline
-    float fs = smooth01((a - 2.3) / 0.6);
-    float dh = length(q - uHead.xy) / uHead.z;
-    float pool = (1.0 - smoothstep(0.75, 1.15, dh)) * fs;
-    M = mix(M, vec3(1.0), pool * 0.7);
-    F *= 1.0 + vec3(0.08, 0.07, 0.05) * pool;
-    // (the crowd in front of the stage is props.js: crisp, at the screen's resolution)
-    dark = max(dark, low * 0.4);
+    // ---- ticket: the room stays the page's warm peach (Adrian, 5 Dec, on the old show of beams and a crowd: "pls
+    // completely remake this"). S16's calendar, the ticket's flight into the picture, the card, the padlock, the
+    // click's teal ripple and the gate's flash on close are the film's own things: props.js (ticket.js) ----
+    F *= 1.0 + vec3(0.03, 0.025, 0.015) * smooth01(a / 0.6);
   } else {
     // ---- points: the film's coins fall past at every depth (props.js); the room takes a jeweller's light ----
     float on = smooth01(a / 0.5);

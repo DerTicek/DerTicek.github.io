@@ -19,6 +19,9 @@
 //               (favcards.js) the two postcards and the stamp come from the page's side into the film
 //   friends     (friends.js) the film's white city rises round the print; the friends walk out of it and hop up into
 //               the picture, handed over to the film on its own clock
+//   ticket      (ticket.js) S16's March calendar lies on the paper beside the print; its 16th is torn off, flips over
+//               (its back is the ticket) and dives into the picture, where the film slips it into the phone; the card
+//               is tossed in, the padlock dropped, its click a teal ripple through the paper; the gate's flash on close
 // Two canvases over the stage light: the shadows (multiply) and the things (normal). Everything is a function of the
 // cue's age, so a frame can be drawn for any moment (tests: stageCue). Things in the air keep moving out of the
 // picture when their film closes (no new ones start); things standing on the paper sink back into it.
@@ -29,6 +32,7 @@ import { createStay } from './stay.js';
 import { createVenuesSet } from './venues-set.js';
 import { createFavCards } from './favcards.js';
 import { createPoints } from './points.js';
+import { createTicket } from './ticket.js';
 
 const ROOT = new URL('../img/', import.meta.url).href;
 const load = (src) => { const im = new Image(); im.decoding = 'async'; im.src = ROOT + src; im.decode?.().catch(() => {}); return im; };   // decoded off the main thread, before its first draw
@@ -486,61 +490,6 @@ export function createProps(hero) {
     return true;
   }
 
-  // ---------- ticket: the crowd in front of the stage ----------
-  // The open print is the stage: a low crowd stands in front of it, two rows, the back one smaller and lighter, some
-  // with an arm up and a phone glowing, bobbing on the beat (0.5 s). Drawn crisp at the screen's resolution; it fades
-  // out towards its ends so it never runs into the page's controls.
-  const CROWD = (() => {
-    const r = rng(41), list = [];
-    for (let row = 0; row < 2; row++) for (let i = 0; i < 22; i++) {
-      list.push({ row, x: (i + 0.5 + (r() - 0.5) * 0.5 + row * 0.5) / 22, h: 0.88 + 0.24 * r(), ph: r() * 0.25,
-        arm: r() < (row ? 0.34 : 0.22) ? (r() < 0.5 ? -1 : 1) : 0, phone: r() < 0.7, sw: r() * 6.28, w: 0.92 + 0.16 * r() });
-    }
-    return list;
-  })();
-  function drawTicket(age, end, sh) {
-    const k = stay(age, end) * smooth((age - 1.1) / 0.6);
-    if (k <= 0 || !env.print[2]) return age < 1.2 || end === Infinity;
-    const phone = W < 760, P = printOf(sh), [px] = P;
-    const span = phone ? W * 0.62 : Math.min(W * 0.3, P[3] * 1.9), x0 = px - span;
-    const bt = Math.max(age - 1.3, 0) / 0.5;
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    for (const row of [1, 0]) {
-      const U = H * (phone ? 0.05 : 0.062) * (row ? 0.8 : 1), floor = phone ? Math.min(H, P[1] + P[2] + H * 0.03) : H;   // phones: the stage runs on below the screen
-      const base = floor + U * (1 - k) * 1.2 + (row ? -U * 0.42 : U * 0.06);
-      ctx.fillStyle = row ? '#8b7f9c' : '#41364f';
-      for (const c of CROWD) {
-        if (c.row !== row) continue;
-        const x = x0 + c.x * span * 2, edge = Math.min(1, Math.min(x - x0, x0 + span * 2 - x) / (span * 0.35));
-        if (edge <= 0) continue;
-        const beat = Math.pow(Math.max(Math.sin((bt + c.ph) * 6.2832), 0), 2) * U * 0.06 * (age > 1.3 ? 1 : 0);
-        const h = U * c.h, y = base - beat, hw = U * 0.2 * c.w, hr = U * 0.135;
-        ctx.globalAlpha = edge;
-        ctx.beginPath();
-        ctx.roundRect(x - hw, y - h * 0.66, hw * 2, h, hw * 0.9);                 // shoulders
-        ctx.moveTo(x + hr, y - h * 0.8); ctx.arc(x, y - h * 0.8, hr, 0, 6.2832);  // head
-        ctx.fill();
-        if (c.arm && age > 1.35) {
-          const sw = 0.22 * Math.sin(age * 3.14159 + c.sw), sx = x + c.arm * hw * 0.62, sy = y - h * 0.58;
-          const hx = sx + c.arm * U * 0.1 + Math.sin(sw) * U * 0.3, hy = sy - U * 0.62 * Math.cos(sw);
-          ctx.strokeStyle = ctx.fillStyle; ctx.lineCap = 'round'; ctx.lineWidth = U * 0.11;
-          ctx.beginPath(); ctx.moveTo(sx, sy); ctx.lineTo(hx, hy); ctx.stroke();
-          if (c.phone) {   // the phone's screen, lit
-            const pw = U * 0.1, phh = U * 0.17;
-            ctx.save(); ctx.translate(hx, hy - phh * 0.45); ctx.rotate(Math.sin(sw) * 0.4);
-            ctx.shadowColor = 'rgba(160,255,225,0.9)'; ctx.shadowBlur = U * 0.28 * dpr;
-            ctx.fillStyle = `rgba(220,255,240,${0.75 + 0.25 * Math.sin(age * 2 + c.sw)})`;
-            ctx.beginPath(); ctx.roundRect(-pw / 2, -phh / 2, pw, phh, pw * 0.25); ctx.fill();
-            ctx.restore();
-            ctx.fillStyle = row ? '#8b7f9c' : '#41364f';
-          }
-        }
-      }
-    }
-    ctx.globalAlpha = 1;
-    return true;
-  }
-
   // ---------- the shows ----------
   // friends (See who's out) lives in friends.js: it gets the same helpers
   const friends = createFriends({ S, load, ready, clamp, smooth, back, stand, blob, floorPath, clipPrint, hidePin, stay,
@@ -552,7 +501,9 @@ export function createProps(hero) {
   const vset = createVenuesSet({ load, ready, ctx, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
   const favcards = createFavCards({ smooth, ctx, hero, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
   const pointsCells = createPoints({ root: ROOT, smooth, ctx, sctx, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
-  const SCENES = { flight: { draw: drawFlight, tail: 1.7 }, ticket: { draw: drawTicket, tail: 1 }, points: { draw: drawCoins, tail: 4 }, table: { draw: drawTable, tail: 6 }, venues: { draw: drawVenues, tail: 1 }, favourites: { draw: drawFavourites, tail: 1 }, friends: { draw: friends.draw, tail: friends.tail } };
+  const ticket = createTicket({ S, load, ready, clamp, smooth, back, sctx, ctx, hero, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
+  sheets.ticket = ticket.load; need.ticket = ['ticket'];
+  const SCENES = { flight: { draw: drawFlight, tail: 1.7 }, ticket: { draw: ticket.draw, tail: ticket.tail }, points: { draw: drawCoins, tail: 4 }, table: { draw: drawTable, tail: 6 }, venues: { draw: drawVenues, tail: 1 }, favourites: { draw: drawFavourites, tail: 1 }, friends: { draw: friends.draw, tail: friends.tail } };
   SCENES.stay = { draw: stayFilm.draw, tail: 1 };   // (stay.js)
   let shows = [], freeze = null;
   return {
