@@ -133,11 +133,16 @@
     <canvas class="hero-gl" aria-hidden="true"></canvas>
     <div class="hero-in wrap">
       <div class="hero-copy">
-        <h1 class="h1">
-          <span class="line"><span>Own your night<span class="stop is-pending">.</span></span></span>
-          <span class="line lo"><span>And your next trip.</span></span>
-        </h1>
-        <p class="lede">One app for <span class="nw">going out and travel:</span> find what’s on, book it, <span class="nw">meet your friends</span> and earn as you go.</p>
+        <!-- the headline is the room's: each film has its own, the bare paper the brand's (js/headline.js adds the films') -->
+        <div class="hl">
+          <h1 class="h1 hl-v is-on" data-v="paper">
+            <span class="line"><span>Own your night<span class="stop is-pending">.</span></span></span>
+            <span class="line lo"><span>And your next trip.</span></span>
+          </h1>
+        </div>
+        <div class="ledes">
+          <p class="lede hl-v is-on" data-v="paper">One app for <span class="nw">going out and travel:</span> find what’s on, book it, <span class="nw">meet your friends</span> and earn as you go.</p>
+        </div>
         <div class="hero-act">
           <div class="badges">
             <a href="#get" aria-label="Download on the App Store"><img src="../assets/brand/badge-ios.svg" alt="Download on the App Store" width="120" height="40"></a>

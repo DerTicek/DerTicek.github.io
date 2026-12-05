@@ -227,7 +227,7 @@ const rippleVert = /* glsl */`
 
 // ---------- the ring ----------
 export function initRing(opts) {
-  const { hero, canvas, stage, caption, index, reduced = false, onLand = () => {}, onFront = () => {} } = opts;
+  const { hero, canvas, stage, caption, index, reduced = false, onLand = () => {}, onFront = () => {}, onRoom = () => {} } = opts;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
@@ -410,6 +410,24 @@ export function initRing(opts) {
     if (room.blooms.length >= 2) { const b = room.blooms.shift(); room.base = b.col; room.ink = b.ink; }
     room.blooms.push({ col, ink, x, z, t0: clock, seed: Math.random() * 40 });
     if (!reduced) ripple(x, z, 1.05, 0.2, ink);   // the beat it starts on, in its own ink
+    // the page's headline is the room's: it is reprinted as this front passes under it (js/headline.js)
+    onRoom(tone === PAPER ? 'paper' : Object.keys(TONES).find((k) => TONES[k] === tone), { ink: tone.ink, from: scr(x, 0, z), reach: (px, py) => reachAt(x, z, px, py) });
+  }
+  // how long until a bloom that starts now at (x, z) reaches the paper under a hero pixel (s): the floor point the room
+  // light draws there (roomlight.js, above the horizon the paper's far edge), its front without the ragged edge
+  function reachAt(x, z, px, py) {
+    if (reduced) return 0;
+    const nx = px / W * 2 - 1, ny = 1 - py / H * 2;
+    ray0.set(nx, ny, -1).unproject(camera); ray1.set(nx, ny, 1).unproject(camera);
+    const dx = ray1.x - ray0.x, dy = ray1.y - ray0.y, dz = ray1.z - ray0.z;
+    let qx, qz;
+    if (dy < -1e-5) { const t = -ray0.y / dy; qx = ray0.x + dx * t; qz = ray0.z + dz * t; }
+    else { const l = Math.hypot(dx, dz) || 1; qx = ray0.x + dx / l * 600; qz = ray0.z + dz / l * 600; }
+    const d = Math.min(600, Math.hypot(qx - x, qz - z));
+    if (bloomR(BLOOM_T) <= d) return BLOOM_T;
+    let lo = 0, hi = BLOOM_T;
+    for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2; if (bloomR(m) < d) lo = m; else hi = m; }
+    return hi;
   }
   const roomAt = (x, z) => {
     let c = room.base;
@@ -1300,6 +1318,7 @@ export function initRing(opts) {
     openRect: () => (openIdx >= 0 && cards[openIdx].open.x > 0.6 ? filmRect(cards[openIdx]) : null),   // the open print's picture (viewport px; tests)
     playFilm() { bringToFront(frontIndex(), FILM); },
     propsDebug() { return lights.props?.debug(); },
+    reach: (x, z, px, py) => reachAt(x, z, px, py),   // tests: s until a bloom from (x, z) reaches a hero pixel
     get film() { return shot ? { id: shot.clip.id, t: shot.pl.v.currentTime, ended: shot.pl.v.ended || !!(shot.c.coda && shot.pl.v.paused && shot.pl.v.currentTime >= shot.c.coda.at - 1 / 60) } : null; },   // tests: the open print's film now (ended: at its end, or waiting there on its coda)
     get coda() { const c = cards.find((q) => q.coda); return c ? { i: c.i, t: c.coda.pl.v.currentTime, going: !!c.coda.going, fading: !!c.coda.fading, mix: c.fullMix, open: c.open.x } : null; },   // tests: a print's coda now (ring.js codaFrame)
     holdFilm(t) {   // tests: hold the open print's film at time t (null: let it go on)

@@ -1,5 +1,6 @@
 // VIBEZ · Paper Studio · app home: hero ring, plates that land, the scrubbed film chapter, chapter grounds.
 import { initRing } from './ring.js';
+import { createHeadline } from './headline.js';   // the headline is the room's: it is reprinted on each film's colour wave
 import { smoothScroll } from './paper.js';   // (below the hero: js/home-story.js)
 import { openPlayer } from '../../assets/js/player.js';
 await window.VZLoader?.idle;   // the loading screen's paper comes in first: the page's heavy start (WebGL, shaders) waits for a still moment (assets/loader/)
@@ -25,7 +26,7 @@ if (reduced) {
   landStop(); h1.classList.add('is-set');
 } else gate.then(() => {
   gsap.from(h1.querySelectorAll('.line > span'), { yPercent: 108, duration: 1.15, ease: 'expo.out', stagger: 0.12, delay: 0.1, onComplete: () => h1.classList.add('is-set') });
-  gsap.from(['.lede', '.hero-act'], { opacity: 0, y: 10, duration: 1.1, ease: 'power3.out', stagger: 0.1, delay: 0.6 });
+  gsap.from(['.ledes', '.hero-act'], { opacity: 0, y: 10, duration: 1.1, ease: 'power3.out', stagger: 0.1, delay: 0.6 });
   gsap.from(['.mast-id', '.mast-main', '.mast-more', '.mast-cta', '.mast-menu'], { opacity: 0, duration: 1.2, ease: 'power2.out', stagger: 0.07, delay: 0.25 });
   gsap.from('.ring-index', { opacity: 0, duration: 0.8, ease: 'power2.out', delay: 2.4 });
 });
@@ -56,6 +57,8 @@ function onFront(i) {
   roll.finished.then(() => { old.remove(); roll.cancel(); }).catch(() => {});
 }
 
+const headline = createHeadline({ hero, reduced });
+let headlineOn = false;   // (the ring's first room, set as it boots, is not a change)
 let ring = null;
 try {
   ring = initRing({
@@ -69,7 +72,10 @@ try {
     reduced,
     onLand: landStop,
     onFront,
+    onRoom: (id, info) => { if (headlineOn) headline.to(id, info); },
   });
+  headlineOn = true;
+  window.__headline = headline;   // (tests)
 } catch (err) {
   console.warn('ring unavailable', err);
   hero.classList.add('no-gl'); landStop();
