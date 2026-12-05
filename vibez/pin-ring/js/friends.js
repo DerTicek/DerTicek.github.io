@@ -14,9 +14,13 @@
 // inside is the film's and the half outside is the page's, and there is never a second copy. Before that, the page
 // figures (img/props/friends-walk.webp, the same friends in the same light, 8 turns, seen from the page camera's
 // 17.5 deg) are sized so that, standing at the take-off, they are as tall as the film's first cell.
+// Their routes (5 Dec, friends-route.js): each one's dashed route is drawn behind it as it walks out of its street and
+// along the city's front, climbs the print's foot into the picture, where the film's own dashes carry it on to the
+// guitar, and is eaten again from the street end as they set off there.
 // Everything else is a function of the cue's age (tests: stageCue holds both clocks at the age).
 
 import { FRIENDS } from './friends-data.js';
+import { createRoute } from './friends-route.js';
 
 const NAMES = ['friend1', 'friend2', 'friend3', 'friend4'];
 // each friend on the page: side (-1 left of the print, 1 right), when it steps out (cue s), the street it comes
@@ -37,6 +41,7 @@ export function createFriends(k) {
   const { S, load, ready, clamp, smooth, back, stand, sctx, ctx, hero } = k;
   const W_ = FRIENDS.walk, X_ = FRIENDS.cross;
   let env = null, dpr = 1, W = 1, H = 1;
+  const route = createRoute(k);   // (friends-route.js: each one's dashed route from its street into the film)
 
   // ---------- the open print's picture: the unit square (u right, v up) on screen, a homography ----------
   let Hm = null, quadKey = '';
@@ -172,12 +177,16 @@ export function createFriends(k) {
     // the take-off: where a launch from rest, at an even push, reaches the film's first cell at the film's own speed
     const v = [((s1[0] + s1[2]) - (s[0] + s[2])) / 2 * 60, (s1[3] - s[3]) * 60];
     const T0 = env.floorAt((s[0] + s[2]) / 2 - v[0] * TAKE / 2, s[3] - v[1] * TAKE / 2), T = [T0[0] + P.side * P.off[0], T0[1] + P.off[1]];
+    const lead = NAMES.find((n) => PLAN[n].side === P.side && !PLAN[n].off[0] && !PLAN[n].off[1]);
+    if (lead !== nm && lead) { const L0 = path(lead).T; T0[0] = L0[0]; T0[1] = L0[1]; }   // (the front line is the lead's)
     const plaza = Math.max(0.95, hw + 0.32);
     // the street lines (cell edges) beside the plaza, outward
     const edge = P.side < 0 ? Math.floor((fx - plaza) / CC) * CC : Math.ceil((fx + plaza) / CC) * CC;
     const sx = edge + P.side * P.street * CC;
-    const z0 = fz - 0.2 - P.back * CC, zm = Math.max(T[1] + 0.14, fz + 0.12);
-    return { pts: [[sx, z0], [sx, zm - 0.1], [sx + (T[0] - sx) * 0.35, zm], [T[0] - P.side * 0.06, T[1] + 0.03], [T[0], T[1]]], T, s };
+    // (5 Dec, the routes: down its street to one line along the city's front, shared by everyone on its side, along it
+    // towards the print, and a step up to the take-off: the route it leaves on the paper is the way it walked)
+    const z0 = fz - 0.2 - P.back * CC, zA = Math.max(T0[1] + 0.03, fz + 0.05), dir = Math.sign(T[0] - sx), r = 0.07;
+    return { pts: [[sx, z0], [sx, zA - r], [sx + dir * r, zA], [T[0] - dir * 0.1, zA], [T[0], T[1]]], T, s, zA };
   }
   function along(pts, u) {     // a point and its heading at fraction u of a polyline's length
     let L = 0; const seg = [];
@@ -224,7 +233,7 @@ export function createFriends(k) {
     const cells = cellsOf(nm), n = X_.cut0 + tau * 30;
     if (n > cells[cells.length - 1][0] + 0.25) return null;            // wholly inside the picture: the film has it
     let c = cells[0];
-    for (const cc of cells) if (Math.abs(cc[0] - n) < Math.abs(c[0] - n)) c = cc;
+    for (const cc of cells) if (cc[0] <= n + 1e-4) c = cc;   // the frame that has begun (the video shows it; the nearest one ran half a frame ahead)
     return { nm, mode: 'cross', c };
   }
 
@@ -307,6 +316,29 @@ export function createFriends(k) {
     if (Hm) for (const nm of NAMES) {
       const f = friendAt(nm, tau, kk, mixIn);
       if (f && (f.mode === 'walk' || (qk > 0.95 && end === Infinity))) people.push(f);
+    }
+    // their routes, on the paper under everything (and on the print's rim, under the friends crossing it)
+    if (Hm) {
+      const walks = NAMES.map((nm) => {
+        const P = PLAN[nm], tm = tMeet(nm), tTake = tm - TAKE, u = clamp((tau - P.t) / (tTake - CROUCH - P.t));
+        const pth = path(nm), e = tau < P.t ? 0 : u < 1 ? u * u * (3 - 2 * u) * 0.35 + u * 0.65 : 1, a = along(pth.pts, e);
+        return { nm, pth, tm, tTake, crouch: CROUCH, e, at: [a.x, a.z] };
+      });
+      // (a block's shadow on the paper: its foot swept along the light, LD per unit of its height; the dashes under it
+      // are darkened as the shadow canvas darkens the paper, since they are drawn over it)
+      const shade = (x, z) => {
+        let d = 0;
+        for (const b of city) {
+          const h = b.h * rise(b, age) * kk;
+          if (h <= 0.002) continue;
+          const vx = LD[0] * h, vz = LD[1] * h;
+          let t0 = Math.max(0, (x - b.x1) / vx), t1 = Math.min(1, (x - b.x0) / vx);
+          t0 = Math.max(t0, (z - b.z0) / vz); t1 = Math.min(t1, (z - b.z1) / vz);
+          if (t1 >= t0) d = Math.max(d, clamp(rise(b, age) * kk));
+        }
+        return 1 - 0.27 * d;
+      };
+      route.draw({ env, ctx, dpr, tau, uv2s, film2s, zoom, Hm, alpha: kk * mixIn, rimOn: qk > 0.95 && end === Infinity, friends: walks, shade });
     }
     // the city, far to near, the friends among the blocks where they walk; the blocks behind the print go behind it
     sctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
