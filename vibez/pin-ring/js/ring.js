@@ -493,7 +493,7 @@ export function initRing(opts) {
     lights.props?.start(id, clock);
   }
   function cueOff() { lights.cues.forEach((q) => { q.target = 0; }); lights.props?.stop(clock); }
-  const ON_FILM_CLOCK = new Set(['flight', 'venues', 'stay', 'table', 'ticket']);   // (see stageFrame)
+  const ON_FILM_CLOCK = new Set(['flight', 'venues', 'stay', 'table', 'ticket', 'favourites']);   // (see stageFrame)
   const NO_ROOM = [0.93, 0.9, 0.85];
   const sv = new THREE.Vector3();
   const scr = (x, y, z) => { sv.set(x, y, z).project(camera); return [(sv.x * 0.5 + 0.5) * W, (-sv.y * 0.5 + 0.5) * H]; };

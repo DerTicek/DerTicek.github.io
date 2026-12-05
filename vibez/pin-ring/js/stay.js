@@ -117,7 +117,7 @@ export function createStay(k) {
     const cells = STAY[v];
     const now = env.quad && env.qk >= 0.95 ? timeNow(age, end) : null;
     if (now && now.a > 0.01) {
-      const i = Math.round(now.t * STAY.fps);
+      const i = Math.floor(now.t * STAY.fps + 1e-4);   // the frame that has begun at t (rounding ran the page a frame ahead of the film for half of each frame)
       setQuad(env.quad, now.zoom);
       const list = ORDER.filter((nm) => cells[nm][i]);
       if (list.length) {
@@ -154,7 +154,7 @@ export function createStay(k) {
   function shadow(e) {
     const film = e.film && e.film.id === 'stay' ? e.film : null;
     if (!film || !(e.qk >= 0.95) || !e.project) return null;
-    const i = Math.round(film.t * STAY.fps), tr = STAY.track[variant()];
+    const i = Math.floor(film.t * STAY.fps + 1e-4), tr = STAY.track[variant()];
     const kt = tr.keycard[i], ct = tr.pillow0[i];
     if (!kt && !ct) return null;
     const [fx, fz, , fs] = e.foot;

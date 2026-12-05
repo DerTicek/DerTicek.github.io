@@ -62,7 +62,7 @@ export function createVenuesSet(k) {
     zoom = film ? film.zoom : 1;
     if (held) return { i: Math.round(age * 60), a: 1 };
     if (!film) return null;
-    return { i: Math.round(film.t * 60), a: film.mix };   // as the picture fades in from the tile, so does the page's
+    return { i: Math.floor(film.t * 60 + 1e-4), a: film.mix };   // as the picture fades in from the tile, so does the page's
   }
   // the film's warm veil on its last frames (venues.py: none on film frame 1401, half on 1402, all on 1403)
   const veil = (i) => Math.min(1, Math.max(0, (i - VSET.hold - 172) / 4));

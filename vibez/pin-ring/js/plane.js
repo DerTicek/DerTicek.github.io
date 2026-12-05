@@ -56,7 +56,7 @@ export function createPlane(k) {
     zoom = film ? film.zoom : 1;
     if (held) return { i: Math.round(age * 60), a: 1 };
     if (!film) return null;
-    return { i: Math.round(film.t * 60), a: smooth((film.mix - 0.85) / 0.13) };
+    return { i: Math.floor(film.t * 60 + 1e-4), a: smooth((film.mix - 0.85) / 0.13) };   // the frame that has begun at t (rounding ran the page a frame ahead of the film for half of each frame)
   }
   function draw(age, end) {
     env = k.env(); dpr = k.dpr(); W = k.W(); H = k.H();

@@ -14,7 +14,8 @@
 //               the camera rushes in the film's set grows out past every edge; brass posts spring up along the carpet
 //               as it rolls past them, their teal ropes swinging on like the film's; they swing open with the film's,
 //               and give way to the film's set and the door's warm as the camera rushes in
-//   favourites  the map's pins drop on to the page's map with a bounce, and paper palms come up on its shore
+//   favourites  the map's pins drop on to the page's map with a bounce, and paper palms come up on its shore;
+//               (favcards.js) the two postcards and the stamp come from the page's side into the film
 //   friends     (friends.js) the film's white city rises round the print; the friends walk out of it and hop up into
 //               the picture, handed over to the film on its own clock
 // Two canvases over the stage light: the shadows (multiply) and the things (normal). Everything is a function of the
@@ -25,6 +26,7 @@ import { createFriends } from './friends.js';
 import { createPlane } from './plane.js';
 import { createStay } from './stay.js';
 import { createVenuesSet } from './venues-set.js';
+import { createFavCards } from './favcards.js';
 
 const ROOT = new URL('../img/', import.meta.url).href;
 const load = (src) => { const im = new Image(); im.decoding = 'async'; im.src = ROOT + src; im.decode?.().catch(() => {}); return im; };   // decoded off the main thread, before its first draw
@@ -64,7 +66,7 @@ export function createProps(hero) {
     balloons: () => { if (!S.bal) S.bal = ['a0', 'a1', 'a2', 'ash'].map((i) => load(`props/balloon-${i}.webp`)); },
     posts: () => { if (!S.post) { S.post = load('props/post.webp'); S.postSh = load('props/post-sh.webp'); vset.want(false); } },
     clouds: () => { if (!S.cloud) { S.cloud = load('props/cloud.webp'); S.cloudB = load('props/cloud-blur.webp'); S.cloudSh = load('props/cloud-sh.webp'); S.plane = load('props/plane-cells.webp'); } },
-    map: () => { if (!S.pin) { S.pin = load('props/pin.webp'); S.palm = load('props/palm.webp'); S.palmSh = load('props/palm-sh.webp'); S.cards = [load('props/card-ines.webp'), load('props/card-theo.webp')]; } },
+    map: () => { if (!S.pin) { S.pin = load('props/pin.webp'); S.palm = load('props/palm.webp'); S.palmSh = load('props/palm-sh.webp'); favcards.load(); } },
   };
   const need = { flight: ['clouds'], points: ['coins'], table: ['balloons'], venues: ['posts'], favourites: ['map'] };
   const want = (id) => (need[id] || []).forEach((k) => sheets[k]());
@@ -451,65 +453,6 @@ export function createProps(hero) {
   const PINS = [[-0.95, 0.74, 0.5], [2.45, 1.05, 0.66], [-0.85, -1.15, 0.82], [2.25, -0.55, 0.98], [-1.05, -0.3, 1.14], [0.55, -1.75, 1.3], [3.05, 0.9, 1.46], [-0.3, 0.92, 1.6]];
   const PALMS = [[-1.75, -1.05, 1.22, 1.0], [3.45, -0.15, 1.36, 0.82], [3.7, -1.3, 1.5, 0.9]];
   const PALM = { cw: 192, ch: 256, ax: 0.4033, ay: 0.9222, hf: 0.922 };
-  // the film's two postcards from people who've been there (S11): Ines's slides in from the right and lies flat on the map, Theo's
-  // flutters down after it and lands propped up on it, leaning back so every word reads, as in the film. Drawn as
-  // paper cards in the page's 3D (the print's own texture on an affine quad: they are small next to the distance).
-  // [texture, x and z from the foot, yaw (deg), tilt up from the paper (deg), when it lands, how it comes in]
-  const CARDS = [[0, 1.42, 0.5, -10, 0, 2.15, 'slide'], [1, 1.16, 0.26, 8, 62, 2.75, 'flutter']];
-  const CARD_W = 1.08, CARD_H = CARD_W / 1.5, LT = [-0.55, 0.72, 0.42];
-  function card(tex, C, U, V, alpha) {
-    const P = (u, v) => env.project(C[0] + U[0] * u + V[0] * v, C[1] + U[1] * u + V[1] * v, C[2] + U[2] * u + V[2] * v);
-    const w = CARD_W / 2, h = CARD_H / 2;
-    const [ux1, uy1] = P(w, 0), [ux0, uy0] = P(-w, 0), [vx1, vy1] = P(0, h), [vx0, vy0] = P(0, -h), [cx, cy] = P(0, 0);
-    const a = (ux1 - ux0) / CARD_W, b = (uy1 - uy0) / CARD_W, c = -(vx1 - vx0) / CARD_H, d = -(vy1 - vy0) / CARD_H;
-    // its shadow: the corners along the light down to the paper, softer the higher it is
-    const cs = [[-w, -h], [w, -h], [w, h], [-w, h]].map(([u, v]) => [C[0] + U[0] * u + V[0] * v, C[1] + U[1] * u + V[1] * v, C[2] + U[2] * u + V[2] * v]);
-    const hy = Math.max(0, Math.min(...cs.map((q) => q[1]))), OFF = 4 * W * dpr;
-    sctx.save(); sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.globalAlpha = 1;
-    sctx.shadowColor = `rgba(52,40,32,${(0.3 * alpha / (1 + hy * 3)).toFixed(3)})`; sctx.shadowBlur = (2 + hy * 30) * dpr; sctx.shadowOffsetX = OFF; sctx.fillStyle = '#000';
-    sctx.beginPath();
-    cs.forEach((q, i) => { const t = q[1] / LT[1], [sx, sy] = env.project(q[0] - LT[0] * t, 0, q[2] - LT[2] * t); if (i) sctx.lineTo(sx * dpr - OFF, sy * dpr); else sctx.moveTo(sx * dpr - OFF, sy * dpr); });
-    sctx.fill(); sctx.restore();
-    // the card: its face if it faces us, else its plain back
-    ctx.save(); ctx.globalAlpha = alpha;
-    ctx.setTransform(a * dpr, b * dpr, c * dpr, d * dpr, cx * dpr, cy * dpr);
-    ctx.beginPath(); ctx.roundRect(-w, -h, CARD_W, CARD_H, 0.03); ctx.clip();
-    const n = [U[1] * V[2] - U[2] * V[1], U[2] * V[0] - U[0] * V[2], U[0] * V[1] - U[1] * V[0]];
-    if (a * d - b * c > 0) { ctx.imageSmoothingQuality = 'high'; ctx.drawImage(tex, -w, -h, CARD_W, CARD_H); }
-    else { ctx.fillStyle = '#EFE8DC'; ctx.fillRect(-w, -h, CARD_W, CARD_H); n[0] = -n[0]; n[1] = -n[1]; n[2] = -n[2]; }
-    const lit = n[0] * LT[0] + n[1] * LT[1] + n[2] * LT[2];   // turned from the light, a little darker
-    if (lit < 0.78) { ctx.fillStyle = `rgba(40,30,30,${Math.min(0.4, (0.78 - lit) * 0.45).toFixed(3)})`; ctx.fillRect(-w, -h, CARD_W, CARD_H); }
-    ctx.restore();
-  }
-  function drawCards(age, k) {
-    if (!S.cards || !S.cards.every(ready)) return;
-    const [fx, fz] = env.foot;
-    for (const [ti, dx, dz, yaw, tilt, t1, how] of CARDS) {
-      const T = how === 'slide' ? 0.6 : 1.15, p = clamp((age - (t1 - T)) / T);
-      if (p <= 0) continue;
-      const q = 1 - p, e = 1 - q * q * q;
-      // where it is and how it turns on its way in
-      let x = fx + dx, z = fz + dz, y = 0, ya = yaw, ti2 = tilt, roll = 0;
-      if (how === 'slide') { x += 1.6 * (1 - e); ya -= 14 * (1 - e); y = 0.02 * Math.sin(p * Math.PI); }
-      else {
-        y = 1.5 * Math.pow(q, 1.5); x += 0.45 * Math.sin(p * Math.PI * 2.2) * q; z += 1.1 * q;
-        ya += 70 * q * Math.cos(p * 5.0); roll = 38 * Math.sin(p * Math.PI * 3.1) * q; ti2 = tilt * e + 160 * q * Math.sin(p * 4.2);
-      }
-      // a little settle as it lands
-      const land = age - t1;
-      if (land > 0 && land < 0.5) ti2 += (how === 'slide' ? 0 : 4 * Math.sin(land * 22) * Math.exp(-land * 9));
-      const r = Math.PI / 180, cy = Math.cos(ya * r), sy = Math.sin(ya * r), ct = Math.cos(ti2 * r), st = Math.sin(ti2 * r), cr = Math.cos(roll * r), sr = Math.sin(roll * r);
-      // axes: across it (U) and up its face (V): lying flat, its top away from us; tilted up about U, rolled about V,
-      // then turned about the vertical
-      const yawv = ([vx, vy, vz]) => [vx * cy + vz * sy, vy, -vx * sy + vz * cy];
-      const U = yawv([cr, sr * ct, sr * st]), V = yawv([0, st, -ct]);
-      // its bottom edge rests on the paper (or on Ines's card); lift it clear of the paper wherever it has turned
-      const C = [x + V[0] * CARD_H / 2, y + V[1] * CARD_H / 2 + (ti === 1 ? 0.006 : 0.002), z + V[2] * CARD_H / 2];
-      let lo = 0; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) lo = Math.min(lo, C[1] + U[1] * u * CARD_W / 2 + V[1] * v * CARD_H / 2);
-      C[1] -= lo;
-      card(S.cards[ti], C, U, V, k);
-    }
-  }
   function drawFavourites(age, end) {
     if (!ready(S.pin) || !ready(S.palm) || !ready(S.palmSh)) return false;
     const k = stay(age, end);
@@ -517,11 +460,9 @@ export function createProps(hero) {
     const [fx, fz] = env.foot, list = [];
     for (const [x, z, t0] of PINS) list.push({ kind: 'pin', x: fx + x, z: fz + z, t: age - t0 });
     for (const [x, z, t0, s] of PALMS) list.push({ kind: 'palm', x: fx + x, z: fz + z, t: age - t0, s });
-    list.push({ kind: 'cards', z: fz + 0.5, t: 1 });   // the postcards, between what stands behind and in front of them
     list.sort((a, b) => a.z - b.z);
     for (const o of list) {
       if (o.t <= 0) continue;
-      if (o.kind === 'cards') { drawCards(age, k); continue; }
       if (o.kind === 'pin') {
         // drops from above, turning, lands with a squash and a little bounce
         const T = 0.34, h0 = 1.3, hP = 0.36;
@@ -536,6 +477,7 @@ export function createProps(hero) {
         stand({ im: S.palm, sh: S.palmSh, cw: PALM.cw, ch: PALM.ch, ax: PALM.ax, ay: PALM.ay, hf: PALM.hf, x: o.x, z: o.z, h: 0.92 * o.s, sy: u, sx: 0.85 + 0.15 * u, shA: 0.3, tilt: Math.sin(age * 1.3 + o.x) * 0.02, clip: o.z < fz });
       }
     }
+    favcards.draw(age, end);   // the postcards and the stamp, on their way into the film (in front of everything)
     return true;
   }
 
@@ -603,6 +545,7 @@ export function createProps(hero) {
   const stayFilm = createStay({ S, load, ready, smooth, clamp, ctx, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
   sheets.stay = stayFilm.load; need.stay = ['stay']; need.flight = need.flight.concat('stay');   // (stay follows flight on the ring: its cells load while flight plays)
   const vset = createVenuesSet({ load, ready, ctx, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
+  const favcards = createFavCards({ smooth, ctx, hero, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
   const SCENES = { flight: { draw: drawFlight, tail: 1.7 }, ticket: { draw: drawTicket, tail: 1 }, points: { draw: drawCoins, tail: 4 }, table: { draw: drawTable, tail: 6 }, venues: { draw: drawVenues, tail: 1 }, favourites: { draw: drawFavourites, tail: 1 }, friends: { draw: friends.draw, tail: friends.tail } };
   SCENES.stay = { draw: stayFilm.draw, tail: 1 };   // (stay.js)
   let shows = [], freeze = null;
