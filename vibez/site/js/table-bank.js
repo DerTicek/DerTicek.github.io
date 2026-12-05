@@ -33,7 +33,7 @@ const DESK = [
 const PHONE = [
   [1, -1.18, -2.4, 0.28, 0.06, 0.55],   // behind it, peeking out at its left
   [2, 1.2, -2.7, 0.28, 0.16, 0.55],     // behind it, peeking out at its right
-];   // (the screen's lower left is the page glass's: it waits there)
+];
 // the film's rise (r3.py: T_TABLE, the cloth 0.24 s out_cubic; its flare keys), a little slower for the page
 const RISE = 0.34, SLOW = 1.3;
 function flareAt(t) {   // the skirt's shape key, t s after the table starts to come up

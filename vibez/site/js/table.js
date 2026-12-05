@@ -17,13 +17,11 @@
 // pack.py). They come out of the air below the masthead (phones: below the headline). If the print closes while one is
 // still on the page, it goes on falling and fades.
 //
-// Round two (5 Dec, evening): the page's own glass. A fourth glass of the film's, held by a guest on our side of the
-// table, nearer to us than the picture, rises in at the picture's lower left, waits, lifts with the film's three and
-// kisses theirs on the film's clink; it is drawn whole over the video (see "the page's own glass" below). The film's
-// tables round the print are table-bank.js.
+// The film's tables round the print are table-bank.js. (Round two's page-only glass that joined the toast was taken out
+// on 5 Dec, late: Adrian, "remove the wine glass from the website that cheersing the ones in the video"; its renders
+// and tools stay in tools/table_web/ (table.py --cells --glass 3, pack.py --pg), its sheets in tools/_retired/.)
 
 import { GLASS } from './table-data.js';
-import { PG } from './table-pg-data.js';
 
 export function createTable(k) {
   const { smooth, ctx, sctx, hero } = k;
@@ -111,10 +109,6 @@ export function createTable(k) {
       .catch(() => new Promise((res) => { const im = new Image(); im.onload = () => res(im); im.src = ROOT + name; }));
     one('table-glass.webp').then((g) => { B.glass = g; });
     one('table-glass-tint.webp').then((t) => { B.tint = t; });
-    for (let i = 0; i < PG.pages; i++) {   // the page's own glass, in pages
-      one(`table-pg-${i}.webp`).then((im) => { P.pages[i] = im; });
-      one(`table-pg-tint-${i}.webp`).then((im) => { P.tints[i] = im; });
-    }
   }
 
   // what was last drawn of each glass, so that it can go on falling if the print closes under it
@@ -155,96 +149,9 @@ export function createTable(k) {
     return true;
   }
 
-  // ---------- the page's own glass (round two) ----------
-  // Adrian, 5 Dec evening: "add another glass/es that's not in the video but in the website but in front of the card and
-  // they cheerse the same glasses in the video". A fourth glass of the film's, held by a guest on our side of the table,
-  // nearer to us than the picture (tools/table_web/table.py: rendered alone by the film's camera, its light, its rosé).
-  // It rises in from below at the picture's lower left and waits there, low, while the film's glasses come down and are
-  // set; it lifts with theirs, leans in, and on the film's kiss its rim meets theirs where they kiss over the card (the
-  // same camera, mapped through the same picture: it lines up on any screen); it gives, recoils and wobbles, its wine
-  // sloshing; it holds the toast; when the print closes it is lowered away, down past the picture's lower left. It is
-  // in front of the print, so it is drawn whole, over the video, never clipped; its tint multiplies the page and the
-  // picture behind it. If the print closes before the toast it drops away and fades instead.
-  const P = { pages: [], tints: [], warm: new Set() };
-  const pgReady = () => P.pages.length === PG.pages && P.tints.length === PG.pages && P.pages.every(Boolean) && P.tints.every(Boolean);
-  function pgWarm() {   // one page a frame, drawn whole at 1:1 and all but invisible: its upload, before it is needed
-    for (const im of P.pages.concat(P.tints)) {   // (a 1 px draw left most of a page to upload on its first real draw)
-      if (im && !P.warm.has(im)) {
-        P.warm.add(im);
-        ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 0.004;
-        ctx.drawImage(im, 0, 0);
-        ctx.restore();
-        return;
-      }
-    }
-  }
-  function pgPut(M, c, a, dy = 0) {
-    const [pg, sx, sy, sw, sh, X, Y, s] = c;
-    const p0 = film2s(M, X, Y), p1 = film2s(M, X + sw * s, Y), p2 = film2s(M, X, Y + sh * s);
-    const t = [(p1[0] - p0[0]) / sw * dpr, (p1[1] - p0[1]) / sw * dpr, (p2[0] - p0[0]) / sh * dpr, (p2[1] - p0[1]) / sh * dpr, p0[0] * dpr, (p0[1] + dy) * dpr];
-    sctx.globalAlpha = a; sctx.globalCompositeOperation = 'multiply';
-    sctx.setTransform(...t);
-    sctx.drawImage(P.tints[pg], sx, sy, sw, sh, 0, 0, sw, sh);
-    sctx.globalCompositeOperation = 'source-over';
-    ctx.globalAlpha = a;
-    ctx.setTransform(...t);
-    ctx.drawImage(P.pages[pg], sx, sy, sw, sh, 0, 0, sw, sh);
-  }
-  // the clink, where the rims meet: a small bright glint on them (the stage light's rosé ring rings out under it)
-  function pgClink(M, i) {
-    const tau = (i - PG.kiss) / 60;
-    if (tau < 0 || tau > 0.35) return;
-    const g = Math.exp(-tau / 0.1) * Math.min(1, tau / 0.017 + 0.35);
-    const [x, y] = film2s(M, PG.kissPx[0], PG.kissPx[1]);
-    const ph = Math.hypot(...[0, 1].map((j) => film2s(M, 0, 1920)[j] - film2s(M, 0, 0)[j]));
-    const R = ph * 0.05, L = ph * 0.11;
-    ctx.save(); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = 1;
-    const gr = ctx.createRadialGradient(x, y, 0, x, y, R);
-    gr.addColorStop(0, `rgba(255,246,242,${(0.9 * g).toFixed(3)})`); gr.addColorStop(0.35, `rgba(255,214,206,${(0.35 * g).toFixed(3)})`); gr.addColorStop(1, 'rgba(255,200,190,0)');
-    ctx.fillStyle = gr; ctx.fillRect(x - R, y - R, 2 * R, 2 * R);
-    for (const [dx, dy, l] of [[1, 0, L], [0, 1, L * 0.7], [0.7, 0.7, L * 0.35], [0.7, -0.7, L * 0.35]]) {
-      const lg = ctx.createLinearGradient(x - dx * l, y - dy * l, x + dx * l, y + dy * l);
-      lg.addColorStop(0, 'rgba(255,240,236,0)'); lg.addColorStop(0.5, `rgba(255,246,242,${(0.8 * g).toFixed(3)})`); lg.addColorStop(1, 'rgba(255,240,236,0)');
-      ctx.strokeStyle = lg; ctx.lineWidth = Math.max(1, ph * 0.004); ctx.beginPath(); ctx.moveTo(x - dx * l, y - dy * l); ctx.lineTo(x + dx * l, y + dy * l); ctx.stroke();
-    }
-    ctx.restore();
-  }
-  let pgLast = null;   // { M, i, a }: the picture and the frame it was last drawn on
-  function page(age, end, fr) {
-    if (!pgReady()) return false;
-    if (end === Infinity) {
-      if (!fr) { pgLast = null; return false; }
-      const i = Math.min(fr.i, PG.hold), c = PG.cells[i];
-      if (!c) { pgLast = null; return false; }
-      pgPut(Hm, c, fr.a);
-      pgClink(Hm, i);
-      ctx.globalAlpha = 1; sctx.globalAlpha = 1;
-      pgLast = { M: Hm, i, a: fr.a };
-      return true;
-    }
-    // the print has closed: lowered away (from the toast held), or (closed before it) it drops away and fades
-    // (end is the film's time when it closed: the cue is on the film's clock)
-    let L = pgLast;
-    if (!L && env.quad && env.qk > 0.3) L = { M: homography(env.quad), i: Math.min(PG.hold, Math.floor(end * 60)), a: 1 };   // (a held test cue)
-    if (!L) return false;
-    const dt = age - end;
-    if (end * 60 >= PG.kiss + 24) {
-      const c = PG.cells[PG.hold + Math.floor(dt * 60)];
-      if (!c) { pgLast = null; return false; }
-      pgPut(L.M, c, L.a);
-    } else {
-      const u = dt / 0.35, c = PG.cells[L.i];
-      if (u >= 1 || !c) { pgLast = null; return false; }
-      pgPut(L.M, c, L.a * (1 - smooth(u)), 0.5 * 900 * dt * dt);
-    }
-    ctx.globalAlpha = 1; sctx.globalAlpha = 1;
-    return true;
-  }
-
   function draw(age, end) {
     env = k.env(); dpr = k.dpr(); W = k.W(); H = k.H();
     load();
-    pgWarm();
     let fr = null;
     if (end === Infinity && env.quad && env.qk >= 0.95) {
       fr = frameNow(age);
@@ -253,9 +160,7 @@ export function createTable(k) {
         if (key !== quadKey) { Hm = homography(env.quad); quadKey = key; }
       } else fr = null;
     }
-    const a = falls(age, end, fr);
-    const b = page(age, end, fr);   // in front of everything
-    return a || b;
+    return falls(age, end, fr);
   }
   return { draw, load };
 }
