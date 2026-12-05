@@ -14,7 +14,8 @@
 //   venues      (venues-set.js) the film's rope swings in from beyond the picture's edge and out past it again, and as
 //               the camera rushes in the film's set grows out past every edge; brass posts spring up along the carpet
 //               as it rolls past them, their teal ropes swinging on like the film's; they swing open with the film's,
-//               and give way to the film's set and the door's warm as the camera rushes in
+//               and give way to the film's set and the door's warm as the camera rushes in, for good (when the print
+//               closes the ones still there sink; none come back, none start)
 //   favourites  the map's pins drop on to the page's map with a bounce, and paper palms come up on its shore;
 //               (favcards.js) the two postcards and the stamp come from the page's side into the film
 //   friends     (friends.js) the film's white city rises round the print; the friends walk out of it and hop up into
@@ -320,17 +321,23 @@ export function createProps(hero) {
   }
   // Each rope is hung like the film's: from the eye of its post nearer the print, its far end swinging like a gate.
   // It swings on (from out beside the carpet across to the next post, knocking it and rebounding: the film's rope at
-  // the start of its cut), swings open again when the film's does (2.13 s on, the near ones first) and swings back on
-  // as the print closes. (gate angle: 0 shut, + swung out away from the carpet, degrees)
+  // the start of its cut) and swings open again when the film's does (2.13 s on, the near ones first). When the print
+  // closes, a rope already swinging carries on as its post sinks; none starts. (Until round two they all swung back on
+  // as the print closed, and the posts came back from under the door's warm: the page's scene "beginning to being
+  // built again ... but then stops", Adrian, 5 Dec.) (gate angle: 0 shut, + swung out away from the carpet, degrees)
   const gateOn = (t) => t < 0 ? 100 : t < 0.34 ? 100 * Math.cos(t / 0.34 * Math.PI / 2) : t < 0.42 ? 9 * Math.sin((t - 0.34) / 0.08 * Math.PI / 2) : t < 0.56 ? 9 * (1 - smooth((t - 0.42) / 0.14)) : 0;
   const gateOpen = (t) => t <= 0 ? 0 : t < 0.48 ? 104 * smooth(Math.pow(t / 0.48, 0.8)) : 104 - 6 * smooth((t - 0.48) / 0.22);
+  // the venues scene's clock: it stops where the print closed (as stagelight.js reads it from the cue's fall: 0.044 s
+  // on, and never before 1 s), so nothing new starts on the page once it is closing
+  const sceneAt = (age, end) => Math.min(age, Math.max(1, end + 0.044));
   // the door's warm on the page (as stagelight.js floods it): its centre and radius on screen, how strong. It holds
   // while the print shows the film's warm last frame and draws back into the door as the print closes (`end`: the
   // cue's fall there, 1.1 s eased twice, as ring.js fades a cue and stagelight.js reads it)
   function floodOf(age, end) {
     const [tx, ty, ph, pw] = env.print, D = [tx - 0.03 * pw, ty + 0.6 * ph], Rmax = Math.hypot(W, H) / H * 1.08;
-    if (age < 2.57) return null;
-    const g = clamp((age - 2.57) / 0.36), shut = end === Infinity ? 0 : 1 - smooth(smooth(clamp(1 - (age - end) / 1.1)));
+    const as = sceneAt(age, end);
+    if (as < 2.57) return null;
+    const g = clamp((as - 2.57) / 0.36), shut = end === Infinity ? 0 : 1 - smooth(smooth(clamp(1 - (age - end) / 1.1)));
     const R = 0.1 + (Rmax - 0.1) * Math.pow(g, 2.2), ew = 0.16 + 0.3 * (1 - g) + 0.3 * shut;
     return { x: D[0], y: D[1], R: (R + (0.02 - R) * shut) * H, ew: ew * H, k: smooth(g * 2.5) * 0.93 * (1 - shut) };
   }
@@ -341,7 +348,7 @@ export function createProps(hero) {
     if (!ready(S.post) || !ready(S.postSh)) return vset.draw(age0, end0);
     const k = stay(age, end);
     if (k <= 0) return false;
-    const [fx, fz, hw] = env.foot, { zb } = carpetFront(age);
+    const [fx, fz, hw] = env.foot, { zb } = carpetFront(age), as = sceneAt(age, end);
     const xo = 0.7 * hw + 0.13, hP = 0.3;
     const rows = [];
     for (let i = 0; i < 6; i++) {
@@ -349,21 +356,24 @@ export function createProps(hero) {
       if (z > zb - 0.3) break;
       // when the carpet's front passes it (inverse of its roll)
       const y = clamp((z - 0.03) / zb), tp = 0.62 + 1.0 * (0.5 - Math.sin(Math.asin(1 - 2 * y) / 3));
-      rows.push({ z: fz + z, up: back((age - tp - 0.04) / 0.42) * k, rope: (age - tp - 0.3), i });
+      // (a post or a rope that had not begun when the print closed never does)
+      rows.push({ z: fz + z, up: (as > tp + 0.04 ? back((age - tp - 0.04) / 0.42) : 0) * k, rope: age - tp - 0.3, on: as > tp + 0.3, i });
     }
     rows.sort((a, b) => a.z - b.z);
-    // the ropes first (they run behind the posts' fronts), then the posts, far to near
-    const lvl = clamp((age - 0.08) / 0.5) * 3, fl = floodOf(age, end), dim = 0.34 * smooth(lvl / 3) * (1 - (fl ? fl.k : 0));
-    const shut = end === Infinity ? 1 : 1 - smooth((age - end) / 0.55);   // as the print closes, the ropes swing back on
+    // (the evening on them: as stagelight.js takes the page down a little as the clock turns)
+    const fl = floodOf(age, end), dim = 0.06 * smooth((as - 0.04) / 0.6) * (1 - (fl ? fl.k : 0));
     // as the camera rushes in, the film's own posts and rope slide out past the picture's sides right where these
-    // stand (venues-set.js): these give way under the door's warm (never two sets), and come back as it draws back
-    const give = 1 - smooth((age - 2.6) / 0.12) * (fl ? fl.k / 0.93 : 0);
+    // stand (venues-set.js): these give way under the door's warm as it grows (never two sets), for good: they do not
+    // come back as it draws back into the door
+    const give = 1 - smooth((as - 2.6) / 0.12) * smooth(clamp((as - 2.57) / 0.36) * 2.5);
+    // the ropes first (they run behind the posts' fronts), then the posts, far to near
     for (const sd of [-1, 1]) {
       for (let i = 0; i + 1 < rows.length; i++) {
         const A = rows[i], B = rows[i + 1];
         const r = Math.min(A.up, B.up), tr = Math.min(A.rope, B.rope);
-        if (r < 0.6 || tr <= 0 || give < 0.004) continue;
-        const th = shut * Math.max(gateOn(tr), gateOpen(age - 2.13 - 0.06 * Math.min(A.i, B.i))) * Math.PI / 180;
+        if (r < 0.6 || tr <= 0 || !A.on || !B.on || give < 0.004) continue;
+        const tO = 2.13 + 0.06 * Math.min(A.i, B.i);   // it swings open with the film's (if the print was still open then)
+        const th = Math.max(gateOn(tr), as > tO ? gateOpen(age - tO) : 0) * Math.PI / 180;
         const x = fx + sd * xo, hA = hP * A.up * POST.rope, hB = hP * B.up * POST.rope, Lz = B.z - A.z;
         // the far end: at the next post's eye when shut, swung out about the near post's eye when open
         const ex = x + sd * Math.sin(th) * Lz, ez = A.z + Math.cos(th) * Lz, eh = hA + (hB - hA) * Math.cos(th);
@@ -388,7 +398,7 @@ export function createProps(hero) {
     }
     // the evening falls on them too; the door's warm takes them as it floods the page
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-atop';
-    if (dim > 0.01) { ctx.fillStyle = `rgba(52,34,48,${dim})`; ctx.fillRect(0, 0, objC.width, objC.height); }
+    if (dim > 0.004) { ctx.fillStyle = `rgba(60,44,42,${dim.toFixed(3)})`; ctx.fillRect(0, 0, objC.width, objC.height); }
     if (fl && fl.k > 0.004) {
       const gr = ctx.createRadialGradient(fl.x * dpr, fl.y * dpr, 0, fl.x * dpr, fl.y * dpr, Math.max(1, fl.R * dpr));
       const e = clamp(1 - fl.ew / Math.max(fl.R, 1e-3)), col = (al) => `rgba(249,224,186,${(al * fl.k).toFixed(3)})`;

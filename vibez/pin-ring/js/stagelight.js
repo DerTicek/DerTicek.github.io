@@ -12,11 +12,11 @@
 //               come in from the page (stay.js) and their shadows cross the patch, seen only where the sun falls
 //   table       (on the film's own clock) a sunny lunch: the three glasses of rosé come down out of the page's air
 //               into the picture (table.js); when they meet in the toast, the rosé's light rings out from them
-//   venues      (on the film's own clock) 19:00 to 19:30: each turn of the clock drops the light a step; at 19:30 the
-//               red carpet rolls out of the picture towards you, brass posts come up along it, their ropes swinging
-//               on (props.js), and the flashbulbs go; the ropes open with the film's, the doors' light pours out
-//               across the page, and as the camera rushes in the door's warm floods the whole page; it stays while
-//               the print holds the film's warm last frame and draws back into the door as the print closes
+//   venues      (on the film's own clock) 19:00 to 19:30: the light goes down a little as the clock turns; at 19:30
+//               the red carpet rolls out of the picture towards you, brass posts come up along it, their ropes
+//               swinging on (props.js); the ropes open with the film's, the doors' light pours out across the page,
+//               and as the camera rushes in the door's warm floods the whole page; it stays while the print holds the
+//               film's warm last frame and draws back into the door as the print closes, leaving the bare page
 //   favourites  the film's map unfolds out of the picture across the paper; its pins drop on to it and paper palms
 //               come up (props.js)
 //   friends     a warm evening light; the film's white city rises out of the paper round the print and the friends
@@ -286,27 +286,38 @@ void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec3 room, ino
     }
   } else if (id < 3.5) {
     // ---- venues, on the film's own clock (ring.js). The rope swings on to its post (0 - 0.62 s) while the clock
-    // turns: each flap that falls drops the light a step, its shadow falling down the page; at 19:30 the red carpet
-    // rolls out of the picture towards you and brass posts come up along it, their ropes swinging on (props.js);
-    // flashbulbs while it waits. "In real time": the clasp lifts (2.13), the page's ropes swing open with the film's,
-    // the doors open (2.40) and their warm light pours out across the paper towards you; the camera rushes in (2.57)
-    // and the warm floods out of the door over the whole page, full on the film's warm frame (2.93); under it all
-    // goes back to rest, and it draws back into the door as the film clears on to its rest (2.97). These are the
-    // film's own times: the cut first holds its first frame 0.25 s while the print fades in (the rope resting out past
-    // the picture's edge, tools/venues_web/assemble.py) ----
+    // turns to 19:30 and the light goes down a little with it; at 19:30 the red carpet rolls out of the picture
+    // towards you and brass posts come up along it, their ropes swinging on (props.js). "In real time": the clasp
+    // lifts (2.13), the page's ropes swing open with the film's, the doors open (2.40) and their warm light pours out
+    // across the paper towards you; the camera rushes in (2.57) and the warm floods out of the door over the whole
+    // page, full on the film's warm frame (2.93). Wherever it has been, the evening, the carpet and the door's light
+    // are gone (under it all goes back to rest, as in the film), so as the print closes and it draws back into the
+    // door it leaves the bare page. These are the film's own times: the cut first holds its first frame 0.25 s while
+    // the print fades in (the rope resting out past the picture's edge, tools/venues_web/assemble.py).
+    // Round two (Adrian, 5 Dec: "the whole website darkening and the flashing of cameras is too bold make it more
+    // subtle, simple"; "as this card is exiting the carrousel highlight there's like a bug where the website scene is
+    // beginning to being built again - the ribbons and stuff but then stops"): the evening is a gentle dip (it was
+    // three steps down to a dusky mauve, each clock flap's shadow sweeping down the page, the print glowing in it),
+    // the flashbulbs are gone, and the page's scene stops where the print closed and goes: nothing new starts, and
+    // nothing comes back from under the warm as it draws back (before, the evening, the carpet, the door's light and
+    // the posts and ropes came back under it, then faded) ----
     a -= 0.25;
-    float lv = 0.0, flap = 0.0;
-    for (int k = 0; k < 3; k++) {
-      float T = k == 0 ? 0.04 : (k == 1 ? 0.28 : 0.5);   // each flap starts to fall (it lands 0.13 s later)
-      float yf = (a - T) / 0.22 * 1.25 - 0.12;
-      lv += 1.0 - smoothstep(yf - 0.05, yf + 0.01, uv.y);
-      flap += exp(-sq((uv.y - yf - 0.05) / 0.06)) * band(a - T, 0.0, 0.3, 0.02);
-    }
-    vec3 eve = vec3(0.70, 0.60, 0.66) * (1.0 - 0.28 * smoothstep(0.25, 1.0, vig));
-    vec3 c1 = vec3(0.97, 0.94, 0.90), c2 = vec3(0.87, 0.79, 0.75);
-    vec3 tone = lv < 1.0 ? mix(vec3(1.0), c1, lv) : (lv < 2.0 ? mix(c1, c2, lv - 1.0) : mix(c2, eve, lv - 2.0));
-    M *= tone * (1.0 - 0.2 * clamp(flap, 0.0, 1.0));
-    F *= 1.0 + vec3(0.07, 0.04, 0.0) * smoothstep(0.0, 1.0, lv) * (1.0 - smoothstep(2.0, 3.0, lv));
+    // the scene's clock stops where its print closed: ring.js fades a closing cue linearly over 1.1 s (gK is that
+    // fall, eased), so un-easing gK says how long ago it closed. (A cue at full has its k go 1, 1 - dt/1.1, 1, ...
+    // frame to frame: under 0.04 of a fall is read as none. Before 1 s, gK may still be the cue coming up.)
+    float kf = 0.5 - sin(asin(clamp(1.0 - 2.0 * gK, -1.0, 1.0)) / 3.0);
+    a = min(a, max(1.0, a - 1.1 * max(0.0, 1.0 - kf - 0.04)));
+    // the door's warm (below): where it has been by now (as it grows, before it draws back)
+    vec2 Dp = uPrint.xy + vec2(-0.03 * uPrint.w, 0.6 * uPrint.z);
+    float dist = length(css - Dp) / uSize.y, Rmax = length(uSize) / uSize.y * 1.08;
+    float g = clamp((a - 2.57) / 0.36, 0.0, 1.0), flOn = smooth01(g * 2.5) * step(2.57, a);
+    float R0 = mix(0.1, Rmax, pow(g, 2.2)), ew0 = 0.16 + 0.3 * (1.0 - g);
+    float under = 1.0 - (1.0 - smoothstep(R0 - ew0, R0, dist)) * flOn;   // 1 where it has not been
+    // the evening: as the clock's three flaps fall (0.04 - 0.63 s) the light goes down a little, a touch more
+    // towards the page's edges
+    float ev = smooth01((a - 0.04) / 0.6);
+    vec3 tone = mix(vec3(1.0), vec3(0.955, 0.93, 0.925) * (1.0 - 0.05 * smoothstep(0.25, 1.0, vig)), ev);
+    M *= mix(vec3(1.0), tone, under);
     // the carpet: out of the print's foot, towards you
     vec2 cp = q - uFoot.xy;
     float hwC = 0.7 * uFoot.z;
@@ -321,25 +332,12 @@ void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec3 room, ino
     vec3 rug = vec3(0.80, 0.40, 0.36) * nap * (1.0 - 0.16 * bind) * mix(vec3(1.0), tone, 0.75) * (1.0 + vec3(0.3, 0.2, 0.08) * door * ro);
     float lip = exp(-sq((cp.y - L + 0.035) / 0.03)) * (1.0 - step(0.999, ro));   // the roll's lit top
     rug *= 1.0 + 0.3 * lip;
-    paint(M, F, room, rug, inC);
+    paint(M, F, room, rug, inC * under);
     float ahead = exp(-sq((cp.y - L - 0.05) / 0.05)) * across * step(0.001, ro) * (1.0 - step(0.999, ro));
-    M *= 1.0 - 0.3 * ahead;   // and its shadow just ahead of it
+    M *= 1.0 - 0.3 * ahead * under;   // and its shadow just ahead of it
     // the door's warm light on the paper either side of the carpet
     float spill = exp(-sq(cp.x / (hwC * 2.2))) * exp(-max(cp.y, 0.0) / 1.3) * smoothstep(-0.3, 0.1, cp.y) * ro;
-    F *= 1.0 + vec3(0.2, 0.12, 0.03) * spill * (1.0 - inC);
-    // the flashbulbs while it waits: the photographers along the rope
-    for (int k = 0; k < 6; k++) {
-      float T = k == 0 ? 0.95 : k == 1 ? 1.18 : k == 2 ? 1.36 : k == 3 ? 1.6 : k == 4 ? 1.78 : 1.96;
-      float t = a - T;
-      if (t < 0.0 || t > 0.7) continue;
-      float sd = mod(float(k), 2.0) * 2.0 - 1.0;
-      vec2 P = vec2(uPrint.x + sd * mix(0.22, 0.4, h1(float(k) * 3.7)) * uSize.x, mix(0.7, 1.02, h1(float(k) * 5.1 + 2.0)) * uSize.y);
-      float e = smoothstep(0.0, 0.016, t) * exp(-t / 0.08);
-      float dd = length(css - P) / uSize.y;
-      float lit = e * (0.16 + 0.84 * exp(-dd / 0.3));
-      F *= 1.0 + vec3(0.55, 0.6, 0.68) * lit + vec3(0.9, 0.95, 1.0) * star(css - P, uSize.y * 0.16) * e;
-      M = mix(M, vec3(1.0), clamp(lit, 0.0, 1.0) * 0.85);
-    }
+    F *= 1.0 + vec3(0.2, 0.12, 0.03) * spill * (1.0 - inC) * under;
     // the doors swing in: the doorway's light pours out across the paper towards you, a fan from the print's foot
     // that widens as they open (the carpet in it too), its rays turning a little as the camera comes up the runner
     const vec3 WARM = vec3(0.976, 0.878, 0.73);   // the film's warm frame (the doorway's light, its veil #FFE2B8 at 1.7)
@@ -350,23 +348,21 @@ void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec3 room, ino
       float fan = (1.0 - smoothstep(hwD * 0.75, hwD * 1.08 + px, abs(cp.x))) * smoothstep(-0.06, 0.1, cp.y) * exp(-wy / (2.4 + 2.0 * dO));
       float ang = atan(cp.x, cp.y + 1.5);
       float rays = 0.72 + 0.28 * (0.5 + 0.5 * sin(ang * 34.0 + 0.6 * sin(ang * 9.0) + a * 1.2)) * (0.6 + 0.4 * vnoise(vec3(ang * 22.0, 0.0, a * 0.7)));
-      float lit = fan * dO * rays;
+      float lit = fan * dO * rays * under;
       M = mix(M, vec3(1.0), lit * 0.7);
       F *= 1.0 + (WARM * 0.9 - vec3(0.12, 0.2, 0.3)) * lit;
     }
     // the rush: the warm floods out of the door over the whole page, full on the film's warm frame, where the film
     // ends; it stays while the print holds that frame, and draws back into the door as the print closes (the print's
     // picture fading back to its door at rest as it goes: Adrian, 5 Dec, the reset "as the video is being unhighlighted")
-    vec2 Dp = uPrint.xy + vec2(-0.03 * uPrint.w, 0.6 * uPrint.z);
-    float dist = length(css - Dp) / uSize.y, Rmax = length(uSize) / uSize.y * 1.08;
-    float g = clamp((a - 2.57) / 0.36, 0.0, 1.0), shut = 1.0 - smooth01(gK);
-    float R = mix(mix(0.1, Rmax, pow(g, 2.2)), 0.02, shut), ew = 0.16 + 0.3 * (1.0 - g) + 0.3 * shut;
-    float fl = (1.0 - smoothstep(R - ew, R, dist)) * smooth01(g * 2.5) * step(2.57, a);
+    float shut = 1.0 - smooth01(gK);
+    float R = mix(R0, 0.02, shut), ew = ew0 + 0.3 * shut;
+    float fl = (1.0 - smoothstep(R - ew, R, dist)) * flOn;
     if (fl > 0.0) {
       paint(M, F, room, WARM, fl * 0.93);
       F *= 1.0 + vec3(0.18, 0.12, 0.04) * fl * exp(-sq((dist - R + ew * 0.4) / (ew * 0.5)));   // a brighter rim as it goes
     }
-    dark = max(dark, smoothstep(1.5, 3.0, lv) * 0.8) * (1.0 - fl);
+    dark = max(dark, 0.2 * ev * under);   // (the print glows a little in the evening)
   } else if (id < 4.5) {
     // ---- favourites: the film's map unfolds out of the picture across the paper, panel by panel; its pins drop on
     // to it as they do in the film, and paper palms come up (props.js) ----

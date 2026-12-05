@@ -518,7 +518,7 @@ export function initRing(opts) {
   }
   function stageFrame(dt) {
     if (!lights.light) return;
-    for (const q of lights.cues) q.k = q.target > q.k ? Math.min(1, q.k + dt / 0.7) : Math.max(0, q.k - dt / 1.1);
+    for (const q of lights.cues) q.k = q.target > q.k ? Math.min(1, q.k + dt / 0.7) : q.target < q.k ? Math.max(0, q.k - dt / 1.1) : q.k;   // (it used to dip and climb back every frame at full strength)
     lights.cues = lights.cues.filter((q, k, a) => q.k > 0 || q.target > 0 || k === a.length - 1);
     if (lights.cues.length > 2) {   // turned fast: the newest and the brightest of the ones going
       const last = lights.cues.pop();
