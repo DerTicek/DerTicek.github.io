@@ -9,8 +9,8 @@
 //   flight      (plane.js) the film's plane flies out of the picture on to the page and off across it
 //   stay        (stay.js) two of the film's clouds sail in from the page and are the bed's pillows; then the room key
 //               comes in from the page through the sun and lands on them
-//   table       the striped balloons rise out from behind the picture and drift up the page at three depths, the sun
-//               through their stripes throwing coloured shadows on the paper
+//   table       (table.js) the three glasses of rosé come down out of the page's air, each from its own side, and
+//               into the picture, where they are set on the table and raise the toast
 //   venues      (venues-set.js) the film's rope swings in from beyond the picture's edge and out past it again, and as
 //               the camera rushes in the film's set grows out past every edge; brass posts spring up along the carpet
 //               as it rolls past them, their teal ropes swinging on like the film's; they swing open with the film's,
@@ -33,6 +33,7 @@ import { createVenuesSet } from './venues-set.js';
 import { createFavCards } from './favcards.js';
 import { createPoints } from './points.js';
 import { createTicket } from './ticket.js';
+import { createTable } from './table.js';
 
 const ROOT = new URL('../img/', import.meta.url).href;
 const load = (src) => { const im = new Image(); im.decoding = 'async'; im.src = ROOT + src; im.decode?.().catch(() => {}); return im; };   // decoded off the main thread, before its first draw
@@ -69,12 +70,12 @@ export function createProps(hero) {
   const S = {};
   const sheets = {
     coins: () => { if (!S.coin) { S.coin = [0, 1, 2, 3].map((i) => load(`coins/coin-${i}.webp`)).concat([load('coins/coin-shadow.webp')]); pointsCells.load(); } },
-    balloons: () => { if (!S.bal) S.bal = ['a0', 'a1', 'a2', 'ash'].map((i) => load(`props/balloon-${i}.webp`)); },
+    glasses: () => table.load(),   // (table.js decodes its own sheets off the main thread)
     posts: () => { if (!S.post) { S.post = load('props/post.webp'); S.postSh = load('props/post-sh.webp'); vset.want(false); } },
     clouds: () => { if (!S.cloud) { S.cloud = load('props/cloud.webp'); S.cloudB = load('props/cloud-blur.webp'); S.cloudSh = load('props/cloud-sh.webp'); S.plane = load('props/plane-cells.webp'); } },
     map: () => { if (!S.pin) { S.pin = load('props/pin.webp'); S.palm = load('props/palm.webp'); S.palmSh = load('props/palm-sh.webp'); favcards.load(); } },
   };
-  const need = { flight: ['clouds'], points: ['coins'], table: ['balloons'], venues: ['posts'], favourites: ['map'] };
+  const need = { flight: ['clouds'], points: ['coins'], table: ['glasses'], venues: ['posts'], favourites: ['map'] };
   const want = (id) => (need[id] || []).forEach((k) => sheets[k]());
   setTimeout(() => Object.keys(sheets).forEach((k) => sheets[k]()), 6000);
 
@@ -311,64 +312,6 @@ export function createProps(hero) {
     if (sh && sh.end === Infinity && env.qk > 0.95) sh.print = Array.from(env.print);
     return sh && sh.end !== Infinity && sh.print ? sh.print : env.print;
   };
-  // ---------- table: the balloons ----------
-  // A slow turn (S10's balloon, 36 frames 3 deg apart from -36 deg; 0 deg, frame 12, is the film's view with the pin
-  // to the camera). Cells: 0 sharp 400x550, 1 small and crisp 200x275 (the far one), 2 out of focus 160x220 (the
-  // near one), 3 the sun through it 160x220; the basket's foot at (0.5, 0.9233), the envelope's top 0.0762.
-  const BAL = { cell: [400, 200, 160, 160], ch: [550, 275, 220, 220], cols: 6, n: 36, ax: 0.5, ay: 0.9233, hf: 0.8471, turn: 3 };
-  const balFrame = (f) => clamp(f, 0, BAL.n - 1.001);
-  function balloon(lvl, f, x, y, h, alpha = 1, clip = false) {
-    const im = S.bal[lvl], cw = BAL.cell[lvl], ch = BAL.ch[lvl], s = h / (BAL.hf * ch);
-    f = balFrame(f);
-    const f0 = Math.floor(f), f1 = Math.min(f0 + 1, BAL.n - 1), u = f - f0;
-    if (clip) { ctx.save(); clipPrint(ctx); }
-    ctx.setTransform(dpr, 0, 0, dpr, x * dpr, y * dpr);
-    ctx.imageSmoothingQuality = lvl === 1 ? 'high' : 'low';   // only the far one is drawn smaller than its cells
-    for (const [fr, a] of [[f0, 1], [f1, u]]) {
-      if (a < 0.02) continue;
-      ctx.globalAlpha = alpha * a;
-      ctx.drawImage(im, (fr % BAL.cols) * cw, Math.floor(fr / BAL.cols) * ch, cw, ch, -BAL.ax * cw * s, -BAL.ay * ch * s, cw * s, ch * s);
-    }
-    if (clip) ctx.restore();
-    ctx.globalAlpha = 1;
-  }
-  function balloonLight(f, x, y, h, alpha) {   // the sun through its stripes, on the paper below and behind it
-    const cw = BAL.cell[3], ch = BAL.ch[3], s = h / (BAL.hf * ch), fr = Math.round(balFrame(f));
-    sctx.globalAlpha = alpha;
-    sctx.setTransform(dpr, 0, 0, dpr, x * dpr, y * dpr);
-    sctx.transform(1, 0, -0.5, 0.42, 0, 0);
-    sctx.drawImage(S.bal[3], (fr % BAL.cols) * cw, Math.floor(fr / BAL.cols) * ch, cw, ch, -BAL.ax * cw * s, -BAL.ay * ch * s, cw * s, ch * s);
-  }
-  function drawTable(age, end, sh) {
-    if (!S.bal || !S.bal.every(ready) || !env.print[2]) return false;
-    const [px, py, ph, pw] = printOf(sh), phone = W < 760;
-    let any = false;
-    // far: small and crisp, drifting in high over the empty paper on the left, rising a little as it goes (desktop)
-    { const t = age - 0.3;
-      if (!phone && t > 0 && 0.3 <= end + 0.01) {
-        const hh = H * 0.105, x = W * (-0.04 + 0.062 * t), y = H * (0.235 - 0.012 * t) + Math.sin(t * 0.8) * H * 0.004;
-        if (x < W * 0.62) { any = true; balloon(1, 6 + t * 1.6, x, y, hh, 1); }
-      } }
-    // middle: S10's balloon rises out of the picture, behind it, and drifts up the page to the left; the sun through it
-    { const t = age - 0.1;
-      if (t > 0) {
-        const u = clamp(t / 5.2), e = u * u * (3 - 2 * u) * 0.35 + u * 0.65;
-        const hh = phone ? H * 0.24 : H * 0.4;
-        const y0 = py + ph * 0.18 + hh * 0.86, y1 = -0.06 * H;
-        const y = y0 + (y1 - y0) * e, x = px - pw * 0.05 + W * (phone ? 0.12 : -0.17) * Math.pow(u, 1.2) + Math.sin(t * 0.9) * W * 0.004;
-        if (y > -0.05 * H) {
-          any = true;
-          const f = 2 + t * BAL.turn;   // the pin turns to us as it clears the print
-          balloonLight(f, x + hh * 0.42, y + hh * 0.5, hh, 0.6 * smooth(t / 0.8) * (1 - 0.5 * u));
-          balloon(0, f, x, y, hh, 1, end === Infinity);
-          if (end === Infinity) hidePin();
-        }
-      } }
-    // near: big and out of focus, sliding up the right edge in front of everything
-    { const t = age - 0.9; if (t > 0 && 0.9 <= end + 0.01) { const u = t / 3.6; const hh = H * (phone ? 0.46 : 0.88); const y = H * (1.75 - 2.6 * u); if (y > -0.05 * H && y - hh < H) { any = true; balloon(2, 20 + t * 2.4, W * (phone ? 1.1 : 1.0), y, hh, 1); } } }
-    return any;
-  }
-
   // ---------- venues: the posts and the rope ----------
   const POST = { cw: 112, ch: 240, ax: 0.5, ay: 0.9, hf: 0.89, rope: 0.78, low: 0.47 };
   function carpetFront(age) {   // the carpet's front (world z from the print's foot), as stagelight.js rolls it
@@ -503,7 +446,8 @@ export function createProps(hero) {
   const pointsCells = createPoints({ root: ROOT, smooth, ctx, sctx, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
   const ticket = createTicket({ S, load, ready, clamp, smooth, back, sctx, ctx, hero, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
   sheets.ticket = ticket.load; need.ticket = ['ticket'];
-  const SCENES = { flight: { draw: drawFlight, tail: 1.7 }, ticket: { draw: ticket.draw, tail: ticket.tail }, points: { draw: drawCoins, tail: 4 }, table: { draw: drawTable, tail: 6 }, venues: { draw: drawVenues, tail: 1 }, favourites: { draw: drawFavourites, tail: 1 }, friends: { draw: friends.draw, tail: friends.tail } };
+  const table = createTable({ smooth, ctx, sctx, hero, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
+  const SCENES = { flight: { draw: drawFlight, tail: 1.7 }, ticket: { draw: ticket.draw, tail: ticket.tail }, points: { draw: drawCoins, tail: 4 }, table: { draw: table.draw, tail: 1 }, venues: { draw: drawVenues, tail: 1 }, favourites: { draw: drawFavourites, tail: 1 }, friends: { draw: friends.draw, tail: friends.tail } };
   SCENES.stay = { draw: stayFilm.draw, tail: 1 };   // (stay.js)
   let shows = [], freeze = null;
   return {

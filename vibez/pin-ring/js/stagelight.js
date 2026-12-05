@@ -10,8 +10,8 @@
 //               curtains swish open and the sun lands hard, a four-paned patch of it across the paper, a sheer curtain
 //               stirring in it and a palm outside swaying its fronds' shadow through it; the film's clouds and its key
 //               come in from the page (stay.js) and their shadows cross the patch, seen only where the sun falls
-//   table       a sunny lunch: balloons drift up out of the picture (props.js), their stripes throwing teal light;
-//               when the glasses meet, the rosé's light rings out from them
+//   table       (on the film's own clock) a sunny lunch: the three glasses of rosé come down out of the page's air
+//               into the picture (table.js); when they meet in the toast, the rosé's light rings out from them
 //   venues      (on the film's own clock) 19:00 to 19:30: each turn of the clock drops the light a step; at 19:30 the
 //               red carpet rolls out of the picture towards you, brass posts come up along it, their ropes swinging
 //               on (props.js), and the flashbulbs go; the ropes open with the film's, the doors' light pours out
@@ -263,14 +263,15 @@ void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec3 room, ino
     float mote = exp(-dot(dp, dp) / 3.0) * step(0.72, o.x) * (0.5 + 0.5 * sin(uTime * 1.7 + o.y * 9.0));
     F *= 1.0 + vec3(0.35, 0.3, 0.2) * mote * lit;
   } else if (id < 2.5) {
-    // ---- table: a sunny lunch. Balloons drift up out of the picture (props.js) and the sun through their stripes
-    // throws teal light on the page; when the glasses meet, the rosé's light rings out from them ----
+    // ---- table, on the film's own clock (ring.js): a sunny lunch. The three glasses come down out of the page's
+    // air into the picture (table.js, the website's cut: tools/table_web); when their rims kiss over the card
+    // (2.27 s), the rosé's light rings out from them ----
     float on = smooth01(a / 0.6);
     F *= 1.0 + vec3(0.06, 0.045, 0.015) * on;
-    float tc = a - 1.32;
+    float tc = a - 2.267;
     if (tc > 0.0 && uQK > 0.01) {
-      // the clink: a soft rosé glow rings out from the glasses, a few glints on it
-      vec2 C = uPrint.xy + vec2(-0.04 * uPrint.w, uPrint.z * 0.24);
+      // the clink: a soft rosé glow rings out from the rims, a few glints on it
+      vec2 C = uPrint.xy + vec2(-0.08 * uPrint.w, uPrint.z * 0.31);
       vec2 dv = css - C; float r = length(dv) / uSize.y, R = tc * 0.7;
       float ring = exp(-sq((r - R) / (0.05 + R * 0.25))) * exp(-tc / 0.7) * smoothstep(0.0, 0.08, tc);
       float ang = atan(dv.y, dv.x), gl = 0.0;
