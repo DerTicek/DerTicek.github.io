@@ -1,8 +1,9 @@
 // VIBEZ mascot: the film's man (film/runs/man.py) as the help launcher, live in three.js.
 //
 // He lives in a porthole (the launcher's disc, drawn by the page under this canvas): his body is cropped by the
-// disc's inner circle, and his head and his forearms break out over the top of the frame (a fragment shader does
-// the crop in screen space, so the cut always sits on the disc the page draws). Everything he does is procedural,
+// disc's inner circle, his head breaks out over the top of the frame, and to gesture he reaches his right arm out
+// through the porthole: the elbow inside the circle, the forearm and the hand out over the rim (a fragment shader
+// does the crop in screen space, so the cut always sits on the disc the page draws). Everything he does is procedural,
 // the way film/runs/man_life.py layers life on the film's keys: springs on every channel (rise, lean, the look, the
 // arm's joints), so a move overshoots and settles, and the head and the hands lag behind the body; breathing on a
 // 3.6 s breath, a drift that never quite settles, blinks (the film's blink shape key) and glances. His arms are posed
@@ -38,6 +39,11 @@ const CAM_DIST = 4.2;       // a long lens: the porthole stays a circle, his fac
 const CAM_Y = 1.70;         // a hair above his eyes: he looks up at you
 // where he stands: rise 0 = settled in the porthole; hidden = his head under the disc
 const RISE_HIDDEN = -0.95;
+// his right arm is out through the porthole while its elbow is inside the circle from where you look (see the crop):
+// how far from the centre the elbow is when the forearm is free of the frame, and when it is back behind it (metres)
+const REACH_IN = 0.156, REACH_OUT = 0.176;
+// the forearm's skin that may leave the frame starts this far down it from the elbow (a share of its length)
+const OUT_FROM = 0.3;
 
 // ---------------------------------------------------------------------------------------------- springs
 // x'' = w^2 (target - x) - 2 zeta w x', stepped at 240 Hz (stable for every rate we use)
@@ -89,17 +95,20 @@ const CARRY = 9;            // the carrying angle: a straight arm's forearm angl
 // hanging: a little out from his side (the sweater), the elbow soft, the palm to his thigh and a little back, the
 // fingers loosely curled (more toward the little finger), the thumb beside the index
 const A_REST = { el: 12, pl: 20, rot: 2, bend: 17, pron: 22, wx: -5, wd: -3, curl: 0.5, spread: 0, thumb: 0.55 };
-// the way up and the way down: the elbow folds and the hand comes up in front of his chest, palm in. It is inside the
-// porthole there, so the hand is in view all the way and nothing is ever cut at the rim (his elbow is behind it).
-const A_CHEST = { el: 20, pl: 60, rot: -30, bend: 126, pron: 14, wx: -6, wd: 0, curl: 0.42, spread: 0, thumb: 0.45 };
-// the wave: the upper arm out and a little forward, the elbow below the shoulder (and above the porthole's foot), the
-// forearm up, the hand beside his head, palm to you, fingers loosely open
-const A_WAVE = { el: 58, pl: 36, rot: 78, bend: 116, pron: 4, wx: 8, wd: 0, curl: 0.08, spread: 8, thumb: 0.05 };
-// 'here you go': the arm out from the shoulder toward the panel, below shoulder height, the elbow softly bent (it is
-// the low point of the arm), the forearm rising a little, the hand open and palm up
-const A_SHOW = { el: 66, pl: 30, rot: 60, bend: 44, pron: -72, wx: 10, wd: -6, curl: 0.14, spread: 5, thumb: 0.1 };
-// the same when the panel is above him (phones): the forearm up toward it
-const A_SHOW_UP = { el: 52, pl: 34, rot: 74, bend: 92, pron: -58, wx: 14, wd: -4, curl: 0.14, spread: 5, thumb: 0.1 };
+// The gestures are made through the porthole, the way an arm waves from a round window narrower than his shoulders:
+// the upper arm comes forward (toward you) and a little across, so the elbow is inside the circle, in front of his
+// chest, and only the forearm and the hand reach out over the rim.
+// through: what the arm passes on its way out and back. The elbow is just coming into the circle, the forearm
+// reaches toward you and a little up and in, so from where you look the hand is still inside the porthole; the hand
+// loose, its palm in.
+const A_IN = { el: 64, pl: 110, rot: -12, bend: 58, pron: 16, wx: -4, wd: 0, curl: 0.28, spread: 0, thumb: 0.35 };
+// the wave: the forearm up and a little out, the hand beside his head, the palm to you (turned a little toward his
+// face, as a relaxed hand is), fingers loosely open
+const A_WAVE = { el: 77, pl: 116, rot: 20, bend: 106, pron: 78, wx: 8, wd: 0, curl: 0.08, spread: 8, thumb: 0.05 };
+// 'here you go': the forearm out over the rim toward the panel, rising a little, the hand open and palm up
+const A_SHOW = { el: 80, pl: 114, rot: 47, bend: 92, pron: 8, wx: 10, wd: -4, curl: 0.14, spread: 5, thumb: 0.1 };
+// the same when the panel is above him (phones): the forearm up toward it, the palm up and to you
+const A_SHOW_UP = { el: 77, pl: 116, rot: 30, bend: 95, pron: 26, wx: 14, wd: -4, curl: 0.14, spread: 5, thumb: 0.1 };
 
 export async function createMascot({ canvas, reduced = false, onFirstFrame } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' });
@@ -148,11 +157,9 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
   holder.add(gltf.scene);
   scene.add(holder);
 
-  // which parts may break out of the frame: his head and neck, forearms and hands above the rim's centre line (aFree);
-  // and, while it gestures, his whole right arm from the shoulder (aArm, see the crop below): the skin that hangs on
-  // the arm's bones (the clavicle among them: the top of his shoulder and the underside of his upper arm carry it)
-  // and that his torso has next to no share in. So the seam on top of his shoulder is well inside the circle, and his
-  // side under the armpit, which the spine shares, stays behind the rim.
+  // which parts may break out of the frame: his head and neck above the rim's centre line (aFree); and his right
+  // forearm and hand while that arm reaches out through the porthole (aOut, see the crop below): the skin from a
+  // quarter of the way down the forearm on, so the sleeve round his elbow always stays with his body
   {
     const g = mesh.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight;
     const share = (re) => {
@@ -165,34 +172,43 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
       }
       return out;
     };
-    const arm = share(/Right(Shoulder|Arm|ForeArm|Hand)/), torso = share(/Spine|Neck|Head|Left(Shoulder|Arm)/);
-    g.setAttribute('aFree', new THREE.BufferAttribute(share(/Neck|Head|ForeArm|Hand/), 1));
-    g.setAttribute('aArm', new THREE.BufferAttribute(arm.map((a, i) => (a >= 0.5 ? 1 - torso[i] : 0)), 1));
+    g.setAttribute('aFree', new THREE.BufferAttribute(share(/Neck|Head/), 1));
+    // (how far down the forearm a vertex is, measured on him as he was modelled)
+    holder.updateMatrixWorld(true);
+    const joint = (n) => mesh.skeleton.bones.find((b) => b.name.endsWith(n)).getWorldPosition(V3());
+    const E = joint('RightForeArm'), ax = joint('RightHand').sub(E), len2 = ax.lengthSq(), v = V3();
+    const out = share(/Right(ForeArm|Hand)/);
+    for (let i = 0; i < out.length; i++) {
+      out[i] = out[i] >= 0.5 && mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).sub(E).dot(ax) / len2 >= OUT_FROM ? 1 : 0;
+    }
+    g.setAttribute('aOut', new THREE.BufferAttribute(out, 1));
   }
-  const ARM_SKIN = '0.9';     // (the least of that weight that shows outside the circle)
 
-  // the crop, in screen space: inside the disc's inner circle, or above its centre line for the free parts. And his
-  // right arm while it gestures (uArm 0 .. 1, from how far the upper arm is lifted): it shows outside the circle too,
-  // from the rim outward as uArm rises (a soft edge that runs out over about a radius and a half), all of it at 1. An
-  // arm that is down is behind the rim; a lifted one reaches out of the porthole from the shoulder.
-  const crop = { uHole: { value: new THREE.Vector3(0, 0, 1) }, uCut: { value: 0 }, uCropOn: { value: 1 }, uArm: { value: 0 } };
+  // the crop, in screen space: inside the disc's inner circle, or above its centre line for his head and neck. And
+  // his right forearm and hand anywhere, while that arm is out through the porthole (uOut): that is, while its elbow
+  // is inside the circle from where you look. The arm's path is made so that the hand is still inside the circle
+  // when the elbow comes in, and inside it again before the elbow leaves (see "the arms"); so nothing appears or
+  // goes at once, the hand simply moves out over the rim and back, and what you see of the arm is never cut
+  // anywhere but where the sleeve passes behind the rim, as his chest does.
+  const crop = { uHole: { value: new THREE.Vector3(0, 0, 1) }, uCut: { value: 0 }, uCropOn: { value: 1 }, uOut: { value: 0 } };
   const withCrop = (mat, freeExpr, anchor = '#include <dithering_fragment>', apply = 'gl_FragColor *= a;') => {
+    const man = freeExpr === 'vFree';
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, crop);
-      if (freeExpr === 'vFree') {
+      if (man) {
         sh.vertexShader = sh.vertexShader
-          .replace('#include <common>', '#include <common>\nattribute float aFree;\nattribute float aArm;\nvarying float vFree;\nvarying float vArm;')
-          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFree = aFree; vArm = aArm;');
+          .replace('#include <common>', '#include <common>\nattribute float aFree;\nattribute float aOut;\nvarying float vFree;\nvarying float vOut;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFree = aFree; vOut = aOut;');
       }
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nuniform vec3 uHole;\nuniform float uCut;\nuniform float uCropOn;\nuniform float uArm;\n${freeExpr === 'vFree' ? 'varying float vFree;\nvarying float vArm;' : ''}`)
+        .replace('#include <common>', `#include <common>\nuniform vec3 uHole;\nuniform float uCut;\nuniform float uCropOn;\nuniform float uOut;\n${man ? 'varying float vFree;\nvarying float vOut;' : ''}`)
         .replace(anchor, `${anchor}
           if (uCropOn > 0.5) {
             float dC = length(gl_FragCoord.xy - uHole.xy);
             float inC = clamp(uHole.z - dC + 0.5, 0.0, 1.0);
             float up = clamp(gl_FragCoord.y - uCut + 0.5, 0.0, 1.0) * step(0.5, ${freeExpr});
             float a = max(inC, up);
-            ${freeExpr === 'vFree' ? `if (uArm > 0.0) a = max(a, step(${ARM_SKIN}, vArm) * clamp(uArm * 4.0 - 3.0 * min((dC - uHole.z) / (1.6 * uHole.z), 1.0), 0.0, 1.0));` : ''}
+            ${man ? 'a = max(a, step(0.5, vOut) * uOut);' : ''}
             if (a <= 0.0) discard;
             ${apply}
           }`);
@@ -271,20 +287,80 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     rig.fingers(s, P.curl, P.spread, P.thumb);
   }
 
-  // his right arm (the one on your left) gestures: a spring on an eased tween for every angle, each joint starting a
-  // beat after the one above it, so the forearm trails the upper arm, the hand the forearm and the fingers the hand.
-  // His left arm hangs.
-  const GSPR = { el: [2.7, 0.78], pl: [2.7, 0.78], rot: [2.8, 0.74], bend: [3.0, 0.7], pron: [3.2, 0.68], wx: [3.6, 0.56], wd: [3.6, 0.56], curl: [4.2, 0.62], spread: [4.2, 0.62], thumb: [4.2, 0.62] };
+  // his right arm (the one on your left) gestures; his left arm hangs. A gesture is one path, there and back:
+  //   0  hanging (A_REST)
+  //   1  through (A_IN): the elbow coming into the porthole, the hand inside it, reaching toward you
+  //   2  turning out: the elbow nearly home, the forearm turned most of the way toward the pose but still low, so
+  //      the hand leaves over the rim to his side, clear of his face (MID: how far each joint is from A_IN to the
+  //      pose there)
+  //   3  out (the gesture's pose)
+  // gp.x is where the arm is along it. Every joint's angle is one smooth curve through the four poses; the wrist and
+  // the fingers read it a little behind the arm (LAG), so they arrive last on the way out and go soft first on the
+  // way back. A spring on every angle follows its curve (the lag, a little overshoot, the settle). Because it is one
+  // path, the arm passes the rim the same way every time, also when a move is turned round half way: the hand comes
+  // up inside the porthole, moves out over the rim, and goes back the way it came.
+  const GSPR = { el: [3.0, 0.78], pl: [3.0, 0.78], rot: [3.0, 0.76], bend: [3.0, 0.74], pron: [3.2, 0.68], wx: [3.6, 0.56], wd: [3.6, 0.56], curl: [4.2, 0.62], spread: [4.2, 0.62], thumb: [4.2, 0.62] };
   const GRP = { el: 0, pl: 0, rot: 1, bend: 2, pron: 3, wx: 3, wd: 3, curl: 4, spread: 4, thumb: 4 };
+  const MID = { el: 0.9, pl: 0.9, rot: 0.85, bend: 0.25, pron: 0.4, wx: 0.3, wd: 0.3, curl: 0.2, spread: 0.2, thumb: 0.2 };
+  const LAG = [0, 0, 0, 0.1, 0.22];
+  const G_OUT = 3 + LAG[4];                // (the end of the path: the fingers have arrived too)
+  const AHEAD = 0.3;
   const G = {};
   for (const c of ACH) G[c] = new Spring(A_REST[c], ...GSPR[c]);
-  const gSnap = (P) => { for (const c of ACH) G[c].snap(P[c]); };
-  // to a pose (delays and durations per joint group, as fractions of dur: the upper arm's lift, its turn, the elbow,
-  // the forearm and wrist, the fingers)
-  function gTo(P, dur, { ease = EASE.io, delays = [0, 0.05, 0.07, 0.15, 0.24], durs = [1, 0.97, 0.97, 0.92, 0.85] } = {}) {
-    for (const c of ACH) if (P[c] !== undefined) G[c].tween(P[c], dur * durs[GRP[c]], ease, dur * delays[GRP[c]]);
-  }
+  // (s: the move, 0 hanging .. 1 out, at an even pace; x: the place on the path)
+  const gp = { s: 0, x: 0, a: 0, b: 0, u: 1, dur: 1, out: A_WAVE, held: null };
+  const hermite = (p0, p1, m0, m1, u) => { const u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * p0 + (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) * p1 + (u3 - u2) * m1; };
+  // (a curve through the four poses that does not stop on the way through and comes to rest in the pose; it leaves
+  // the hanging arm already moving: the springs make that start soft, and going home the arm swings in and settles)
+  const pathAt = (c, h, P) => {
+    const p0 = A_REST[c], p1 = A_IN[c], p3 = P[c], p2 = p1 + (p3 - p1) * MID[c];
+    const m0 = (p1 - p0) * 0.6, m1 = (p2 - p0) / 2, m2 = (p3 - p1) / 2;
+    return h <= 1 ? hermite(p0, p1, m0, m1, h) : h <= 2 ? hermite(p1, p2, m1, m2, h - 1) : hermite(p2, p3, m2, 0, h - 2);
+  };
+  // when the arm passes each pose (shares of the move's time): the long way up from his side takes about half of
+  // it, so the hand gathers speed below the porthole, comes into view already slowing, and keeps slowing as it
+  // moves out over the rim and arrives (and the other way round going home). `place` is a smooth, ever rising curve
+  // through those times (a monotone cubic), so the pace never jumps.
+  const KT = [0, 0.52, 0.7, 0.94, 1], KX = [0, 1, 2, 3, G_OUT];
+  const KM = KT.map((_, i) => {
+    const d = (k) => (KX[k + 1] - KX[k]) / (KT[k + 1] - KT[k]);
+    return i === 0 ? d(0) : i === KT.length - 1 ? d(i - 1) : 2 * d(i - 1) * d(i) / (d(i - 1) + d(i));
+  });
+  const place = (t) => {
+    let i = 0;
+    while (i < KT.length - 2 && t > KT[i + 1]) i++;
+    const h = KT[i + 1] - KT[i];
+    return hermite(KX[i], KX[i + 1], KM[i] * h, KM[i + 1] * h, clamp((t - KT[i]) / h));
+  };
+  // out (to 1) or home (to 0); dur: what the whole way takes, a part of it takes its share
+  function gGo(to, dur) { gp.held = null; gp.a = gp.s; gp.b = to; gp.u = 0; gp.dur = Math.max(0.12, dur * Math.abs(to - gp.s)); }
+  // (tests: a pose held still, off the path)
+  const gSnap = (P) => { gp.held = P; for (const c of ACH) G[c].snap(P[c]); };
+  // the offer's last give toward the panel, on top of the pose (gN 0 .. 1)
+  const gN = new Spring(0, 3.2, 0.8);
+  const GIVE = { el: 3, bend: -5, wx: 3, spread: 2, curl: -0.04 };
   let gw = null;          // the wave on top: { t0, dur, hz, amp }
+  let gUp = false;
+  const gHome = () => { gp.held = null; gp.s = gp.x = gp.a = gp.b = 0; gp.u = 1; for (const c of ACH) G[c].snap(A_REST[c]); gN.snap(0); gw = null; gUp = false; };
+  function armStep(dt) {
+    if (gp.u < 1) { gp.u = Math.min(1, gp.u + dt / gp.dur); gp.s = gp.a + (gp.b - gp.a) * gp.u; gp.x = place(gp.s); }
+    if (!gp.held) {
+      // The forearm never gets far ahead of the elbow on the way out: its joints read the path no further along than
+      // where the elbow really is (found from the upper arm's lift, which only rises along the path up to 'turning
+      // out') plus AHEAD, until the elbow is nearly home. A plain move hardly feels it; in one turned round at speed
+      // (the panel opened again while the elbow is still swinging back) it keeps the hand inside the porthole until
+      // the elbow has come in.
+      let lo = 0, hi = 2;
+      for (let k = 0; k < 14; k++) { const mid = (lo + hi) / 2; if (pathAt('el', mid, gp.out) < G.el.x) lo = mid; else hi = mid; }
+      const lead = lo + AHEAD + 3 * smooth((lo - 1.3) / 0.5);
+      for (const c of ACH) {
+        const h = clamp(gp.x - LAG[GRP[c]], 0, 3);
+        G[c].to(pathAt(c, GRP[c] ? Math.min(h, lead) : h, gp.out) + (GIVE[c] || 0) * gN.x);
+      }
+    }
+    for (const c of ACH) G[c].step(dt);
+    gN.step(dt);
+  }
   const AR = {};          // his right arm's angles this frame
   function rightArm() {
     for (const c of ACH) AR[c] = G[c].x;
@@ -292,19 +368,23 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
       const u = (T - gw.t0) / gw.dur;
       if (u >= 1) gw = null;
       else {
-        // the forearm rocks about the elbow, out as it opens and in as it folds, each swing a little smaller than
-        // the last; the hand trails it at the wrist and swings through wider and later, the fingers later still;
-        // the upper arm gives a little the other way
+        // the forearm wags from side to side about the upper arm (which points at you, the elbow staying where it
+        // is), each swing a little smaller than the last; the hand trails it at the wrist and swings through wider
+        // and later, the fingers later still
         const env = smooth(u / 0.14) * (1 - smooth((u - 0.7) / 0.3)) * (1 - 0.3 * u);
         const ph = TAU * gw.hz * (T - gw.t0);
         const rock = gw.amp * Math.sin(ph) * env;
-        AR.bend -= rock; AR.el -= 0.12 * rock; AR.rot += 0.3 * rock;
+        AR.rot += rock; AR.bend -= 0.15 * rock;
         AR.wd += rock - 1.3 * gw.amp * Math.sin(ph - 0.95) * env;
         AR.curl += 0.03 * Math.sin(ph - 1.7) * env;
         AR.spread += 2 * env;
       }
     }
     setArm('R', AR);
+    // his arm is out through the porthole while its elbow is inside the circle from where you look (see the crop)
+    rig.b.RightForeArm.getWorldPosition(_aE);
+    const kz = CAM_DIST / (CAM_DIST - _aE.z);
+    crop.uOut.value = 1 - smooth((Math.hypot(_aE.x * kz, CAM_Y + (_aE.y - CAM_Y) * kz - HOLE_Y) - REACH_IN) / (REACH_OUT - REACH_IN));
   }
 
   // the look: a point in model space (null = you, the camera)
@@ -318,8 +398,6 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
   let cues = [];                  // [time, fn]
   const at = (dt, fn) => cues.push([T + dt, fn]);
   const clearCues = () => { cues = []; };
-  let armCues = [];               // the arm's own steps (a raise or a lowering in two parts): never cleared by the page
-  const atA = (dt, fn) => armCues.push([T + dt, fn]);
   let blinkAt = [], nextBlink = 2.5, nextGlance = 6;
   const blink = (delay = 0, depth = 1) => blinkAt.push({ t: T + delay, depth });
   let hovered = false, focused = false, opened = false, panelAt = null;
@@ -338,7 +416,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     state = 'enter';
     if (reduced) { settleStill(); return; }
     S.rise.snap(RISE_HIDDEN).set(2.3, 0.68); S.fwd.snap(-0.03); S.bow.snap(3); S.tilt.snap(0); S.turn.snap(0);
-    gSnap(A_REST); gw = null; gUp = false; armCues = [];
+    gHome();
     // he comes up out of the porthole looking down at the page to your left (curious, not at you yet)
     const page = screenToWorld(L.cx - L.pxpm * 2.4, L.cy - L.pxpm * 0.15, 1.6);
     lookAt(page); S.yaw.snap(toLook(page).yaw); S.pitch.snap(toLook(page).pitch);
@@ -348,41 +426,39 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     at(0.55, () => { S.fwd.set(2.2, 0.6).tween(0.05, 0.45, EASE.io); S.bow.tween(4, 0.5); });
     // ...and finds you: the head comes round (a blink on the turn), a tilt
     at(1.05, () => { blink(0.03); lookYou(); S.tilt.tween(5, 0.4); });
-    // the wave: his shoulder dips first (anticipation), the hand comes up in front of his chest and swings out beside
-    // his head, opening to you as it arrives; he leans a little away from it and waves from the elbow
+    // the wave: his shoulder dips first (anticipation) and he turns it a little toward you; the hand comes up
+    // through the porthole and out over the rim beside his head, opening to you as it arrives, and the wave starts as
+    // it gets there; he leans a little away from it
     at(1.34, () => { S.shR.tween(-2.5, 0.12); });
-    at(1.42, () => { S.shR.tween(1.5, 0.4); S.side.tween(-2.5, 0.55); S.turn.tween(3, 0.5); raise(A_WAVE, 0.56); });
-    at(1.9, () => { gw = { t0: T, dur: 1.36, hz: 2.05, amp: 13 }; S.shrug.tween(1, 0.3); });
-    at(2.5, () => { S.tilt.tween(-2, 0.5); });
+    at(1.42, () => { S.shR.tween(1.5, 0.4); S.side.tween(-2.5, 0.6); S.turn.tween(8, 0.65); raise(A_WAVE, 0.85); });
+    at(2.04, () => { gw = { t0: T, dur: 1.36, hz: 2.05, amp: 13 }; S.shrug.tween(1, 0.3); });
+    at(2.7, () => { S.tilt.tween(-2, 0.5); });
     // down again, the hand going soft on the way, and a nod
-    at(3.22, () => { lower(0.66); S.shR.tween(0, 0.45); S.shrug.tween(0, 0.4); S.side.tween(0, 0.6); S.turn.tween(0, 0.6); S.tilt.tween(3, 0.5); });
-    at(3.34, () => nod(7));
-    at(3.95, () => { state = 'idle'; S.rise.set(1.6, 0.7); S.fwd.set(1.6, 0.7); nextGlance = T + 3.5; });
+    at(3.36, () => { lower(0.85); S.shR.tween(0, 0.45); S.shrug.tween(0, 0.4); S.side.tween(0, 0.7); S.turn.tween(0, 0.75); S.tilt.tween(3, 0.5); });
+    at(3.5, () => nod(7));
+    at(4.2, () => { state = 'idle'; S.rise.set(1.6, 0.7); S.fwd.set(1.6, 0.7); nextGlance = T + 3.5; });
     wake();
   }
 
-  // up into a gesture, in one move: the elbow folds and the hand comes up in front of his chest, palm in (inside the
-  // porthole); before it has settled there the upper arm lifts and turns out, the forearm swings out over the rim and
-  // the hand opens as it arrives (the fingers last)
-  let gUp = false;
-  function raise(P, dur = 0.56) {
-    gUp = true; gw = null; armCues = [];
-    gTo(A_CHEST, dur * 0.5, { delays: [0.06, 0, 0, 0.04, 0.1], durs: [0.94, 0.9, 0.8, 0.9, 0.9] });
-    atA(dur * 0.34, () => gTo(P, dur * 0.76, { delays: [0, 0.1, 0.06, 0.2, 0.26], durs: [0.94, 0.9, 0.94, 0.8, 0.7] }));
+  // up into a gesture, in one move along the arm's path: the elbow folds and comes forward into the porthole, the
+  // hand rising in front of his chest; then the forearm lifts and swings out over the rim, and the hand opens as it
+  // arrives (the fingers last)
+  function raise(P, dur = 0.74) {
+    gUp = true; gw = null; gp.out = P; gN.tween(0, 0.15);
+    gGo(1, dur);
   }
 
-  // down, the way it came: the forearm folds back in over the rim to in front of his chest as the upper arm comes down
-  // to his side (the hand going soft first), then the hand sinks and the arm hangs again
-  function lower(dur = 0.66) {
+  // down, the way it came: the hand goes soft, the forearm comes back in over the rim, the elbow draws back out of
+  // the porthole and the hand sinks behind the rim's foot; the arm hangs again
+  function lower(dur = 0.82) {
     if (!gUp) return;
-    gUp = false; gw = null; armCues = [];
-    gTo(A_CHEST, dur * 0.52, { delays: [0.06, 0, 0.02, 0, 0], durs: [0.94, 0.9, 0.9, 0.7, 0.6] });
-    atA(dur * 0.36, () => gTo(A_REST, dur * 0.74, { delays: [0, 0, 0.04, 0.14, 0.22], durs: [0.9, 0.9, 1, 0.86, 0.78] }));
+    gUp = false; gw = null; gN.tween(0, 0.3);
+    gGo(0, dur);
   }
 
   function settleStill() {
     S.rise.snap(0); S.fwd.snap(0.05); S.bow.snap(4); S.yaw.snap(0); S.pitch.snap(0); S.tilt.snap(4); S.side.snap(0); S.turn.snap(0);
-    gSnap(A_REST); gw = null; gUp = false; armCues = [];
+    gHome();
     state = 'idle-still';
     frame(0);
   }
@@ -416,8 +492,8 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
   }
 
   // the panel opens (where: its middle, CSS px in this canvas; where.above: it is over his head, not beside him): he
-  // looks at it, his hand comes up to his chest and sweeps out toward it, opening palm up ('here you go'), and he
-  // looks back at you with it held out; then the arm comes home and he reads along. Closes: back to you.
+  // looks at it, his hand comes up through the porthole and out over the rim toward it, opening palm up ('here you
+  // go'), and he looks back at you with it held out; then the arm comes home and he reads along. Closes: back to you.
   function open(on, where) {
     const was = opened;
     opened = on;
@@ -429,16 +505,16 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
       const SHOW = where?.above ? A_SHOW_UP : A_SHOW;
       S.rise.set(2.6, 0.55).tween(-0.02, 0.1, EASE.out);       // anticipation: a small dip
       at(0.1, () => { S.rise.tween(0.03, 0.28); S.fwd.tween(0.075, 0.3); if (panelAt) lookAt(panelAt); blink(0.0); S.tilt.tween(-4, 0.3); });
-      at(0.12, () => { raise(SHOW, 0.62); S.turn.tween(-4, 0.55); S.side.tween(1.5, 0.55); });
+      at(0.12, () => { raise(SHOW, 0.8); S.turn.tween(6, 0.65); S.side.tween(-1.5, 0.6); });
       // the offer: as the hand arrives it gives a little more toward the panel and settles; he looks back at you
-      at(0.78, () => gTo({ ...SHOW, el: SHOW.el + 3, bend: SHOW.bend - 5, wx: SHOW.wx + 3, spread: SHOW.spread + 2, curl: SHOW.curl - 0.04 }, 0.5, { ease: EASE.sine, delays: [0, 0.02, 0.04, 0.1, 0.14], durs: [1, 1, 0.96, 0.9, 0.86] }));
-      at(0.95, () => { lookYou(); S.tilt.tween(4, 0.4); });
-      at(1.7, () => { lower(0.7); S.turn.tween(0, 0.6); S.side.tween(0, 0.6); });
-      at(2.05, () => nod(5));
-      at(2.45, () => { if (opened && panelAt) lookAt(panelAt); S.tilt.tween(-2, 0.5); S.rise.set(1.6, 0.7).tween(0.012, 0.6); S.fwd.set(1.6, 0.7).tween(0.06, 0.6); });
+      at(0.98, () => gN.tween(1, 0.5, EASE.sine));
+      at(1.1, () => { lookYou(); S.tilt.tween(4, 0.4); });
+      at(1.95, () => { lower(0.85); S.turn.tween(0, 0.75); S.side.tween(0, 0.7); });
+      at(2.32, () => nod(5));
+      at(2.8, () => { if (opened && panelAt) lookAt(panelAt); S.tilt.tween(-2, 0.5); S.rise.set(1.6, 0.7).tween(0.012, 0.6); S.fwd.set(1.6, 0.7).tween(0.06, 0.6); });
       nextGlance = T + 5;
     } else {
-      lower(0.6); S.turn.tween(0, 0.4); S.side.tween(0, 0.4);
+      lower(0.75); S.turn.tween(0, 0.6); S.side.tween(0, 0.55);
       S.rise.set(2.2, 0.55).tween(0, 0.3); S.fwd.set(2.0, 0.6).tween(0.05, 0.35);
       lookYou(); blink(0.05); S.tilt.tween(3, 0.4);
       at(0.25, () => nod(6));
@@ -476,10 +552,6 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
 
   function behave(dt) {
     // cues
-    if (armCues.length) {
-      const due = armCues.filter((c) => c[0] <= T);
-      if (due.length) { armCues = armCues.filter((c) => c[0] > T); due.sort((a, b) => a[0] - b[0]).forEach((c) => c[1]()); }
-    }
     if (cues.length) {
       const due = cues.filter((c) => c[0] <= T);
       if (due.length) { cues = cues.filter((c) => c[0] > T); due.sort((a, b) => a[0] - b[0]).forEach((c) => c[1]()); }
@@ -522,9 +594,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     // the body's springs; the root's acceleration pushes the head and the hands (they lag, then swing past)
     const riseAcc = S.rise.acc || 0;
     for (const k in S) S[k].step(dt, k === 'pitch' ? riseAcc * 9 : k === 'shrug' ? -riseAcc * 4 : 0);
-    for (const c of ACH) G[c].step(dt);
-    // his arm shows outside the porthole once the upper arm lifts away from his side (see the crop)
-    crop.uArm.value = smooth((G.el.x - 21) / 22);
+    armStep(dt);
 
     // breathing (film: man_life.breathe) and drift (man_life.drift), on the motion clock
     const still = reduced;
@@ -588,8 +658,9 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
   let visible = true;
   const busy = () => {
     // (a cue waiting more than a moment, like the end of a glance, is not motion: the calm loop still fires it)
-    if (state === 'enter' || cues.some((c) => c[0] - T < 0.12) || armCues.length || gw || nodT >= 0 || blinkAt.length) return true;
+    if (state === 'enter' || cues.some((c) => c[0] - T < 0.12) || gp.u < 1 || gw || nodT >= 0 || blinkAt.length) return true;
     for (const c of ACH) if (!G[c].calm(GRP[c] === 4 ? 0.002 : 0.02)) return true;
+    if (!gN.calm(0.01)) return true;
     if (!S.rise.calm(2e-4) || !S.fwd.calm(2e-4) || !S.yaw.calm(0.05) || !S.pitch.calm(0.05) || !S.tilt.calm(0.05) || !S.shrug.calm(0.05) || !S.turn.calm(0.05)) return true;
     return false;
   };
@@ -686,14 +757,14 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     pause(on) { paused = on; on ? sleep() : (state !== 'hidden' && wake()); },
     get state() { return state; },
     // his right arm is out of the porthole (or on its way out or back)
-    get armUp() { return gUp || crop.uArm.value > 0.02; },
+    get armUp() { return gUp || gp.s > 0.02; },
     // tests: run the motion clock forward by dt seconds in steps (deterministic frames for contact sheets)
     advance(dt, step = 1 / 60) { sleep(); for (let t = 0; t < dt - 1e-9; t += step) frame(step); },
     render: () => renderer.render(scene, cam),
     get busy() { return busy(); },
-    _: { THREE, rig, scene, cam, renderer, S, holder, mesh, key, hemi, rim, back, crop, L, G, gSnap, gTo, A_REST, A_CHEST, A_WAVE, A_SHOW, A_SHOW_UP, startWave: (o) => { gw = { t0: T, dur: 1.36, hz: 2.05, amp: 13, ...o }; }, raise, lower,
+    _: { THREE, rig, scene, cam, renderer, S, holder, mesh, key, hemi, rim, back, crop, L, G, gp, gSnap, LAG, G_OUT, pathPose: (g, P) => { const o = {}; for (const c of ACH) o[c] = pathAt(c, clamp(g - LAG[GRP[c]], 0, 3), P); return o; }, MID, A_REST, A_IN, A_WAVE, A_SHOW, A_SHOW_UP, startWave: (o) => { gw = { t0: T, dur: 1.36, hz: 2.05, amp: 13, ...o }; }, raise, lower,
       // (tests: back under the rim, so enter() plays again)
-      rehide: () => { clearCues(); armCues = []; gw = null; gUp = false; gSnap(A_REST); state = 'hidden'; S.rise.snap(RISE_HIDDEN); frame(0); } },
+      rehide: () => { clearCues(); gHome(); state = 'hidden'; S.rise.snap(RISE_HIDDEN); frame(0); } },
     dispose() { sleep(); renderer.dispose(); },
   };
 }
