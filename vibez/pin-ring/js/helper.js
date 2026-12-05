@@ -1,6 +1,6 @@
 // VIBEZ · Paper Studio · the help launcher: the film's man (assets/mascot/) in a porthole, bottom right. Once the hero
 // has settled he comes up out of it, finds you and waves; then he breathes, blinks and glances about. Hover or focus:
-// he perks up. Click: the help panel opens beside him (questions, a chat, links) and he points you to it.
+// he perks up. Click: the help panel opens beside him (questions, a chat, links) and he holds it out to you.
 //
 // Self-contained: the page gives it a mount (<div id="vz-help" class="vh" hidden>) and this script; nothing else on the
 // page is touched. The man is loaded lazily (three.js is the page's own copy; about 1 MB of mesh and maps), after
@@ -127,7 +127,7 @@ function init() {
   const px = (v) => parseFloat(getComputedStyle(root).getPropertyValue(v)) || 0;
   function layout() {
     const D = px('--vh-d'), rim = px('--vh-rim'), pad = px('--vh-pad');
-    const w = Math.round(D * 1.9), h = Math.round(D * 2.05);
+    const w = Math.round(D * 2.9), h = Math.round(D * 2.05);          // (wide: room for his arm when he holds the panel out)
     root.style.setProperty('--vh-w', `${w}px`);
     root.style.setProperty('--vh-h', `${h}px`);
     layoutBox = { D, rim, pad, w, h, cx: w - pad - D / 2, cy: h - pad - D / 2, r: D / 2 - rim };

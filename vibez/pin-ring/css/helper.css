@@ -9,7 +9,7 @@
   --vh-lift: 0px;               /* set by helper.js if the page's own bottom-right controls would be under it */
   --vh-vx: 0px; --vh-vy: 0px;   /* (helper.js) the visual viewport's inset from the layout viewport: an on-screen keyboard, a page wider than the phone */
   --vh-pad: 4px;                /* room round the disc for its shadow */
-  --vh-w: calc(var(--vh-d) * 1.9);
+  --vh-w: calc(var(--vh-d) * 2.9);
   --vh-h: calc(var(--vh-d) * 2.05);
   --vh-ink: #0B3F44;
   --vh-teal: #0B6B6B;
@@ -72,6 +72,8 @@
 }
 .vh-hello .k { display: block; font: 500 10.5px/1 var(--mono, monospace); letter-spacing: .1em; text-transform: uppercase; color: rgba(11, 63, 68, .55); margin-bottom: 5px; }
 .vh.say .vh-hello { opacity: 1; transform: none; transition: opacity .3s ease, transform .6s var(--vh-spring); }
+/* open: he holds the panel out to you, his hand over its bottom corner (the panel is under him for that) */
+.vh.is-open .vh-launch { z-index: 62; }
 .vh.is-open .vh-hello { opacity: 0; transform: translate3d(6px, 2px, 0) scale(.96); }
 
 /* ---------- the panel ---------- */

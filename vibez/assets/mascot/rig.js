@@ -102,6 +102,12 @@ export class Rig {
     return E;
   }
 
+  // the same from world-space points (the gesturing arm builds its elbow and wrist from the shoulder as it is now)
+  ikWorld(s, T, P) {
+    _m.copy(this.root.matrixWorld).invert();
+    return this.ik(s, _d.copy(T).applyMatrix4(_m), V().copy(P).applyMatrix4(_m));
+  }
+
   // a hand orientation in model space from where its fingers point and which way its palm faces
   handQ(s, fingers, palm, out = new THREE.Quaternion()) {
     const sg = SIDES[s].sg;
@@ -140,7 +146,7 @@ export class Rig {
     const n = SIDES[s].name, sg = SIDES[s].sg;
     FINGERS.forEach((f, i) => {
       const k = 1 + 0.18 * i;
-      const fan = sp * (i - 1.2) * 0.55 * sg;
+      const fan = sp * (i - 1.2) * 0.55;          // (the bones are mirrored: the same turn fans either hand out)
       this.rot(`${n}Hand${f}1`, c * 22 * k, 0, fan);
       this.rot(`${n}Hand${f}2`, c * 42 * k);
       this.rot(`${n}Hand${f}3`, c * 24 * k);
