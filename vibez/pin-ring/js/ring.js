@@ -527,6 +527,16 @@ export function initRing(opts) {
     if (lights.freeze) { A = null; B = { id: lights.freeze[0], k: 1, t0: clock - lights.freeze[1], room: rgb(TONES[Object.keys(CUE).find((n) => CUE[n] === lights.freeze[0])].room) }; }
     const fade = room.fade ?? 1;
     const cueV = (q) => (q ? [q.id, smooth(q.k), clock - q.t0] : [0, 0, 0]);
+    // the open print's film as it plays: its own time and the picture's push-in (friends.js hands its figures to it)
+    const sf = shot && openIdx >= 0 && shot.c === cards[openIdx] ? shot : null;
+    const film = sf ? { id: sf.clip.id, t: sf.pl.v.currentTime, zoom: sf.c.zoom, mix: sf.c.fullMix } : null;
+    // Book your flight and Reserve in real time run on their film's own clock while it plays (the plane's shadow
+    // races off with the plane; the page's ropes open with the film's, the door's warm floods the page on the film's
+    // warm frame); after that the cue's clock carries on from there
+    if (film && (film.id === 'venues' || film.id === 'flight') && film.t > 0 && !sf.pl.v.paused && !sf.pl.v.ended && !lights.freeze) {
+      for (const q of lights.cues) if (q.id === CUE[film.id] && q.target === 1) q.t0 = clock - film.t;
+      lights.props?.sync(film.id, clock - film.t);
+    }
     // the open place: where the open print's foot stands, its scale, its axes (it faces the camera, a hair tilted)
     const foot = [openX, openZ, CW * 0.5 * openS, openS];
     const axes = [1, 0, 0, 1];
@@ -551,9 +561,6 @@ export function initRing(opts) {
     // the pin on the open print, on screen (things behind the print pass behind it too): its tip, head centre, radius
     const pp = pinState.pos, pk = pinState.k ?? 1;
     const tip = scr(pp.x, pp.y, pp.z), hd = scr(pp.x, pp.y + PIN_H * pk * 0.68, pp.z), hr = Math.abs(scr(pp.x, pp.y + PIN_H * pk, pp.z)[1] - hd[1]);
-    // the open print's film as it plays: its own time and the picture's push-in (friends.js hands its figures to it)
-    const sf = shot && openIdx >= 0 && shot.c === cards[openIdx] ? shot : null;
-    const film = sf ? { id: sf.clip.id, t: sf.pl.v.currentTime, zoom: sf.c.zoom, mix: sf.c.fullMix } : null;
     lights.props?.frame({ clock, fade, W, H, foot, qk, quad: lights.quad, print: lights.print, pin: pin.visible ? [tip[0], tip[1], hd[0], hd[1], hr] : null, project: scr, floorAt, film });
   }
 
@@ -822,6 +829,7 @@ export function initRing(opts) {
     pl.v.addEventListener('canplay', onReady, { once: true });
     pl.v.load?.();
   }
+  let filmPin = null;   // tests: the open print's film held at a time (holdFilm), the ring waits on it
   const REST = 0.55, MIN_OPEN = 2.6;   // an open print: its cut, a beat of its rest, at least MIN_OPEN s
   let playerIdx = 0;
   async function playShot(c, my, clip = c.clip) {
@@ -847,7 +855,7 @@ export function initRing(opts) {
     preload(CLIPS[wrap(c.i + 1)], nextPlayer);
     // the cut plays to its end and stops on its rest pose (the picture its tile shows), which the print keeps until it
     // closes (closeCard hands it back to the tile as it goes)
-    while (alive(my) && clock - shot.start < hold) await wait(0.04);
+    while (alive(my) && (clock - shot.start < hold || filmPin != null)) await wait(0.04);
     playerIdx = nextPlayer;
     if (!alive(my)) return false;
     setTimeout(() => pl.v.pause(), 400);
@@ -1223,7 +1231,13 @@ export function initRing(opts) {
     openRect: () => (openIdx >= 0 && cards[openIdx].open.x > 0.6 ? filmRect(cards[openIdx]) : null),   // the open print's picture (viewport px; tests)
     playFilm() { bringToFront(frontIndex(), FILM); },
     propsDebug() { return lights.props?.debug(); },
-    stageCue(id, age) { lights.freeze = id == null ? null : [CUE[id] ?? id, age]; lights.props?.freeze(id, age); },   // tests: hold a cue at an age
+    holdFilm(t) {   // tests: hold the open print's film at time t (null: let it go on)
+      filmPin = t; const v = shot && shot.pl.v;
+      if (!v) return false;
+      if (t == null) { v.play().catch(() => {}); return true; }
+      v.pause(); v.currentTime = t; return true;
+    },
+    stageCue(id, age, end) { lights.freeze = id == null ? null : [CUE[id] ?? id, age]; lights.props?.freeze(id, age, end); },   // tests: hold a cue at an age (its film closed at end)
     // where the loader's dot lands: the top of the deck, where the pin drops (viewport px)
     focus() { const [x, y] = toScreen(new THREE.Vector3(0, N * DEPTH * 1.1, 0)); const r = canvas.getBoundingClientRect(); return { x: r.left + x, y: r.top + y }; },
     ready: Promise.all([atlasVideo, reduced ? null : players[0].v].filter(Boolean).map((v) => new Promise((r) => { if (v.readyState >= 3) r(); v.addEventListener('canplay', r, { once: true }); setTimeout(r, 4000); }))),   // the atlas and the first film (for the loader)

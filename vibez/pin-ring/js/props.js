@@ -5,9 +5,11 @@
 // (img/props/, img/coins/: the same models, materials and light):
 //   points      the rose-gold coins fall past at every depth: far ones small and a little soft, the middle ones sharp
 //               and casting a shadow on the page, near ones big and out of focus, all tumbling (32 frames of a turn)
+//   flight      (plane.js) the film's plane flies out of the picture on to the page and off across it
 //   table       the striped balloons rise out from behind the picture and drift up the page at three depths, the sun
 //               through their stripes throwing coloured shadows on the paper
-//   venues      brass posts spring up along the carpet as it rolls past them, the teal rope dropping between them
+//   venues      brass posts spring up along the carpet as it rolls past them, their teal ropes swinging on like the
+//               film's; they swing open with the film's, and the door's warm takes them as it floods the page
 //   favourites  the map's pins drop on to the page's map with a bounce, and paper palms come up on its shore
 //   friends     (friends.js) the film's white city rises round the print; the friends walk out of it and hop up into
 //               the picture, handed over to the film on its own clock
@@ -16,6 +18,7 @@
 // picture when their film closes (no new ones start); things standing on the paper sink back into it.
 
 import { createFriends } from './friends.js';
+import { createPlane } from './plane.js';
 
 const ROOT = new URL('../img/', import.meta.url).href;
 const load = (src) => { const im = new Image(); im.decoding = 'async'; im.src = ROOT + src; im.decode?.().catch(() => {}); return im; };   // decoded off the main thread, before its first draw
@@ -54,7 +57,7 @@ export function createProps(hero) {
     coins: () => { if (!S.coin) S.coin = [0, 1, 2, 3].map((i) => load(`coins/coin-${i}.webp`)).concat([load('coins/coin-shadow.webp')]); },
     balloons: () => { if (!S.bal) S.bal = ['a0', 'a1', 'a2', 'ash'].map((i) => load(`props/balloon-${i}.webp`)); },
     posts: () => { if (!S.post) { S.post = load('props/post.webp'); S.postSh = load('props/post-sh.webp'); } },
-    clouds: () => { if (!S.cloud) { S.cloud = load('props/cloud.webp'); S.cloudB = load('props/cloud-blur.webp'); S.cloudSh = load('props/cloud-sh.webp'); } },
+    clouds: () => { if (!S.cloud) { S.cloud = load('props/cloud.webp'); S.cloudB = load('props/cloud-blur.webp'); S.cloudSh = load('props/cloud-sh.webp'); S.plane = load('props/plane-cells.webp'); } },
     map: () => { if (!S.pin) { S.pin = load('props/pin.webp'); S.palm = load('props/palm.webp'); S.palmSh = load('props/palm-sh.webp'); S.cards = [load('props/card-ines.webp'), load('props/card-theo.webp')]; } },
   };
   const need = { flight: ['clouds'], points: ['coins'], table: ['balloons'], venues: ['posts'], favourites: ['map'] };
@@ -118,7 +121,7 @@ export function createProps(hero) {
   // A sprite whose cell has its ground point at (ax, ay) (fractions of the cell) and spans hf of the cell's height,
   // stood on the paper at (x, z), h tall (world units); its shadow (a soft silhouette) laid on the paper behind it to
   // the right, away from the films' key light. o: { im, sh, f (frame), cols, cw, ch, ax, ay, hf, x, z, h, sx, sy,
-  // tilt, flip, lift (world units above the paper), alpha, shA, clip }
+  // tilt, flip, lift (world units above the paper), alpha, shA, shAlpha (the shadow's own alpha, else alpha's), clip }
   let env = null;
   function stand(o) {
     const lift = o.lift || 0;
@@ -130,7 +133,7 @@ export function createProps(hero) {
     const sx = (o.flip ? -1 : 1) * (o.sx ?? 1), sy = o.sy ?? 1;
     if (o.sh && (o.shA ?? 0.5) > 0.004) {
       if (o.clip) { sctx.save(); clipPrint(sctx); }
-      sctx.globalAlpha = (o.shA ?? 0.5) * (o.alpha ?? 1) / (1 + lift * 2.5);
+      sctx.globalAlpha = (o.shA ?? 0.5) * (o.shAlpha ?? o.alpha ?? 1) / (1 + lift * 2.5);
       sctx.setTransform(dpr, 0, 0, dpr, gx * dpr, gy * dpr);
       sctx.transform(1, 0, -0.55, 0.3, 0, 0);
       sctx.scale(sx, sy);
@@ -236,32 +239,52 @@ export function createProps(hero) {
     });
     ctx.fill(); ctx.restore();
   }
+  // When the film closes they part and dissolve instead of sinking: the row in front of the print's foot first, then
+  // the ones at its sides, then the ones behind it. Each drifts out away from the print and lifts off the paper as it
+  // goes (its shadow thinning and falling behind), swells a little, softens into its out-of-focus self and fades;
+  // the sky ones drift off faster. (Before 5 Dec they squashed flat into the paper: Adrian, "make the clouds
+  // disappear with a nicer animation".)
+  const CLOUD_OUT = 1.35;   // s each cloud takes to go, after its turn
+  const cloudGo = (age, end, dz) => end === Infinity ? 0 : clamp((age - end - (dz > 0 ? 0 : dz > -0.5 ? 0.12 : 0.26)) / CLOUD_OUT);
   function drawFlight(age, end) {
     if (!ready(S.cloud) || !ready(S.cloudB) || !ready(S.cloudSh)) return false;
-    const k = stay(age, end), phone = W < 760;
-    if (k <= 0) return false;
+    const phone = W < 760;
+    if (end !== Infinity && age - end > 0.26 + CLOUD_OUT) return false;
     const [fx, fz] = env.foot;
     // the sky ones first (they are far), then the standing ones far to near
     if (!phone) for (const [i, x0, y0, hf, t0] of SKY) {
       const t = age - t0; if (t <= 0) continue;
-      const [ax, ay, chf, how] = CLOUD.k[i], h = H * hf, s = h / (chf * CLOUD.ch);
-      const x = W * (x0 - 0.028 * t), y = H * y0 + Math.sin(t * 0.7 + i) * H * 0.003;
+      const g = cloudGo(age, end, 1), gd = g * g;
+      const [ax, ay, chf] = CLOUD.k[i], h = H * hf * (1 + 0.12 * smooth(g)), s = h / (chf * CLOUD.ch);
+      const x = W * (x0 - 0.028 * t - 0.09 * gd), y = H * (y0 - 0.02 * gd) + Math.sin(t * 0.7 + i) * H * 0.003;
       if (x + CLOUD.cw * s < 0) continue;
-      ctx.globalAlpha = k * clamp(t / 0.4);
+      const a = clamp(t / 0.4) * (1 - smooth((g - 0.2) / 0.8)), b = smooth(g / 0.6);
+      const sx = (i % CLOUD.cols) * CLOUD.cw, sy = Math.floor(i / CLOUD.cols) * CLOUD.ch;
       ctx.setTransform(dpr, 0, 0, dpr, x * dpr, y * dpr);
-      ctx.drawImage(S.cloud, (i % CLOUD.cols) * CLOUD.cw, Math.floor(i / CLOUD.cols) * CLOUD.ch, CLOUD.cw, CLOUD.ch, -ax * CLOUD.cw * s, -ay * CLOUD.ch * s, CLOUD.cw * s, CLOUD.ch * s);
+      ctx.globalAlpha = a * (1 - b);
+      ctx.drawImage(S.cloud, sx, sy, CLOUD.cw, CLOUD.ch, -ax * CLOUD.cw * s, -ay * CLOUD.ch * s, CLOUD.cw * s, CLOUD.ch * s);
+      ctx.globalAlpha = a * b;
+      ctx.drawImage(S.cloudB, sx / 2, sy / 2, CLOUD.cw / 2, CLOUD.ch / 2, -ax * CLOUD.cw * s, -ay * CLOUD.ch * s, CLOUD.cw * s, CLOUD.ch * s);
     }
     ctx.globalAlpha = 1;
-    const list = CLOUDS.map(([i, dx, dz, h, t0, blur], j) => ({ i, x: fx + dx - 0.025 * age + 0.035 * Math.sin(age * 0.5 + j * 1.7), z: fz + dz, h,
-      u: back((age - t0) / 0.9) * k, blur, j })).sort((a, b) => a.z - b.z);
+    const list = CLOUDS.map(([i, dx, dz, h, t0, blur], j) => {
+      const g = cloudGo(age, end, dz), drift = g * g * (1.6 - 0.6 * g);   // slow to start, then away on the wind
+      const out = (dx >= 0 ? 1 : -1) * (0.75 + 0.3 * Math.min(Math.abs(dx), 2.8));
+      return { i, x: fx + dx - 0.025 * age + 0.035 * Math.sin(age * 0.5 + j * 1.7) + out * drift, z: fz + dz + 0.25 * drift * (dz > 0.5 ? 1 : 0), h: h * (1 + 0.16 * smooth(g)),
+        u: back((age - t0) / 0.9), lift: 0.22 * drift * h, a: 1 - smooth((g - 0.3) / 0.7), b: blur ? 1 : smooth(g / 0.55), blur, j };
+    }).sort((a, b) => a.z - b.z);
     for (const c of list) {
-      if (c.u <= 0.01) continue;
+      if (c.u <= 0.01 || c.a <= 0.003) continue;
       const [ax, ay, hf] = CLOUD.k[c.i];
       const breathe = 1 + 0.012 * Math.sin(age * 1.1 + c.j * 2.3);
-      stand({ im: c.blur ? S.cloudB : S.cloud, ki: c.blur ? 0.5 : 1, sh: S.cloudSh, kh: 0.5, f: c.i, cols: CLOUD.cols, cw: CLOUD.cw, ch: CLOUD.ch, ax, ay, hf,
-        x: c.x, z: c.z, h: c.h, sy: c.u * breathe, sx: (0.86 + 0.14 * c.u) / breathe, flip: c.j % 3 === 1, shA: c.blur ? 0 : 0.22, clip: c.z < fz });
+      const o = { sh: S.cloudSh, kh: 0.5, f: c.i, cols: CLOUD.cols, cw: CLOUD.cw, ch: CLOUD.ch, ax, ay, hf, x: c.x, z: c.z, h: c.h, lift: c.lift,
+        sy: c.u * breathe, sx: (0.86 + 0.14 * c.u) / breathe, flip: c.j % 3 === 1, clip: c.z < fz };
+      // sharp, crossing into its out-of-focus self as it goes (one shadow, under the pair)
+      if (c.b < 0.999) stand({ ...o, im: S.cloud, alpha: c.a * (1 - c.b), shA: c.blur ? 0 : 0.22, shAlpha: c.a });
+      if (c.b > 0.001) stand({ ...o, im: S.cloudB, ki: 0.5, alpha: c.a * c.b, shA: c.b < 0.999 || c.blur ? 0 : 0.22, shAlpha: c.a });
     }
     planeShadow(age, 0.3);
+    plane.draw(age, end);   // the film's plane, wherever it is outside the picture (plane.js)
     return true;
   }
 
@@ -335,6 +358,21 @@ export function createProps(hero) {
     const zb = env.floorAt(W * 0.5, H)[1] - env.foot[1] + 0.8;
     return { L: 0.03 + zb * smooth((age - 0.62) / 1.0), zb };
   }
+  // Each rope is hung like the film's: from the eye of its post nearer the print, its far end swinging like a gate.
+  // It swings on (from out beside the carpet across to the next post, knocking it and rebounding: the film's rope at
+  // the start of its cut), swings open again when the film's does (2.13 s on, the near ones first) and is back on
+  // under the door's warm flood, as the film's is. (gate angle: 0 shut, + swung out away from the carpet, degrees)
+  const gateOn = (t) => t < 0 ? 100 : t < 0.34 ? 100 * Math.cos(t / 0.34 * Math.PI / 2) : t < 0.42 ? 9 * Math.sin((t - 0.34) / 0.08 * Math.PI / 2) : t < 0.56 ? 9 * (1 - smooth((t - 0.42) / 0.14)) : 0;
+  const gateOpen = (t) => t <= 0 ? 0 : t < 0.48 ? 104 * smooth(Math.pow(t / 0.48, 0.8)) : 104 - 6 * smooth((t - 0.48) / 0.22);
+  // the door's warm on the page (as stagelight.js floods it): its centre and radius on screen, how strong
+  function floodOf(age) {
+    const [tx, ty, ph, pw] = env.print, D = [tx - 0.03 * pw, ty + 0.6 * ph], Rmax = Math.hypot(W, H) / H * 1.08;
+    if (age < 2.57 || age > 3.4) return null;
+    const g = clamp((age - 2.57) / 0.36), rb = smooth((age - 2.967) / 0.32);
+    const R = age < 2.967 ? 0.1 + (Rmax - 0.1) * Math.pow(g, 2.2) : Rmax * (1 - rb), ew = age < 2.967 ? 0.16 + 0.3 * (1 - g) : 0.35 + 0.3 * rb;
+    const k = age < 2.967 ? smooth(g * 2.5) : 1 - smooth((age - 2.98) / 0.28);
+    return { x: D[0], y: D[1], R: R * H, ew: ew * H, k: k * 0.93 };
+  }
   function drawVenues(age, end) {
     if (!ready(S.post) || !ready(S.postSh)) return false;
     const k = stay(age, end);
@@ -347,25 +385,32 @@ export function createProps(hero) {
       if (z > zb - 0.3) break;
       // when the carpet's front passes it (inverse of its roll)
       const y = clamp((z - 0.03) / zb), tp = 0.62 + 1.0 * (0.5 - Math.sin(Math.asin(1 - 2 * y) / 3));
-      rows.push({ z: fz + z, up: back((age - tp - 0.04) / 0.42) * k, rope: (age - tp - 0.3) });
+      rows.push({ z: fz + z, up: back((age - tp - 0.04) / 0.42) * k, rope: (age - tp - 0.3), i });
     }
     rows.sort((a, b) => a.z - b.z);
     // the ropes first (they run behind the posts' fronts), then the posts, far to near
-    const lvl = clamp((age - 0.08) / 0.5) * 3, dim = 0.34 * smooth(lvl / 3);
+    const lvl = clamp((age - 0.08) / 0.5) * 3, fl = floodOf(age), dim = 0.34 * smooth(lvl / 3) * (1 - (fl ? fl.k : 0));
+    const back2 = age >= 2.967;   // under the flood: the ropes are back on
     for (const sd of [-1, 1]) {
       for (let i = 0; i + 1 < rows.length; i++) {
         const A = rows[i], B = rows[i + 1];
-        const r = Math.min(A.up, B.up), dr = clamp(Math.min(A.rope, B.rope) / 0.45);
-        if (r < 0.6 || dr <= 0) continue;
-        const x = fx + sd * xo, hA = hP * A.up * POST.rope, hB = hP * B.up * POST.rope;
-        const sag = hP * (POST.rope - POST.low) * (1 + 0.25 * Math.sin(dr * 7) * (1 - dr)) * dr;
-        const p0 = env.project(x, hA, A.z), p2 = env.project(x, hB, B.z), pm = env.project(x, (hA + hB) / 2 - sag, (A.z + B.z) / 2);
+        const r = Math.min(A.up, B.up), tr = Math.min(A.rope, B.rope);
+        if (r < 0.6 || tr <= 0) continue;
+        const th = (back2 ? 0 : Math.max(gateOn(tr), gateOpen(age - 2.13 - 0.06 * Math.min(A.i, B.i)))) * Math.PI / 180;
+        const x = fx + sd * xo, hA = hP * A.up * POST.rope, hB = hP * B.up * POST.rope, Lz = B.z - A.z;
+        // the far end: at the next post's eye when shut, swung out about the near post's eye when open
+        const ex = x + sd * Math.sin(th) * Lz, ez = A.z + Math.cos(th) * Lz, eh = hA + (hB - hA) * Math.cos(th);
+        const dr = clamp(tr / 0.12);
+        const sag = hP * (POST.rope - POST.low) * (1 + 0.12 * Math.sin(age * 9 + i) * Math.exp(-Math.max(tr - 0.5, 0) * 3)) * dr;
+        const p0 = env.project(x, hA, A.z), p2 = env.project(ex, eh, ez), pm = env.project((x + ex) / 2, (hA + eh) / 2 - sag, (A.z + ez) / 2);
         const c = [2 * pm[0] - (p0[0] + p2[0]) / 2, 2 * pm[1] - (p0[1] + p2[1]) / 2];
         const lw = Math.max(2, Math.abs(env.project(x, 0, (A.z + B.z) / 2)[1] - env.project(x, 0.036, (A.z + B.z) / 2)[1]));
         ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineCap = 'round';
-        ctx.globalAlpha = k;
+        ctx.globalAlpha = k * dr;
         ctx.strokeStyle = '#0d5f62'; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(p0[0], p0[1]); ctx.quadraticCurveTo(c[0], c[1], p2[0], p2[1]); ctx.stroke();
         ctx.strokeStyle = 'rgba(80,170,170,0.55)'; ctx.lineWidth = lw * 0.35; ctx.beginPath(); ctx.moveTo(p0[0], p0[1] - lw * 0.22); ctx.quadraticCurveTo(c[0], c[1] - lw * 0.22, p2[0], p2[1] - lw * 0.22); ctx.stroke();
+        // its brass clasp at the free end
+        ctx.fillStyle = '#c9a25a'; ctx.beginPath(); ctx.arc(p2[0], p2[1], lw * 0.62, 0, 6.2832); ctx.fill();
         ctx.globalAlpha = 1;
       }
     }
@@ -374,8 +419,16 @@ export function createProps(hero) {
       stand({ im: S.post, sh: S.postSh, cw: POST.cw, ch: POST.ch, ax: POST.ax, ay: POST.ay, hf: POST.hf, x: fx + sd * xo, z: R.z, h: hP, sy: R.up, sx: 0.9 + 0.1 * R.up, shA: 0.32 });
       blob(fx + sd * xo, R.z, 0.09, 0.22 * clamp(R.up));
     }
-    // the evening falls on them too
-    if (dim > 0.01) { ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-atop'; ctx.fillStyle = `rgba(52,34,48,${dim})`; ctx.fillRect(0, 0, objC.width, objC.height); ctx.globalCompositeOperation = 'source-over'; }
+    // the evening falls on them too; the door's warm takes them as it floods the page
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalCompositeOperation = 'source-atop';
+    if (dim > 0.01) { ctx.fillStyle = `rgba(52,34,48,${dim})`; ctx.fillRect(0, 0, objC.width, objC.height); }
+    if (fl && fl.k > 0.004) {
+      const gr = ctx.createRadialGradient(fl.x * dpr, fl.y * dpr, 0, fl.x * dpr, fl.y * dpr, Math.max(1, fl.R * dpr));
+      const e = clamp(1 - fl.ew / Math.max(fl.R, 1e-3)), col = (al) => `rgba(249,224,186,${(al * fl.k).toFixed(3)})`;
+      gr.addColorStop(0, col(1)); gr.addColorStop(e, col(1)); gr.addColorStop(1, col(0));
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, objC.width, objC.height);
+    }
+    ctx.globalCompositeOperation = 'source-over';
     return true;
   }
 
@@ -532,7 +585,8 @@ export function createProps(hero) {
   const friends = createFriends({ S, load, ready, clamp, smooth, back, stand, blob, floorPath, clipPrint, hidePin, stay,
     sctx, ctx, hero, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
   sheets.city = friends.load; need.friends = ['city'];
-  const SCENES = { flight: { draw: drawFlight, tail: 1 }, ticket: { draw: drawTicket, tail: 1 }, points: { draw: drawCoins, tail: 4 }, table: { draw: drawTable, tail: 6 }, venues: { draw: drawVenues, tail: 1 }, favourites: { draw: drawFavourites, tail: 1 }, friends: { draw: friends.draw, tail: friends.tail } };
+  const plane = createPlane({ S, ready, smooth, ctx, env: () => env, dpr: () => dpr, W: () => W, H: () => H });
+  const SCENES = { flight: { draw: drawFlight, tail: 1.7 }, ticket: { draw: drawTicket, tail: 1 }, points: { draw: drawCoins, tail: 4 }, table: { draw: drawTable, tail: 6 }, venues: { draw: drawVenues, tail: 1 }, favourites: { draw: drawFavourites, tail: 1 }, friends: { draw: friends.draw, tail: friends.tail } };
   let shows = [], freeze = null;
   return {
     start(id, clock) {
@@ -541,14 +595,15 @@ export function createProps(hero) {
       if (SCENES[id]) shows.push({ id, t0: clock, end: Infinity });
     },
     stop(clock) { for (const s of shows) if (s.end === Infinity) s.end = clock - s.t0; },
+    sync(id, t0) { for (const s of shows) if (s.id === id && s.end === Infinity) s.t0 = t0; },   // a show on its film's own clock
     debug() { return env && { qk: env.qk, quad: Array.from(env.quad), print: Array.from(env.print), foot: Array.from(env.foot), W, H,
       grid: [[0, 0.5], [0.3, 0.7], [0.5, 0.75], [0.7, 0.7], [0.5, 0.95], [0.9, 0.9], [0.4, 0.62]].map(([u, v]) => [u, v, ...env.floorAt(u * W, v * H)]),
       unit: env.project(env.foot[0], 1, env.foot[1])[1] - env.project(env.foot[0], 0, env.foot[1])[1] }; },
-    freeze(id, age) { freeze = id == null ? null : { id, age }; if (freeze) want(id); },
+    freeze(id, age, end = Infinity) { freeze = id == null ? null : { id, age, end }; if (freeze) want(id); },
     // e: { clock, fade, W, H, foot, qk, quad, print, project(x, y, z) -> css px, floorAt(px, py) -> [x, z] }
     frame(e) {
       env = e;
-      const list = freeze ? (SCENES[freeze.id] ? [{ id: freeze.id, t0: env.clock - freeze.age, end: Infinity }] : []) : shows;
+      const list = freeze ? (SCENES[freeze.id] ? [{ id: freeze.id, t0: env.clock - freeze.age, end: freeze.end }] : []) : shows;
       if (!list.length || env.fade < 0.001) { show(false); return; }
       sctx.setTransform(1, 0, 0, 1, 0, 0); sctx.globalAlpha = 1; sctx.fillStyle = '#fff'; sctx.fillRect(0, 0, shadeC.width, shadeC.height);
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = 1; ctx.clearRect(0, 0, objC.width, objC.height);

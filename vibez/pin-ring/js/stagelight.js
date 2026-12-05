@@ -4,14 +4,16 @@
 // The room's light (roomlight.js) gives the paper each film's colour. This is the next layer: each film brings its own
 // lighting cue into the studio, the way a set is re-lit for every scene, and the film's set carries on past the
 // print's edges on to the paper (as motionwisp's films run on into their page), timed to what happens in the film:
-//   flight      morning sky: cloud shadows drift over the paper, and the plane's shadow sweeps across the page as
-//               the plane flies into the picture
+//   flight      (on the film's own clock) morning sky: cloud shadows drift over the paper, and the plane's shadow
+//               sweeps across the page as the plane flies into the picture, and races off ahead of it as it leaves
 //   stay        morning sun through the window up to the left: the curtains open, a four-paned patch of sun lies
 //               across the paper, a sheer curtain stirring in it and a palm outside swaying its fronds' shadow through it
 //   table       a sunny lunch: balloons drift up out of the picture (props.js), their stripes throwing teal light;
 //               when the glasses meet, the rosé's light rings out from them
-//   venues      19:00 to 19:30: each turn of the clock drops the light a step; at 19:30 the red carpet rolls out of
-//               the picture towards you, brass posts come up along it (props.js) and the flashbulbs go
+//   venues      (on the film's own clock) 19:00 to 19:30: each turn of the clock drops the light a step; at 19:30 the
+//               red carpet rolls out of the picture towards you, brass posts come up along it, their ropes swinging
+//               on (props.js), and the flashbulbs go; the ropes open with the film's, the doors' light pours out
+//               across the page, and as the camera rushes in the door's warm floods the whole page, then draws back
 //   favourites  the film's map unfolds out of the picture across the paper; its pins drop on to it and paper palms
 //               come up (props.js)
 //   friends     a warm evening light; the film's white city rises out of the paper round the print and the friends
@@ -204,6 +206,14 @@ void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec3 room, ino
     vec2 lp = vec2(dot(q - P, hd), dot(q - P, pr)) / 1.9;
     float sh = planeSh(lp, 0.07 + px * 0.9) * band(a, 0.05, 2.5, 0.05);
     M *= mix(vec3(1.0), vec3(0.62, 0.69, 0.78), sh * 0.5);
+    // and as it flies off the picture and across the page (the website's cut, 2.3 s on), its shadow races off to the
+    // right ahead of it, growing and softening as the plane comes nearer and climbs
+    float e2 = clamp((a - 2.3) / 1.1, 0.0, 1.0); e2 = e2 * e2;
+    vec2 hd2 = normalize(vec2(1.0, 0.1)), pr2 = vec2(-hd2.y, hd2.x);
+    vec2 P2 = vec2(uFoot.x + 0.9 + 17.0 * e2, uFoot.y - 0.7 + 1.6 * e2);
+    vec2 lp2 = vec2(dot(q - P2, hd2), dot(q - P2, pr2)) / (1.9 + 1.2 * e2);
+    float sh2 = planeSh(lp2, 0.08 + 0.12 * e2 + px * 0.9) * band(a, 2.32, 3.4, 0.08);
+    M *= mix(vec3(1.0), vec3(0.62, 0.69, 0.78), sh2 * (0.5 - 0.2 * e2));
   } else if (id < 1.5) {
     // ---- stay: the morning sun through the window, the curtains drawing open ----
     M *= vec3(0.93, 0.955, 0.965);
@@ -248,12 +258,16 @@ void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec3 room, ino
       M = mix(M, vec3(1.0), clamp(ring * 0.5 + sp * 0.5, 0.0, 1.0));
     }
   } else if (id < 3.5) {
-    // ---- venues: 19:00 to 19:30. Each turn of the clock drops the light a step, the flap's shadow falling down the
-    // page; at 19:30 the red carpet rolls out of the picture towards you (its posts come up along it, props.js), the
-    // door's light runs down it, and the flashbulbs start ----
+    // ---- venues, on the film's own clock (ring.js). The rope swings on to its post (0 - 0.62 s) while the clock
+    // turns: each flap that falls drops the light a step, its shadow falling down the page; at 19:30 the red carpet
+    // rolls out of the picture towards you and brass posts come up along it, their ropes swinging on (props.js);
+    // flashbulbs while it waits. "In real time": the clasp lifts (2.13), the page's ropes swing open with the film's,
+    // the doors open (2.40) and their warm light pours out across the paper towards you; the camera rushes in (2.57)
+    // and the warm floods out of the door over the whole page, full on the film's warm frame (2.93); under it all
+    // goes back to rest, and it draws back into the door as the film clears on to its rest (2.97) ----
     float lv = 0.0, flap = 0.0;
     for (int k = 0; k < 3; k++) {
-      float T = k == 0 ? 0.08 : (k == 1 ? 0.33 : 0.55);
+      float T = k == 0 ? 0.04 : (k == 1 ? 0.28 : 0.5);   // each flap starts to fall (it lands 0.13 s later)
       float yf = (a - T) / 0.22 * 1.25 - 0.12;
       lv += 1.0 - smoothstep(yf - 0.05, yf + 0.01, uv.y);
       flap += exp(-sq((uv.y - yf - 0.05) / 0.06)) * band(a - T, 0.0, 0.3, 0.02);
@@ -283,9 +297,9 @@ void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec3 room, ino
     // the door's warm light on the paper either side of the carpet
     float spill = exp(-sq(cp.x / (hwC * 2.2))) * exp(-max(cp.y, 0.0) / 1.3) * smoothstep(-0.3, 0.1, cp.y) * ro;
     F *= 1.0 + vec3(0.2, 0.12, 0.03) * spill * (1.0 - inC);
-    // the flashbulbs: the photographers along the rope
+    // the flashbulbs while it waits: the photographers along the rope
     for (int k = 0; k < 6; k++) {
-      float T = k == 0 ? 1.75 : k == 1 ? 2.1 : k == 2 ? 2.36 : k == 3 ? 2.85 : k == 4 ? 3.2 : 3.47;
+      float T = k == 0 ? 0.95 : k == 1 ? 1.18 : k == 2 ? 1.36 : k == 3 ? 1.6 : k == 4 ? 1.78 : 1.96;
       float t = a - T;
       if (t < 0.0 || t > 0.7) continue;
       float sd = mod(float(k), 2.0) * 2.0 - 1.0;
@@ -296,7 +310,32 @@ void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec3 room, ino
       F *= 1.0 + vec3(0.55, 0.6, 0.68) * lit + vec3(0.9, 0.95, 1.0) * star(css - P, uSize.y * 0.16) * e;
       M = mix(M, vec3(1.0), clamp(lit, 0.0, 1.0) * 0.85);
     }
-    dark = max(dark, smoothstep(1.5, 3.0, lv) * 0.8);
+    // the doors swing in: the doorway's light pours out across the paper towards you, a fan from the print's foot
+    // that widens as they open (the carpet in it too), its rays turning a little as the camera comes up the runner
+    const vec3 WARM = vec3(0.976, 0.878, 0.73);   // the film's warm frame (the doorway's light, its veil #FFE2B8 at 1.7)
+    float dO = smooth01((a - 2.40) / 0.41) * (1.0 - step(2.967, a));
+    if (dO > 0.0) {
+      float wy = max(cp.y, 0.0);
+      float hwD = hwC * (0.3 + 0.9 * dO) + wy * 0.36 * dO;
+      float fan = (1.0 - smoothstep(hwD * 0.75, hwD * 1.08 + px, abs(cp.x))) * smoothstep(-0.06, 0.1, cp.y) * exp(-wy / (2.4 + 2.0 * dO));
+      float ang = atan(cp.x, cp.y + 1.5);
+      float rays = 0.72 + 0.28 * (0.5 + 0.5 * sin(ang * 34.0 + 0.6 * sin(ang * 9.0) + a * 1.2)) * (0.6 + 0.4 * vnoise(vec3(ang * 22.0, 0.0, a * 0.7)));
+      float lit = fan * dO * rays;
+      M = mix(M, vec3(1.0), lit * 0.7);
+      F *= 1.0 + (WARM * 0.9 - vec3(0.12, 0.2, 0.3)) * lit;
+    }
+    // the rush: the warm floods out of the door over the whole page (full on the film's warm frame), then draws back
+    // into it as the film comes back to its rest
+    vec2 Dp = uPrint.xy + vec2(-0.03 * uPrint.w, 0.6 * uPrint.z);
+    float dist = length(css - Dp) / uSize.y, Rmax = length(uSize) / uSize.y * 1.08;
+    float g = clamp((a - 2.57) / 0.36, 0.0, 1.0), rb = smooth01((a - 2.967) / 0.32);
+    float R = a < 2.967 ? mix(0.1, Rmax, pow(g, 2.2)) : Rmax * (1.0 - rb), ew = a < 2.967 ? 0.16 + 0.3 * (1.0 - g) : 0.35 + 0.3 * rb;
+    float fl = (1.0 - smoothstep(R - ew, R, dist)) * (a < 2.967 ? smooth01(g * 2.5) : 1.0 - smooth01((a - 2.98) / 0.28)) * step(2.57, a) * step(a, 3.4);
+    if (fl > 0.0) {
+      paint(M, F, room, WARM, fl * 0.93);
+      F *= 1.0 + vec3(0.18, 0.12, 0.04) * fl * exp(-sq((dist - R + ew * 0.4) / (ew * 0.5)));   // a brighter rim as it goes
+    }
+    dark = max(dark, smoothstep(1.5, 3.0, lv) * 0.8) * (1.0 - fl);
   } else if (id < 4.5) {
     // ---- favourites: the film's map unfolds out of the picture across the paper, panel by panel; its pins drop on
     // to it as they do in the film, and paper palms come up (props.js) ----
@@ -308,7 +347,8 @@ void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec3 room, ino
     float tn = 0.18 + 0.1 * n, op = smooth01((a - tn) / 0.22);
     // on the left it stops at the fold before the copy (desktop), so the page's actions stay on bare paper
     float nL = floor((uFoot.x - 0.3 - uLeft) / Pw);
-    float inX = step(fx, op) * step(n, 5.0) * step(0.001, oz) * (m.x + 0.3 < 0.0 ? step(n + 0.5, nL) : 1.0);
+    float side = m.x + 0.3 < 0.0 ? step(n + 0.5, nL) : 1.0;   // the panels there are (none past that fold)
+    float inX = step(fx, op) * step(n, 5.0) * step(0.001, oz) * side;
     float inM = inZ * inX;
     // the paper: cream, the panels tilted as they open, creases between them
     float shade = mix(0.82, 1.0, op) * (mod(n, 2.0) < 0.5 ? 1.0 : 0.96);
@@ -331,8 +371,8 @@ void cue(float id, float a, vec2 css, vec2 uv, vec3 fq, float px, vec3 room, ino
     float road = exp(-sq(min(min(r1, r2), r3) / lw2)) * (0.02 / lw2) * (1.0 - sea);
     col = mix(col, vec3(0.13, 0.55, 0.52) * shade, clamp(st * 0.7 + road * 0.95 + wav * 0.6, 0.0, 1.0));
     paint(M, F, room, col, inM);
-    // a soft shadow under the panels still lifting
-    M *= 1.0 - 0.18 * inZ * step(n, 5.0) * (1.0 - op) * step(op, fx) * step(fx, op + 0.25) * step(0.001, op);
+    // a soft shadow under the panels still lifting (only where there is a panel: none past the fold on the left)
+    M *= 1.0 - 0.18 * inZ * step(n, 5.0) * side * (1.0 - op) * step(op, fx) * step(fx, op + 0.25) * step(0.001, op);
     F *= 1.0 + vec3(0.06, 0.05, 0.02) * smooth01(a / 0.6);   // the sunny shore
   } else if (id < 5.5) {
     // ---- friends: a warm evening light while the film's white city rises out of the paper round the print and the
