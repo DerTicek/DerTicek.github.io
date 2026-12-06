@@ -2,7 +2,7 @@
 //
 // He lives in a porthole (the launcher's disc, drawn by the page under this canvas): his body is cropped by the
 // disc's inner circle, his head breaks out over the top of the frame, and to gesture he puts his right arm out of the
-// porthole, his shoulder leaning into it, and reaches out long and easy over the rim (a fragment shader does the
+// porthole, his shoulder leaning into it, and reaches out over the rim, the elbow bent (a fragment shader does the
 // crop in screen space, so the cut always sits on the disc the page draws). Everything he does is procedural,
 // the way film/runs/man_life.py layers life on the film's keys: springs on every channel (rise, lean, the look, the
 // arm's joints), so a move overshoots and settles, and the head and the hands lag behind the body; breathing on a
@@ -41,20 +41,22 @@ const CAM_Y = 1.70;         // a hair above his eyes: he looks up at you
 const RISE_HIDDEN = -0.95;
 // His right arm gestures out of the porthole the way you put an arm out of a round window narrower than your
 // shoulders: it comes up in front of his chest and out through the opening, his right shoulder leaning into it, and
-// once it is out it has all the room in the world (see "the arms"). For the crop that means: the arm's own skin
-// (ARM_SKIN: a share of the right arm's bones in the skin weights at least this) may be anywhere while the arm is up.
-// On its way up from his side, and down to it, the arm is behind the frame like the rest of him. Up, by two gates
-// from the posed elbow as you see it: the forearm (from OUT_FROM of the way down it) and the hand while the elbow is
-// inside GATE_R (metres from the centre) or above GATE_Y (metres from the centre, down); the sleeve round the elbow
-// and the upper arm while it is above GATE_Y (the elbow is up in the porthole before the upper arm reaches the rim).
-// A gate opens as soon as the elbow says so (on the way up the elbow comes up through the middle of the porthole, with
-// the forearm still folded in front of his chest), but only shuts while what it lets out is inside the circle, where
-// the porthole shows him anyway (HOLD_R: the upper arm's while its elbow is closer to the centre than the first; the
-// forearm's and the hand's while the forearm from OUT_FROM of the way down it, the wrist and the fingertips are closer
-// than the second), and otherwise stays open: so an arm coming home late through the side of the rim stays whole
-// until it is in, however fast the springs follow its path or however a move is turned round. The upper arm's gate
-// opens and shuts over UP_EASE seconds, as the sliver of his shoulder that is always outside the rim comes and goes
-// with it. The upper arm is let out as a whole sleeve
+// once it is out it is in front of the wall (see "the arms"). For the crop that means: the arm's own skin (ARM_SKIN:
+// a share of the right arm's bones in the skin weights at least this) may be anywhere while the arm is out. On its
+// way up from his side, and down to it, the arm is behind the frame like the rest of him. Out, by two gates: the
+// upper arm and the sleeve round it (uUp), and the forearm from OUT_FROM of the way down it and the hand (uOut). Both
+// are open while the arm is on its way out of the porthole or out, and shut while it is on its way home or hanging
+// (an elbow low and out to his side can be either, so it is the way the arm is going that says which, never where
+// the elbow is), but a gate only turns over while what it lets out is inside the circle, where the porthole shows him
+// anyway (HOLD_R: the upper arm's while its elbow is closer to the centre than the first; the forearm's and the
+// hand's while the elbow is that close too and the forearm from OUT_FROM of the way down it, the wrist and the
+// fingertips are closer than the second), and there where they are deepest in it: once they stop coming in, or when
+// they are well in (the third). The arm passes the middle of the porthole on its way out and back (A_IN), so a move
+// turned round anywhere still turns its gates over in there, and an arm coming home late through the side of the rim
+// stays whole until it is in. (If an arm were somehow past turning out with a gate still shut, it opens at once;
+// once the arm hangs again, below DOWN_EL degrees, both are shut.) The upper arm's gate opens and shuts over UP_EASE
+// seconds, as the sliver of his shoulder that is always outside the rim comes and goes with it. The upper arm is let
+// out as a whole sleeve
 // (SLEEVE: a round sleeve about the posed bone from the shoulder joint to the elbow, this thick at the shoulder and
 // at the elbow, metres from the bone; of the skin in it, what hangs on the arm at least SLEEVE_SKIN): its underside
 // where it meets his chest is the armpit's fold, which hangs half on his chest, so cut by its weights alone the
@@ -68,7 +70,7 @@ const RISE_HIDDEN = -0.95;
 // drawn outside the circle and so cannot hide it.)
 const ARM_SKIN = 0.8, OUT_FROM = 0.3, WINDOW_Z = -0.04;
 const SLEEVE = [0.11, 0.09], SLEEVE_SKIN = 0.2, SLEEVE_R = [0.18, 0.3];
-const GATE_R = 0.16, GATE_Y = -0.105, HOLD_R = [0.16, 0.18], UP_EASE = 0.05;
+const HOLD_R = [0.16, 0.18, 0.14], UP_EASE = 0.05, DOWN_EL = 20;
 
 // ---------------------------------------------------------------------------------------------- springs
 // x'' = w^2 (target - x) - 2 zeta w x', stepped at 240 Hz (stable for every rate we use)
@@ -123,29 +125,36 @@ const A_REST = { el: 12, pl: 20, rot: 2, bend: 17, pron: 22, wx: -5, wd: -3, cur
 // The gestures are made out of the porthole the way you would put an arm out of a round window narrower than your
 // shoulders: the arm comes up in front of his chest and out through the opening, his right shoulder leaning into it
 // (his chest turns a little toward his left and he leans out: REACH_TURN, REACH_LEAN), and once it is out in front of
-// the wall it has all the room in the world, so it reaches out long and easy, the elbow only softly bent.
-// through: what the arm passes on its way out and back. The elbow is coming forward into the circle, the forearm
-// reaches toward you and a little up and in, so from where you look the hand is still inside the porthole; the hand
+// the wall it reaches out the way an arm does, the elbow bent, never stretched out long (sixth pass: "is it just me or
+// is the mascot's arm a lil too long?").
+// through: what the arm passes on its way out and back. The elbow is coming forward into the circle and across his
+// chest, the forearm reaches toward you and a little up and in, so from where you look the hand is in the middle of
+// the porthole, also while he looks far to the side at the panel (his chest turns a little with his look); the hand
 // loose, its palm in.
-const A_IN = { el: 76, pl: 114, rot: 14, bend: 70, pron: 10, wx: -3, wd: -3, curl: 0.28, spread: 0, thumb: 0.35 };
+const A_IN = { el: 76, pl: 136, rot: 14, bend: 70, pron: 10, wx: -3, wd: -3, curl: 0.28, spread: 0, thumb: 0.35 };
 // The poses hold the arm out to his side, in the plane of the wall, not forward toward you: an upper arm that points
 // at you is foreshortened, so next to its elbow (which comes toward you, bigger) it looks thin where it leaves the
 // rim; out to the side it shows its whole width from the shoulder.
-// the wave: the arm out to his side and up, long, the elbow a little bent, the hand open well above the shoulder and
-// out beside his head, the palm to you, the fingers loosely spread
-const A_WAVE = { el: 107.5, pl: -3.9, rot: 74.4, bend: 45.7, pron: -65.3, wx: -9.4, wd: -7.1, curl: 0.08, spread: 8, thumb: 0.05 };
+// the wave, the way you wave from a window: the upper arm out to his side, the elbow bent so the forearm stands
+// nearly upright, the hand open beside his head (its fingertips about 0.4 m from the porthole's centre), the palm to
+// you, the fingers loosely spread
+const A_WAVE = { el: 70.2, pl: 15.5, rot: 57.6, bend: 121.4, pron: -21.6, wx: 0.6, wd: -10.4, curl: 0.08, spread: 8, thumb: 0.05 };
 // (the wave's wag, see rightArm: the upper arm's turn and the wrist's bend for each degree of the elbow and of the
 // wrist's tip, so the forearm and the hand swing across in front of you and not toward you)
 const WAG_ROT = 0.45, WAG_WX = -1.3;
-// 'here you go': the arm held out to his side toward the panel, level, the elbow soft, the hand open and palm up
-// (and a little to you) at the panel's lower corner
-const A_SHOW = { el: 91.6, pl: 7.5, rot: 69.1, bend: 29.7, pron: -90.6, wx: -10.2, wd: -3.8, curl: 0.14, spread: 5, thumb: 0.1 };
-// the same when the panel is above him (phones): the arm out to his side and up toward it, the palm up and to you
-const A_SHOW_UP = { el: 113.2, pl: 8, rot: 66.2, bend: 45.4, pron: -60.4, wx: -8.2, wd: 10.5, curl: 0.14, spread: 5, thumb: 0.1 };
+// 'here you go': the upper arm out and down from the rim, the elbow bent, the forearm level toward the panel, the hand
+// open and palm up (and a little to you) at the panel's empty lower corner, clear of its links. Its fingertips are
+// about 0.6 m from the centre: with the elbow out of the circle and the forearm in the plane of the wall, an open hand
+// palm up comes no nearer (nearer, the forearm points at you or the elbow folds shut)
+const A_SHOW = { el: 37.3, pl: 56.5, rot: 50, bend: 75.3, pron: -100, wx: -7.9, wd: -11.7, curl: 0.14, spread: 5, thumb: 0.1 };
+// the same when the panel is above him (phones): the upper arm out to his side, the forearm up toward it, the hand
+// open beside his head, the palm to you (its fingertips about 0.55 m from the centre)
+const A_SHOW_UP = { el: 81.9, pl: 12.1, rot: 74, bend: 111.4, pron: 16.5, wx: 13.9, wd: -0.2, curl: 0.14, spread: 5, thumb: 0.1 };
 // how his body goes with the arm as it lifts past his side (by the upper arm's own lift, so it holds while the arm is
-// out however the move was turned round): his chest turns toward his left (degrees), so his right shoulder leans
-// into the opening, and he leans out of it (metres)
-const REACH_TURN = 12, REACH_LEAN = 0.015;
+// out however the move was turned round; REACH_EL: none below the first lift, all of it from the second, degrees, so
+// it holds for the offer's arm, which is out and down): his chest turns toward his left (degrees), so his right
+// shoulder leans into the opening, and he leans out of it (metres)
+const REACH_TURN = 12, REACH_LEAN = 0.015, REACH_EL = [22, 52];
 
 export async function createMascot({ canvas, reduced = false, onFirstFrame } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' });
@@ -337,8 +346,9 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
   //   1  through (A_IN): the elbow up in the porthole in front of his chest, the hand inside it, reaching toward you
   //   2  turning out: the upper arm swinging out to his side and up to the pose's lift, the forearm turned some of
   //      the way, so the hand leaves over the rim to his side, clear of his face, and the elbow follows it out (MID:
-  //      how far each joint is from A_IN to the pose there)
-  //   3  out (the gesture's pose: the arm long, out over the rim)
+  //      how far each joint is from A_IN to the pose there; the elbow already bent most of the way, so the arm never
+  //      swings out long to fold up again)
+  //   3  out (the gesture's pose, out over the rim)
   // gp.x is where the arm is along it. Every joint's angle is one smooth curve through the four poses; the wrist and
   // the fingers read it a little behind the arm (LAG), so they arrive last on the way out and go soft first on the
   // way back. A spring on every angle follows its curve (the lag, a little overshoot, the settle). Because it is one
@@ -346,15 +356,16 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
   // up inside the porthole, the arm unfolds out over the rim, and it all goes back the way it came.
   const GSPR = { el: [3.0, 0.78], pl: [3.0, 0.78], rot: [3.0, 0.76], bend: [3.0, 0.74], pron: [3.2, 0.68], wx: [3.6, 0.56], wd: [3.6, 0.56], curl: [4.2, 0.62], spread: [4.2, 0.62], thumb: [4.2, 0.62] };
   const GRP = { el: 0, pl: 0, rot: 1, bend: 2, pron: 3, wx: 3, wd: 3, curl: 4, spread: 4, thumb: 4 };
-  const MID = { el: 1.0, pl: 0.9, rot: 0.85, bend: 0.25, pron: 0.4, wx: 0.3, wd: 0.3, curl: 0.2, spread: 0.2, thumb: 0.2 };
+  const MID = { el: 1.0, pl: 0.9, rot: 0.85, bend: 0.9, pron: 0.4, wx: 0.3, wd: 0.3, curl: 0.2, spread: 0.2, thumb: 0.2 };
   const LAG = [0, 0, 0, 0.1, 0.22];
   const G_OUT = 3 + LAG[4];                // (the end of the path: the fingers have arrived too)
   const AHEAD = 0;
+  const peak = [null, 2];                  // (the gesture whose elbow lift peaks where along the path, up to 2)
 
   const G = {};
   for (const c of ACH) G[c] = new Spring(A_REST[c], ...GSPR[c]);
   // (s: the move, 0 hanging .. 1 out, at an even pace; x: the place on the path)
-  const gp = { s: 0, x: 0, a: 0, b: 0, u: 1, dur: 1, out: A_WAVE, held: null, free: true, dt: 0, open: [false, false] };
+  const gp = { s: 0, x: 0, a: 0, b: 0, u: 1, dur: 1, out: A_WAVE, held: null, free: true, dt: 0, open: [false, false], deep: [1, 1] };
   const hermite = (p0, p1, m0, m1, u) => { const u2 = u * u, u3 = u2 * u; return (2 * u3 - 3 * u2 + 1) * p0 + (u3 - 2 * u2 + u) * m0 + (3 * u2 - 2 * u3) * p1 + (u3 - u2) * m1; };
   // (a curve through the four poses that does not stop on the way through and comes to rest in the pose; it leaves
   // the hanging arm already moving: the springs make that start soft, and going home the arm swings in and settles)
@@ -394,10 +405,11 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     if (!gp.held) {
       // The forearm never gets ahead of the elbow on the way out until the elbow has come into the porthole: its
       // joints read the path no further along than where the elbow really is (found from the upper arm's lift, which
-      // only rises along the path up to 'turning out') plus AHEAD, until the crop lets the forearm out (uOut) or the
+      // rises along the path up to its highest, peak) plus AHEAD, until the crop lets the forearm out (uOut) or the
       // elbow is nearly home. So the hand is still inside the circle when the forearm is let out, at any pace and
       // however a move was turned round (the panel opened again while the elbow is still swinging back).
-      let lo = 0, hi = 2;
+      if (peak[0] !== gp.out) { let best = -1e9; peak[0] = gp.out; for (let h = 0; h <= 2.001; h += 0.02) { const e = pathAt('el', h, gp.out); if (e > best) { best = e; peak[1] = h; } } }
+      let lo = 0, hi = peak[1];
       for (let k = 0; k < 14; k++) { const mid = (lo + hi) / 2; if (pathAt('el', mid, gp.out) < G.el.x) lo = mid; else hi = mid; }
       const lead = lo + AHEAD + 3 * Math.max(smooth((lo - 1.3) / 0.5), crop.uOut.value ** 3);
       for (const c of ACH) {
@@ -436,18 +448,25 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     rig.b.RightForeArm.getWorldPosition(_aE);
     const [ex, ey] = seen(_aE), re = Math.hypot(ex, ey);
     rig.b.RightArm.getWorldPosition(crop.uSA.value); crop.uSB.value.copy(_aE);
-    // the gates, open or shut: each opens as soon as the elbow says so, and shuts only while what it lets out is
-    // inside the circle (see GATE_R, HOLD_R, UP_EASE; once the arm has sunk back to his side, both simply follow the
-    // elbow)
+    // the gates, open or shut: open while the arm is on its way out or out, shut while it is on its way home or
+    // down; each turns over only while what it lets out is inside the circle, where the porthole shows him anyway
+    // (see HOLD_R, UP_EASE; at his side, both are shut)
     rig.b.RightHand.getWorldPosition(_aW);
     const fa = seen(_ab.copy(_aE).lerp(_aW, OUT_FROM)), wr = seen(_aW), tip = seen(rig.b.RightHandMiddle3.getWorldPosition(_am));
-    const up = ey > GATE_Y, out = up || re < GATE_R;
-    if (gp.free || G.el.x < 30) { gp.open = [up, out]; crop.uUp.value = up ? 1 : 0; }
+    const down = G.el.x < DOWN_EL, out = !down && (gp.held ? gp.held.el >= DOWN_EL : gp.b > 0.5);
+    // (how deep in the circle what each lets out is: the elbow; the forearm and the hand, while the elbow is in too)
+    const deep = [re, re < HOLD_R[0] ? Math.max(Math.hypot(...fa), Math.hypot(...wr), Math.hypot(...tip)) : 1];
+    if (gp.free || down) { gp.open = [out, out]; crop.uUp.value = out ? 1 : 0; }
     else {
-      if (up || re < HOLD_R[0]) gp.open[0] = up;
-      if (out || Math.max(Math.hypot(...fa), Math.hypot(...wr), Math.hypot(...tip)) < HOLD_R[1]) gp.open[1] = out;
+      for (let g = 0; g < 2; g++) {
+        // on the way out a gate opens where what it lets out is deepest in the circle (once it stops coming in, or
+        // when it is well in: HOLD_R[2]); and if the arm were somehow past turning out with it still shut, at once
+        const d = deep[g], inside = d < HOLD_R[g];
+        if (gp.open[g] !== out && ((inside && (g === 0 || d < HOLD_R[2] || d >= gp.deep[g])) || (out && gp.x > 2.2))) gp.open[g] = out;
+      }
       crop.uUp.value = clamp(crop.uUp.value + (gp.open[0] ? 1 : -1) * gp.dt / UP_EASE);
     }
+    gp.deep = deep;
     crop.uOut.value = gp.open[1] ? 1 : 0;
     // the sleeve, filling in as the elbow swings out over the rim (see SLEEVE_R)
     const k = smooth((re - SLEEVE_R[0]) / (SLEEVE_R[1] - SLEEVE_R[0]));
@@ -495,7 +514,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     // ...and finds you: the head comes round (a blink on the turn), a tilt
     at(1.05, () => { blink(0.03); lookYou(); S.tilt.tween(5, 0.4); });
     // the wave: his shoulder dips first (anticipation); the hand comes up through the porthole and the arm swings out
-    // over the rim and up, long, his shoulder leaning into the opening (REACH_TURN), the hand opening to you well out
+    // over the rim and up, the elbow bent, his shoulder leaning into the opening (REACH_TURN), the hand opening to you
     // beside his head as it arrives, and the wave starts as it gets there; he leans a little away from it
     at(1.34, () => { S.shR.tween(-2.5, 0.12); });
     at(1.42, () => { S.shR.tween(1.5, 0.4); S.side.tween(-2.5, 0.6); raise(A_WAVE, 0.85); });
@@ -509,7 +528,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
   }
 
   // up into a gesture, in one move along the arm's path: the elbow folds and comes up into the porthole, the hand
-  // rising in front of his chest; then the arm swings out over the rim and unfolds, long, his shoulder leaning into
+  // rising in front of his chest; then the arm swings out over the rim and opens out, his shoulder leaning into
   // the opening, and the hand opens as it arrives (the fingers last)
   function raise(P, dur = 0.74) {
     gUp = true; gw = null; gp.out = P; gN.tween(0, 0.15);
@@ -560,7 +579,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
   }
 
   // the panel opens (where: its middle, CSS px in this canvas; where.above: it is over his head, not beside him): he
-  // looks at it, his hand comes up through the porthole and his arm reaches out over the rim toward it, long, opening
+  // looks at it, his hand comes up through the porthole and his arm reaches out over the rim toward it, opening
   // palm up ('here you go'), and he leans a little toward it; he looks back at you with it held out; then the arm
   // comes home and he reads along. Closes: back to you.
   function open(on, where) {
@@ -676,7 +695,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     const s3 = still ? 0 : Math.sin(TAU * (T / 4.7 + 0.59));
 
     // his right shoulder leans into the opening as that arm lifts past his side (see REACH_TURN)
-    const reach = smooth((G.el.x - 30) / 50);
+    const reach = smooth((G.el.x - REACH_EL[0]) / (REACH_EL[1] - REACH_EL[0]));
     const turn = S.turn.x + REACH_TURN * reach, fwd = S.fwd.x + REACH_LEAN * reach;
 
     // the root: up out of the porthole, a little sway
@@ -837,7 +856,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     advance(dt, step = 1 / 60) { sleep(); for (let t = 0; t < dt - 1e-9; t += step) frame(step); },
     render: () => renderer.render(scene, cam),
     get busy() { return busy(); },
-    _: { THREE, rig, scene, cam, renderer, S, holder, mesh, key, hemi, rim, back, crop, L, G, gp, gSnap, LAG, G_OUT, WINDOW_Z, ARM_SKIN, GATE_R, GATE_Y, pathPose: (g, P) => { const o = {}; for (const c of ACH) o[c] = pathAt(c, clamp(g - LAG[GRP[c]], 0, 3), P); return o; }, MID, A_REST, A_IN, A_WAVE, A_SHOW, A_SHOW_UP, startWave: (o) => { gw = { t0: T, dur: 1.36, hz: 2.05, amp: 12, ...o }; }, raise, lower,
+    _: { THREE, rig, scene, cam, renderer, S, holder, mesh, key, hemi, rim, back, crop, L, G, gp, gSnap, LAG, G_OUT, WINDOW_Z, ARM_SKIN, HOLD_R, pathPose: (g, P) => { const o = {}; for (const c of ACH) o[c] = pathAt(c, clamp(g - LAG[GRP[c]], 0, 3), P); return o; }, MID, A_REST, A_IN, A_WAVE, A_SHOW, A_SHOW_UP, startWave: (o) => { gw = { t0: T, dur: 1.36, hz: 2.05, amp: 12, ...o }; }, raise, lower,
       // (tests: back under the rim, so enter() plays again)
       rehide: () => { clearCues(); gHome(); state = 'hidden'; S.rise.snap(RISE_HIDDEN); frame(0); } },
     dispose() { sleep(); renderer.dispose(); },

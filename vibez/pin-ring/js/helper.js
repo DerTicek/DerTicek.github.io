@@ -136,22 +136,24 @@ function init() {
   };
   function layout() {
     const D = px('--vh-d'), rim = px('--vh-rim'), pad = px('--vh-pad');
-    const w = Math.round(D * 2.9), h = Math.round(D * 2.05);          // (wide: room for his arm when he holds the panel out)
+    // (room for his arm out of the porthole: his hand reaches 1.45 discs out to the left of its centre at most, his
+    // hair 1.15 above it; tools/mascot/README.md, the canvas)
+    const w = Math.round(D * 2.2), h = Math.round(D * 1.9);
     root.style.setProperty('--vh-w', `${w}px`);
     root.style.setProperty('--vh-h', `${h}px`);
-    // the canvas alone reaches on below the disc, to the foot of the screen: his elbow swings through there on its
-    // way out of the porthole and back, and must never meet the canvas's edge
-    const drop = Math.max(0, Math.min(Math.round(D * 0.3), Math.round(px('--vh-bottom') - pad)));
+    avoid(D);
+    // the canvas alone reaches on below the disc, to the foot of the screen (when he stands a step higher, that much
+    // further): his elbow swings through there on its way out of the porthole and back, and must never meet the
+    // canvas's edge
+    const drop = Math.max(0, Math.min(Math.round(D * 0.3), Math.round(px('--vh-bottom') + px('--vh-lift') - pad)));
     root.style.setProperty('--vh-drop', `${drop}px`);
     layoutBox = { D, rim, pad, w, h: h + drop, cx: w - pad - D / 2, cy: h - pad - D / 2, r: D / 2 - rim };
     man?.layout(layoutBox);
-    avoid();
   }
   // the page's own controls near the bottom right (the hero's control row, or anything marked data-helper-avoid):
   // if one would sit under him on the first screen, he stands a step higher (the page's layout is never touched)
-  function avoid() {
-    if (!layoutBox) return;
-    const { D } = layoutBox, W = innerWidth, H = innerHeight;
+  function avoid(D) {
+    const W = innerWidth, H = innerHeight;
     const right = px('--vh-right'), bottom = px('--vh-bottom');
     const box = { l: W - right - D * 1.35, r: W - right, t: H - bottom - D * 1.85, b: H - bottom };
     let lift = 0;
