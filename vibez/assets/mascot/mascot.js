@@ -58,7 +58,10 @@ const RISE_HIDDEN = -0.95;
 // seconds, as the sliver of his shoulder that is always outside the rim comes and goes with it. The upper arm is let
 // out as a whole sleeve
 // (SLEEVE: a round sleeve about the posed bone from the shoulder joint to the elbow, this thick at the shoulder and
-// at the elbow, metres from the bone; of the skin in it, what hangs on the arm at least SLEEVE_SKIN): its underside
+// at the elbow, metres from the bone, and rounded off past the shoulder joint like the shoulder itself, so the top of
+// his shoulder passes over the rim in one curve and the rim never runs across it; until the seventh pass it ended
+// square at the joint, a corner with the rim showing over it; of the skin in it, what hangs on the arm at least
+// SLEEVE_SKIN): its underside
 // where it meets his chest is the armpit's fold, which hangs half on his chest, so cut by its weights alone the
 // underside would end in a notch at the rim and the arm would look thinner where it comes out than further along.
 // The sleeve keeps its full width into the circle, and what it lets out of the fold is only the arm's own round,
@@ -67,7 +70,9 @@ const RISE_HIDDEN = -0.95;
 // arm is in front of his chest its gate opens and shuts with only the shoulder's cap outside the circle. (WINDOW_Z:
 // of the rest of the arm, only what is in front of this, metres toward you from the porthole's plane, a little behind
 // it: an arm out to his side is level with his chest, and further back it would be behind his body, which is not
-// drawn outside the circle and so cannot hide it.)
+// drawn outside the circle and so cannot hide it. The line turns with his chest, about the upright through this
+// shoulder, as his body does: a forearm held in the plane of his chest stays in front of it while he turns to look
+// at the panel.)
 const ARM_SKIN = 0.8, OUT_FROM = 0.3, WINDOW_Z = -0.04;
 const SLEEVE = [0.11, 0.09], SLEEVE_SKIN = 0.2, SLEEVE_R = [0.18, 0.3];
 const HOLD_R = [0.16, 0.18, 0.14], UP_EASE = 0.05, DOWN_EL = 20;
@@ -135,26 +140,30 @@ const A_IN = { el: 76, pl: 136, rot: 14, bend: 70, pron: 10, wx: -3, wd: -3, cur
 // The poses hold the arm out to his side, in the plane of the wall, not forward toward you: an upper arm that points
 // at you is foreshortened, so next to its elbow (which comes toward you, bigger) it looks thin where it leaves the
 // rim; out to the side it shows its whole width from the shoulder.
+// The forearm and the hand lie in the plane of his chest too, never tipped toward you (seventh pass: "the 3d mascot's
+// forearm is tilted forward too much which makes even his palm a bit too tilted forward - it should be parallel with
+// his body"): a forearm that comes at you is foreshortened, and you look down into the palm.
 // the wave, the way you wave from a window: the upper arm out to his side, the elbow bent so the forearm stands
-// nearly upright, the hand open beside his head (its fingertips about 0.4 m from the porthole's centre), the palm to
-// you, the fingers loosely spread
-const A_WAVE = { el: 70.2, pl: 15.5, rot: 57.6, bend: 121.4, pron: -21.6, wx: 0.6, wd: -10.4, curl: 0.08, spread: 8, thumb: 0.05 };
+// upright in the plane of his chest, the hand open beside his head (its fingertips about 0.4 m from the porthole's
+// centre), the palm to you, the fingers loosely spread
+const A_WAVE = { el: 60.7, pl: -0.3, rot: 92.4, bend: 125.2, pron: -41.5, wx: -8.4, wd: 13.7, curl: 0.08, spread: 8, thumb: 0.05 };
 // (the wave's wag, see rightArm: the upper arm's turn and the wrist's bend for each degree of the elbow and of the
 // wrist's tip, so the forearm and the hand swing across in front of you and not toward you)
 const WAG_ROT = 0.45, WAG_WX = -1.3;
-// 'here you go': the upper arm out and down from the rim, the elbow bent, the forearm level toward the panel, the hand
-// open and palm up (and a little to you) at the panel's empty lower corner, clear of its links. Its fingertips are
-// about 0.6 m from the centre: with the elbow out of the circle and the forearm in the plane of the wall, an open hand
-// palm up comes no nearer (nearer, the forearm points at you or the elbow folds shut)
-const A_SHOW = { el: 37.3, pl: 56.5, rot: 50, bend: 75.3, pron: -100, wx: -7.9, wd: -11.7, curl: 0.14, spread: 5, thumb: 0.1 };
-// the same when the panel is above him (phones): the upper arm out to his side, the forearm up toward it, the hand
-// open beside his head, the palm to you (its fingertips about 0.55 m from the centre)
-const A_SHOW_UP = { el: 81.9, pl: 12.1, rot: 74, bend: 111.4, pron: 16.5, wx: 13.9, wd: -0.2, curl: 0.14, spread: 5, thumb: 0.1 };
+// 'here you go': the upper arm down from the rim and a little out, the elbow bent about a right angle, the forearm
+// level toward the panel in the plane of his chest, the hand open and palm up, level, at the panel's empty lower
+// corner, clear of its links. Its fingertips are about 0.64 m from the centre (the wrist 0.52): with the elbow out
+// of the circle and the forearm in the plane of his chest, an open hand comes no nearer (nearer, the forearm points
+// at you or the elbow folds shut)
+const A_SHOW = { el: 28, pl: 60, rot: 79.9, bend: 97.1, pron: -85.8, wx: -19.9, wd: 16.9, curl: 0.14, spread: 5, thumb: 0.1 };
+// the same when the panel is above him (phones): the upper arm out to his side, the forearm upright toward it in the
+// plane of his chest, the hand open beside his head, the palm to you (its fingertips about 0.56 m from the centre)
+const A_SHOW_UP = { el: 79.7, pl: 8.5, rot: 93.7, bend: 115.8, pron: -1.6, wx: 5.6, wd: -0.3, curl: 0.14, spread: 5, thumb: 0.1 };
 // how his body goes with the arm as it lifts past his side (by the upper arm's own lift, so it holds while the arm is
 // out however the move was turned round; REACH_EL: none below the first lift, all of it from the second, degrees, so
-// it holds for the offer's arm, which is out and down): his chest turns toward his left (degrees), so his right
+// it holds whole for the offer's arm, which hangs nearly down, lifted 28 degrees): his chest turns toward his left (degrees), so his right
 // shoulder leans into the opening, and he leans out of it (metres)
-const REACH_TURN = 12, REACH_LEAN = 0.015, REACH_EL = [22, 52];
+const REACH_TURN = 12, REACH_LEAN = 0.015, REACH_EL = [15, 30];
 
 export async function createMascot({ canvas, reduced = false, onFirstFrame } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' });
@@ -233,14 +242,15 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
 
   // the crop, in screen space: inside the disc's inner circle, or above its centre line for his head and neck. And
   // his right arm's own skin anywhere while that arm is up (uOut for the forearm and the hand, uUp for the rest of
-  // the arm, from the posed elbow: see ARM_SKIN), in front of WINDOW_Z; and his upper arm as a whole sleeve (uSA, uSB:
+  // the arm: see ARM_SKIN), in front of WINDOW_Z's line (uWin, turned with his chest); and his upper arm as a whole
+// sleeve, its end at the shoulder round (uSA, uSB:
   // the posed shoulder joint and elbow; uSl: SLEEVE, SLEEVE_SKIN) while uUp is. The gates only change while what they
   // let out is inside the circle (see rightArm), and his shoulder leans into the opening while the arm is up: nothing
   // appears or goes at once, and what you see of the arm is never cut anywhere but where it passes behind the rim,
   // as his chest does, its underside running on into the circle at its full width. (The arm's share of the skin and
   // the sleeve are read as they fall between the vertices, so the arm's edge at the armpit is a smooth outline, not
   // the mesh's triangles.)
-  const crop = { uHole: { value: new THREE.Vector3(0, 0, 1) }, uCut: { value: 0 }, uCropOn: { value: 1 }, uWin: { value: WINDOW_Z }, uOut: { value: 0 }, uUp: { value: 0 }, uSA: { value: V3() }, uSB: { value: V3() }, uSl: { value: V3(SLEEVE[0], SLEEVE[1], SLEEVE_SKIN) } };
+  const crop = { uHole: { value: new THREE.Vector3(0, 0, 1) }, uCut: { value: 0 }, uCropOn: { value: 1 }, uWin: { value: new THREE.Vector4(0, 0, 1, WINDOW_Z) }, uOut: { value: 0 }, uUp: { value: 0 }, uSA: { value: V3() }, uSB: { value: V3() }, uSl: { value: V3(SLEEVE[0], SLEEVE[1], SLEEVE_SKIN) } };
   const withCrop = (mat, freeExpr, anchor = '#include <dithering_fragment>', apply = 'gl_FragColor *= a;') => {
     const man = freeExpr === 'vFree';
     mat.onBeforeCompile = (sh) => {
@@ -252,17 +262,17 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
           .replace('#include <project_vertex>', '#include <project_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vWz = vWp.z;');
       }
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nuniform vec3 uHole;\nuniform float uCut;\nuniform float uCropOn;\nuniform float uWin;\nuniform float uOut;\nuniform float uUp;\nuniform vec3 uSA;\nuniform vec3 uSB;\nuniform vec3 uSl;\n${man ? 'varying float vFree;\nvarying float vArm;\nvarying float vFore;\nvarying float vWz;\nvarying vec3 vWp;' : ''}`)
+        .replace('#include <common>', `#include <common>\nuniform vec3 uHole;\nuniform float uCut;\nuniform float uCropOn;\nuniform vec4 uWin;\nuniform float uOut;\nuniform float uUp;\nuniform vec3 uSA;\nuniform vec3 uSB;\nuniform vec3 uSl;\n${man ? 'varying float vFree;\nvarying float vArm;\nvarying float vFore;\nvarying float vWz;\nvarying vec3 vWp;' : ''}`)
         .replace(anchor, `${anchor}
           if (uCropOn > 0.5) {
             float dC = length(gl_FragCoord.xy - uHole.xy);
             float inC = clamp(uHole.z - dC + 0.5, 0.0, 1.0);
             float up = clamp(gl_FragCoord.y - uCut + 0.5, 0.0, 1.0) * step(0.5, ${freeExpr});
             float a = max(inC, up);
-            ${man ? `a = max(a, step(${ARM_SKIN.toFixed(3)}, vArm) * step(uWin, vWz) * (vFore > 0.5 ? uOut : uUp));
+            ${man ? `a = max(a, step(${ARM_SKIN.toFixed(3)}, vArm) * step(uWin.w, dot(vWp, uWin.xyz)) * (vFore > 0.5 ? uOut : uUp));
             vec3 sab = uSB - uSA; float st = dot(vWp - uSA, sab) / max(dot(sab, sab), 1e-6);
             float sd = length(vWp - uSA - sab * clamp(st, 0.0, 1.0));
-            a = max(a, uUp * step(uSl.z, vArm) * step(0.0, st) * step(sd, mix(uSl.x, uSl.y, clamp(st, 0.0, 1.0))));` : ''}
+            a = max(a, uUp * step(uSl.z, vArm) * step(sd, mix(uSl.x, uSl.y, clamp(st, 0.0, 1.0))));` : ''}
             if (a <= 0.0) discard;
             ${apply}
           }`);
@@ -448,6 +458,10 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     rig.b.RightForeArm.getWorldPosition(_aE);
     const [ex, ey] = seen(_aE), re = Math.hypot(ex, ey);
     rig.b.RightArm.getWorldPosition(crop.uSA.value); crop.uSB.value.copy(_aE);
+    // the line of WINDOW_Z turns with his chest (about the upright through this shoulder), as his body does
+    rig.b.LeftArm.getWorldPosition(_ag); _at.copy(crop.uSA.value);
+    _ag.sub(crop.uSA.value); _ag.y = 0; _ag.normalize();
+    crop.uWin.value.set(-_ag.z, 0, _ag.x, 0); crop.uWin.value.w = _at.x * crop.uWin.value.x + _at.z * crop.uWin.value.z + WINDOW_Z - _at.z;
     // the gates, open or shut: open while the arm is on its way out or out, shut while it is on its way home or
     // down; each turns over only while what it lets out is inside the circle, where the porthole shows him anyway
     // (see HOLD_R, UP_EASE; at his side, both are shut)
