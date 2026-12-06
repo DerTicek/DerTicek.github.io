@@ -59,6 +59,9 @@ if (fine) {
 
 // ---------------------------------------------------------------------------------------------------- the reader
 const vr = document.getElementById('vr');
+// the page's smooth scroll (Lenis) is stopped while the reader is open, and a stopped Lenis swallows every wheel event:
+// the reader's own scroll would not move (6 Dec). Wheels and touches inside the reader are left to the browser.
+vr?.setAttribute('data-lenis-prevent', '');
 const sc = vr.querySelector('.vr-scroll');
 const pagesEl = vr.querySelector('.vr-pages');
 const rail = vr.querySelector('.vr-rail ol');

@@ -55,7 +55,10 @@ body.vt-body {
 
 /* ---------- a paper, as an object: the stack of pages, the page under the cover, the cover (shared by the lead and the desk) */
 .vt-book {
-  position: relative; display: block; aspect-ratio: 600 / 848; border-radius: 3px; transform-style: preserve-3d;
+  position: relative; display: block; aspect-ratio: 600 / 848; border-radius: 3px;
+  /* flat, with its own perspective (6 Dec): in a preserve-3d context the shut cover and the page under it were coplanar
+     and the browser could draw page 2 over the cover after a hover. Flat, z-index decides: the cover is always on top */
+  perspective: 1600px;
   box-shadow: 0 1px 2px rgba(var(--sh), .3), calc(var(--depth, 4px) + 4px) calc(var(--depth, 4px) + 12px) 26px -6px rgba(var(--sh), .42),
     calc(var(--depth, 4px) + 26px) calc(var(--depth, 4px) + 46px) 60px -18px rgba(var(--sh), .34);
   transition: transform .7s var(--land), box-shadow .7s var(--ease-out);
@@ -104,9 +107,11 @@ body.vt-body {
 
 /* pointing at a paper: it lifts off the desk, straightens towards you and its cover opens a little on the page under it */
 @media (hover: hover) and (pointer: fine) {
-  .vs-doc, .vt-cover { perspective: 1600px; }
   .vs-doc { transition: transform .7s var(--land); }
-  .vs-doc:hover, .vs-doc:focus-visible { transform: rotate(calc(var(--rot) * .4)) translateY(-10px); z-index: 5; }
+  /* the lead's papers overlap: the lift moves the book inside the link, not the link, so the place you point at stays
+     put (6 Dec: lifting the link itself slid it out from under the pointer and the papers flicked over each other) */
+  .vs-doc:hover, .vs-doc:focus-visible { z-index: 5; }
+  .vs-doc:hover .vt-book, .vs-doc:focus-visible .vt-book { transform: rotate(calc(var(--rot) * -.6)) translateY(-10px); }
   .vs-doc:hover .vt-front, .vs-doc:focus-visible .vt-front,
   .vt-doc.is-hover .vt-front { transform: rotateY(-24deg); box-shadow: 10px 0 24px -8px rgba(var(--sh), .35); }
   .vs-doc:hover .vt-book::after, .vt-doc.is-hover .vt-book::after { opacity: 1; }

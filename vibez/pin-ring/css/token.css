@@ -224,9 +224,13 @@ body.tk[data-sheet="rose"] .tone-bone { --fg: #34180F; --fg-2: rgba(52, 24, 16, 
 }
 .tk-shelf li { position: relative; padding: 16px 0 16px; border-bottom: 1px solid var(--rule); font: 500 clamp(17px, 1.5vw, 23px)/1.15 var(--display); letter-spacing: -.016em; color: var(--fg); }
 .tk-shelf li:not(:nth-child(3n + 1)) { padding-left: 18px; border-left: 1px solid var(--rule); }
-.tk-shelf li.is-token { color: #FFF8F1; padding-left: 18px; }   /* the tint (inset 8px) wraps the words: in the first column the words sat at 0 and hung out of its left side (6 Dec) */
+.tk-shelf li.is-token { color: #FFF8F1; }
 .tk-shelf li.is-token .mono { display: block; margin-top: 6px; font-size: 11px; color: #E8B8A4; letter-spacing: .08em; text-transform: uppercase; }
 .tk-shelf li.is-token::before { content: ''; position: absolute; inset: 6px 6px 6px 8px; border-radius: 10px; background: rgba(199, 126, 105, .26); z-index: -1; }
+/* in the first column the words start at the column's edge: they stay in line with the column and the tint hangs out
+   to their left instead (6 Dec: inset 8px left the words hanging out of the tint; then indenting the words put them out
+   of line with Venues and Planning) */
+.tk-shelf li.is-token:nth-child(3n + 1)::before { left: -12px; }
 
 /* ---------- holders: the band, the perks, the offers film ---------- */
 .tk-early { padding-top: 0 !important; overflow: hidden; }
@@ -335,7 +339,7 @@ body.tk[data-sheet="rose"] .tone-bone { --fg: #34180F; --fg-2: rgba(52, 24, 16, 
   .tk-app-film .plate { width: min(64vw, 280px); margin: 0 auto; }
   .tk-shelf li { font-size: 16px; padding: 13px 0; }
   .tk-shelf li:not(:nth-child(3n + 1)) { padding-left: 10px; }
-  .tk-shelf li.is-token { padding-left: 15px; }
+  .tk-shelf li.is-token:nth-child(3n + 1)::before { left: -9px; }
   .tk-early-in { display: block; }
   .tk-perks { grid-template-columns: 1fr; }
   .tk-early-film { margin-top: 36px; }
