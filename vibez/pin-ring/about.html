@@ -76,6 +76,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
     </ul>
     <ul class="mast-more">
       <li><a href="business.html" data-nav="business">For venues</a></li>
+      <li class="mm-roomy"><a href="vault.html" data-nav="vault">Vault</a></li>
       <li><a href="token.html" data-nav="token">Token<span class="ne" aria-hidden="true">↗</span></a></li>
     </ul>
     <i class="mast-hov" aria-hidden="true"></i>
@@ -94,11 +95,12 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
         <li style="--i:3"><a href="rewards.html" data-nav="rewards"><span class="n">04</span><span class="t"><span class="tw"><span>Rewards</span></span></span><span class="print-xs"><img src="img/shell/t-points.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
         <li style="--i:4"><a href="cities.html" data-nav="cities"><span class="n">05</span><span class="t"><span class="tw"><span>Cities</span></span></span><span class="print-xs"><img src="img/shell/t-favourites.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
       </ul>
-      <ul class="msheet-more">
+      <ul class="msheet-more" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
         <li style="--k:0"><a href="business.html" data-nav="business">For venues</a></li>
         <li style="--k:1"><a href="about.html" data-nav="about" aria-current="page">About</a></li>
         <li style="--k:2"><a href="faq.html" data-nav="faq">FAQ</a></li>
-        <li style="--k:3"><a href="token.html" data-nav="token">The VIBEZ Token<span class="ne" aria-hidden="true">&nbsp;↗</span></a></li>
+        <li style="--k:3"><a href="vault.html" data-nav="vault">The Vault</a></li>
+        <li style="--k:4; grid-column: span 2"><a href="token.html" data-nav="token">The VIBEZ Token<span class="ne" aria-hidden="true">&nbsp;↗</span></a></li>
       </ul>
     </nav>
     <nav class="msheet-problems" aria-label="Six problems, six answers">
@@ -318,6 +320,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
           <li><a href="token-tokenomics.html">Tokenomics</a></li>
           <li><a href="token-buy.html">How to buy</a></li>
           <li><a href="token-roadmap.html">Roadmap</a></li>
+          <li><a href="vault.html" data-nav="vault">The Vault</a></li>
         </ul>
       </div>
       <div class="sf-col sf-follow">

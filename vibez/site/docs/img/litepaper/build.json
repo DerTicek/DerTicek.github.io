@@ -1,0 +1,20 @@
+{
+ "sha": "c0422bd607bc25444c1bcee4004b42637bcd511d",
+ "pdf": "pdf/vibez-litepaper-sample.pdf",
+ "tiers": {
+  "t": 200,
+  "m": 1000,
+  "l": 1800,
+  "x": 2800
+ },
+ "pages": [
+  [
+   1800,
+   2548
+  ],
+  [
+   1800,
+   2548
+  ]
+ ]
+}

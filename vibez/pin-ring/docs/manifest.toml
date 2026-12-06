@@ -1,0 +1,81 @@
+# The Vault's papers (vault.html). One [[doc]] per paper, in the order they lie on the desk.
+#
+# To add a paper or swap a sample for the real one:
+#   1. put the PDF in docs/pdf/ (any file name; it is what visitors download)
+#   2. point `file` at it below and fill in the rest (set sample = false for a real, published paper)
+#   3. run  python3 tools/vault/build.py   (from the site copy's root: the folder with assets/, proto/, tools/)
+# The tool renders the pages, the covers and the thumbnails into docs/img/<id>/ and rewrites the Vault's markup.
+# Keep each `id` once it is published: it is the paper's link (vault.html#whitepaper) and the token pages use it.
+#
+# Fields: id, file, title, type, date (YYYY-MM-DD), version, about (one or two sentences), sample (true/false).
+# The first three papers lie on the page's lead, the first of them on top.
+
+[[doc]]
+id = "whitepaper"
+file = "pdf/vibez-whitepaper-sample.pdf"
+title = "Whitepaper"
+type = "Whitepaper"
+date = "2026-12-06"
+version = "0.1"
+about = "The VIBEZ Token in full: what it is, what it does, the tokenomics, how to buy it and the roadmap."
+sample = true
+
+[[doc]]
+id = "tokenomics"
+file = "pdf/vibez-tokenomics-sample.pdf"
+title = "Tokenomics"
+type = "Token model"
+date = "2026-12-06"
+version = "0.1"
+about = "Five billion tokens and how they are shared out, as published, with what is still to come."
+sample = true
+
+[[doc]]
+id = "litepaper"
+file = "pdf/vibez-litepaper-sample.pdf"
+title = "Litepaper"
+type = "One-pager"
+date = "2026-12-06"
+version = "0.1"
+about = "VIBEZ and its token on one sheet: the idea, the numbers, how to buy and what is next."
+sample = true
+
+[[doc]]
+id = "audit"
+file = "pdf/vibez-audit-sample.pdf"
+title = "Smart-contract audit"
+type = "Security"
+date = "2026-12-06"
+version = "0.1"
+about = "The shape of the audit report, waiting for the audit. No audit has been published yet; it contains no findings."
+sample = true
+
+[[doc]]
+id = "terms"
+file = "pdf/vibez-terms-sample.pdf"
+title = "Token terms and risk disclosure"
+type = "Legal"
+date = "2026-12-06"
+version = "0.1"
+about = "The terms of buying, holding and using VIBEZ Tokens, and the risks to read first. The legal text is to come."
+sample = true
+
+[[doc]]
+id = "roadmap"
+file = "pdf/vibez-roadmap-sample.pdf"
+title = "Roadmap"
+type = "Plan"
+date = "2026-12-06"
+version = "0.1"
+about = "Q3 2025 to Q3 2026, quarter by quarter, as VIBEZ has published it."
+sample = true
+
+[[doc]]
+id = "press-kit"
+file = "pdf/vibez-press-kit-sample.pdf"
+title = "Brand and press kit"
+type = "Press"
+date = "2026-12-06"
+version = "0.1"
+about = "The name, the pin, the colours and stills from the film, for anyone writing about VIBEZ."
+sample = true

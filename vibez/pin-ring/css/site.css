@@ -92,6 +92,9 @@
 .mast-nav ul { display: flex; list-style: none; margin: 0; padding: 0; }
 .mast-main { position: absolute; left: 50%; transform: translateX(-50%); gap: 6px; }
 .mast-more { margin-left: auto !important; gap: 0; margin-right: -6px !important; color: var(--m-ink-2); }
+/* (the vault agent, 6 Dec) the app site's bar has room for its Vault link only from 1300 px (below that it would crowd the
+   product links); the footer and the phone menu carry it at every width */
+@media (max-width: 1299px) { .mast-more .mm-roomy { display: none; } }
 .mast-nav a { position: relative; display: block; padding: 12px 14px; border-radius: 999px; white-space: nowrap; transition: color .3s; }
 .mast-more a:hover, .mast-more a:focus-visible { color: var(--m-ink); }
 .mast .ne { display: inline-block; margin-left: .18em; font-size: .86em; transform: translateY(-.06em); transition: transform .4s var(--ease-out); }

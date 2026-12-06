@@ -1,0 +1,402 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>The Vault · The VIBEZ Token</title>
+<meta name="description" content="The VIBEZ Token’s papers in one place: the whitepaper, tokenomics, litepaper, smart-contract audit, token terms and risk disclosure, roadmap and press kit. Read them here or download the PDFs.">
+<meta name="theme-color" content="#C77E69">
+<link rel="icon" href="../assets/brand/pin-teal.svg" type="image/svg+xml">
+<link rel="preload" href="../assets/fonts/RedHatDisplay-VF.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="stylesheet" href="../assets/fonts/fonts.css">
+<link rel="stylesheet" href="css/paper.css">
+<link rel="stylesheet" href="css/site.css">
+<link rel="stylesheet" href="css/vault.css">
+<meta name="robots" content="noindex, nofollow">
+</head>
+<body class="vt-body" data-mast-tone="warm">
+<div class="ground" aria-hidden="true"></div>
+<a class="skip" href="#main">Skip to content</a>
+<!-- site:token-header -->
+<script>
+/* (the audit, 6 Dec) The scripts are coming: say so before the first paint. Every "hidden until its script reveals it"
+   rule in the pages' css is written .js …; js/site.js used to set the class only once the modules had loaded, so on a
+   real connection a page painted with everything shown, then hid it, then revealed it. If the scripts have not run
+   after 6 s (blocked, offline), the class comes off and the page stands as plain, complete HTML. */
+document.documentElement.classList.add('js');
+setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js'); }, 6000);
+</script>
+<script>
+/* page transitions, the arriving half (the leaving half is in js/site.js; the look is in css/site.css). It has to be
+   here, inline before the page's first paint, to catch 'pagereveal'. The page opens out of the pin's dot where the last
+   page was left, through a round window with a mint rim; the dot itself flies to this page's place in the nav. */
+(() => {
+  if (!('CSSViewTransitionRule' in window)) return;
+  const R = document.documentElement;
+  addEventListener('pagereveal', (e) => {
+    const vt = e.viewTransition; if (!vt) return;
+    let o = null;
+    try { o = JSON.parse(sessionStorage.getItem('vz-pt') || 'null'); sessionStorage.removeItem('vz-pt'); } catch (_) {}
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const W = innerWidth, H = innerHeight, fresh = o && Date.now() - o.t < 9000;
+    const x = fresh ? Math.min(W, Math.max(0, o.x)) : W / 2, y = fresh ? Math.min(H, Math.max(0, o.y)) : H * 0.42;
+    const far = Math.hypot(Math.max(x, W - x), Math.max(y, H - y)) + 12;
+    R.style.setProperty('--pt-x', x + 'px'); R.style.setProperty('--pt-y', y + 'px'); R.style.setProperty('--pt-far', far + 'px');
+    R.style.setProperty('--pt-d', (0.62 + Math.min(0.26, far / 7000)).toFixed(3) + 's');
+    R.classList.add('pt-on');
+    const add = (cls, xy) => { const n = document.createElement(cls === 'pt-rim' ? 'div' : 'i'); n.className = cls; n.setAttribute('aria-hidden', 'true'); if (xy) { n.style.left = x + 'px'; n.style.top = y + 'px'; } document.body.appendChild(n); return n; };
+    const rim = add('pt-rim');
+    const here = document.querySelector('.mast .here');
+    let dot = null;
+    if (here && here.getClientRects().length && getComputedStyle(here.closest('.mast-nav')).display !== 'none') here.classList.add('pt-dst');
+    else if (fresh) { dot = add('pt-dot is-new pt-dst', true); }
+    const skip = () => { try { vt.skipTransition(); } catch (_) {} };
+    const evs = ['pointerdown', 'keydown', 'wheel', 'touchstart'];
+    evs.forEach((t) => addEventListener(t, skip, { once: true, passive: true }));
+    vt.finished.finally(() => {
+      R.classList.remove('pt-on'); rim.remove(); dot && dot.remove(); here && here.classList.remove('pt-dst');
+      evs.forEach((t) => removeEventListener(t, skip));
+    });
+  });
+})();
+</script>
+<script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"selector_matches":"[target],[download],[data-no-pt]"}}]},"eagerness":"moderate"}]}</script>
+<header class="mast mast--token" data-tone="warm">
+  <div class="mast-id">
+    <a class="brand" href="token.html" aria-label="The VIBEZ Token, home"><svg viewBox="0 0 565 245" aria-hidden="true" focusable="false"><path class="wm-ink" d="M164.413 80.844C164.413 51.171 142.612 15.1393 109.911 3.63344C107.792 2.72508 105.672 2.11951 103.553 1.51393C98.1028 0.302787 93.8638 0 93.8638 0V23.0118L97.4972 23.9202C101.131 24.8285 106.884 27.2508 108.7 28.1592C128.684 38.1511 141.704 58.4378 141.704 80.844C141.704 86.2942 140.796 91.1388 139.585 95.9834C138.071 102.039 141.704 108.398 148.063 110.214C148.971 110.517 149.879 110.517 150.788 110.517C155.935 110.517 160.78 107.187 161.991 102.039C163.505 95.075 164.413 88.1109 164.413 80.844Z"/><path class="wm-ink" d="M512.315 207.712L565 126.565H537.446L462.961 242.229H562.275V218.915H518.674C512.618 218.915 508.984 212.556 512.315 207.712Z"/><path class="wm-ink" fill-rule="evenodd" d="M398.77 125.959C366.372 125.959 343.966 152.907 343.966 185.305C343.966 219.823 367.886 244.349 399.981 244.349C423.599 244.349 442.068 230.723 449.941 208.923H425.415C419.965 217.401 410.579 221.337 399.981 221.337C383.328 221.337 370.611 209.831 367.886 194.086H451.152C451.758 190.453 451.758 188.031 451.758 184.397C451.758 152.907 431.168 125.959 398.77 125.959Z M427.535 173.8H368.189C370.611 158.66 383.025 148.365 398.77 148.365C414.515 148.365 424.81 158.66 427.535 173.8Z"/><path class="wm-ink" fill-rule="evenodd" d="M275.839 125.959C262.213 125.959 248.891 130.804 241.926 139.585V80.844H218.612V242.229H241.926V231.632C249.193 240.11 261.608 244.349 275.839 244.349C310.053 244.349 329.432 216.795 329.432 185.608C329.432 154.421 310.053 125.959 275.839 125.959Z M274.022 221.337C258.277 221.337 241.018 209.831 241.018 185.608C241.018 161.385 258.277 148.365 274.022 148.365C293.097 148.365 306.117 166.23 306.117 185.608C306.117 204.987 293.097 221.337 274.022 221.337Z"/><path class="wm-ink" d="M472.65 149.879C472.65 149.879 472.347 149.879 500.506 149.879C506.865 149.577 512.315 144.429 512.315 138.071C512.315 131.712 506.865 126.565 500.506 126.565H472.65C466.291 126.565 461.144 131.712 461.144 138.071C461.144 144.429 466.291 149.577 472.65 149.879Z"/><path class="wm-ink" d="M125.959 126.565L69.6408 242.229H95.0749L151.696 126.565H125.959Z"/><path class="wm-ink" d="M71.1548 192.27L39.0594 126.565H13.3225L50.2625 202.564C52.9876 208.014 60.2544 210.437 65.7046 207.712C71.7603 204.684 74.1826 198.325 71.1548 192.27Z"/><path class="wm-ink" d="M171.377 126.565V242.229H194.692V126.565H171.377Z"/><path class="wm-arc" d="M25.1313 95.9834C26.6452 102.039 23.0118 108.398 16.6533 110.214C15.7449 110.517 14.8365 110.517 13.9282 110.517C8.78081 110.517 3.93623 107.187 2.72508 102.039C0.90836 95.075 0 88.1109 0 80.844C0 46.0236 22.1034 15.1393 54.8044 3.63344C56.9239 2.72508 59.0434 2.11951 61.1629 1.51393C67.5214 5.96046e-07 73.88 3.63344 75.3939 9.99196C77.2106 16.0477 73.2744 22.4062 67.2187 23.9202C65.7047 24.5257 64.1908 24.8285 62.6768 25.4341C39.0595 33.6093 23.0118 56.0155 23.0118 80.844C23.0118 86.2942 23.9201 91.1388 25.1313 95.9834Z"/><path class="wm-dot" d="M82.0552 97.8001C72.9716 97.8001 65.0991 90.2304 65.0991 80.844C65.0991 71.1549 72.9716 63.2824 82.0552 63.2824C91.7444 63.2824 99.6168 71.4577 99.6168 80.844C99.6168 90.2304 91.7444 97.8001 82.0552 97.8001Z"/></svg></a>
+    <p class="mast-where">The VIBEZ Token</p>
+  </div>
+  <nav class="mast-nav" aria-label="Token site">
+    <ul class="mast-main">
+      <li><a href="token.html#about" data-nav="token-about">About</a></li>
+      <li><a href="token-utility.html" data-nav="token-utility">Utility</a></li>
+      <li><a href="token-tokenomics.html" data-nav="token-tokenomics">Tokenomics</a></li>
+      <li><a href="token-buy.html" data-nav="token-buy">How to buy</a></li>
+      <li><a href="token-roadmap.html" data-nav="token-roadmap">Roadmap</a></li>
+    </ul>
+    <ul class="mast-more">
+      <li><a href="vault.html" data-nav="vault" aria-current="page">Vault<i class="here" aria-hidden="true"></i></a></li>
+      <li><a href="index.html" data-nav="home">The app<span class="ne" aria-hidden="true">↗</span></a></li>
+    </ul>
+    <i class="mast-hov" aria-hidden="true"></i>
+  </nav>
+  <a class="mast-cta" href="token-buy.html"><span class="roll" data-t="Buy tokens"><span>Buy tokens</span></span></a>
+  <button class="mast-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="msheet"><span class="mm-say" aria-hidden="true"><span>Menu</span><span>Close</span></span><span class="mm-ico" aria-hidden="true"><i></i><i></i></span></button>
+</header>
+<div class="msheet msheet--token" id="msheet" hidden>
+  <div class="msheet-paper" aria-hidden="true"><i class="msheet-edge"></i></div>
+  <div class="msheet-in">
+    <nav aria-label="Menu">
+      <ul class="msheet-main">
+        <li style="--i:0"><a href="token.html#about" data-nav="token-about"><span class="n">01</span><span class="t"><span class="tw"><span>About</span></span></span><span class="print-xs"><img src="img/shell/t-invite.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+        <li style="--i:1"><a href="token-utility.html" data-nav="token-utility"><span class="n">02</span><span class="t"><span class="tw"><span>Utility</span></span></span><span class="print-xs"><img src="img/shell/t-shop.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+        <li style="--i:2"><a href="token-tokenomics.html" data-nav="token-tokenomics"><span class="n">03</span><span class="t"><span class="tw"><span>Tokenomics</span></span></span><span class="print-xs"><img src="img/shell/t-points.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+        <li style="--i:3"><a href="token-buy.html" data-nav="token-buy"><span class="n">04</span><span class="t"><span class="tw"><span>How to buy</span></span></span><span class="print-xs"><img src="img/shell/t-ticket.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+        <li style="--i:4"><a href="token-roadmap.html" data-nav="token-roadmap"><span class="n">05</span><span class="t"><span class="tw"><span>Roadmap</span></span></span><span class="print-xs"><img src="img/shell/t-plans.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+      </ul>
+      <ul class="msheet-more" style="grid-template-columns: repeat(3, minmax(0, 1fr))">
+        <li style="--k:0"><a href="vault.html" data-nav="vault" aria-current="page">The Vault</a></li>
+        <li style="--k:1"><a href="about.html#team" data-nav="about">Team</a></li>
+        <li style="--k:2"><a href="faq.html#token" data-nav="faq">FAQ</a></li>
+        <li style="--k:3"><a href="token.html#partners">Partners</a></li>
+        <li style="--k:4; grid-column: span 2"><a href="index.html" data-nav="home">The VIBEZ app<span class="ne" aria-hidden="true">&nbsp;↗</span></a></li>
+      </ul>
+    </nav>
+    <div class="msheet-foot">
+      <a class="btn" href="token-buy.html"><span class="roll" data-t="Buy tokens"><span>Buy tokens</span></span></a>
+      <p class="msheet-risk mono">Crypto-assets are high-risk and their value can go down as well as up. Not available in all countries. This is not financial advice.</p>
+    </div>
+  </div>
+</div>
+<i class="msheet-veil" aria-hidden="true" hidden></i>
+<!-- /site:token-header -->
+<main id="main" data-page="vault">
+
+  <!-- the lead: the papers lie on the rose paper, the pin holding them down -->
+  <section class="vt-lead wrap" aria-labelledby="vt-title">
+    <div class="vt-copy">
+      <p class="vt-kicker" data-reveal="fade"><span class="label">VIBEZ Token</span><span class="bar" aria-hidden="true"></span><span class="label n">The Vault</span></p>
+      <h1 class="t-1 vt-h1 reveal" id="vt-title">The Vault<span class="stop">.</span> <span class="lo">Every paper.</span></h1>
+      <p class="t-lede vt-lede" data-reveal="fade">The whitepaper, the tokenomics, the audit and the terms: the papers behind the VIBEZ Token, to read here or take with you as PDFs.</p>
+      <div class="vt-act" data-reveal="fade" style="--rd:.12s">
+        <a class="btn" href="#whitepaper" data-open="whitepaper"><span class="roll" data-t="Read the whitepaper"><span>Read the whitepaper</span></span><svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="btn ghost" href="#papers"><span class="roll" data-t="All the papers"><span>All the papers</span></span></a>
+      </div>
+      <p class="vt-note" data-reveal="fade" style="--rd:.2s"><span class="vt-tag">Sample</span> Every paper here is a sample for now, marked as one on each page. VIBEZ replaces them with the published papers.</p>
+    </div>
+    <figure class="vt-still" aria-label="The papers on the desk">
+      <div class="vs-stack">
+<!-- vault:lead -->
+<a class="vs-doc vs-2" href="#litepaper" data-open="litepaper" style="--depth:2.7px" aria-label="Read the Litepaper (sample), 2 pages"><span class="vt-book"><span class="vt-edge" aria-hidden="true"></span><img class="vt-p2" src="docs/img/litepaper/c-02.webp?v=c0422bd6" alt="" width="600" height="849" loading="lazy" decoding="async"><span class="vt-front"><img class="vt-p1" src="docs/img/litepaper/c-01.webp?v=c0422bd6" srcset="docs/img/litepaper/c-01.webp?v=c0422bd6 600w, docs/img/litepaper/m-01.webp?v=c0422bd6 1000w" sizes="(max-width: 760px) 62vw, 24vw" alt="" width="600" height="849" loading="lazy" decoding="async"><i class="vt-sheen"></i></span></span></a>
+<a class="vs-doc vs-1" href="#tokenomics" data-open="tokenomics" style="--depth:4.9px" aria-label="Read the Tokenomics (sample), 6 pages"><span class="vt-book"><span class="vt-edge" aria-hidden="true"></span><img class="vt-p2" src="docs/img/tokenomics/c-02.webp?v=fea52046" alt="" width="600" height="849" loading="lazy" decoding="async"><span class="vt-front"><img class="vt-p1" src="docs/img/tokenomics/c-01.webp?v=fea52046" srcset="docs/img/tokenomics/c-01.webp?v=fea52046 600w, docs/img/tokenomics/m-01.webp?v=fea52046 1000w" sizes="(max-width: 760px) 62vw, 24vw" alt="" width="600" height="849" loading="lazy" decoding="async"><i class="vt-sheen"></i></span></span></a>
+<a class="vs-doc vs-0" href="#whitepaper" data-open="whitepaper" style="--depth:7.1px" aria-label="Read the Whitepaper (sample), 10 pages"><span class="vt-book"><span class="vt-edge" aria-hidden="true"></span><img class="vt-p2" src="docs/img/whitepaper/c-02.webp?v=4f370304" alt="" width="600" height="849" decoding="async"><span class="vt-front"><img class="vt-p1" src="docs/img/whitepaper/c-01.webp?v=4f370304" srcset="docs/img/whitepaper/c-01.webp?v=4f370304 600w, docs/img/whitepaper/m-01.webp?v=4f370304 1000w" sizes="(max-width: 760px) 62vw, 24vw" alt="" width="600" height="849" decoding="async"><i class="vt-sheen"></i></span></span></a>
+<!-- /vault:lead -->
+        <span class="vs-pin" aria-hidden="true"><i class="vs-pin-sh"></i><i class="vs-pin-im"></i></span>
+      </div>
+      <figcaption class="vt-cap mono" aria-hidden="true">Pick up a paper to read it</figcaption>
+    </figure>
+  </section>
+
+  <!-- the desk: every paper, laid out -->
+  <section class="vt-desk wrap" id="papers" aria-labelledby="vt-desk-title">
+    <header class="vt-head">
+      <p class="label">The papers</p>
+      <h2 class="t-2 reveal" id="vt-desk-title">Laid out on the desk<span class="stop">.</span> <span class="lo">Open any of them.</span></h2>
+    </header>
+    <ol class="vt-docs" role="list">
+<!-- vault:desk -->
+<li class="vt-doc" id="doc-whitepaper" data-id="whitepaper" style="--tilt:-1.3deg;--depth:7.1px;--k:0">
+  <a class="vt-cover" href="#whitepaper" data-open="whitepaper" tabindex="-1" aria-hidden="true"><span class="vt-book"><span class="vt-edge"></span><img class="vt-p2" src="docs/img/whitepaper/c-02.webp?v=4f370304" alt="" width="600" height="849" loading="lazy" decoding="async"><span class="vt-front"><img class="vt-p1" src="docs/img/whitepaper/c-01.webp?v=4f370304" srcset="docs/img/whitepaper/c-01.webp?v=4f370304 600w, docs/img/whitepaper/m-01.webp?v=4f370304 1000w" sizes="(max-width: 760px) 40vw, (max-width: 1100px) 30vw, 23vw" alt="" width="600" height="849" loading="lazy" decoding="async"><i class="vt-sheen"></i></span></span><span class="vt-stamp">Sample</span><i class="vt-cast"></i></a>
+  <div class="vt-meta">
+    <p class="vt-type mono"><span class="n">01</span>Whitepaper</p>
+    <h3 class="vt-title"><a href="#whitepaper" data-open="whitepaper">Whitepaper</a><span class="sr"> (sample)</span></h3>
+    <p class="vt-about">The VIBEZ Token in full: what it is, what it does, the tokenomics, how to buy it and the roadmap.</p>
+    <p class="vt-facts mono"><span>10 pages</span><span>v0.1</span><span><time datetime="2026-12-06">6 Dec 2026</time></span></p>
+    <p class="vt-acts"><a class="vt-read" href="#whitepaper" data-open="whitepaper" tabindex="-1">Read<span class="sr"> the Whitepaper</span></a><a class="vt-get" href="docs/pdf/vibez-whitepaper-sample.pdf" download>PDF<span class="sr"> of the Whitepaper,</span> <span class="z">1.3 MB</span><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+  </div>
+</li>
+<li class="vt-doc" id="doc-tokenomics" data-id="tokenomics" style="--tilt:0.8deg;--depth:4.9px;--k:1">
+  <a class="vt-cover" href="#tokenomics" data-open="tokenomics" tabindex="-1" aria-hidden="true"><span class="vt-book"><span class="vt-edge"></span><img class="vt-p2" src="docs/img/tokenomics/c-02.webp?v=fea52046" alt="" width="600" height="849" loading="lazy" decoding="async"><span class="vt-front"><img class="vt-p1" src="docs/img/tokenomics/c-01.webp?v=fea52046" srcset="docs/img/tokenomics/c-01.webp?v=fea52046 600w, docs/img/tokenomics/m-01.webp?v=fea52046 1000w" sizes="(max-width: 760px) 40vw, (max-width: 1100px) 30vw, 23vw" alt="" width="600" height="849" loading="lazy" decoding="async"><i class="vt-sheen"></i></span></span><span class="vt-stamp">Sample</span><i class="vt-cast"></i></a>
+  <div class="vt-meta">
+    <p class="vt-type mono"><span class="n">02</span>Token model</p>
+    <h3 class="vt-title"><a href="#tokenomics" data-open="tokenomics">Tokenomics</a><span class="sr"> (sample)</span></h3>
+    <p class="vt-about">Five billion tokens and how they are shared out, as published, with what is still to come.</p>
+    <p class="vt-facts mono"><span>6 pages</span><span>v0.1</span><span><time datetime="2026-12-06">6 Dec 2026</time></span></p>
+    <p class="vt-acts"><a class="vt-read" href="#tokenomics" data-open="tokenomics" tabindex="-1">Read<span class="sr"> the Tokenomics</span></a><a class="vt-get" href="docs/pdf/vibez-tokenomics-sample.pdf" download>PDF<span class="sr"> of the Tokenomics,</span> <span class="z">1.1 MB</span><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+  </div>
+</li>
+<li class="vt-doc" id="doc-litepaper" data-id="litepaper" style="--tilt:-0.5deg;--depth:2.7px;--k:2">
+  <a class="vt-cover" href="#litepaper" data-open="litepaper" tabindex="-1" aria-hidden="true"><span class="vt-book"><span class="vt-edge"></span><img class="vt-p2" src="docs/img/litepaper/c-02.webp?v=c0422bd6" alt="" width="600" height="849" loading="lazy" decoding="async"><span class="vt-front"><img class="vt-p1" src="docs/img/litepaper/c-01.webp?v=c0422bd6" srcset="docs/img/litepaper/c-01.webp?v=c0422bd6 600w, docs/img/litepaper/m-01.webp?v=c0422bd6 1000w" sizes="(max-width: 760px) 40vw, (max-width: 1100px) 30vw, 23vw" alt="" width="600" height="849" loading="lazy" decoding="async"><i class="vt-sheen"></i></span></span><span class="vt-stamp">Sample</span><i class="vt-cast"></i></a>
+  <div class="vt-meta">
+    <p class="vt-type mono"><span class="n">03</span>One-pager</p>
+    <h3 class="vt-title"><a href="#litepaper" data-open="litepaper">Litepaper</a><span class="sr"> (sample)</span></h3>
+    <p class="vt-about">VIBEZ and its token on one sheet: the idea, the numbers, how to buy and what is next.</p>
+    <p class="vt-facts mono"><span>2 pages</span><span>v0.1</span><span><time datetime="2026-12-06">6 Dec 2026</time></span></p>
+    <p class="vt-acts"><a class="vt-read" href="#litepaper" data-open="litepaper" tabindex="-1">Read<span class="sr"> the Litepaper</span></a><a class="vt-get" href="docs/pdf/vibez-litepaper-sample.pdf" download>PDF<span class="sr"> of the Litepaper,</span> <span class="z">364 KB</span><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+  </div>
+</li>
+<li class="vt-doc" id="doc-audit" data-id="audit" style="--tilt:1.2deg;--depth:4.3px;--k:3">
+  <a class="vt-cover" href="#audit" data-open="audit" tabindex="-1" aria-hidden="true"><span class="vt-book"><span class="vt-edge"></span><img class="vt-p2" src="docs/img/audit/c-02.webp?v=ebf07c8a" alt="" width="600" height="849" loading="lazy" decoding="async"><span class="vt-front"><img class="vt-p1" src="docs/img/audit/c-01.webp?v=ebf07c8a" srcset="docs/img/audit/c-01.webp?v=ebf07c8a 600w, docs/img/audit/m-01.webp?v=ebf07c8a 1000w" sizes="(max-width: 760px) 40vw, (max-width: 1100px) 30vw, 23vw" alt="" width="600" height="849" loading="lazy" decoding="async"><i class="vt-sheen"></i></span></span><span class="vt-stamp">Sample</span><i class="vt-cast"></i></a>
+  <div class="vt-meta">
+    <p class="vt-type mono"><span class="n">04</span>Security</p>
+    <h3 class="vt-title"><a href="#audit" data-open="audit">Smart-contract audit</a><span class="sr"> (sample)</span></h3>
+    <p class="vt-about">The shape of the audit report, waiting for the audit. No audit has been published yet; it contains no findings.</p>
+    <p class="vt-facts mono"><span>5 pages</span><span>v0.1</span><span><time datetime="2026-12-06">6 Dec 2026</time></span></p>
+    <p class="vt-acts"><a class="vt-read" href="#audit" data-open="audit" tabindex="-1">Read<span class="sr"> the Smart-contract audit</span></a><a class="vt-get" href="docs/pdf/vibez-audit-sample.pdf" download>PDF<span class="sr"> of the Smart-contract audit,</span> <span class="z">640 KB</span><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+  </div>
+</li>
+<li class="vt-doc" id="doc-terms" data-id="terms" style="--tilt:-1.0deg;--depth:4.3px;--k:4">
+  <a class="vt-cover" href="#terms" data-open="terms" tabindex="-1" aria-hidden="true"><span class="vt-book"><span class="vt-edge"></span><img class="vt-p2" src="docs/img/terms/c-02.webp?v=364b451b" alt="" width="600" height="849" loading="lazy" decoding="async"><span class="vt-front"><img class="vt-p1" src="docs/img/terms/c-01.webp?v=364b451b" srcset="docs/img/terms/c-01.webp?v=364b451b 600w, docs/img/terms/m-01.webp?v=364b451b 1000w" sizes="(max-width: 760px) 40vw, (max-width: 1100px) 30vw, 23vw" alt="" width="600" height="849" loading="lazy" decoding="async"><i class="vt-sheen"></i></span></span><span class="vt-stamp">Sample</span><i class="vt-cast"></i></a>
+  <div class="vt-meta">
+    <p class="vt-type mono"><span class="n">05</span>Legal</p>
+    <h3 class="vt-title"><a href="#terms" data-open="terms">Token terms and risk disclosure</a><span class="sr"> (sample)</span></h3>
+    <p class="vt-about">The terms of buying, holding and using VIBEZ Tokens, and the risks to read first. The legal text is to come.</p>
+    <p class="vt-facts mono"><span>5 pages</span><span>v0.1</span><span><time datetime="2026-12-06">6 Dec 2026</time></span></p>
+    <p class="vt-acts"><a class="vt-read" href="#terms" data-open="terms" tabindex="-1">Read<span class="sr"> the Token terms and risk disclosure</span></a><a class="vt-get" href="docs/pdf/vibez-terms-sample.pdf" download>PDF<span class="sr"> of the Token terms and risk disclosure,</span> <span class="z">573 KB</span><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+  </div>
+</li>
+<li class="vt-doc" id="doc-roadmap" data-id="roadmap" style="--tilt:0.6deg;--depth:3.2px;--k:5">
+  <a class="vt-cover" href="#roadmap" data-open="roadmap" tabindex="-1" aria-hidden="true"><span class="vt-book"><span class="vt-edge"></span><img class="vt-p2" src="docs/img/roadmap/c-02.webp?v=9f439e0b" alt="" width="600" height="849" loading="lazy" decoding="async"><span class="vt-front"><img class="vt-p1" src="docs/img/roadmap/c-01.webp?v=9f439e0b" srcset="docs/img/roadmap/c-01.webp?v=9f439e0b 600w, docs/img/roadmap/m-01.webp?v=9f439e0b 1000w" sizes="(max-width: 760px) 40vw, (max-width: 1100px) 30vw, 23vw" alt="" width="600" height="849" loading="lazy" decoding="async"><i class="vt-sheen"></i></span></span><span class="vt-stamp">Sample</span><i class="vt-cast"></i></a>
+  <div class="vt-meta">
+    <p class="vt-type mono"><span class="n">06</span>Plan</p>
+    <h3 class="vt-title"><a href="#roadmap" data-open="roadmap">Roadmap</a><span class="sr"> (sample)</span></h3>
+    <p class="vt-about">Q3 2025 to Q3 2026, quarter by quarter, as VIBEZ has published it.</p>
+    <p class="vt-facts mono"><span>3 pages</span><span>v0.1</span><span><time datetime="2026-12-06">6 Dec 2026</time></span></p>
+    <p class="vt-acts"><a class="vt-read" href="#roadmap" data-open="roadmap" tabindex="-1">Read<span class="sr"> the Roadmap</span></a><a class="vt-get" href="docs/pdf/vibez-roadmap-sample.pdf" download>PDF<span class="sr"> of the Roadmap,</span> <span class="z">514 KB</span><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+  </div>
+</li>
+<li class="vt-doc" id="doc-press-kit" data-id="press-kit" style="--tilt:-0.8deg;--depth:4.9px;--k:6">
+  <a class="vt-cover" href="#press-kit" data-open="press-kit" tabindex="-1" aria-hidden="true"><span class="vt-book"><span class="vt-edge"></span><img class="vt-p2" src="docs/img/press-kit/c-02.webp?v=76089c7a" alt="" width="600" height="849" loading="lazy" decoding="async"><span class="vt-front"><img class="vt-p1" src="docs/img/press-kit/c-01.webp?v=76089c7a" srcset="docs/img/press-kit/c-01.webp?v=76089c7a 600w, docs/img/press-kit/m-01.webp?v=76089c7a 1000w" sizes="(max-width: 760px) 40vw, (max-width: 1100px) 30vw, 23vw" alt="" width="600" height="849" loading="lazy" decoding="async"><i class="vt-sheen"></i></span></span><span class="vt-stamp">Sample</span><i class="vt-cast"></i></a>
+  <div class="vt-meta">
+    <p class="vt-type mono"><span class="n">07</span>Press</p>
+    <h3 class="vt-title"><a href="#press-kit" data-open="press-kit">Brand and press kit</a><span class="sr"> (sample)</span></h3>
+    <p class="vt-about">The name, the pin, the colours and stills from the film, for anyone writing about VIBEZ.</p>
+    <p class="vt-facts mono"><span>6 pages</span><span>v0.1</span><span><time datetime="2026-12-06">6 Dec 2026</time></span></p>
+    <p class="vt-acts"><a class="vt-read" href="#press-kit" data-open="press-kit" tabindex="-1">Read<span class="sr"> the Brand and press kit</span></a><a class="vt-get" href="docs/pdf/vibez-press-kit-sample.pdf" download>PDF<span class="sr"> of the Brand and press kit,</span> <span class="z">1.1 MB</span><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+  </div>
+</li>
+<li class="vt-doc vt-slot" aria-hidden="true" style="--tilt:1.1deg;--k:7">
+  <div class="vt-cover"><span class="vt-book"></span></div>
+  <div class="vt-meta"><p class="vt-type mono"><span class="n">08</span>To come</p><h3 class="vt-title">The next paper</h3><p class="vt-about">This place on the desk is kept for the next paper VIBEZ publishes.</p></div>
+</li>
+<!-- /vault:desk -->
+    </ol>
+  </section>
+
+  <!-- the register: every paper's version, date, pages and size, on one sheet -->
+  <section class="vt-reg wrap" aria-labelledby="vt-reg-title">
+    <div class="vt-sheet">
+      <header class="vt-reg-head">
+        <p class="label">The register</p>
+        <h2 class="t-2 reveal" id="vt-reg-title">Every version<span class="stop">.</span> <span class="lo">Every date.</span></h2>
+        <p class="t-body" data-reveal="fade">When VIBEZ publishes a paper or a new version of one, it replaces the sample here, with its date and version, and its link stays the same.</p>
+      </header>
+      <div class="vt-table-wrap">
+        <table class="vt-table">
+          <caption class="sr">The VIBEZ Token’s papers: version, date, pages and size of each</caption>
+          <thead><tr><th scope="col" class="vr-n">No.</th><th scope="col">Paper</th><th scope="col" class="vr-ty">Type</th><th scope="col">Version</th><th scope="col">Date</th><th scope="col" class="r">Pages</th><th scope="col" class="r">Size</th><th scope="col" class="r"><span class="sr">Download</span></th></tr></thead>
+          <tbody>
+<!-- vault:register -->
+<tr><td class="mono vr-n">01</td><th scope="row"><a href="#whitepaper" data-open="whitepaper">Whitepaper</a> <span class="vt-tag">Sample</span></th><td class="vr-ty">Whitepaper</td><td class="mono">0.1</td><td class="mono"><time datetime="2026-12-06">6 Dec 2026</time></td><td class="mono r">10</td><td class="mono r">1.3 MB</td><td class="r"><a class="vt-get" href="docs/pdf/vibez-whitepaper-sample.pdf" download aria-label="Download the Whitepaper (PDF, 1.3 MB)">PDF<svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></td></tr>
+<tr><td class="mono vr-n">02</td><th scope="row"><a href="#tokenomics" data-open="tokenomics">Tokenomics</a> <span class="vt-tag">Sample</span></th><td class="vr-ty">Token model</td><td class="mono">0.1</td><td class="mono"><time datetime="2026-12-06">6 Dec 2026</time></td><td class="mono r">6</td><td class="mono r">1.1 MB</td><td class="r"><a class="vt-get" href="docs/pdf/vibez-tokenomics-sample.pdf" download aria-label="Download the Tokenomics (PDF, 1.1 MB)">PDF<svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></td></tr>
+<tr><td class="mono vr-n">03</td><th scope="row"><a href="#litepaper" data-open="litepaper">Litepaper</a> <span class="vt-tag">Sample</span></th><td class="vr-ty">One-pager</td><td class="mono">0.1</td><td class="mono"><time datetime="2026-12-06">6 Dec 2026</time></td><td class="mono r">2</td><td class="mono r">364 KB</td><td class="r"><a class="vt-get" href="docs/pdf/vibez-litepaper-sample.pdf" download aria-label="Download the Litepaper (PDF, 364 KB)">PDF<svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></td></tr>
+<tr><td class="mono vr-n">04</td><th scope="row"><a href="#audit" data-open="audit">Smart-contract audit</a> <span class="vt-tag">Sample</span></th><td class="vr-ty">Security</td><td class="mono">0.1</td><td class="mono"><time datetime="2026-12-06">6 Dec 2026</time></td><td class="mono r">5</td><td class="mono r">640 KB</td><td class="r"><a class="vt-get" href="docs/pdf/vibez-audit-sample.pdf" download aria-label="Download the Smart-contract audit (PDF, 640 KB)">PDF<svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></td></tr>
+<tr><td class="mono vr-n">05</td><th scope="row"><a href="#terms" data-open="terms">Token terms and risk disclosure</a> <span class="vt-tag">Sample</span></th><td class="vr-ty">Legal</td><td class="mono">0.1</td><td class="mono"><time datetime="2026-12-06">6 Dec 2026</time></td><td class="mono r">5</td><td class="mono r">573 KB</td><td class="r"><a class="vt-get" href="docs/pdf/vibez-terms-sample.pdf" download aria-label="Download the Token terms and risk disclosure (PDF, 573 KB)">PDF<svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></td></tr>
+<tr><td class="mono vr-n">06</td><th scope="row"><a href="#roadmap" data-open="roadmap">Roadmap</a> <span class="vt-tag">Sample</span></th><td class="vr-ty">Plan</td><td class="mono">0.1</td><td class="mono"><time datetime="2026-12-06">6 Dec 2026</time></td><td class="mono r">3</td><td class="mono r">514 KB</td><td class="r"><a class="vt-get" href="docs/pdf/vibez-roadmap-sample.pdf" download aria-label="Download the Roadmap (PDF, 514 KB)">PDF<svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></td></tr>
+<tr><td class="mono vr-n">07</td><th scope="row"><a href="#press-kit" data-open="press-kit">Brand and press kit</a> <span class="vt-tag">Sample</span></th><td class="vr-ty">Press</td><td class="mono">0.1</td><td class="mono"><time datetime="2026-12-06">6 Dec 2026</time></td><td class="mono r">6</td><td class="mono r">1.1 MB</td><td class="r"><a class="vt-get" href="docs/pdf/vibez-press-kit-sample.pdf" download aria-label="Download the Brand and press kit (PDF, 1.1 MB)">PDF<svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></td></tr>
+<!-- /vault:register -->
+          </tbody>
+        </table>
+      </div>
+      <p class="vt-risk"><b>Risk.</b> Crypto-assets are high-risk and their value can go down as well as up. Not available in all countries. This is not financial advice.</p>
+    </div>
+  </section>
+
+  <!-- the way on -->
+  <section class="vt-on wrap" aria-label="Next">
+    <a class="vt-next" href="token-buy.html">
+      <span class="label">Next</span>
+      <span class="nx-title">How to buy <span class="nx-arrow" aria-hidden="true">→</span></span>
+      <span class="nx-line">Four steps, from your account to tokens in your wallet.</span>
+    </a>
+    <ul class="vt-pages" aria-label="The token pages">
+      <li><a href="token.html">The token</a></li>
+      <li><a href="token-utility.html">Utility</a></li>
+      <li><a href="token-tokenomics.html">Tokenomics</a></li>
+      <li><a href="token-buy.html">How to buy</a></li>
+      <li><a href="token-roadmap.html">Roadmap</a></li>
+      <li><a href="faq.html#token">Token FAQ</a></li>
+    </ul>
+  </section>
+</main>
+<!-- site:footer -->
+<footer class="site-foot site-foot--token" id="site-foot">
+  <div class="sf-sheet">
+    <div class="sf-end" id="get-tokens">
+      <div class="sf-end-copy">
+        <p class="label">The VIBEZ Token</p>
+        <h2 class="reveal">Join the VIBEZ economy<span class="stop">.</span></h2>
+        <p data-reveal="fade">The VIBEZ Token connects people, places and experiences into one ecosystem, where every interaction has value.</p>
+        <div class="sf-end-act">
+          <a class="btn on-dark" href="token-buy.html"><span class="roll" data-t="How to buy"><span>How to buy</span></span><svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+          <a class="btn ghost on-dark" href="token-tokenomics.html"><span class="roll" data-t="Tokenomics"><span>Tokenomics</span></span></a>
+        </div>
+        <p class="risk-line" id="risk"><b>Risk.</b> Crypto-assets are high-risk and their value can go down as well as up. Not available in all countries. This is not financial advice.</p>
+      </div>
+      <div class="sf-film" aria-hidden="true">
+        <img src="img/shell/end-invite-1x.webp" srcset="img/shell/end-invite-1x.webp 824w, img/shell/end-invite-2x.webp 1648w" sizes="(max-width: 760px) 90vw, 36vw" width="1648" height="1750" alt="" loading="lazy" decoding="async">
+      </div>
+    </div>
+
+    <nav class="sf-problems" aria-labelledby="sf-problems-h">
+      <div class="sf-problems-head">
+        <p class="label" id="sf-problems-h">Six problems, one app</p>
+        <p>The VIBEZ app, where the token is earned and spent.</p>
+      </div>
+      <ol class="pindex">
+  <li><a href="app.html#time" data-nav="p-time"><span class="pi-n">01</span><span class="pi-t">Time / Speed</span><span class="pi-a">It can be easier and faster: one app, from planning to arriving.</span><span class="pi-go">The app<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-box.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="app.html#clarity" data-nav="p-clarity"><span class="pi-n">02</span><span class="pi-t">Clarity</span><span class="pi-a">Photos, reviews, ratings and tips from people who’ve been there.</span><span class="pi-go">The app<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-favourites.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="going-out.html#certainty" data-nav="p-certainty"><span class="pi-n">03</span><span class="pi-t">Certainty</span><span class="pi-a">Real-time availability. Reserved, paid, and your phone is your ticket.</span><span class="pi-go">Going out<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-venues.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="going-out.html#connection" data-nav="p-connection"><span class="pi-n">04</span><span class="pi-t">Connection</span><span class="pi-a">See who’s out. Invite friends in one click and share the moments you love.</span><span class="pi-go">Going out<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-friends.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="rewards.html#loyalty" data-nav="p-loyalty"><span class="pi-n">05</span><span class="pi-t">Loyalty</span><span class="pi-a">Points on every visit. Grow your status, tier by tier.</span><span class="pi-go">Rewards<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-points.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="rewards.html#cashback" data-nav="p-cashback"><span class="pi-n">06</span><span class="pi-t">Cashback</span><span class="pi-a">Spend it on free drinks, meals and more. Up to 10% back in VIBEZ Tokens.</span><span class="pi-go">Rewards<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-spend.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+</ol>
+    </nav>
+
+    <nav class="sf-map" aria-label="Sitemap">
+      <div class="sf-col sf-brand">
+        <a class="sf-mark" href="token.html" aria-label="The VIBEZ Token, home"><svg viewBox="0 0 565 245" aria-hidden="true" focusable="false"><path class="wm-ink" d="M164.413 80.844C164.413 51.171 142.612 15.1393 109.911 3.63344C107.792 2.72508 105.672 2.11951 103.553 1.51393C98.1028 0.302787 93.8638 0 93.8638 0V23.0118L97.4972 23.9202C101.131 24.8285 106.884 27.2508 108.7 28.1592C128.684 38.1511 141.704 58.4378 141.704 80.844C141.704 86.2942 140.796 91.1388 139.585 95.9834C138.071 102.039 141.704 108.398 148.063 110.214C148.971 110.517 149.879 110.517 150.788 110.517C155.935 110.517 160.78 107.187 161.991 102.039C163.505 95.075 164.413 88.1109 164.413 80.844Z"/><path class="wm-ink" d="M512.315 207.712L565 126.565H537.446L462.961 242.229H562.275V218.915H518.674C512.618 218.915 508.984 212.556 512.315 207.712Z"/><path class="wm-ink" fill-rule="evenodd" d="M398.77 125.959C366.372 125.959 343.966 152.907 343.966 185.305C343.966 219.823 367.886 244.349 399.981 244.349C423.599 244.349 442.068 230.723 449.941 208.923H425.415C419.965 217.401 410.579 221.337 399.981 221.337C383.328 221.337 370.611 209.831 367.886 194.086H451.152C451.758 190.453 451.758 188.031 451.758 184.397C451.758 152.907 431.168 125.959 398.77 125.959Z M427.535 173.8H368.189C370.611 158.66 383.025 148.365 398.77 148.365C414.515 148.365 424.81 158.66 427.535 173.8Z"/><path class="wm-ink" fill-rule="evenodd" d="M275.839 125.959C262.213 125.959 248.891 130.804 241.926 139.585V80.844H218.612V242.229H241.926V231.632C249.193 240.11 261.608 244.349 275.839 244.349C310.053 244.349 329.432 216.795 329.432 185.608C329.432 154.421 310.053 125.959 275.839 125.959Z M274.022 221.337C258.277 221.337 241.018 209.831 241.018 185.608C241.018 161.385 258.277 148.365 274.022 148.365C293.097 148.365 306.117 166.23 306.117 185.608C306.117 204.987 293.097 221.337 274.022 221.337Z"/><path class="wm-ink" d="M472.65 149.879C472.65 149.879 472.347 149.879 500.506 149.879C506.865 149.577 512.315 144.429 512.315 138.071C512.315 131.712 506.865 126.565 500.506 126.565H472.65C466.291 126.565 461.144 131.712 461.144 138.071C461.144 144.429 466.291 149.577 472.65 149.879Z"/><path class="wm-ink" d="M125.959 126.565L69.6408 242.229H95.0749L151.696 126.565H125.959Z"/><path class="wm-ink" d="M71.1548 192.27L39.0594 126.565H13.3225L50.2625 202.564C52.9876 208.014 60.2544 210.437 65.7046 207.712C71.7603 204.684 74.1826 198.325 71.1548 192.27Z"/><path class="wm-ink" d="M171.377 126.565V242.229H194.692V126.565H171.377Z"/><path class="wm-arc" d="M25.1313 95.9834C26.6452 102.039 23.0118 108.398 16.6533 110.214C15.7449 110.517 14.8365 110.517 13.9282 110.517C8.78081 110.517 3.93623 107.187 2.72508 102.039C0.90836 95.075 0 88.1109 0 80.844C0 46.0236 22.1034 15.1393 54.8044 3.63344C56.9239 2.72508 59.0434 2.11951 61.1629 1.51393C67.5214 5.96046e-07 73.88 3.63344 75.3939 9.99196C77.2106 16.0477 73.2744 22.4062 67.2187 23.9202C65.7047 24.5257 64.1908 24.8285 62.6768 25.4341C39.0595 33.6093 23.0118 56.0155 23.0118 80.844C23.0118 86.2942 23.9201 91.1388 25.1313 95.9834Z"/><path class="wm-dot" d="M82.0552 97.8001C72.9716 97.8001 65.0991 90.2304 65.0991 80.844C65.0991 71.1549 72.9716 63.2824 82.0552 63.2824C91.7444 63.2824 99.6168 71.4577 99.6168 80.844C99.6168 90.2304 91.7444 97.8001 82.0552 97.8001Z"/></svg></a>
+        <p>A digital asset enabling a new loyalty era: real-world utility, gamification and blockchain rewards.</p>
+        <p class="sf-contact"><span class="slot-tag">Contact details to come</span></p>
+      </div>
+      <div class="sf-col">
+        <p class="label">Token</p>
+        <ul>
+          <li><a href="token.html#about" data-nav="token-about">About</a></li>
+          <li><a href="token-utility.html" data-nav="token-utility">Utility</a></li>
+          <li><a href="token-tokenomics.html" data-nav="token-tokenomics">Tokenomics</a></li>
+          <li><a href="token-buy.html" data-nav="token-buy">How to buy</a></li>
+          <li><a href="token-roadmap.html" data-nav="token-roadmap">Roadmap</a></li>
+          <li><a href="vault.html" data-nav="vault" aria-current="page">The Vault</a></li>
+        </ul>
+      </div>
+      <div class="sf-col">
+        <p class="label">More</p>
+        <ul>
+          <li><a href="token.html#partners">Partners</a></li>
+          <li><a href="about.html#team">Team</a></li>
+          <li><a href="faq.html#token">FAQ</a></li>
+          <li><a href="vault.html#whitepaper">Whitepaper</a></li>
+          <li><a href="legal.html#risk">Risk disclosure</a></li>
+        </ul>
+      </div>
+      <div class="sf-col">
+        <p class="label">The app</p>
+        <ul>
+          <li><a href="index.html">The VIBEZ app<span class="ne" aria-hidden="true">↗</span></a></li>
+          <li><a href="rewards.html">Rewards</a></li>
+          <li><a href="travel.html">Travel</a></li>
+          <li><a href="cities.html">Cities</a></li>
+          <li><a href="business.html">For venues</a></li>
+        </ul>
+      </div>
+      <div class="sf-col sf-follow">
+  <p class="label">Follow</p>
+  <ul>
+    <li><span class="slot-link">Instagram</span></li>
+    <li><span class="slot-link">TikTok</span></li>
+    <li><span class="slot-link">YouTube</span></li>
+    <li><span class="slot-link">X</span></li>
+    <li><span class="slot-link">Telegram</span></li>
+    <li><span class="slot-link">Facebook</span></li>
+  </ul>
+  <p class="slot-tag sf-slot">Links to come</p>
+</div>
+    </nav>
+
+    <div class="sf-legal">
+      <span>© 2026 VIBEZ. All rights reserved.</span>
+      <nav aria-label="Legal"><a href="legal.html#privacy">Privacy policy</a><a href="legal.html#offer">Public offer</a><a href="legal.html#risk">Risk disclosure</a></nav>
+      <span>Not available in all countries</span>
+      <button class="sf-top" type="button">Back to top<svg viewBox="0 0 9 12" aria-hidden="true"><path d="M4.5 11V1M1 4.5L4.5 1 8 4.5" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    </div>
+  </div>
+</footer>
+<!-- /site:footer -->
+
+<!-- the reader: a paper opens out of its cover, page by page -->
+<div class="vr" id="vr" role="dialog" aria-modal="true" aria-labelledby="vr-title" hidden>
+  <div class="vr-veil" aria-hidden="true"></div>
+  <header class="vr-bar">
+    <div class="vr-id">
+      <p class="vr-type mono" id="vr-type"></p>
+      <h2 class="vr-title" id="vr-title"></h2>
+      <span class="vt-tag vr-tag">Sample</span>
+    </div>
+    <div class="vr-tools">
+      <p class="vr-count mono" aria-live="polite"><span class="sr">Page </span><span id="vr-pg">1</span><span aria-hidden="true"> / </span><span class="sr"> of </span><span id="vr-n">1</span></p>
+      <div class="vr-zoom" role="group" aria-label="Zoom">
+        <button type="button" class="vr-btn" data-z="-1" aria-label="Zoom out"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+        <button type="button" class="vr-btn vr-zv mono" data-z="0" aria-label="Fit the page">100%</button>
+        <button type="button" class="vr-btn" data-z="1" aria-label="Zoom in"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7h8M7 3v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+      </div>
+      <a class="vr-dl" href="#" download><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="vr-dl-t">Download</span><span class="vr-dl-z mono"></span></a>
+      <button type="button" class="vr-x" aria-label="Close the paper (Esc)"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
+    </div>
+  </header>
+  <nav class="vr-rail" aria-label="Pages"><ol></ol></nav>
+  <div class="vr-scroll" tabindex="0" aria-label="Pages of the paper"><div class="vr-pages"></div></div>
+  <div class="vr-step" aria-hidden="true">
+    <button type="button" class="vr-btn vr-prev" tabindex="-1"><svg viewBox="0 0 14 14"><path d="M8.5 3 4.5 7l4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" class="vr-btn vr-next" tabindex="-1"><svg viewBox="0 0 14 14"><path d="M5.5 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+  <p class="vr-hint mono" aria-hidden="true"></p>
+</div>
+
+<!-- vault:data -->
+<script type="application/json" id="vault-data">{"tiers":{"t":200,"m":1000,"l":1800,"x":2800},"docs":[{"id":"whitepaper","title":"Whitepaper","type":"Whitepaper","about":"The VIBEZ Token in full: what it is, what it does, the tokenomics, how to buy it and the roadmap.","date":"2026-12-06","dateText":"6 Dec 2026","version":"0.1","sample":true,"pdf":"docs/pdf/vibez-whitepaper-sample.pdf","size":"1.3 MB","base":"docs/img/whitepaper/","v":"4f370304","pages":[1.4156,1.4156,1.4156,1.4156,1.4156,1.4156,1.4156,1.4156,1.4156,1.4156]},{"id":"tokenomics","title":"Tokenomics","type":"Token model","about":"Five billion tokens and how they are shared out, as published, with what is still to come.","date":"2026-12-06","dateText":"6 Dec 2026","version":"0.1","sample":true,"pdf":"docs/pdf/vibez-tokenomics-sample.pdf","size":"1.1 MB","base":"docs/img/tokenomics/","v":"fea52046","pages":[1.4156,1.4156,1.4156,1.4156,1.4156,1.4156]},{"id":"litepaper","title":"Litepaper","type":"One-pager","about":"VIBEZ and its token on one sheet: the idea, the numbers, how to buy and what is next.","date":"2026-12-06","dateText":"6 Dec 2026","version":"0.1","sample":true,"pdf":"docs/pdf/vibez-litepaper-sample.pdf","size":"364 KB","base":"docs/img/litepaper/","v":"c0422bd6","pages":[1.4156,1.4156]},{"id":"audit","title":"Smart-contract audit","type":"Security","about":"The shape of the audit report, waiting for the audit. No audit has been published yet; it contains no findings.","date":"2026-12-06","dateText":"6 Dec 2026","version":"0.1","sample":true,"pdf":"docs/pdf/vibez-audit-sample.pdf","size":"640 KB","base":"docs/img/audit/","v":"ebf07c8a","pages":[1.4156,1.4156,1.4156,1.4156,1.4156]},{"id":"terms","title":"Token terms and risk disclosure","type":"Legal","about":"The terms of buying, holding and using VIBEZ Tokens, and the risks to read first. The legal text is to come.","date":"2026-12-06","dateText":"6 Dec 2026","version":"0.1","sample":true,"pdf":"docs/pdf/vibez-terms-sample.pdf","size":"573 KB","base":"docs/img/terms/","v":"364b451b","pages":[1.4156,1.4156,1.4156,1.4156,1.4156]},{"id":"roadmap","title":"Roadmap","type":"Plan","about":"Q3 2025 to Q3 2026, quarter by quarter, as VIBEZ has published it.","date":"2026-12-06","dateText":"6 Dec 2026","version":"0.1","sample":true,"pdf":"docs/pdf/vibez-roadmap-sample.pdf","size":"514 KB","base":"docs/img/roadmap/","v":"9f439e0b","pages":[1.4156,1.4156,1.4156]},{"id":"press-kit","title":"Brand and press kit","type":"Press","about":"The name, the pin, the colours and stills from the film, for anyone writing about VIBEZ.","date":"2026-12-06","dateText":"6 Dec 2026","version":"0.1","sample":true,"pdf":"docs/pdf/vibez-press-kit-sample.pdf","size":"1.1 MB","base":"docs/img/press-kit/","v":"76089c7a","pages":[1.4156,1.4156,1.4156,1.4156,1.4156,1.4156]}]}</script>
+<!-- /vault:data -->
+<script type="module" src="js/site.js"></script>
+<script type="module" src="js/vault.js"></script>
+</body>
+</html>
