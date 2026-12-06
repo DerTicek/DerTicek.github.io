@@ -86,70 +86,90 @@ document.addEventListener('click', (e) => {
 });
 
 // ------------------------------------------------------------------------------------------------ the phone menu
+// A sheet of the page's paper comes down behind the masthead (which stays on top, in the paper's ink, its menu button
+// turned into the close button) and the menu sets itself on it (css/site.css: .msheet.is-open). Focus is held between
+// the masthead's wordmark and button and the sheet; Esc closes; the page behind is inert and does not scroll.
+// Closing, the page is given back at once (an anchor in the menu can scroll it while the paper lifts away).
+let onMenuClosed = () => {};
 const menu = (() => {
   const sheet = document.getElementById('msheet');
   const btn = document.querySelector('.mast-menu');
-  const rim = document.querySelector('.msheet-rim');
-  const api = { isOpen: false, open() {}, close() {} };
-  if (!sheet || !btn) return api;
-  const xBtn = sheet.querySelector('.msheet-x');
-  let anim = [], lastFocus = null;
-  const outside = () => [...document.body.children].filter((n) => n !== sheet && n !== rim && !n.matches('script, #vz-help, .pt-dot, .pt-ripple'));
-  const origin = () => {
-    const r = btn.getBoundingClientRect();
-    const x = r.left + r.width / 2, y = r.top + r.height / 2;
-    return { x, y, far: Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 8 };
-  };
-  const run = (on, focusBack = true) => {
-    if (on === api.isOpen) return;
-    api.isOpen = on;
-    anim.forEach((a) => a.cancel()); anim = [];
-    const { x, y, far } = origin();
-    R.style.setProperty('--ms-x', x + 'px'); R.style.setProperty('--ms-y', y + 'px');
-    btn.setAttribute('aria-expanded', String(on));
-    if (on) {
-      lastFocus = document.activeElement;
-      sheet.hidden = false; sheet.scrollTop = 0;
-      document.body.classList.add('ms-open');
-      outside().forEach((n) => { n.inert = true; });
-      window.__lenis?.stop();
-      requestAnimationFrame(() => sheet.classList.add('is-open'));
-      if (reduced) { sheet.style.setProperty('--ms-r', far + 'px'); }
-      else {
-        const o = { duration: 760, easing: 'cubic-bezier(.32, 0, .14, 1)', fill: 'forwards' };
-        anim.push(sheet.animate({ '--ms-r': ['0px', far + 'px'] }, o));
-        if (rim) { rim.hidden = false; anim.push(rim.animate({ '--ms-r': ['0px', far + 'px'] }, o)); anim.at(-1).finished.then(() => { rim.hidden = true; }).catch(() => {}); }
-      }
-      setTimeout(() => xBtn?.focus({ preventScroll: true }), reduced ? 0 : 120);
-    } else {
-      sheet.classList.remove('is-open');
-      const done = () => {
-        sheet.hidden = true; sheet.style.removeProperty('--ms-r');
-        document.body.classList.remove('ms-open');
-        outside().forEach((n) => { n.inert = false; });
-        window.__lenis?.start();
-      };
-      if (reduced) done();
-      else {
-        const a = sheet.animate({ '--ms-r': [origin().far + 'px', '0px'] }, { duration: 420, easing: 'cubic-bezier(.5, 0, .75, 0)', fill: 'forwards' });
-        anim.push(a); a.finished.then(done).catch(() => {});
-      }
-      if (focusBack) (lastFocus && lastFocus.isConnected ? lastFocus : btn).focus({ preventScroll: true });
-    }
-  };
-  api.open = () => run(true); api.close = (f = true) => run(false, f);
-  btn.addEventListener('click', () => run(!api.isOpen));
-  xBtn?.addEventListener('click', () => run(false));
-  sheet.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape') { e.preventDefault(); run(false); return; }
-    if (e.key !== 'Tab') return;
-    const f = [...sheet.querySelectorAll('a[href], button')].filter((n) => n.offsetParent);
-    if (!f.length) return;
-    if (e.shiftKey && document.activeElement === f[0]) { e.preventDefault(); f.at(-1).focus(); }
-    else if (!e.shiftKey && document.activeElement === f.at(-1)) { e.preventDefault(); f[0].focus(); }
+  const head = document.querySelector('.mast');
+  const veil = document.querySelector('.msheet-veil');
+  const api = { isOpen: false, open() {}, close() { return Promise.resolve(); } };
+  if (!sheet || !btn || !head) return api;
+  const inner = sheet.querySelector('.msheet-in');
+  const tone = sheet.classList.contains('msheet--token') ? 'warm' : 'light';
+  let lastFocus = null, closing = null, gen = 0, toneT = 0;
+  const outside = () => [...document.body.children].filter((n) => n !== sheet && n !== veil && n !== head && !n.matches('script, .pt-dot, .pt-ripple'));
+  const focusables = () => [...head.querySelectorAll('.brand, .mast-menu'), ...sheet.querySelectorAll('a[href], button')]
+    .filter((n) => n.getClientRects().length && getComputedStyle(n).visibility !== 'hidden');
+  const settled = (el, prop, ms) => new Promise((res) => {
+    let t = 0;
+    const end = () => { clearTimeout(t); el.removeEventListener('transitionend', on); res(); };
+    const on = (e) => { if (e.target === el && e.propertyName === prop) end(); };
+    el.addEventListener('transitionend', on); t = setTimeout(end, ms);
   });
-  sheet.querySelectorAll('[data-close-menu]').forEach((a) => a.addEventListener('click', () => run(false, false)));
-  matchMedia('(min-width: 1101px)').addEventListener('change', (m) => { if (m.matches) run(false, false); });
+  const lock = (on) => {
+    document.body.classList.toggle('ms-open', on);
+    outside().forEach((n) => { n.inert = on; });
+    if (on) window.__lenis?.stop(); else window.__lenis?.start();
+  };
+  function open() {
+    if (api.isOpen) return;
+    api.isOpen = true; gen++;
+    lastFocus = document.activeElement;
+    btn.setAttribute('aria-expanded', 'true');
+    sheet.hidden = false; if (veil) veil.hidden = false;
+    sheet.classList.remove('is-closing');
+    if (inner) inner.scrollTop = 0;
+    head.classList.add('is-menu');
+    // the masthead takes the paper's ink once the paper has come down over it (not before: dark on dark)
+    clearTimeout(toneT); toneT = setTimeout(() => { if (api.isOpen) head.dataset.tone = tone; }, reduced ? 0 : 170);
+    lock(true);
+    void sheet.offsetWidth;                                  // start from the folded-away pose
+    sheet.classList.add('is-open'); veil?.classList.add('is-on');
+  }
+  function close(focusBack = true) {
+    if (!api.isOpen) return closing || Promise.resolve();
+    api.isOpen = false;
+    const g = gen;
+    clearTimeout(toneT);
+    btn.setAttribute('aria-expanded', 'false');
+    sheet.classList.remove('is-open'); sheet.classList.add('is-closing'); veil?.classList.remove('is-on');
+    lock(false);
+    if (focusBack) (lastFocus && lastFocus.isConnected && !sheet.contains(lastFocus) ? lastFocus : btn).focus({ preventScroll: true });
+    closing = settled(sheet, reduced ? 'opacity' : 'transform', reduced ? 320 : 950).then(() => {
+      if (g !== gen || api.isOpen) return;
+      sheet.hidden = true; if (veil) veil.hidden = true;
+      sheet.classList.remove('is-closing');
+      head.classList.remove('is-menu');
+      closing = null;
+      onMenuClosed();
+    });
+    return closing;
+  }
+  api.open = open; api.close = close;
+  btn.addEventListener('click', () => (api.isOpen ? close() : open()));
+  document.addEventListener('keydown', (e) => {
+    if (!api.isOpen) return;
+    if (e.key === 'Escape') { e.preventDefault(); close(); return; }
+    if (e.key !== 'Tab') return;
+    const f = focusables(); if (!f.length) return;
+    const i = f.indexOf(document.activeElement);
+    if (e.shiftKey && i <= 0) { e.preventDefault(); f.at(-1).focus(); }
+    else if (!e.shiftKey && (i === -1 || i === f.length - 1)) { e.preventDefault(); f[0].focus(); }
+  });
+  sheet.addEventListener('click', (e) => {
+    const a = e.target.closest('a[href]'); if (!a) return;
+    if (a.hasAttribute('data-close-menu')) { close(false); return; }
+    // the page you are on: the menu simply closes (and the page goes back to its top)
+    const u = new URL(a.href, location.href);
+    if (u.pathname === location.pathname && u.search === location.search && !u.hash && !e.metaKey && !e.ctrlKey && !e.shiftKey) {
+      e.preventDefault(); close(false).then(() => scrollToEl(0, { offset: 0 }));
+    }
+  });
+  matchMedia('(min-width: 1101px)').addEventListener('change', (m) => { if (m.matches) close(false); });
   return api;
 })();
 
@@ -172,7 +192,7 @@ function paperAt(y) {
   const xs = [innerWidth * 0.5, Math.max(4, innerWidth * 0.06), innerWidth * 0.94];
   for (const x of xs) {
     for (const el of document.elementsFromPoint(x, y)) {
-      if (el.closest('.mast, .msheet, .msheet-rim, #vz-help, .pt-dot, .pt-ripple, .pt-rim')) continue;
+      if (el.closest('.mast, .msheet, .msheet-veil, #vz-help, .pt-dot, .pt-ripple, .pt-rim')) continue;
       if (/^(VIDEO|CANVAS|IMG|svg)$/i.test(el.tagName)) break;
       const c = (el === document.body || el === R) ? groundColour() : getComputedStyle(el).backgroundColor;
       const t = toneOf(c);
@@ -185,10 +205,57 @@ if (mast) {
   const baseTone = document.body.dataset.mastTone || mast.dataset.tone || 'light';
   mast.dataset.tone = baseTone;
   let pinned = false, shown = false, lastY = scrollY, ticking = false;
+  // the ink dot under the link you point at: it drops in, glides from link to link (stretching as it travels, as the
+  // pin does in the film), and hides under the mint dot on the page you are on
+  const hov = (() => {
+    const nav = mast.querySelector('.mast-nav'), dot = mast.querySelector('.mast-hov');
+    const off = { away() {} };
+    if (!nav || !dot || !fine || reduced) return off;
+    let at = null, x = 0, y = 0, anim = null;
+    const now = () => { const s = getComputedStyle(dot); return { transform: s.transform === 'none' ? `translate(${x}px, ${y}px) scale(0)` : s.transform, opacity: s.opacity }; };
+    const run = (frames, o) => { const from = now(); anim?.cancel(); anim = dot.animate([from, ...frames], { fill: 'forwards', ...o }); };
+    const where = (a) => { const m = mast.getBoundingClientRect(), r = a.getBoundingClientRect(); return [r.left - m.left + r.width / 2, r.bottom - m.top - 5.5]; };
+    const go = (a) => {
+      const [nx, ny] = where(a);
+      const o = a.getAttribute('aria-current') === 'page' ? 0 : 1;
+      if (!at) {
+        x = nx; y = ny;
+        run([{ transform: `translate(${nx}px, ${ny - 9}px) scale(.4, .6)`, opacity: 0, offset: 0.01 },
+          { transform: `translate(${nx}px, ${ny}px) scale(1.35, .7)`, opacity: o, offset: 0.62 },
+          { transform: `translate(${nx}px, ${ny}px) scale(1)`, opacity: o }], { duration: 420, easing: 'cubic-bezier(.3, 0, .2, 1)' });
+      } else {
+        const d = nx - x, s = 1 + Math.min(2.4, Math.abs(d) / 46);
+        run([{ transform: `translate(${x + d * 0.52}px, ${ny}px) scale(${s.toFixed(2)}, ${(1 / Math.sqrt(s)).toFixed(2)})`, opacity: Math.max(o, 0.6), offset: 0.48 },
+          { transform: `translate(${nx}px, ${ny}px) scale(.82, 1.14)`, opacity: o, offset: 0.8 },
+          { transform: `translate(${nx}px, ${ny}px) scale(1)`, opacity: o }], { duration: 340 + Math.min(240, Math.abs(d) * 0.7), easing: 'cubic-bezier(.4, 0, .2, 1)' });
+        x = nx; y = ny;
+      }
+      at = a;
+    };
+    const away = (instant) => {
+      if (!at && !instant) return;
+      at = null;
+      if (instant) { anim?.cancel(); anim = null; return; }
+      run([{ transform: `translate(${x}px, ${y}px) scale(0)`, opacity: 0 }], { duration: 240, easing: 'cubic-bezier(.5, 0, .75, 0)' });
+    };
+    nav.querySelectorAll('a').forEach((a) => a.addEventListener('pointerenter', () => go(a)));
+    nav.addEventListener('pointerleave', () => away());
+    nav.addEventListener('click', () => away());
+    return { away };
+  })();
+
+  const reach = () => (shown ? mast.offsetTop + mast.offsetHeight : 0);   // (fixed: offsetTop is its top, --mp-top)
   const paint = () => {
-    const p = paperAt(mast.classList.contains('is-pinned') ? mast.offsetHeight * 0.5 : mast.offsetHeight * 0.5);
+    if (menu.isOpen || mast.classList.contains('is-menu')) return;      // (the menu's paper sets it while open)
+    const p = paperAt(pinned ? mast.offsetTop + mast.offsetHeight * 0.5 : mast.offsetHeight * 0.5);
     if (pinned) { const c = p?.c || groundColour(); mast.style.setProperty('--m-bg', c); mast.dataset.tone = toneOf(c) || baseTone; }
     else mast.dataset.tone = document.body.dataset.mastTone || p?.t || baseTone;
+  };
+  const show = (on) => {
+    if (on === shown) return;
+    shown = on; mast.classList.toggle('is-shown', on);
+    if (on) paint(); else hov.away();
+    R.style.setProperty('--mast-y', reach() + 'px');
   };
   const setPinned = (on) => {
     if (on === pinned) return;
@@ -196,6 +263,7 @@ if (mast) {
     mast.classList.add('no-tr');
     mast.classList.toggle('is-pinned', on);
     if (!on) { mast.classList.remove('is-shown'); mast.style.removeProperty('--m-bg'); shown = false; R.style.setProperty('--mast-y', '0px'); }
+    hov.away(true);
     void mast.offsetWidth; mast.classList.remove('no-tr');
   };
   const update = () => {
@@ -206,19 +274,30 @@ if (mast) {
     else if (!pinned && y > h * 2.2) setPinned(true);
     if (pinned) {
       const dy = y - lastY;
-      if (dy < -4 && !shown) { shown = true; paint(); mast.classList.add('is-shown'); }
-      else if (dy > 6 && shown && !mast.contains(document.activeElement)) { shown = false; mast.classList.remove('is-shown'); }
-      R.style.setProperty('--mast-y', shown ? mast.offsetHeight + 'px' : '0px');
+      if (dy < -4) show(true);
+      else if (dy > 6 && !mast.contains(document.activeElement)) show(false);
       if (shown) paint();
     } else if (y < h * 3) paint();
     lastY = y;
   };
-  addEventListener('scroll', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
-  addEventListener('resize', () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } }, { passive: true });
-  mast.addEventListener('focusin', () => { if (pinned && !shown) { shown = true; paint(); mast.classList.add('is-shown'); R.style.setProperty('--mast-y', mast.offsetHeight + 'px'); } });
+  const queue = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
+  addEventListener('scroll', queue, { passive: true });
+  addEventListener('resize', queue, { passive: true });
+  mast.addEventListener('focusin', () => { if (pinned && !shown) show(true); });
+  onMenuClosed = () => { lastY = scrollY; paint(); };
   requestAnimationFrame(update);
   addEventListener('load', () => requestAnimationFrame(update), { once: true });
   setTimeout(update, 1200);   // (a page that paints its ground from its script)
+
+  // the button leans a little toward the pointer
+  const cta = mast.querySelector('.mast-cta');
+  if (cta && fine && !reduced) {
+    cta.addEventListener('pointermove', (e) => {
+      const r = cta.getBoundingClientRect();
+      cta.style.translate = `${(((e.clientX - r.left) / r.width - 0.5) * 9).toFixed(1)}px ${(((e.clientY - r.top) / r.height - 0.5) * 6).toFixed(1)}px`;
+    });
+    cta.addEventListener('pointerleave', () => { cta.style.translate = ''; });
+  }
 }
 
 // ------------------------------------------------------------------------------------------------ page transitions
@@ -375,6 +454,9 @@ else onEnter(rv, (el) => { el.classList.add('is-in'); if (el.dataset.reveal === 
 const foot = document.querySelector('.site-foot');
 if (foot) {
   foot.querySelector('.sf-top')?.addEventListener('click', () => { scrollToEl(0, { offset: 0 }); mast?.querySelector('.brand')?.focus({ preventScroll: true }); });
+  // the end card's objects rise into place as it comes in (the film: the laptop rises out of the paper)
+  const set = foot.querySelector('.sf-film');
+  if (set) { if (reduced) set.classList.add('is-in'); else onEnter([set], () => set.classList.add('is-in'), { margin: '0px 0px -14% 0px' }); }
   const mark = foot.querySelector('.sf-mark');
   if (mark) { if (reduced) mark.classList.add('is-set'); else onEnter([mark], () => mark.classList.add('is-set'), { margin: '0px 0px -8% 0px' }); }
   // the store links are slots until VIBEZ gives us the store pages: they stay where they are and say so

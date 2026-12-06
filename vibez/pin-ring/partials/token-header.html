@@ -1,7 +1,7 @@
 <!-- include:_pt.html -->
 <header class="mast mast--token" data-tone="warm">
   <div class="mast-id">
-    <a class="brand" href="token.html" aria-label="The VIBEZ Token, home"><img class="wm-dark" src="../assets/brand/wordmark-ink.svg" alt="VIBEZ" width="104" height="45"><img class="wm-light" src="../assets/brand/wordmark-white.svg" alt="" width="104" height="45"></a>
+    <a class="brand" href="token.html" aria-label="The VIBEZ Token, home"><!-- include:_wordmark.html --></a>
     <p class="mast-where">The VIBEZ Token</p>
   </div>
   <nav class="mast-nav" aria-label="Token site">
@@ -15,33 +15,33 @@
     <ul class="mast-more">
       <li><a href="index.html" data-nav="home">The app<span class="ne" aria-hidden="true">↗</span></a></li>
     </ul>
+    <i class="mast-hov" aria-hidden="true"></i>
   </nav>
   <a class="mast-cta" href="token-buy.html"><span class="roll" data-t="Buy tokens"><span>Buy tokens</span></span></a>
-  <button class="mast-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="msheet"><span></span></button>
+  <button class="mast-menu" type="button" aria-label="Menu" aria-expanded="false" aria-controls="msheet"><span class="mm-say" aria-hidden="true"><span>Menu</span><span>Close</span></span><span class="mm-ico" aria-hidden="true"><i></i><i></i></span></button>
 </header>
-<div class="msheet msheet--token" id="msheet" role="dialog" aria-modal="true" aria-label="Menu" hidden>
-  <div class="msheet-top">
-    <a class="brand" href="token.html" aria-label="The VIBEZ Token, home"><img src="../assets/brand/wordmark-ink.svg" alt="VIBEZ" width="104" height="45"></a>
-    <button class="msheet-x" type="button" aria-label="Close menu"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M1 1l12 12M13 1L1 13" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg></button>
-  </div>
-  <nav aria-label="Menu">
-    <ul class="msheet-main">
-      <li style="--i:0"><a href="token.html#about" data-nav="token-about"><span class="n reveal-i">01</span><span class="t"><span class="tw"><span>About</span></span></span><span class="print-xs reveal-i"><img src="img/shell/t-invite.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
-      <li style="--i:1"><a href="token-utility.html" data-nav="token-utility"><span class="n reveal-i">02</span><span class="t"><span class="tw"><span>Utility</span></span></span><span class="print-xs reveal-i"><img src="img/shell/t-shop.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
-      <li style="--i:2"><a href="token-tokenomics.html" data-nav="token-tokenomics"><span class="n reveal-i">03</span><span class="t"><span class="tw"><span>Tokenomics</span></span></span><span class="print-xs reveal-i"><img src="img/shell/t-points.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
-      <li style="--i:3"><a href="token-buy.html" data-nav="token-buy"><span class="n reveal-i">04</span><span class="t"><span class="tw"><span>How to buy</span></span></span><span class="print-xs reveal-i"><img src="img/shell/t-ticket.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
-      <li style="--i:4"><a href="token-roadmap.html" data-nav="token-roadmap"><span class="n reveal-i">05</span><span class="t"><span class="tw"><span>Roadmap</span></span></span><span class="print-xs reveal-i"><img src="img/shell/t-plans.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
-    </ul>
-    <ul class="msheet-more reveal-i" style="--i:5">
-      <li><a href="about.html#team" data-nav="about">Team</a></li>
-      <li><a href="faq.html#token" data-nav="faq">FAQ</a></li>
-      <li><a href="token.html#partners">Partners</a></li>
-      <li><a href="index.html" data-nav="home">The VIBEZ app<span class="ne" aria-hidden="true">&nbsp;↗</span></a></li>
-    </ul>
-  </nav>
-  <div class="msheet-foot reveal-i" style="--i:6">
-    <a class="btn" href="token-buy.html"><span class="roll" data-t="Buy tokens"><span>Buy tokens</span></span></a>
-    <p class="msheet-risk mono">Crypto-assets are high-risk and their value can go down as well as up. Not available in all countries. This is not financial advice.</p>
+<div class="msheet msheet--token" id="msheet" hidden>
+  <div class="msheet-paper" aria-hidden="true"><i class="msheet-edge"></i></div>
+  <div class="msheet-in">
+    <nav aria-label="Menu">
+      <ul class="msheet-main">
+        <li style="--i:0"><a href="token.html#about" data-nav="token-about"><span class="n">01</span><span class="t"><span class="tw"><span>About</span></span></span><span class="print-xs"><img src="img/shell/t-invite.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+        <li style="--i:1"><a href="token-utility.html" data-nav="token-utility"><span class="n">02</span><span class="t"><span class="tw"><span>Utility</span></span></span><span class="print-xs"><img src="img/shell/t-shop.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+        <li style="--i:2"><a href="token-tokenomics.html" data-nav="token-tokenomics"><span class="n">03</span><span class="t"><span class="tw"><span>Tokenomics</span></span></span><span class="print-xs"><img src="img/shell/t-points.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+        <li style="--i:3"><a href="token-buy.html" data-nav="token-buy"><span class="n">04</span><span class="t"><span class="tw"><span>How to buy</span></span></span><span class="print-xs"><img src="img/shell/t-ticket.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+        <li style="--i:4"><a href="token-roadmap.html" data-nav="token-roadmap"><span class="n">05</span><span class="t"><span class="tw"><span>Roadmap</span></span></span><span class="print-xs"><img src="img/shell/t-plans.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+      </ul>
+      <ul class="msheet-more">
+        <li style="--k:0"><a href="about.html#team" data-nav="about">Team</a></li>
+        <li style="--k:1"><a href="faq.html#token" data-nav="faq">FAQ</a></li>
+        <li style="--k:2"><a href="token.html#partners">Partners</a></li>
+        <li style="--k:3"><a href="index.html" data-nav="home">The VIBEZ app<span class="ne" aria-hidden="true">&nbsp;↗</span></a></li>
+      </ul>
+    </nav>
+    <div class="msheet-foot">
+      <a class="btn" href="token-buy.html"><span class="roll" data-t="Buy tokens"><span>Buy tokens</span></span></a>
+      <p class="msheet-risk mono">Crypto-assets are high-risk and their value can go down as well as up. Not available in all countries. This is not financial advice.</p>
+    </div>
   </div>
 </div>
-<span class="msheet-rim" aria-hidden="true" hidden></span>
+<i class="msheet-veil" aria-hidden="true" hidden></i>
