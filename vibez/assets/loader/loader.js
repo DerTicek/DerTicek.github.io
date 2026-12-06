@@ -6,13 +6,16 @@
 //   enter  the page's own ground; a mint dot appears where the seal will be and the teal paper opens out of it as a
 //          round window with a mint rim, over the whole screen.
 //   sting  the sting's 3D part plays on the paper (sting.webm / sting-hevc.mp4: the wordmark cut up to the hand-over,
-//          rendered at 60 fps, 1136 x 1200 at 1.33x scale: the seal settles, the six feature tiles drop in, it becomes
-//          the dot and glides to its place).
+//          rendered at 60 fps, 1136 x 1200 at 1.33x scale, in web-redesign-wt/intro/logo-sting: the seal settles, the
+//          six feature tiles pop up round it and spiral in, each swallowed by the pin's own dot, which fills up; full,
+//          it flashes, the seal swirls down into it, it pops (a ring of light runs out on the paper: drawn here) and
+//          glides to its place). The merge: logo-sting/sting/merge.py.
 //   logo   on the video's last frame the drawn logo takes over on the same pixel (the sting's own hand-over, frame 52)
 //          and "vibez" writes itself out: the film's end card, drawn here (crisp at any size).
-//   leave  once the page is ready, the logo folds back into its dot (the write-out backwards), the dot hops to the
-//          page's subject and opens there like a lens: the paper falls back from a widening window with a mint rim and
-//          the page comes forward through it. The same hand-off as the logo intros on the films (logo-sting/intro/).
+//   leave  once the page is ready, the logo folds back into its dot (the write-out backwards; the dot takes the last
+//          letters in, crouches and springs off), the dot hops to the page's subject (stretched by its speed) and opens
+//          there like a lens: the paper falls back from a widening window with a mint rim and the page comes forward
+//          through it. The same hand-off as the logo intros on the films (logo-sting/intro/).
 // While the page is not ready yet the finished logo holds and its dot gives the seal's little pulse. A click, a tap or
 // Esc skips to the leave. Reduced motion: the still logo on the paper, then a fade. ?embed, ?noloader: no loader.
 //
@@ -78,13 +81,22 @@
   // screen; its box in the square's 1080 px
   const VBOX = [93, 102, 852, 900];
   const T_SWAP = 52 / FPS;                                    // the video's end = plan.F_DOTOFF: the drawn logo takes over
+  // the merge (logo-sting/sting/merge.py): the six tiles are in the pin's dot, the wax seal swirls down into it and the
+  // dot pops (video time T_RING, at the pin's head): a ring of light runs out on the paper from there, and a fainter one
+  // after it. Drawn here, under the video, on the video's own clock.
+  const T_RING = 1.36, RING_AT = [540, 510];
+  const RINGS = [[0, 1, 0.19], [0.085, 0.64, 0.10]];         // [delay, size, light]
+  const D_RING = 0.82;
   const CUE = { dot: 1.7213333, arc: 1.7600333, ink: 1.8400333, letters: 1.9600333 };   // plan.T_TYPE
   const T_DONE = CUE.letters + 3 * 0.055 + 0.6;              // the last letter is at rest (2.725)
   const HOLD = 0.2;                                           // the logo stands still this long before it may fold
   const D_FOLD = 0.27;                                        // intro_plan.D_FOLD: the write-out backwards, 3.7x as fast
   const TA = 0.04, DI = 0.42;                                 // the window: shows 0.04 s after the dot lands, opens in 0.42 s
   const ENTER_TA = 0.08, ENTER_DI = 0.42;                     // the paper's window as it comes in
-  const T_PLAY = 0.16;                                        // the 3D starts once the window is wider than the seal
+  // the 3D starts once the window is wider than the seal and has passed the ring where the tiles pop up (the first at
+  // 0.08 s of the video, ~400 px of the square from the seal: the window is that wide at ~0.29 s on a desktop, a phone
+  // or an ultrawide; before the merge this was 0.16)
+  const T_PLAY = 0.22;
   const CAP = 7;                                              // never hold the page longer than this (s from the start)
   const MINT = '#00FFB2', INK = '#FFFFFF';
   const WM = {"ink": ["M164.413 80.844C164.413 51.171 142.612 15.1393 109.911 3.63344C107.792 2.72508 105.672 2.11951 103.553 1.51393C98.1028 0.302787 93.8638 0 93.8638 0V23.0118L97.4972 23.9202C101.131 24.8285 106.884 27.2508 108.7 28.1592C128.684 38.1511 141.704 58.4378 141.704 80.844C141.704 86.2942 140.796 91.1388 139.585 95.9834C138.071 102.039 141.704 108.398 148.063 110.214C148.971 110.517 149.879 110.517 150.788 110.517C155.935 110.517 160.78 107.187 161.991 102.039C163.505 95.075 164.413 88.1109 164.413 80.844Z", "M512.315 207.712L565 126.565H537.446L462.961 242.229H562.275V218.915H518.674C512.618 218.915 508.984 212.556 512.315 207.712Z", "M398.77 125.959C366.372 125.959 343.966 152.907 343.966 185.305C343.966 219.823 367.886 244.349 399.981 244.349C423.599 244.349 442.068 230.723 449.941 208.923H425.415C419.965 217.401 410.579 221.337 399.981 221.337C383.328 221.337 370.611 209.831 367.886 194.086H451.152C451.758 190.453 451.758 188.031 451.758 184.397C451.758 152.907 431.168 125.959 398.77 125.959Z", "M427.535 173.8H368.189C370.611 158.66 383.025 148.365 398.77 148.365C414.515 148.365 424.81 158.66 427.535 173.8Z", "M275.839 125.959C262.213 125.959 248.891 130.804 241.926 139.585V80.844H218.612V242.229H241.926V231.632C249.193 240.11 261.608 244.349 275.839 244.349C310.053 244.349 329.432 216.795 329.432 185.608C329.432 154.421 310.053 125.959 275.839 125.959Z", "M274.022 221.337C258.277 221.337 241.018 209.831 241.018 185.608C241.018 161.385 258.277 148.365 274.022 148.365C293.097 148.365 306.117 166.23 306.117 185.608C306.117 204.987 293.097 221.337 274.022 221.337Z", "M472.65 149.879C472.65 149.879 472.347 149.879 500.506 149.879C506.865 149.577 512.315 144.429 512.315 138.071C512.315 131.712 506.865 126.565 500.506 126.565H472.65C466.291 126.565 461.144 131.712 461.144 138.071C461.144 144.429 466.291 149.577 472.65 149.879Z", "M125.959 126.565L69.6408 242.229H95.0749L151.696 126.565H125.959Z", "M71.1548 192.27L39.0594 126.565H13.3225L50.2625 202.564C52.9876 208.014 60.2544 210.437 65.7046 207.712C71.7603 204.684 74.1826 198.325 71.1548 192.27Z", "M171.377 126.565V242.229H194.692V126.565H171.377Z"], "dot": "M82.0552 97.8001C72.9716 97.8001 65.0991 90.2304 65.0991 80.844C65.0991 71.1549 72.9716 63.2824 82.0552 63.2824C91.7444 63.2824 99.6168 71.4577 99.6168 80.844C99.6168 90.2304 91.7444 97.8001 82.0552 97.8001Z", "arc": "M25.1313 95.9834C26.6452 102.039 23.0118 108.398 16.6533 110.214C15.7449 110.517 14.8365 110.517 13.9282 110.517C8.78081 110.517 3.93623 107.187 2.72508 102.039C0.90836 95.075 0 88.1109 0 80.844C0 46.0236 22.1034 15.1393 54.8044 3.63344C56.9239 2.72508 59.0434 2.11951 61.1629 1.51393C67.5214 5.96046e-07 73.88 3.63344 75.3939 9.99196C77.2106 16.0477 73.2744 22.4062 67.2187 23.9202C65.7047 24.5257 64.1908 24.8285 62.6768 25.4341C39.0595 33.6093 23.0118 56.0155 23.0118 80.844C23.0118 86.2942 23.9201 91.1388 25.1313 95.9834Z"};   // logo-sting/type/wordmark.json (viewBox 565 x 245)
@@ -197,10 +209,21 @@
     vid.src = here + (apple ? 'sting-hevc.mp4' : 'sting.webm');
     host.appendChild(vid);
     vid.addEventListener('error', () => { vidFailed = true; });
-    vid.playbackRate = vid.defaultPlaybackRate = 1 / SLOW;
+    try { vid.playbackRate = vid.defaultPlaybackRate = 1 / SLOW; } catch (e) {}   // (?vzslow only: Chrome stops at 1/16)
     vid.addEventListener('ended', () => { if (!swapAt) swapAt = performance.now() / 1000 / SLOW; });
+    // the video's clock, frame-exact where the browser says which frame it is showing (Chrome, Safari 15.4+)
+    if (vid.requestVideoFrameCallback) {
+      const onFrame = (n, m) => { vfT = m.mediaTime; vfAt = performance.now(); if (phase !== 'gone' && !swapAt) vid.requestVideoFrameCallback(onFrame); };
+      vid.requestVideoFrameCallback(onFrame);
+    }
   }
-  let vidFailed = !vid, vidPlayed = false;
+  let vidFailed = !vid, vidPlayed = false, vfT = -1, vfAt = 0;
+  function videoTime() {   // where the 3D is now (s), between its frames too
+    if (!vid || !vidPlayed || plain) return -1;
+    const ct = vid.currentTime;
+    if (vfT < 0 || vid.paused) return ct;
+    return Math.min(vfT + (performance.now() - vfAt) / 1000 / SLOW, ct + 0.05);
+  }
 
   // ---------------------------------------------------------------- state
   const T_BOOT = performance.now() / 1000 / SLOW;
@@ -372,16 +395,50 @@
     ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height); ctx.drawImage(paper, 0, 0);
     logoAt(T_DONE, MINT, 1);
   }
-  function logoAt(tw, dotFill, dotScale, dotPos) {
+  function logoAt(tw, dotFill, dotScale, dotPos, crouch = 0) {
     ctx.save();
     ctx.setTransform(dpr * k, 0, 0, dpr * k, dpr * X0, dpr * Y0);
     ctx.save(); ctx.translate(LOGO_LEFT, LOGO_TOP); ctx.scale(K, K); drawType(ctx, tw); ctx.restore();
-    if (dotScale > 0) { ctx.fillStyle = dotFill; const p = dotPos || DOT; disc(p[0], p[1], DOT_R * dotScale); }
+    if (dotScale > 0) {
+      ctx.fillStyle = dotFill; const p = dotPos || DOT;
+      if (crouch) blob(p[0], p[1] + DOT_R * dotScale * crouch * 0.5, DOT_R * dotScale, 0, 0, crouch);   // (sits on its base)
+      else disc(p[0], p[1], DOT_R * dotScale);
+    }
     ctx.restore();
+  }
+  // the dot as a soft body: stretched by st along angle a (its speed), squashed by c (wider and lower), same area
+  function blob(x, y, r, a, st, c) {
+    ctx.save(); ctx.translate(x, y);
+    if (st) { ctx.rotate(a); ctx.scale(1 + st, 1 / (1 + st)); ctx.rotate(-a); }
+    if (c) ctx.scale(1 + c, 1 / (1 + c));
+    ctx.beginPath(); ctx.arc(0, 0, Math.max(0, r), 0, Math.PI * 2); ctx.fill(); ctx.restore();
+  }
+  const CROUCH = 0.16, D_CROUCH = 0.09;   // the leave: the dot takes in the last letters, crouches, and springs off
+
+  // the sting's clock for the ring: the video's own while it plays, then the drawn logo's (they are one clock)
+  const ringClock = (tw) => (skipAt || plain ? -1 : typeT0 !== null ? tw : videoTime());
+  const ringLive = (rc) => rc > T_RING - 0.05 && rc < T_RING + RINGS[RINGS.length - 1][0] + D_RING + 0.05;
+  function drawRings(rc) {
+    const [cx, cy] = toScr(RING_AT);
+    for (const [dl, sz, a0] of RINGS) {
+      const u = (rc - T_RING - dl) / D_RING;
+      if (u <= 0 || u >= 1) continue;
+      const e = 1 - Math.pow(1 - u, 3.2);                       // out fast, then a long soft run
+      const r = (22 + 600 * sz * e) * k, w = (12 + 90 * sz * e) * k;
+      const a = a0 * Math.pow(1 - u, 1.7) * smooth(u / 0.06);
+      if (a < 0.002) continue;
+      const r0 = Math.max(0, r - w), gr = ctx.createRadialGradient(cx, cy, r0, cx, cy, r + w * 0.25);
+      gr.addColorStop(0, 'rgba(255,255,255,0)');
+      gr.addColorStop(0.55, `rgba(255,255,255,${(a * 0.45).toFixed(4)})`);
+      gr.addColorStop(0.8, `rgba(255,255,255,${a.toFixed(4)})`);
+      gr.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.fillStyle = gr; disc(cx, cy, r + w * 0.25);
+    }
   }
 
   function draw(t, tr, tw) {
-    const moving = phase !== 'logo' || (tw >= 0 && tw < T_DONE + 0.05) || pulse(t) !== 1 || popAt || dirty;
+    const rc = ringClock(tw);
+    const moving = phase !== 'logo' || (tw >= 0 && tw < T_DONE + 0.05) || pulse(t) !== 1 || popAt || dirty || ringLive(rc);
     if (!moving) return;
     dirty = false;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -418,10 +475,11 @@
       if (!plain) return;   // with the 3D the logo comes later
     } else {
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(paper, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (phase !== 'leave' && ringLive(rc)) { drawRings(rc); dirty = true; }   // (one more clean frame after it)
     }
 
     // ---- the logo: written out, holding, or folding back into its dot
-    let twDraw = tw, dotFill = MINT, dotScale = 0, dotPos = null;
+    let twDraw = tw, dotFill = MINT, dotScale = 0, dotPos = null, crouch = 0;
     if (tw >= CUE.dot - 1e-6) {
       // the 3D dot renders a hair off mint (35,240,169) and settles to the logo's own colour, as the film
       const dc = plain ? 1 : SMOOTH((tw - CUE.dot) / 0.3);
@@ -435,30 +493,35 @@
       twDraw = twLeave - u * (twLeave - CUE.dot) + (u >= 1 ? 1e-4 : 0);
       if (!popAt) { dotFill = MINT; dotScale = 1; }
       const tHop = leaveAt + dFold - (dFold > 0 ? 0.023 : 0);
+      if (dFold > 0) crouch = CROUCH * smooth((t - (tHop - D_CROUCH)) / D_CROUCH);
       if (t >= tHop) {
         if (!hop) {
           focal = pickFocal();
           const p0 = toScr(DOT), dist = Math.hypot(focal[0] - p0[0], focal[1] - p0[1]);
-          hop = { p0, dur: clamp(0.24 + Math.max(0, dist - 420) / 3000, 0.24, 0.36), dist };
+          hop = { p0, dur: clamp(0.24 + Math.max(0, dist - 420) / 3000, 0.24, 0.36), dist, crouch: dFold > 0 };
           openAt = tHop + hop.dur;
         }
         twDraw = -1;
       }
     }
-    if (twDraw >= CUE.dot) logoAt(twDraw, dotFill, hop ? 0 : dotScale);
-    else if (!hop && dotScale > 0) logoAt(-1, dotFill, dotScale);
+    if (twDraw >= CUE.dot) logoAt(twDraw, dotFill, hop ? 0 : dotScale, null, crouch);
+    else if (!hop && dotScale > 0) logoAt(-1, dotFill, dotScale, null, crouch);
 
     // ---- the hop and the window
     if (hop) {
       const tH = t - (openAt - hop.dur);
       const R = DOT_R * k;
       if (t < openAt) {
-        const e = easeIO(tH / hop.dur);
-        const [x0, y0] = hop.p0, [x2, y2] = focal;
-        const x1 = (x0 + x2) / 2, y1 = (y0 + y2) / 2 - 0.22 * hop.dist;   // a small hop up, then down onto the subject
-        const x = (1 - e) * (1 - e) * x0 + 2 * (1 - e) * e * x1 + e * e * x2;
-        const y = (1 - e) * (1 - e) * y0 + 2 * (1 - e) * e * y1 + e * e * y2;
-        ctx.fillStyle = MINT; disc(x, y, R * (1 + 0.16 * Math.sin(Math.PI * e)));
+        const at = (th) => {   // a small hop up, then down onto the subject
+          const e = easeIO(th / hop.dur), [x0, y0] = hop.p0, [x2, y2] = focal;
+          const x1 = (x0 + x2) / 2, y1 = (y0 + y2) / 2 - 0.22 * hop.dist;
+          return [(1 - e) * (1 - e) * x0 + 2 * (1 - e) * e * x1 + e * e * x2, (1 - e) * (1 - e) * y0 + 2 * (1 - e) * e * y1 + e * e * y2, e];
+        };
+        const [x, y, e] = at(tH), [xb, yb] = at(tH + 1 / 240);
+        const sp = Math.hypot(xb - x, yb - y) * 240, vmax = 3.2 * Math.max(hop.dist, 1) / hop.dur;
+        // stretched by its speed; the crouch it took off from lets go over the first frames
+        const st = 0.26 * smooth(sp / vmax), c = (hop.crouch ? CROUCH : 0) * (1 - smooth(tH / 0.07));
+        ctx.fillStyle = MINT; blob(x, y + R * c * 0.5, R * (1 + 0.12 * Math.sin(Math.PI * e)), Math.atan2(yb - y, xb - x), st, c);
       } else {
         if (!opened) { release(); host.style.background = 'transparent'; lift = startLift(); }
         const to = t - openAt;
