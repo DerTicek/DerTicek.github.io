@@ -278,41 +278,7 @@
 .js .ap-note { opacity: 0; transform: translateY(8px); transition: opacity .7s var(--ease-out) var(--d, 0s), transform .9s var(--ease-out) var(--d, 0s); }
 .ap-info-stage.is-in .ap-note { opacity: 1; transform: none; }
 
-/* 03 · recommendations and the AI: the film's compass, its teal ring carried out on to the paper */
-/* layout agent: no feature padding on top of the pinned stage (its content is centred in the screen already: the two
-   together left ~480 px of empty paper above "Feature 03" at 1440 x 900) */
-.ap-ai { position: relative; height: 300vh; margin-top: clamp(24px, 4vh, 56px); padding-top: 0; }
-.ap-ai-pin { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; overflow: hidden; }
-.ap-ai-in { width: 100%; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center; }
-.ap-ai-head { grid-column: 1 / span 5; position: relative; z-index: 3; }
-.ap-ai-list { list-style: none; margin: 34px 0 0; padding: 0; border-top: 1px solid var(--rule); }
-.ap-ai-item { border-bottom: 1px solid var(--rule); padding: 16px 0 15px; display: grid; gap: 4px; cursor: pointer; }
-.ap-ai-item .mono { color: var(--q-ink); text-transform: uppercase; letter-spacing: .1em; font-size: 11px; font-weight: 500; transition: color .4s; }
-.ap-ai-item b { font: 500 clamp(19px, 1.5vw, 23px)/1.15 var(--display); letter-spacing: -.022em; color: rgba(11, 63, 68, .5); transition: color .4s; }
-.ap-ai-item p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--body); max-height: 0; overflow: hidden; opacity: 0; transition: max-height .6s var(--ease-io), opacity .5s, margin .6s var(--ease-io); }
-.ap-ai-item.is-on b { color: var(--teal-ink); }
-.ap-ai-item.is-on .mono { color: var(--teal); }
-.ap-ai-item.is-on p { max-height: var(--h, 6em); opacity: 1; margin-top: 4px; }   /* (the audit) --h: its own height, set by js/app.js (see there) */
-.ap-compass { grid-column: 6 / span 7; position: relative; height: min(78svh, 760px); }
-.ap-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
-.ap-ring ellipse { fill: none; }
-.ap-ring-film { stroke: #0F7A80; stroke-width: 2.4; }   /* the film's own ring, where it leaves the picture */
-.ap-ring-orbit { stroke: rgba(0, 121, 129, .42); stroke-width: 1.2; }
-.ap-compass-plate { position: absolute; z-index: 2; left: 50%; bottom: 8%; width: calc(min(60svh, 560px) * 9 / 16); transform: translateX(-50%); }
-.ap-orbit { position: absolute; inset: 0; z-index: 3; pointer-events: none; }
-.ap-ob { position: absolute; left: 0; top: 0; will-change: transform; transform-origin: 50% 100%; }
-.ap-ob img { display: block; width: 100%; height: auto; }
-.ap-ob-guitar { width: 42px; margin: -128px 0 0 -21px; }
-.ap-ob-palm { width: 92px; margin: -122px 0 0 -46px; }
-.ap-ob-tag { margin: 0; }
-.ap-ob-tag span {
-  display: block; transform: translate(-50%, -100%); white-space: nowrap; padding: 8px 12px 7px; border-radius: 5px; background: var(--paper);
-  font: 500 12px/1 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--teal-ink);
-  box-shadow: 0 0 0 .5px rgba(var(--sh), .22), 8px 12px 16px -10px rgba(var(--sh), .6);
-  transition: background-color .4s, color .4s;
-}
-.ap-ob-tag.is-on span { background: var(--teal); color: #fff; }
-.ap-ob.is-behind { z-index: -1; }
+/* 03 · recommendations and the AI: css/app-ai.css (its own section, .ap-ai) */
 
 /* 05 · favourites and lists: css/app-favourites.css (its own section, .ap-favs) */
 
@@ -376,8 +342,6 @@
   .ap-ex-shop { grid-column: 7 / span 6; align-self: center; }
   .ap-ex-shelves { margin-bottom: 0; }
   .ap-ex-index li { padding: 12px 10px 14px; }
-  .ap-ai-head { grid-column: 1 / span 6; }
-  .ap-compass { grid-column: 7 / span 6; }
   .ap-info-phone { grid-column: 4 / span 6; }
   .ap-note[data-side="l"] { grid-column: 1 / span 4; }
   .ap-note[data-side="r"] { grid-column: 9 / span 4; }
@@ -434,7 +398,7 @@
 
   .ap-feat { padding-top: 120px; }
   .ap-book-stage, .ap-fav-stage { grid-column: 1 / -1; margin-top: 48px; }
-  .ap-book .ap-feat-head, .ap-fav .ap-feat-head, .ap-route .ap-feat-head, .ap-info .ap-feat-head, .ap-ai-head { grid-column: 1 / -1; }
+  .ap-book .ap-feat-head, .ap-fav .ap-feat-head, .ap-route .ap-feat-head, .ap-info .ap-feat-head { grid-column: 1 / -1; }
   .ap-pass { width: 92%; left: 30%; bottom: 10%; padding: 8px 9px 9px; }
   .ap-pass-top { margin: -8px -9px 0; padding: 5px 9px; font-size: 8px; }
   .ap-pass-route { font-size: 16px; }
@@ -466,17 +430,6 @@
   .ap-note b { font-size: 17px; }
   .ap-note > span:last-child { font-size: 13.5px; }
 
-  .ap-ai { height: auto; margin-top: 0; padding-top: 72px; }
-  .ap-ai-pin { position: relative; height: auto; display: block; overflow: visible; }
-  .ap-ai-in { display: flex; flex-direction: column; }
-  .ap-ai-item p { max-height: none; opacity: 1; margin-top: 4px; }
-  .ap-ai-item b { color: var(--teal-ink); }
-  .ap-compass { order: -1; width: 100%; height: 112vw; margin: 0 0 24px; overflow: hidden; }
-  .ap-compass-plate { width: 46%; bottom: 10%; }
-  .ap-ring { top: 70%; }
-  .ap-ob-tag span { font-size: 9.5px; padding: 6px 8px 5px; }
-  .ap-ob-guitar { width: 26px; margin: -80px 0 0 -13px; }
-  .ap-ob-palm { width: 56px; margin: -75px 0 0 -28px; }
 
 
   .ap-screens { margin-top: 120px; }
@@ -513,10 +466,6 @@
   .ap-plate .ap-still { display: block; }
   .ap-box-tag { opacity: 1; transform: none; }
   .ap-lead-in { padding-bottom: 60px; }
-  .ap-ai { height: auto; padding-top: clamp(90px, 12vh, 140px); }
-  .ap-ai-pin { position: relative; height: auto; padding: 60px 0; }
-  .ap-ai-item p { max-height: none; opacity: 1; margin-top: 4px; }
-  .ap-ai-item b { color: var(--teal-ink); }
   .ap-screens-pin { position: relative; }
   .ap-reel { overflow-x: auto; }
 }

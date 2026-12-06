@@ -1,0 +1,78 @@
+/* VIBEZ · Paper Studio · The app, feature 03 "Recommendations made for you." (app.html .ap-ai, js/app-ai.js)
+   The film's S14 compass world on the paper (one canvas: the renders of tools/app_ai/, through the film's camera),
+   the copy and the AI's three parts beside it. Load after app.css. */
+
+/* ---------- desktop: the section holds (300vh) while the scroll tells the three parts ---------- */
+.ap-ai { position: relative; height: 300vh; margin-top: clamp(24px, 4vh, 56px); padding-top: 0; }
+.ap-ai-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+.ap-ai-in {
+  height: 100%; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap);
+  grid-template-rows: minmax(var(--mast-h), 1fr) auto auto 1fr;
+}
+.ap-ai-play, .ap-ai-sticky { display: contents; }
+.ap-ai-head { grid-column: 1 / span 5; grid-row: 2; position: relative; z-index: 2; }
+.ap-ai-list { grid-column: 1 / span 5; grid-row: 3; position: relative; z-index: 2; list-style: none; margin: 34px 0 0; padding: 0; border-top: 1px solid var(--rule); }
+/* the world: the right seven columns and on past the page's edge (the paper goes on) */
+.ap-ai-stage { grid-column: 6 / -1; grid-row: 1 / -1; position: relative; margin-right: calc(-1 * var(--gut)); min-width: 0; }
+.ap-ai-stage canvas { position: absolute; left: 0; top: 0; display: block; opacity: 0; transition: opacity .6s var(--ease-out); }
+.ap-ai-stage.is-ready canvas { opacity: 1; }
+
+/* the list: one part open at a time, in step with the picture (js/app-ai.js) */
+.ap-ai-item { border-bottom: 1px solid var(--rule); padding: 16px 0 15px; display: grid; gap: 4px; cursor: pointer; }
+.ap-ai-item .mono { color: var(--q-ink); text-transform: uppercase; letter-spacing: .1em; font-size: 11px; font-weight: 500; transition: color .4s; }
+.ap-ai-item b { font: 500 clamp(19px, 1.5vw, 23px)/1.15 var(--display); letter-spacing: -.022em; color: rgba(11, 63, 68, .5); transition: color .4s; }
+.ap-ai-item p { margin: 0; font-size: 15px; line-height: 1.5; color: var(--body); max-height: 0; overflow: hidden; opacity: 0; transition: max-height .6s var(--ease-io), opacity .5s, margin .6s var(--ease-io); }
+.ap-ai-item.is-on b { color: var(--teal-ink); }
+.ap-ai-item.is-on .mono { color: var(--teal); }
+.ap-ai-item.is-on p { max-height: var(--h, 6em); opacity: 1; margin-top: 4px; }   /* --h: its own height (js/app-ai.js) */
+.ap-ai-item:hover b { color: var(--teal-ink); }
+
+/* tablets held sideways: the copy a column wider */
+@media (max-width: 1100px) {
+  .ap-ai-head, .ap-ai-list { grid-column: 1 / span 6; }
+  .ap-ai-stage { grid-column: 7 / -1; }
+}
+
+/* ---------- phones and upright tablets: the copy, then a stage that stays while the list runs under it ---------- */
+@media (max-width: 760px), (max-width: 1100px) and (orientation: portrait) {
+  .ap-ai { height: auto; margin-top: 0; padding-top: 72px; }
+  .ap-ai-pin { position: relative; height: auto; overflow: visible; }
+  .ap-ai-in { display: block; height: auto; }
+  .ap-ai-play { display: block; position: relative; height: 270vh; height: 270svh; margin-top: 18px; }
+  .ap-ai-sticky {
+    display: flex; flex-direction: column; position: sticky; top: var(--mast-h);
+    height: calc(100vh - var(--mast-h)); height: calc(100svh - var(--mast-h));
+  }
+  .ap-ai-stage { flex: none; height: 50vh; height: 50svh; margin: 0 calc(-1 * var(--gut)); }
+  .ap-ai-list { margin: 6px 0 0; }
+  .ap-ai-item { padding: 11px 0 10px; gap: 3px; }
+  .ap-ai-item .mono { font-size: 10.5px; }
+  .ap-ai-item b { font-size: 18px; }
+  .ap-ai-item p { font-size: 14.5px; line-height: 1.45; max-width: calc(100% - 64px); }   /* the help button's corner */
+}
+@media (min-width: 761px) and (max-width: 1100px) and (orientation: portrait) {
+  .ap-ai { padding-top: 110px; }
+  .ap-ai-stage { height: 58vh; height: 58svh; }
+  .ap-ai-item p { max-width: 34em; }
+}
+
+/* ---------- reduced motion: no holding, no clock: the finished picture, every part open ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .ap-ai { height: auto; padding-top: clamp(90px, 12vh, 140px); }
+  .ap-ai-pin { position: relative; height: auto; overflow: visible; }
+  .ap-ai-in { height: auto; grid-template-rows: auto auto auto; align-items: start; }
+  .ap-ai-head { grid-row: 1; }
+  .ap-ai-list { grid-row: 2; }
+  .ap-ai-stage { grid-row: 1 / span 3; min-height: min(78svh, 760px); }
+  .ap-ai-item p { max-height: none; opacity: 1; margin-top: 4px; }
+  .ap-ai-item b { color: var(--teal-ink); }
+  .ap-ai-item .mono { color: var(--teal); }
+  .ap-ai-stage canvas { transition: none; }
+}
+@media (prefers-reduced-motion: reduce) and (max-width: 760px), (prefers-reduced-motion: reduce) and (max-width: 1100px) and (orientation: portrait) {
+  .ap-ai { padding-top: 72px; }
+  .ap-ai-play { height: auto; }
+  .ap-ai-sticky { position: relative; top: auto; height: auto; }
+  .ap-ai-stage { min-height: 0; height: min(52svh, 96vw); }
+  .ap-ai-item p { max-width: none; }
+}

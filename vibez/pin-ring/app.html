@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/phone3d.css">   <!-- the iPhones: one shared 3D phone (js/phone3d.js) -->
 <link rel="stylesheet" href="css/app-favourites.css">
+<link rel="stylesheet" href="css/app-ai.css">
 <meta name="robots" content="noindex, nofollow">
 </head>
 <body class="ap-body" data-mast-tone="dark">
@@ -296,7 +297,9 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
     </div>
   </section>
 
-  <!-- feature 03 · personalised recommendations, and the AI behind them: the film's compass, its ring carried on to the page -->
+  <!-- feature 03 · personalised recommendations, and the AI behind them: the film's S14 compass world carried out on to the
+       paper (its brass compass and pin needle, its rings, its places, through its own camera), told by the scroll in step
+       with the list: the needle picks, places come to you, a trip prints itself (js/app-ai.js, tools/app_ai/) -->
   <section class="ap-feat ap-ai" aria-labelledby="ap-f03-h">
     <div class="ap-ai-pin">
       <div class="ap-ai-in wrap">
@@ -304,22 +307,16 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
           <p class="ap-fno mono"><span>Feature 03</span><span class="ap-fno-p">Clarity</span></p>
           <h2 class="t-2 ap-rv" id="ap-f03-h">Recommendations made for you<span class="stop">.</span></h2>
           <p class="t-body ap-feat-text">VIBEZ learns from what you like and recommends new places and experiences that match your interests.</p>
-          <ol class="ap-ai-list">
-            <li class="ap-ai-item is-on" data-i="0"><span class="mono">AI recommendations</span><b>Intelligent travel suggestions</b><p>Personalised picks for destinations, hotels and activities, so you find the right ones faster.</p></li>
-            <li class="ap-ai-item" data-i="1"><span class="mono">Smart detection</span><b>Dynamic experience discovery</b><p>As you browse, relevant venues and trending spots come to you, so you always have the best local options.</p></li>
-            <li class="ap-ai-item" data-i="2"><span class="mono">Tailored itineraries</span><b>Trips that fit your life</b><p>From flights to local nightlife, planning and suggestions shaped to the way you live.</p></li>
-          </ol>
         </div>
-        <div class="ap-compass" aria-hidden="true">
-          <svg class="ap-ring"><ellipse class="ap-ring-film"/><ellipse class="ap-ring-orbit"/></svg>
-          <div class="ap-orbit">
-            <span class="ap-ob ap-ob-guitar" data-a="0"><img src="img/props/guitar.webp" alt="" width="96" height="293"></span>
-            <span class="ap-ob ap-ob-palm" data-a="0"><img src="img/props/palm.webp" alt="" width="192" height="256"></span>
-            <span class="ap-ob ap-ob-tag" data-a="0" data-i="0"><span>AI recommendations</span></span>
-            <span class="ap-ob ap-ob-tag" data-a="0" data-i="1"><span>Smart detection</span></span>
-            <span class="ap-ob ap-ob-tag" data-a="0" data-i="2"><span>Tailored itineraries</span></span>
+        <div class="ap-ai-play">
+          <div class="ap-ai-sticky">
+            <div class="ap-ai-stage" aria-hidden="true"><canvas></canvas></div>
+            <ol class="ap-ai-list">
+              <li class="ap-ai-item is-on" data-i="0"><span class="mono">AI recommendations</span><b>Intelligent travel suggestions</b><p>Personalised picks for destinations, hotels and activities, so you find the right ones faster.</p></li>
+              <li class="ap-ai-item" data-i="1"><span class="mono">Smart detection</span><b>Dynamic experience discovery</b><p>As you browse, relevant venues and trending spots come to you, so you always have the best local options.</p></li>
+              <li class="ap-ai-item" data-i="2"><span class="mono">Tailored itineraries</span><b>Trips that fit your life</b><p>From flights to local nightlife, planning and suggestions shaped to the way you live.</p></li>
+            </ol>
           </div>
-          <div class="plate ap-compass-plate"><div class="print"><video poster="../assets/film/site/nearby-rest.jpg" data-src="../assets/film/site/nearby-rest.mp4" data-enc class="ap-v" muted loop playsinline preload="none" aria-label="From the VIBEZ film: a brass compass with the VIBEZ pin as its needle, a guitar, a palm and a coffee round it on a teal ring"></video></div><span class="cast"></span><span class="contact"></span></div>
         </div>
       </div>
     </div>
@@ -502,6 +499,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
 <script type="module" src="js/site.js"></script>
 <script type="module" src="js/app.js"></script>
 <script type="module" src="js/app-shop.js"></script>
+<script type="module" src="js/app-ai.js"></script>
 <script type="module" src="js/app-favourites.js"></script>
 </body>
 </html>

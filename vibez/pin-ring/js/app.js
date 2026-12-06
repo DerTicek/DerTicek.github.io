@@ -9,8 +9,8 @@
 // faster", the mint stop landing as the pin does).
 // Below: the features grouped by the two problems they answer, each with its own move: the film's boarding pass and
 // room key stepping out of their prints, the pin travelling the route from planning to arriving, the venue screen
-// labelled like a specimen, the film's compass ring carried on to the paper turning the AI's three parts to the front,
-// the screens pulled past sideways.
+// labelled like a specimen, the film's compass world on the paper telling the AI's three parts (js/app-ai.js), the
+// screens pulled past sideways.
 import { reduced, coarse, phone, clamp, smooth, lerp, range, easeOut, easeInOut, scroller, revealLines, playOnScreen, inView, mastTone, themeColor, seeker, loadImage } from './app-common.js';
 
 const { gsap, ScrollTrigger } = window;
@@ -285,77 +285,7 @@ inView($$('.ap-shelves'));
   });
 })();
 
-// =====================================================================================================================
-// 03 · the compass ring: carried on from the film's floor out on to the paper; it turns with the scroll and brings
-// each of the AI's three parts round to the front, beside the copy
-// =====================================================================================================================
-(function compass() {
-  const sec = $('.ap-ai'); if (!sec) return;
-  const box = $('.ap-compass', sec), ring = $('.ap-ring', sec), print = $('.ap-compass-plate .print', sec);
-  const eFilm = $('.ap-ring-film', sec), eOrb = $('.ap-ring-orbit', sec);
-  const obs = $$('.ap-ob', sec), items = $$('.ap-ai-item', sec), tags = $$('.ap-ob-tag', sec);
-  // (the audit) each description opens to its own height (--h), not to a guessed 6em. With the guess, the one closing
-  // only began to shrink halfway through its transition, so for a moment both stood open, and the headline above
-  // (the column is centred in the screen) bobbed 20 px up and back at every change.
-  const fitItems = () => items.forEach((it) => { const p = it.querySelector('p'); if (p) p.style.setProperty('--h', p.scrollHeight + 'px'); });
-  fitItems(); document.fonts?.ready?.then(fitItems); addEventListener('resize', fitItems);
-  // each thing's angle on the ring (0 = nearest the viewer, positive = to the right)
-  const BASE = { guitar: 150, palm: 230 };
-  const FRONT = -38;                                   // where the chosen part stands: front left, beside the copy
-  tags.forEach((t) => { t.dataset.base = String(FRONT + Number(t.dataset.i) * 120); });
-  $('.ap-ob-guitar', sec).dataset.base = String(BASE.guitar);
-  $('.ap-ob-palm', sec).dataset.base = String(BASE.palm);
-  let on = -1, geo = null;
-  // the film's outer ring (measured on its frame: centre 0.455 w, 0.5775 h; radii 0.586 w, 0.2425 h) is drawn on the
-  // page exactly where it leaves the picture; the things orbit a wider ring round the same centre
-  let ORB = 1.9;
-  const fit = () => {
-    ORB = phone() ? 1.42 : 1.9;
-    const b = box.getBoundingClientRect(), r = print.getBoundingClientRect();
-    const L = r.left - b.left + 4, T = r.top - b.top + 4, w = r.width - 8, h = r.height - 8;
-    const cx = L + 0.455 * w, cy = T + 0.5775 * h, rx = 0.586 * w, ry = 0.2425 * h;
-    ring.setAttribute('viewBox', `0 0 ${b.width.toFixed(1)} ${b.height.toFixed(1)}`);
-    for (const [e, k] of [[eFilm, 1], [eOrb, ORB]]) { e.setAttribute('cx', cx); e.setAttribute('cy', cy); e.setAttribute('rx', rx * k); e.setAttribute('ry', ry * k); }
-    geo = { cx, cy, rx: rx * ORB, ry: ry * ORB };
-  };
-  const pick = (i) => {
-    if (i === on) return; on = i;
-    items.forEach((it, k) => it.classList.toggle('is-on', k === i));
-    tags.forEach((t) => t.classList.toggle('is-on', +t.dataset.i === i));
-  };
-  const set = (rot) => {
-    if (!geo) return;
-    obs.forEach((o) => {
-      const a = (Number(o.dataset.base) - rot) * Math.PI / 180;
-      const x = geo.cx + geo.rx * Math.sin(a), y = geo.cy + geo.ry * Math.cos(a);
-      const depth = (Math.cos(a) + 1) / 2;                 // 1 in front, 0 at the back
-      const s = lerp(0.62, 1.04, depth);
-      o.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px) scale(${s.toFixed(3)})`;
-      o.style.zIndex = depth < 0.45 ? '1' : '4';
-      o.style.opacity = String(lerp(0.55, 1, smooth(depth * 1.4)));
-    });
-    pick(clamp(Math.round(rot / 120), 0, 2));
-  };
-  items.forEach((it, k) => it.addEventListener('click', () => {
-    if (phone() || reduced) return;
-    const st = ScrollTrigger.getById('ap-ai'); if (!st) return;
-    const y = st.start + (st.end - st.start) * ((k * 120 + 20) / 280);
-    window.VZ?.scrollTo ? window.VZ.scrollTo(y) : scrollTo({ top: y, behavior: 'smooth' });
-  }));
-  addEventListener('resize', () => { fit(); set(cur); });
-  let cur = 0;
-  fit(); set(0);
-  if (reduced) return;
-  ScrollTrigger.create({
-    id: 'ap-ai', trigger: sec, start: 'top top', end: 'bottom bottom',
-    onUpdate: (st) => { if (phone()) return; cur = lerp(-20, 260, st.progress); set(cur); },
-    onRefresh: () => { fit(); set(cur); },
-  });
-  // on phones the section is not pinned: the ring turns slowly by itself while it is on screen
-  let vis = false;
-  new IntersectionObserver((en) => { vis = en[0].isIntersecting; }).observe(box);
-  gsap.ticker.add((t) => { if (phone() && vis) { cur = (t * 10) % 360; set(cur); } });
-})();
+// 03 · recommendations and the AI: js/app-ai.js (the film's S14 compass world on the paper)
 
 // =====================================================================================================================
 // the screens: the reel is pulled past sideways while the section holds (desktop); on touch it is a swipe
