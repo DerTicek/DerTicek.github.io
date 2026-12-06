@@ -261,7 +261,7 @@ main[data-page="home"] {
 .pcard figcaption b { font: 500 clamp(11px, .85vw, 13.5px)/1.2 var(--display); letter-spacing: -.01em; color: var(--teal-ink); }
 .pcard figcaption .mono { font-size: clamp(9px, .66vw, 10.5px); color: rgba(11, 63, 68, .62); }
 
-/* 03 Certainty: the brass posts and the rope in front of the door; the ticket comes out of the film */
+/* 03 Certainty: the brass posts and the rope in front of the door; the ticket comes out of the film and lands on the print */
 /* the rope line (js/home-story.js ropeLine): the posts' feet at 7.5% and 92.5% of the box, 3.2% of its width above its
    bottom; one canvas draws their shadows, the posts and the velvet rope (the posts' imgs are its art, and show alone
    until it draws) */
@@ -271,10 +271,10 @@ main[data-page="home"] {
 .rope .p1 { left: 1.46%; } .rope .p2 { left: 86.46%; }
 .rope .cord { position: absolute; left: -10%; top: -10%; width: 152%; height: 140%; }
 .rope.is-live .post { visibility: hidden; }
-.ticket {
-  z-index: 1; left: 0; top: 0; width: 56%; height: auto; border-radius: 6px;
+.ticket {   /* in front of the print (2), under the rope (4) */
+  z-index: 3; left: 0; top: 0; width: 56%; height: auto; border-radius: 6px;
   box-shadow: 0 0 0 .5px rgba(var(--sh), .2), 0 20px 30px -18px rgba(var(--sh), .8);
-  transform: translate3d(var(--x, 20%), var(--y, 30%), 0) rotate(var(--r, 0deg)); will-change: transform;
+  transform: translate3d(var(--x, 154%), var(--y, 18%), 0) rotate(var(--r, 7deg)) scale(var(--s, 1)); opacity: var(--o, 1); will-change: transform, opacity;
 }
 .tag-reserved {
   left: -36%; bottom: 3%; z-index: 5; margin: 0; padding: 7px 11px 8px; background: #FBF8F2; border-radius: 4px; display: grid; gap: 2px;

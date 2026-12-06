@@ -205,7 +205,7 @@ const clarity = (() => {
   };
 })();
 
-// ---------- 03 Certainty: the velvet rope comes off its post (you're in), the ticket slides out of the film
+// ---------- 03 Certainty: the velvet rope comes off its post (you're in), the ticket comes out of the film
 // The rope line is the film's (S12). Its brass posts, each with the eye on its inner side that the rope's clasp hooks
 // on, and their shadows (the film's low key light from the left throws them long to the right) are rendered from the
 // film's own set at this view (tools/home_rope: img/home/rope-post-*.webp). The teal velvet rope is simulated once (a
@@ -223,10 +223,16 @@ const certainty = (() => {
     layout() { rope?.layout(); },
     draw(p, t, still) {
       rope?.draw(p, still);
-      const u = outCubic(clamp((p - 0.44) / 0.24));
-      setv(ticket, '--x', `${(lerp(0.36, b.narrow ? 0.58 : 0.86, u) * b.W).toFixed(1)}px`);
-      setv(ticket, '--y', `${(lerp(0.2, b.narrow ? -0.17 : 0.1, u) * b.H).toFixed(1)}px`);
+      // the ticket comes out of the film towards you (the Time beat's tiles going into it, backwards) and lands on the
+      // print's blank right edge, in front of it like every other beat's things (6 Dec: it used to slide out from
+      // behind and stay half under the print). Its box is 0.56 W wide, 0.558 H tall: it starts small on the film's
+      // middle and overshoots a touch as it lands.
+      const k = clamp((p - 0.44) / 0.26), u = outCubic(k);
+      setv(ticket, '--x', `${(lerp(0.22, b.narrow ? 0.62 : 0.86, u) * b.W).toFixed(1)}px`);
+      setv(ticket, '--y', `${(lerp(0.15, b.narrow ? -0.15 : 0.1, u) * b.H).toFixed(1)}px`);
       setv(ticket, '--r', `${lerp(0, 7, u).toFixed(2)}deg`);
+      setv(ticket, '--s', lerp(0.3, 1, outBack(k, 1.2)).toFixed(3));
+      setv(ticket, '--o', smooth(clamp(k / 0.3)).toFixed(3));
       const v = clamp((p - 0.24) / 0.1);
       setv(tag, '--to', smooth(v).toFixed(3));
       setv(tag, '--ty', `${((1 - outBack(v)) * 14).toFixed(1)}px`);
