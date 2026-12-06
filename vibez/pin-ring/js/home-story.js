@@ -205,16 +205,24 @@ const clarity = (() => {
   };
 })();
 
-// ---------- 03 Certainty: the rope comes off its post (you're in), the ticket slides out of the film
+// ---------- 03 Certainty: the velvet rope comes off its post (you're in), the ticket slides out of the film
+// The rope line is the film's (S12). Its brass posts, each with the eye on its inner side that the rope's clasp hooks
+// on, and their shadows (the film's low key light from the left throws them long to the right) are rendered from the
+// film's own set at this view (tools/home_rope: img/home/rope-post-*.webp). The teal velvet rope is simulated once (a
+// chain with its weight, its brass clasps and hooks; the paper and the posts' bases under it), baked, and played by
+// the scroll, so scrolling back plays it backwards: hooked between the eyes it hangs in its catenary; the right clasp
+// lifts off its eye; let go, the free end drops, the rope swings in on the first post, lands on the paper and settles
+// hanging from the first post's eye, the rest of it lying on the paper. One canvas draws the shadows, the posts and the
+// rope; the velvet is shaded per segment from the film's material as Blender renders it at this view
+// (tools/home_rope/fit.py), so it reads the same however the rope turns.
 const certainty = (() => {
   const b = B.certainty; if (!b) return null;
-  const cord = b.el.querySelector('.cord'), ticket = b.el.querySelector('.ticket'), tag = b.el.querySelector('.tag-reserved');
+  const ticket = b.el.querySelector('.ticket'), tag = b.el.querySelector('.tag-reserved');
+  const rope = ropeLine(b.el.querySelector('.rope'));
   return {
-    draw(p) {
-      const t = clamp((p - 0.36) / 0.24);
-      // a rope let go: it drops, swings past, settles hanging from the first post
-      const sw = t <= 0 ? 0 : 19 * (1 - Math.cos(t * Math.PI * 2.6) * Math.exp(-t * 4.2)) ;
-      setv(cord, '--rr', `${sw.toFixed(2)}deg`);
+    layout() { rope?.layout(); },
+    draw(p, t, still) {
+      rope?.draw(p, still);
       const u = outCubic(clamp((p - 0.44) / 0.24));
       setv(ticket, '--x', `${(lerp(0.36, b.narrow ? 0.58 : 0.86, u) * b.W).toFixed(1)}px`);
       setv(ticket, '--y', `${(lerp(0.2, b.narrow ? -0.17 : 0.1, u) * b.H).toFixed(1)}px`);
@@ -226,6 +234,338 @@ const certainty = (() => {
     },
   };
 })();
+
+function ropeLine(el) {
+  const cv = el?.querySelector('canvas.cord'); if (!cv) return null;
+  const ctx = cv.getContext('2d');
+  const imgL = el.querySelector('.p1 img'), imgR = el.querySelector('.p2 img');
+  // the art's anchors (tools/home_rope/pack.py): px per metre, each post's ground point under its axis and its eye
+  const ART = { k: 280, l: { gx: 65, gy: 298.8 }, r: { gx: 65, gy: 298.8 }, sh: { k: 140, gx: 42.5, gy: 16.4 } };
+  // the page's rope line, in the box's width W: the posts' ground points at 7.5% and 92.5%, 3.2% of W above the box's
+  // bottom; KW * W px per metre (the posts as big as before)
+  const KW = 0.26, PX0 = 0.075, PX1 = 0.925, GY = 0.032;
+  const EL = 14 * Math.PI / 180, CE = Math.cos(EL), SE = Math.sin(EL);   // the view: 14 deg down, as the renders
+  const SHX = 1.4296, SHY = 0.4298;            // where the shadow of a point 1 m up lands (right, back), the film's sun
+  const S = (PX1 - PX0) / KW;                  // the posts' spacing in metres (axis to axis): the same on every screen
+
+  // ---- the rope, simulated once. World in metres: x right, y back (away from the lens), z up; the paper at z = 0,
+  // the posts' axes at x = +-S/2, y = 0. Points: 0 the left hook (in its eye), 1 the clasp's outer end, 2 its inner
+  // end (the velvet starts), ..., the right clasp, the right hook.
+  const EYE_IN = 0.05, EYE_Z = 0.885, HOOK = 0.06, CLASP = 0.11, NS = 28, RR = 0.046, RC = 0.052;
+  const FPS = 60, SUB = 8, T_LIFT = 0.24, T_END = 2.4;
+  let sim = null, baking = null;
+  function bake() {                                  // returns run(ms): bakes for about that long; true when done
+    const xl = -S / 2 + EYE_IN, xr = S / 2 - EYE_IN;
+    // the velvet's length: a catenary between the clasps that sags as much as the film's (0.36 m over 2.38 m)
+    const span = xr - xl - 2 * (HOOK + CLASP), sag = 0.151 * span;
+    let a = span;
+    for (let i = 0; i < 200; i++) a *= 1 + (a * Math.cosh(span / (2 * a)) - a - sag) / sag * 0.5;
+    const seg = 2 * a * Math.sinh(span / (2 * a)) / NS;
+    const L = [HOOK, CLASP, ...Array(NS).fill(seg), CLASP, HOOK], n = L.length + 1;
+    const rad = new Float32Array(n).fill(RR), w = new Float32Array(n).fill(1);
+    rad[0] = rad[n - 1] = 0.012; rad[1] = rad[2] = rad[n - 2] = rad[n - 3] = RC;
+    w[1] = w[2] = w[n - 2] = w[n - 3] = 1 / 2.6;          // the brass clasps weigh (the free end falls with them)
+    w[0] = w[n - 1] = 0;                                  // both hooks in their eyes
+    // start on the catenary through both eyes with the whole length, then let it come to rest
+    const tot = L.reduce((s, v) => s + v, 0), D = xr - xl;
+    let c = D;
+    for (let i = 0; i < 200; i++) { const f = 2 * c * Math.sinh(D / (2 * c)) - tot; c *= 1 + f / tot; }
+    const P = new Float64Array(n * 3), Q = new Float64Array(n * 3);
+    let acc = -tot / 2;
+    for (let i = 0; i < n; i++) {
+      const x = c * Math.asinh(acc / c);
+      P[i * 3] = x; P[i * 3 + 1] = 0; P[i * 3 + 2] = EYE_Z - c * (Math.cosh(D / (2 * c)) - Math.cosh(x / c));
+      if (i < n - 1) acc += L[i];
+    }
+    Q.set(P);
+    const g = 9.81, dt = 1 / (FPS * SUB), dt2 = dt * dt, ITER = 14;
+    const pinR = [P[(n - 1) * 3], P[(n - 1) * 3 + 1], P[(n - 1) * 3 + 2]];
+    const LIFT = [-0.03, -0.05, 0.075];        // the right hook lifts off its eye, a little toward the lens
+    const TOSS = [-1.1, -2.8, 0.7];            // and is let go with a flick toward the lens: the rope swings open (the
+                                               // film's gate) as it falls, and lands curving toward us
+    const FRIC = 0.1, DAMP = 0.9992;           // velvet on paper; the air
+    const contact = new Uint8Array(n);
+    const dome = (d) => (d < 0.036 ? 0.13 : d < 0.06 ? 0.13 - (d - 0.036) / 0.024 * 0.03 : d < 0.17 ? 0.1 - (d - 0.06) / 0.11 * 0.04 : d < 0.205 ? 0.06 - (d - 0.17) / 0.035 * 0.035 : 0);
+    function collide(i) {
+      const o = i * 3, r = rad[i];
+      let x = P[o], y = P[o + 1], z = P[o + 2], hit = 0;
+      for (let s = -1; s <= 1; s += 2) {
+        const dx = x - s * S / 2; if (dx > 0.3 || dx < -0.3) continue;
+        const d = Math.sqrt(dx * dx + y * y);
+        if (z < 0.97 && d < 0.034 + r && i !== 0 && i !== n - 1) {      // the shaft
+          const m = (0.034 + r) / Math.max(d, 1e-6); x = s * S / 2 + dx * m; y *= m;
+        }
+        if (d < 0.205 + r * 0.6) { const zd = dome(Math.max(0, d - r * 0.4)) + r; if (z < zd) { z = zd; hit = 1; } }   // its base
+      }
+      if (z < r) { z = r; hit = 1; }                                     // the paper
+      P[o] = x; P[o + 1] = y; P[o + 2] = z; contact[i] = hit;
+    }
+    function step(t, settle) {
+      for (let i = 0; i < n; i++) {
+        if (!w[i]) continue;
+        const o = i * 3, dmp = settle ? 0.97 : DAMP;
+        for (let k = 0; k < 3; k++) {
+          const v = (P[o + k] - Q[o + k]) * dmp;
+          Q[o + k] = P[o + k]; P[o + k] += v + (k === 2 ? -g * dt2 : 0);
+        }
+      }
+      if (!settle && t < T_LIFT) {                         // the lift: the hook comes up out of its eye, gathering speed
+        const e = (t / T_LIFT) ** 2, o = (n - 1) * 3;
+        for (let k = 0; k < 3; k++) { Q[o + k] = P[o + k]; P[o + k] = pinR[k] + LIFT[k] * e; }
+      }
+      for (let it = 0; it < ITER; it++) {
+        for (let i = 0; i < n - 1; i++) link(i, i + 1, L[i], 1, 0);
+        for (let i = 2; i < n - 4; i++) {                                     // the velvet's stiffness: it bends
+          link(i, i + 2, 2 * seg, 0.25, 0);                                     // (but would rather be straight)
+          link(i, i + 2, 1.9 * seg, 0.6, 1);                                    // and never kinks
+        }
+        link(1, 3, CLASP + seg, 1, 0); link(n - 4, n - 2, CLASP + seg, 1, 0);  // each clasp holds its rope's end straight
+        for (let i = 0; i < n; i++) if (w[i]) collide(i);
+      }
+      for (let i = 0; i < n; i++) {                        // the velvet grips the paper
+        if (!contact[i] || !w[i]) continue;
+        const o = i * 3, f = FRIC;
+        Q[o] = P[o] - (P[o] - Q[o]) * (1 - f); Q[o + 1] = P[o + 1] - (P[o + 1] - Q[o + 1]) * (1 - f);
+        if (Q[o + 2] < P[o + 2]) Q[o + 2] = P[o + 2] - (P[o + 2] - Q[o + 2]) * 0.3;
+      }
+    }
+    function link(i, j, rest, k, minOnly) {
+      const a3 = i * 3, b3 = j * 3, wi = w[i], wj = w[j], ws = wi + wj; if (!ws) return;
+      const dx = P[b3] - P[a3], dy = P[b3 + 1] - P[a3 + 1], dz = P[b3 + 2] - P[a3 + 2];
+      const d = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-9;
+      if (minOnly && d >= rest) return;
+      const f = (d - rest) / d * k / ws;
+      P[a3] += dx * f * wi; P[a3 + 1] += dy * f * wi; P[a3 + 2] += dz * f * wi;
+      P[b3] -= dx * f * wj; P[b3 + 1] -= dy * f * wj; P[b3 + 2] -= dz * f * wj;
+    }
+    // first at rest, hooked; then the act, a frame (1/60 s) at a time. In slices, so the page never waits on it.
+    const SETTLE = FPS * SUB, NF = Math.ceil(T_END * FPS) + 1, F = new Float32Array(NF * n * 3);
+    let s0 = 0, f = 0, t = 0;
+    return (ms) => {
+      const end = performance.now() + ms;
+      while (s0 < SETTLE) {
+        step(0, true);
+        if (++s0 === SETTLE) Q.set(P);
+        if (!(s0 & 31) && performance.now() > end) return false;
+      }
+      while (f < NF) {
+        F.set(P, f++ * n * 3);
+        for (let s = 0; s < SUB; s++) {
+          step(t, false); t += dt;
+          if (w[n - 1] === 0 && t >= T_LIFT) {             // let go: the hook as it came up, and the flick down the end
+            w[n - 1] = 1 / 0.5;
+            const o = (n - 1) * 3;
+            for (let k = 0; k < 3; k++) Q[o + k] = P[o + k] - 2 * LIFT[k] / T_LIFT * dt;
+            for (let i = n - 1; i > n - 12; i--) {
+              const e = (1 - (n - 1 - i) / 11) ** 1.5, q = i * 3;
+              for (let k = 0; k < 3; k++) Q[q + k] -= TOSS[k] * e * dt;
+            }
+          }
+        }
+        if (performance.now() > end) break;
+      }
+      if (f < NF) return false;
+      sim = { n, NF, F, seg };
+      return true;
+    };
+  }
+
+  // ---- the velvet's shading (fit.py: the film's rope at this view) and the brass's (the clasp and the post as rendered)
+  const VEL = [0.0078, 0.3514, 0.3699], AMB = 0.3367, SKY = -0.0229, KD = 0.5288, S0 = 1.0862, S1 = 0.6341, PW = 3.1026;
+  const SHE = [0.5962, 0.5513, 0.5056], LV = [-0.7957, 0.4821, 0.3667];
+  const SS = [-1, -0.95, -0.86, -0.72, -0.5, -0.2, 0.15, 0.5, 0.72, 0.86, 0.95, 1];
+  const srgb = (v) => Math.round((v <= 0 ? 0 : v >= 1 ? 1 : v <= 0.0031308 ? v * 12.92 : 1.055 * Math.pow(v, 1 / 2.4) - 0.055) * 255);
+  const NA = 96, LUT = new Map();
+  function velvet(ang, cq) {          // the colours across the rope, from its normal's side (s = -1) to the other
+    const key = ang * 8 + cq; let st = LUT.get(key); if (st) return st;
+    const a = ang / NA * Math.PI * 2, nx = Math.cos(a), ny = Math.sin(a), c = cq / 3;
+    st = SS.map((s) => {
+      const Nx = s * nx, Ny = -s * ny, Nz = Math.sqrt(Math.max(0, 1 - s * s));
+      const nl = Math.max(0, Nx * LV[0] + Ny * LV[1] + Nz * LV[2]);
+      const occ = 1 - c * 0.72 * Math.max(0, -Ny) ** 0.8;           // lying on the paper: its underside in the dark
+      const kk = (AMB + SKY * Ny + KD * nl) * occ, rim = Math.pow(1 - Nz, PW) * (S0 + S1 * nl) * (1 - c * 0.85 * Math.max(0, -Ny));
+      return `rgb(${srgb(VEL[0] * kk + SHE[0] * rim)},${srgb(VEL[1] * kk + SHE[1] * rim)},${srgb(VEL[2] * kk + SHE[2] * rim)})`;
+    });
+    LUT.set(key, st); return st;
+  }
+  const BRH = ['#d1b082', '#c2a06c', '#ad8a52', '#8a6a34', '#523c0f', '#563f12', '#6a5020', '#bd9656', '#bf9757', '#be9556', '#b98f50', '#a9834a'].map(rgb);
+  const BRV = ['#d0ac7c', '#c9a46f', '#c29b5f', '#c49c5b', '#c09858', '#bc9555', '#be9757', '#c19958', '#c39a5a', '#c49c5f', '#cca876', '#d3b38a'].map(rgb);
+
+  // ---- layout
+  const shImg = new Image(); shImg.decoding = 'async';
+  let W = 1, H = 1, k = 1, dpr = 1, ox = 0, oy = 0, eyeDoc = 0, drawn = '', uS = 0, ready = 0;
+  const redraw = () => { drawn = ''; };
+  [imgL, imgR, shImg].forEach((im) => im.addEventListener('load', redraw));
+  function layout() {
+    const r = el.getBoundingClientRect(), c = cv.getBoundingClientRect();
+    W = r.width || 1; H = r.height || 1; k = KW * W;
+    dpr = Math.min(3, devicePixelRatio || 1);
+    const cw = Math.round(c.width * dpr), ch = Math.round(c.height * dpr);
+    if (cv.width !== cw || cv.height !== ch) { cv.width = cw; cv.height = ch; }
+    // the world's origin (between the posts' feet) in the canvas
+    ox = r.left - c.left + W * (PX0 + PX1) / 2; oy = r.top - c.top + H - GY * W;
+    eyeDoc = r.top + scrollY + H - GY * W - EYE_Z * CE * k;
+    if (!shImg.src) shImg.src = 'img/home/rope-post-sh.webp';
+    if (!sim && !baking) {                           // bake while the page is idle (it is done long before the beat)
+      const run = baking = bake();
+      const later = window.requestIdleCallback ? (fn) => requestIdleCallback(fn, { timeout: 120 }) : (fn) => setTimeout(fn, 16);
+      const tick = () => { if (!sim && !run(6)) later(tick); };
+      later(tick);
+    }
+    drawn = '';
+  }
+  const sx = (x) => ox + x * k;
+  const sy = (y, z) => oy - (z * CE + y * SE) * k;
+
+  // ---- one frame of the rope at scroll u (0 hooked .. 1 settled)
+  // (the lift gets the first 12%; then the fall ~35%, the slide and sway ~35%, the settle the rest)
+  const tOf = (u) => (u < 0.12 ? T_LIFT * u / 0.12 : T_LIFT + (T_END - T_LIFT) * Math.pow((u - 0.12) / 0.88, 1.3));
+  const X = [], Y = [], Z = [];
+  function pose(t) {
+    const { n, NF, F } = sim, f = Math.min(NF - 1, t * FPS), f0 = Math.floor(f), f1 = Math.min(NF - 1, f0 + 1), a = f - f0;
+    for (let i = 0; i < n; i++) {
+      const o0 = (f0 * n + i) * 3, o1 = (f1 * n + i) * 3;
+      X[i] = F[o0] + (F[o1] - F[o0]) * a; Y[i] = F[o0 + 1] + (F[o1 + 1] - F[o0 + 1]) * a; Z[i] = F[o0 + 2] + (F[o1 + 2] - F[o0 + 2]) * a;
+    }
+  }
+  // the velvet's centre line through the chain (Catmull-Rom, 4 per link): screen x, y, its height, its depth
+  const CX = [], CY = [], CZ = [], CD = [];
+  function centre(i0, i1) {
+    let m = 0;
+    const at = (i) => Math.max(i0, Math.min(i1, i));
+    for (let i = i0; i < i1; i++) {
+      const a = at(i - 1), b0 = i, c0 = i + 1, d = at(i + 2);
+      for (let s = 0; s < 4; s++) {
+        const t = s / 4, t2 = t * t, t3 = t2 * t;
+        const h = (p0, p1, p2, p3) => 0.5 * (2 * p1 + (-p0 + p2) * t + (2 * p0 - 5 * p1 + 4 * p2 - p3) * t2 + (-p0 + 3 * p1 - 3 * p2 + p3) * t3);
+        const x = h(X[a], X[b0], X[c0], X[d]), y = h(Y[a], Y[b0], Y[c0], Y[d]), z = h(Z[a], Z[b0], Z[c0], Z[d]);
+        CX[m] = sx(x); CY[m] = sy(y, z); CZ[m] = z; CD[m] = y * CE - z * SE; m++;
+      }
+    }
+    CX[m] = sx(X[i1]); CY[m] = sy(Y[i1], Z[i1]); CZ[m] = Z[i1]; CD[m] = Y[i1] * CE - Z[i1] * SE;
+    return m + 1;
+  }
+  function render(t) {
+    const { n } = sim;
+    pose(t);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.clearRect(0, 0, cv.width / dpr, cv.height / dpr);
+    const gL = [sx(-S / 2), oy], gR = [sx(S / 2), oy];
+    // the posts' shadows, then the rope's: a soft band where the low sun throws it, and where it lies, its contact
+    if (shImg.complete && shImg.naturalWidth) {
+      const s2 = k / ART.sh.k;
+      for (const g of [gL, gR]) ctx.drawImage(shImg, g[0] - ART.sh.gx * s2, g[1] - ART.sh.gy * s2, shImg.naturalWidth * s2, shImg.naturalHeight * s2);
+    }
+    ctx.save();
+    ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+    const OFF = 4000;
+    ctx.shadowOffsetX = OFF * dpr; ctx.shadowOffsetY = 0;
+    ctx.shadowColor = 'rgba(66, 48, 28, 0.24)'; ctx.shadowBlur = 0.075 * k * dpr;
+    ctx.strokeStyle = '#000'; ctx.lineWidth = 0.11 * k;
+    ctx.beginPath();
+    for (let i = 1; i < n - 1; i++) {
+      const x = X[i] + SHX * Z[i], y = Y[i] + SHY * Z[i];
+      if (i === 1) ctx.moveTo(sx(x) - OFF, sy(y, 0)); else ctx.lineTo(sx(x) - OFF, sy(y, 0));
+    }
+    ctx.stroke();
+    // contact: under each run of the chain that lies on the paper
+    ctx.shadowColor = 'rgba(40, 28, 12, 0.5)'; ctx.shadowBlur = 0.022 * k * dpr; ctx.lineWidth = 0.075 * k;
+    ctx.beginPath();
+    let on = false;
+    for (let i = 1; i < n - 1; i++) {
+      const low = Z[i] < rad(i) + 0.035;
+      const x = sx(X[i]) - OFF, y = sy(Y[i] - 0.01, 0) + 0.012 * k;
+      if (low && !on) { ctx.moveTo(x, y); on = true; } else if (low) ctx.lineTo(x, y); else on = false;
+    }
+    ctx.stroke();
+    ctx.restore();
+    // the posts (their eyes on them)
+    const s1 = k / ART.k;
+    if (imgL.complete && imgL.naturalWidth) ctx.drawImage(imgL, gL[0] - ART.l.gx * s1, gL[1] - ART.l.gy * s1, imgL.naturalWidth * s1, imgL.naturalHeight * s1);
+    if (imgR.complete && imgR.naturalWidth) ctx.drawImage(imgR, gR[0] - ART.r.gx * s1, gR[1] - ART.r.gy * s1, imgR.naturalWidth * s1, imgR.naturalHeight * s1);
+    // the velvet, a quad per piece with its own gradient across, far pieces first
+    const m = centre(2, n - 3), rp = RR * k;
+    const NX = [], NY = [];
+    for (let i = 0; i < m; i++) {
+      const a = Math.max(0, i - 1), c = Math.min(m - 1, i + 1);
+      let tx = CX[c] - CX[a], ty = CY[c] - CY[a]; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
+      NX[i] = -ty; NY[i] = tx;
+    }
+    const order = [];
+    for (let i = 0; i < m - 1; i++) order.push(i);
+    order.sort((p, q) => (CD[q] + CD[q + 1]) - (CD[p] + CD[p + 1]));
+    const ext = 0.7 / dpr;
+    for (const i of order) {
+      const j = i + 1;
+      let tx = CX[j] - CX[i], ty = CY[j] - CY[i]; const l = Math.hypot(tx, ty) || 1; tx /= l; ty /= l;
+      const e = j < m - 1 ? ext : 0, b = i > 0 ? ext * 0.5 : 0;
+      const ax = CX[i] - tx * b, ay = CY[i] - ty * b, bx = CX[j] + tx * e, by = CY[j] + ty * e;
+      ctx.beginPath();
+      ctx.moveTo(ax + NX[i] * rp, ay + NY[i] * rp); ctx.lineTo(bx + NX[j] * rp, by + NY[j] * rp);
+      ctx.lineTo(bx - NX[j] * rp, by - NY[j] * rp); ctx.lineTo(ax - NX[i] * rp, ay - NY[i] * rp); ctx.closePath();
+      let nx = NX[i] + NX[j], ny = NY[i] + NY[j]; const nl = Math.hypot(nx, ny) || 1; nx /= nl; ny /= nl;
+      const mx = (CX[i] + CX[j]) / 2, my = (CY[i] + CY[j]) / 2;
+      const gr = ctx.createLinearGradient(mx - nx * rp, my - ny * rp, mx + nx * rp, my + ny * rp);
+      const ang = ((Math.round(Math.atan2(ny, nx) / (Math.PI * 2) * NA) % NA) + NA) % NA;
+      const zc = (CZ[i] + CZ[j]) / 2, cq = zc < RR + 0.02 ? 3 : zc < RR + 0.06 ? 2 : zc < RR + 0.12 ? 1 : 0;
+      const st = velvet(ang, cq);
+      for (let q = 0; q < SS.length; q++) gr.addColorStop((SS[q] + 1) / 2, st[q]);
+      ctx.fillStyle = gr; ctx.fill();
+    }
+    // the brass: each clasp over its rope's end, and its hook
+    clasp(1, 2, 0); clasp(n - 2, n - 3, n - 1);
+  }
+  const rad = (i) => (i <= 2 || i >= sim.n - 3 ? RC : RR);
+  function clasp(io, ii, ih) {
+    const x0 = sx(X[io]), y0 = sy(Y[io], Z[io]), x1 = sx(X[ii]), y1 = sy(Y[ii], Z[ii]);
+    const len = Math.hypot(x1 - x0, y1 - y0) || 1, ang = Math.atan2(y1 - y0, x1 - x0), r = RC * k;
+    const tx = (x1 - x0) / len, ty = (y1 - y0) / len;
+    // the hook: out of the clasp's end, over and down (through the eye while it is in)
+    const hx = sx(X[ih]), hy = sy(Y[ih], Z[ih]);
+    ctx.save();
+    ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(x0 + tx * r * 0.3, y0 + ty * r * 0.3);
+    ctx.quadraticCurveTo(x0 - tx * r * 0.9 - ty * r * 0.5, y0 - ty * r * 0.9 + tx * r * 0.5, (x0 + hx) / 2 - ty * r * 0.25, (y0 + hy) / 2 + tx * r * 0.25);
+    ctx.strokeStyle = '#7c5c26'; ctx.lineWidth = Math.max(1, 0.017 * k); ctx.stroke();
+    ctx.strokeStyle = 'rgba(232, 204, 150, .8)'; ctx.lineWidth = Math.max(0.5, 0.006 * k); ctx.stroke();
+    ctx.translate((x0 + x1) / 2, (y0 + y1) / 2); ctx.rotate(ang);
+    // its lit side: the side of the clasp toward the light (up, left); a clasp across the screen shows the film's
+    // dark band of sky in its top half, one upright the post's even satin
+    const lit = Math.sin(ang) * -0.55 + -Math.cos(ang) * -0.83 > 0;         // is local -y toward the light?
+    const wv = Math.abs(Math.sin(ang));
+    const gr = ctx.createLinearGradient(0, lit ? -r : r, 0, lit ? r : -r);
+    for (let q = 0; q < SS.length; q++) gr.addColorStop((SS[q] + 1) / 2, mixs(BRH[q], BRV[q], wv));
+    ctx.fillStyle = gr;
+    const L2 = len / 2 + r * 0.06, rr = Math.min(r * 0.32, L2);
+    ctx.beginPath(); ctx.roundRect(-L2, -r, L2 * 2, r * 2, rr); ctx.fill();
+    ctx.fillStyle = 'rgba(60, 40, 10, .38)'; ctx.fillRect(L2 - r * 0.12, -r * 0.92, r * 0.12, r * 1.84);    // where the velvet goes in
+    ctx.fillStyle = 'rgba(255, 238, 200, .35)'; ctx.fillRect(-L2 + r * 0.06, -r * 0.86, r * 0.1, r * 1.72);  // the outer rim
+    ctx.restore();
+  }
+  function mixs(a, b, t) { return `rgb(${Math.round(a[0] + (b[0] - a[0]) * t)},${Math.round(a[1] + (b[1] - a[1]) * t)},${Math.round(a[2] + (b[2] - a[2]) * t)})`; }
+
+  return {
+    layout,
+    draw(p, still) {
+      if (!sim && !(baking && baking(Infinity))) return;   // (arrived before the idle bake finished: finish it now)
+      // where it is in its act: on desktops the beat's hold; on phones (the flow) its own place on the screen, so it
+      // plays where it is seen
+      let u;
+      if (reduced) u = 1;
+      else if (flow) {
+        const raw = clamp((vh * 0.8 - (eyeDoc - scrollY)) / (vh * 0.42));
+        uS = still ? raw : lerp(uS, raw, 0.2); if (Math.abs(uS - raw) < 1e-4) uS = raw;
+        u = uS;
+      } else u = clamp((p - 0.3) / 0.34);
+      const t = tOf(u);
+      const key = `${t.toFixed(4)}|${cv.width}|${imgL.complete}|${imgR.complete}|${shImg.complete}`;
+      if (key === drawn) return;
+      drawn = key;
+      render(t);
+      if (!ready && imgL.complete && imgR.complete && imgL.naturalWidth) { ready = 1; el.classList.add('is-live'); }
+    },
+  };
+}
 
 // ---------- 04 Connection: the people who asked the other questions walk in from the page and meet at the film
 const connection = (() => {

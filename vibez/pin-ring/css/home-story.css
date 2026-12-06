@@ -250,12 +250,15 @@ main[data-page="home"] {
 .pcard figcaption .mono { font-size: clamp(9px, .66vw, 10.5px); color: rgba(11, 63, 68, .62); }
 
 /* 03 Certainty: the brass posts and the rope in front of the door; the ticket comes out of the film */
+/* the rope line (js/home-story.js ropeLine): the posts' feet at 7.5% and 92.5% of the box, 3.2% of its width above its
+   bottom; one canvas draws their shadows, the posts and the velvet rope (the posts' imgs are its art, and show alone
+   until it draws) */
 .rope { left: -16%; right: -16%; bottom: -6%; height: 34%; z-index: 4; }
-.rope .post { position: absolute; bottom: 0; width: 15%; }
-.rope .post img { width: 100%; height: auto; filter: drop-shadow(10px 4px 6px rgba(var(--sh), .35)); }
-.rope .p1 { left: 0; } .rope .p2 { right: 0; }
-.rope .cord { position: absolute; left: 7%; width: 86%; top: 11%; transform-origin: 1% 20%; transform: rotate(var(--rr, 0deg)); will-change: transform; }
-.rope .cord img { width: 100%; height: auto; filter: drop-shadow(4px 10px 6px rgba(var(--sh), .3)); }
+.rope .post { position: absolute; bottom: 3.3%; width: 11.98%; }
+.rope .post img { display: block; width: 100%; height: auto; filter: drop-shadow(10px 4px 6px rgba(var(--sh), .3)); }
+.rope .p1 { left: 1.46%; } .rope .p2 { left: 86.46%; }
+.rope .cord { position: absolute; left: -10%; top: -10%; width: 152%; height: 140%; }
+.rope.is-live .post { visibility: hidden; }
 .ticket {
   z-index: 1; left: 0; top: 0; width: 56%; height: auto; border-radius: 6px;
   box-shadow: 0 0 0 .5px rgba(var(--sh), .2), 0 20px 30px -18px rgba(var(--sh), .8);
