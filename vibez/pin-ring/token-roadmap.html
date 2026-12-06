@@ -111,8 +111,10 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
 
 <main id="main" data-page="token-roadmap">
 
-  <!-- the calendar: the film's desk calendar, one sheet a quarter, turned over the rings as you read -->
+  <!-- the calendar: the film's desk calendar (S16), one sheet a quarter, turned over the coil as you read (js/token-roadmap-cal.js draws it; this list is its content) -->
   <section class="rm tone-rose wrap" aria-labelledby="rm-title">
+    <script>/* the stage takes the calendar's shape before the first paint, so nothing moves when the scripts arrive (js/token-roadmap.js draws it); reduced motion, no WebGL2 or no script keep the sheets laid out */
+    (() => { const s = document.currentScript.parentElement; if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'WebGL2RenderingContext' in window) s.classList.add('is-gl'); })();</script>
     <div class="rm-in">
       <header class="tp-head rm-head">
         <p class="tp-kicker tp-fade"><span class="label">VIBEZ Token</span><span class="bar" aria-hidden="true"></span><span class="n">04 / 04 · Roadmap</span></p>
@@ -135,36 +137,34 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
           <div class="plate"><div class="print"><video poster="../assets/film/site/plans-rest.jpg" data-src="../assets/film/site/plans-rest.mp4" data-enc muted loop playsinline preload="none"></video></div><span class="cast"></span><span class="contact"></span></div>
         </figure>
         <div class="rm-cal">
-          <span class="rm-cast" aria-hidden="true"></span>
-          <span class="rm-base" aria-hidden="true"></span>
           <ol class="rm-sheets">
             <li class="rm-sheet" id="rm-q1">
               <div class="rm-rings" aria-hidden="true"></div>
-              <div class="rm-top"><h2 class="rm-q"><span class="rm-qq">Q3<svg class="rm-ring" viewBox="0 0 120 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M70 6C38 2 8 14 7 34s27 31 58 29 49-13 48-31S86 5 52 9"/></svg></span> <span class="rm-y mono">2025</span></h2><p class="rm-m mono" aria-hidden="true">Jul · Aug · Sep</p></div>
+              <div class="rm-top"><h2 class="rm-q"><span class="rm-qq">Q3<svg class="rm-ring" viewBox="0 0 120 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M70 6C38 2 8 14 7 34s27 31 58 29 49-13 48-31C112 16 94 10 46 1"/></svg></span> <span class="rm-y mono">2025</span></h2><p class="rm-m mono" aria-hidden="true">Jul · Aug · Sep</p></div>
               <ul class="rm-items"><li>Token launch</li><li>App beta</li><li>Staking pools</li><li>Istanbul and Dubai partnerships</li></ul>
               <span class="rm-pg mono" aria-hidden="true">1 / 5</span>
             </li>
             <li class="rm-sheet" id="rm-q2">
               <div class="rm-rings" aria-hidden="true"></div>
-              <div class="rm-top"><h2 class="rm-q"><span class="rm-qq">Q4<svg class="rm-ring" viewBox="0 0 120 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M66 5C36 3 6 15 7 35s30 30 60 28 47-15 46-32S88 6 50 10"/></svg></span> <span class="rm-y mono">2025</span></h2><p class="rm-m mono" aria-hidden="true">Oct · Nov · Dec</p></div>
+              <div class="rm-top"><h2 class="rm-q"><span class="rm-qq">Q4<svg class="rm-ring" viewBox="0 0 120 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M66 5C36 3 6 15 7 35s30 30 60 28 47-15 46-32C112 14 90 9 44 0"/></svg></span> <span class="rm-y mono">2025</span></h2><p class="rm-m mono" aria-hidden="true">Oct · Nov · Dec</p></div>
               <ul class="rm-items"><li>Loyalty tier system</li><li>NFT passes</li><li>50+ venues onboarded</li></ul>
               <span class="rm-pg mono" aria-hidden="true">2 / 5</span>
             </li>
             <li class="rm-sheet" id="rm-q3">
               <div class="rm-rings" aria-hidden="true"></div>
-              <div class="rm-top"><h2 class="rm-q"><span class="rm-qq">Q1<svg class="rm-ring" viewBox="0 0 120 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M72 7C40 1 9 13 8 33s26 32 57 30 50-12 49-30S84 4 54 8"/></svg></span> <span class="rm-y mono">2026</span></h2><p class="rm-m mono" aria-hidden="true">Jan · Feb · Mar</p></div>
+              <div class="rm-top"><h2 class="rm-q"><span class="rm-qq">Q1<svg class="rm-ring" viewBox="0 0 120 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M72 7C40 1 9 13 8 33s26 32 57 30 50-12 49-30C113 15 95 10 48 1"/></svg></span> <span class="rm-y mono">2026</span></h2><p class="rm-m mono" aria-hidden="true">Jan · Feb · Mar</p></div>
               <ul class="rm-items"><li>Marketplace</li><li>Token burn</li><li>Global event series</li></ul>
               <span class="rm-pg mono" aria-hidden="true">3 / 5</span>
             </li>
             <li class="rm-sheet" id="rm-q4">
               <div class="rm-rings" aria-hidden="true"></div>
-              <div class="rm-top"><h2 class="rm-q"><span class="rm-qq">Q2<svg class="rm-ring" viewBox="0 0 120 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M68 6C37 3 7 16 8 35s28 30 59 28 48-14 47-31S87 6 51 9"/></svg></span> <span class="rm-y mono">2026</span></h2><p class="rm-m mono" aria-hidden="true">Apr · May · Jun</p></div>
+              <div class="rm-top"><h2 class="rm-q"><span class="rm-qq">Q2<svg class="rm-ring" viewBox="0 0 120 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M68 6C37 3 7 16 8 35s28 30 59 28 48-14 47-31C113 15 93 10 46 1"/></svg></span> <span class="rm-y mono">2026</span></h2><p class="rm-m mono" aria-hidden="true">Apr · May · Jun</p></div>
               <ul class="rm-items"><li>Cross-chain token bridge</li><li>DAO launch</li><li>User milestone celebration</li></ul>
               <span class="rm-pg mono" aria-hidden="true">4 / 5</span>
             </li>
             <li class="rm-sheet" id="rm-q5">
               <div class="rm-rings" aria-hidden="true"></div>
-              <div class="rm-top"><h2 class="rm-q"><span class="rm-qq">Q3<svg class="rm-ring" viewBox="0 0 120 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M70 6C38 2 8 14 7 34s27 31 58 29 49-13 48-31S86 5 52 9"/></svg></span> <span class="rm-y mono">2026</span></h2><p class="rm-m mono" aria-hidden="true">Jul · Aug · Sep</p></div>
+              <div class="rm-top"><h2 class="rm-q"><span class="rm-qq">Q3<svg class="rm-ring" viewBox="0 0 120 70" preserveAspectRatio="none" aria-hidden="true"><path pathLength="1" d="M70 6C38 2 8 14 7 34s27 31 58 29 49-13 48-31C112 16 94 10 46 1"/></svg></span> <span class="rm-y mono">2026</span></h2><p class="rm-m mono" aria-hidden="true">Jul · Aug · Sep</p></div>
               <ul class="rm-items"><li>Expansion to the US and Europe</li><li>App 2.0</li><li>Nightlife influencer campaign</li></ul>
               <span class="rm-pg mono" aria-hidden="true">5 / 5</span>
             </li>

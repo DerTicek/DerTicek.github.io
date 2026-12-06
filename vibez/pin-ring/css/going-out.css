@@ -76,8 +76,10 @@
 .go-hours { padding-top: clamp(120px, 16vh, 200px); }
 .go-hours-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); }
 .go-hours-clock { grid-column: 1 / span 2; grid-row: 1 / span 9; align-self: stretch; }
-.go-hours-clock > .go-clock { position: sticky; top: calc(50svh - 30px); }
-.go-hours-note { position: sticky; top: calc(50svh + 40px); color: var(--q-ink); margin: 14px 0 0; }
+/* the clock and its caption stick as one piece (6 Dec: as two sticky pieces they both stopped at the aside's foot and
+   the caption rode up over the clock) */
+.go-hours-stick { position: sticky; top: calc(50svh - 30px); }
+.go-hours-note { color: var(--q-ink); margin: 19px 0 0; }
 .go-hour { grid-column: 3 / span 10; display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center; min-height: 92svh; }
 .go-hour + .go-hour { margin-top: clamp(40px, 6vh, 80px); }
 .go-hour-copy { grid-column: 1 / span 4; }

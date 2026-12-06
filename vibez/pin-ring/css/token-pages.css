@@ -385,9 +385,10 @@ html:not(.js) .ut-st { position: relative; display: inline-block; width: 22%; ma
 }
 
 /* =====================================================================================================================
-   token-roadmap.html: the film's desk calendar (the plans shot: ivory sheets on a teal spiral, dates ringed in teal),
-   one sheet a quarter. Without script or with reduced motion the five sheets lie side by side; with it (.is-flip) they
-   stack on the calendar and each turns up over the rings as you read, the next quarter's label ringed as it shows
+   token-roadmap.html: the film's desk calendar (S16: ivory sheets on a teal board, a teal wire coil, dates ringed in
+   teal pen), one sheet a quarter. With script and motion (.is-gl) it is drawn live in one canvas (js/token-roadmap-cal.js)
+   standing on the rose paper, and the list below stays the content (visually hidden, read by screen readers).
+   Without script, with reduced motion or without WebGL2 (.is-still) the five sheets lie side by side, every ring drawn.
    ================================================================================================================== */
 .rm { position: relative; }
 .rm-in { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); }
@@ -401,24 +402,36 @@ html:not(.js) .ut-st { position: relative; display: inline-block; width: 22%; ma
 .rm-film { display: none; }
 .rm-note { margin: 28px 0 0; color: var(--lab); }
 
-/* the sheets */
-.rm-sheets { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px var(--col-gap); }
+/* the sheets, laid out (no script, reduced motion, no WebGL2): calendar pages on the desk, coil holes at the top */
+.rm-sheets { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px var(--col-gap); }
 .rm-sheet {
-  position: relative; background: var(--ivory); color: var(--teal-ink); border-radius: 5px 5px 7px 7px;
-  padding: clamp(46px, 4vw, 58px) clamp(24px, 2.4vw, 36px) clamp(26px, 2.4vw, 34px);
-  box-shadow: 0 0 0 .5px rgba(92, 38, 24, .22), 0 1px 1px rgba(92, 38, 24, .12);
+  position: relative; background: var(--ivory); color: var(--teal-ink); border-radius: 3px 3px 5px 5px;
+  padding: clamp(50px, 4.4vw, 62px) clamp(34px, 3.2vw, 46px) clamp(26px, 2.4vw, 34px);
+  box-shadow: 0 0 0 .5px rgba(92, 38, 24, .2), 0 1px 1px rgba(92, 38, 24, .12), 0 22px 34px -22px rgba(92, 38, 24, .5);
+  transform: rotate(var(--r, 0deg));
 }
+.rm-sheet:nth-child(odd) { --r: -.5deg; }
+.rm-sheet:nth-child(3n + 2) { --r: .6deg; }
 .rm-rings {
   position: absolute; left: 22px; right: 22px; top: -11px; height: 30px;
   background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='30'%3E%3Cellipse cx='11' cy='22' rx='3.2' ry='2.4' fill='%23B9AE9B'/%3E%3Crect x='8.6' y='2' width='4.8' height='20' rx='2.4' fill='none' stroke='%230B4F55' stroke-width='2.2'/%3E%3C/svg%3E") repeat-x center top / 22px 30px;
 }
 .rm-top { display: flex; flex-direction: column; gap: 12px; padding-bottom: clamp(18px, 2vw, 26px); border-bottom: 1px solid rgba(11, 63, 68, .14); }
-.rm-q { display: flex; align-items: baseline; gap: 14px; margin: 0; font: 500 clamp(64px, 6.4vw, 112px)/.86 var(--display); letter-spacing: -.05em; color: var(--teal); }
+.rm-q { display: flex; align-items: baseline; gap: .48em; margin: 0 0 .2em .08em; font: 500 clamp(64px, 6.4vw, 112px)/.86 var(--display); letter-spacing: -.05em; color: var(--teal); }
 .rm-qq { position: relative; display: inline-block; }
 .rm-y { font-size: 15px; letter-spacing: .04em; color: var(--teal-ink); }
 .rm-m { margin: 0; color: rgba(11, 63, 68, .55); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; }
-.rm-ring { position: absolute; left: -15%; top: -16%; width: 130%; height: 128%; overflow: visible; pointer-events: none; }
-.rm-ring path { fill: none; stroke: var(--teal); stroke-width: 2.6; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 0; opacity: .85; }
+/* the pen ring round the quarter. The bug was here: paper.css caps every svg at max-width 100% of its container, so the
+   ring's 130% was cut back to the label's own width while it still sat 15% to the left: it ringed the Q alone and the
+   number stood outside. Now max-width: none, and the ring's box circumscribes the label's ink instead of being
+   inscribed in it: across by the label's width (%, so Q1 and Q4 each get their own) and down by the type (em; the
+   label's box is only its line height). The ink of these labels runs 3-101% across and .07-.89em down, in Red Hat
+   Display and in the fallback alike (measured, tools/token_roadmap/check.py checks it on pixels). */
+.rm-ring {
+  position: absolute; left: calc(-25.6% - .11em); top: -.26em; width: calc(155.3% + .22em); height: 1.54em;
+  max-width: none; overflow: visible; pointer-events: none;
+}
+.rm-ring path { fill: none; stroke: var(--teal); stroke-width: 2.6; stroke-linecap: round; opacity: .88; vector-effect: non-scaling-stroke; }
 .rm-items { list-style: none; margin: 0; padding: 0; }
 .rm-items li {
   display: flex; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid rgba(11, 63, 68, .1);
@@ -427,50 +440,41 @@ html:not(.js) .ut-st { position: relative; display: inline-block; width: 22%; ma
 .rm-items li::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.4px var(--teal); }
 .rm-pg { position: absolute; right: 22px; bottom: 14px; color: rgba(11, 63, 68, .4); font-size: 11px; }
 
-/* the calendar (with script): the sheets stacked on the spiral, standing on a teal base, beside the film's print */
-.js .rm.is-flip .rm-in { min-height: 100svh; align-content: start; padding-top: clamp(112px, 15vh, 168px); padding-bottom: 5vh; box-sizing: border-box; }
-.js .rm.is-flip .rm-head { padding-top: 0; }
-.js .rm.is-flip .rm-stage { grid-column: 7 / span 6; grid-row: 1; margin: 0; display: flex; flex-direction: column; align-items: center; }
-.js .rm.is-flip .rm-cal { position: relative; width: min(100%, 560px, 62svh); aspect-ratio: 1 / 1.02; perspective: 1700px; margin-top: 8px; }
-.js .rm.is-flip .rm-sheets { display: block; position: absolute; inset: 0; }
-.js .rm.is-flip .rm-sheet { position: absolute; inset: 0; transform-origin: 50% 0; transform-style: preserve-3d; padding: 0; background: none; box-shadow: none; will-change: transform; }
-.js .rm.is-flip .rm-face, .js .rm.is-flip .rm-back {
-  position: absolute; inset: 0; border-radius: 5px 5px 7px 7px; backface-visibility: hidden; -webkit-backface-visibility: hidden;
-  background: var(--ivory); box-shadow: 0 0 0 .5px rgba(92, 38, 24, .22);
+/* the calendar, live (.is-gl, set by an inline script before the first paint so the stage never jumps): the section
+   holds while the sheets turn; the canvas covers the calendar's column, full height (a turning sheet rises well above
+   the calendar), and the box .rm-cal is where the calendar stands (.is-ready: printed and coming in; a hook) */
+.rm.is-gl .rm-in { position: relative; min-height: 100svh; align-content: start; padding-top: clamp(112px, 15vh, 168px); box-sizing: border-box; }
+.rm.is-gl .rm-head { padding-top: 0; position: relative; z-index: 1; }
+.rm.is-gl .rm-stage {
+  grid-column: 7 / span 6; grid-row: 1; margin: 0; align-self: stretch; position: relative;
+  min-height: calc(100svh - clamp(112px, 15vh, 168px)); display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+  padding-bottom: 10svh; box-sizing: border-box; --cal-w: min(100%, 600px, 55svh); --print-w: clamp(92px, 8.6vw, 136px);
 }
-.js .rm.is-flip .rm-face { padding: clamp(44px, 4vw, 56px) clamp(24px, 2.4vw, 36px) 30px; overflow: hidden; }
-.js .rm.is-flip .rm-face { transform: rotateX(0deg); }
-.js .rm.is-flip .rm-back { transform: rotateX(180deg); background: #EFE9DD; visibility: hidden; }
-.js .rm.is-flip .rm-face::after, .js .rm.is-flip .rm-back::after { content: ''; position: absolute; inset: 0; border-radius: inherit; background: #2B1A12; opacity: var(--dim, 0); pointer-events: none; }
-.js .rm.is-flip .rm-rings { z-index: 3; }
-.js .rm.is-flip .rm-ring path { stroke-dashoffset: 1; transition: stroke-dashoffset .9s cubic-bezier(.6, 0, .2, 1) .15s; }
-.js .rm.is-flip .rm-sheet.is-on .rm-ring path { stroke-dashoffset: 0; }
-.rm-base, .rm-cast { display: none; }
-.js .rm.is-flip .rm-base {
-  display: block; position: absolute; left: -3%; right: -3%; bottom: -14px; height: 16px; border-radius: 3px 3px 6px 6px; z-index: 0;
-  background: linear-gradient(#0A7B82, #05595E); box-shadow: 0 1px 0 rgba(255, 255, 255, .25) inset;
+.rm.is-gl .rm-cal { position: relative; width: var(--cal-w); aspect-ratio: 1.08; }
+.rm.is-gl .rm-sheets {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; display: block;
 }
-.js .rm.is-flip .rm-cast {
-  display: block; position: absolute; z-index: -1; left: 6%; right: -6%; bottom: -14px; height: 50%;
-  background: linear-gradient(to top, rgba(92, 38, 24, .34), rgba(92, 38, 24, .08) 60%, rgba(92, 38, 24, 0));
-  transform-origin: 50% 100%; transform: skewX(-44deg) scaleY(.82); filter: blur(14px); border-radius: 40% 40% 6px 6px; mix-blend-mode: multiply;
+.rm.is-gl .rm-gl { position: absolute; top: 0; z-index: 2; pointer-events: none; display: block; max-width: none; }
+.rm.is-gl .rm-in.rm-hover { cursor: pointer; }
+.rm.is-gl .rm-film {
+  display: block; position: absolute; z-index: 4; bottom: calc(10svh - 30px); margin: 0; width: var(--print-w);
+  left: max(-64px, calc(50% - var(--cal-w) / 2 - var(--print-w) * .62));       /* standing at the calendar's front left foot */
 }
-.js .rm.is-flip .rm-film { display: block; position: absolute; z-index: 4; left: max(-14%, -80px); bottom: -34px; width: clamp(92px, 9vw, 140px); margin: 0; }
-.js .rm.is-flip .rm-note { margin-top: 44px; }
+.rm.is-gl .rm-note { position: absolute; left: 0; right: 0; bottom: max(14px, 3.6svh); margin: 0; text-align: center; }
 
 @media (max-width: 1100px) {
   .rm-head { grid-column: 1 / span 6; }
   .rm-sheets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .js .rm.is-flip .rm-stage { grid-column: 7 / span 6; }
+  .rm.is-gl .rm-stage { grid-column: 7 / span 6; }
 }
 @media (max-width: 760px) {
   .rm-in { display: block; }
-  .rm-sheets { grid-template-columns: 1fr; gap: 34px; }
-  .js .rm.is-flip .rm-in { padding-top: 92px; }
-  .js .rm.is-flip .rm-head .tp-lede, .js .rm.is-flip .rm-index { display: none; }
-  .js .rm.is-flip .rm-stage { margin-top: 26px; }
-  .js .rm.is-flip .rm-cal { width: min(84vw, 340px, 54svh); aspect-ratio: 1 / 1.05; }
-  .js .rm.is-flip .rm-film { display: none; }
-  .js .rm.is-flip .rm-note { margin-top: 30px; font-size: 11px; }
+  .rm-sheets { grid-template-columns: 1fr; gap: 40px; }
   .rm-q { font-size: clamp(56px, 17vw, 76px); }
+  .rm.is-gl .rm-in { display: flex; flex-direction: column; padding-top: 92px; }
+  .rm.is-gl .rm-head .tp-lede, .rm.is-gl .rm-index { display: none; }
+  .rm.is-gl .rm-stage { flex: 1; min-height: 0; padding-bottom: 8svh; }
+  .rm.is-gl .rm-stage { --cal-w: min(94vw, 440px, 52svh); }
+  .rm.is-gl .rm-film { display: none; }
+  .rm.is-gl .rm-note { font-size: 11px; bottom: max(12px, 3svh); }
 }
