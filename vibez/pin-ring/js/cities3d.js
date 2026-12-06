@@ -10,10 +10,11 @@
 // One camera walks the strip: the cities stand along one line on the page's paper, spaced like their panels, so each
 // moves with its own copy while nearer things pass a little faster (real parallax). The VIBEZ pin is the hero's own
 // (extruded from the brand's paths, teal body, mint arc and dot, the same light): it carries us from city to city,
-// landing on each one's square, and hovers over the empty tile at the end: the next city.
+// landing on each one's square, and at the end hops onto the globe (js/cities3d-globe.js) and round the three cities.
 
 import * as THREE from '../../assets/vendor/three.module.min.js';
 import { C3D } from './cities3d-data.js';
+import { createGlobe } from './cities3d-globe.js';
 
 const IMG = 'img/cities3d/';
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -58,6 +59,7 @@ function pathToShape(d, ox, oy, s) {
 const LIGHT = new THREE.Vector3(0.67, -0.56, -0.5).normalize();
 const TO_LIGHT = LIGHT.clone().negate();
 const G = 0.16;                                   // the tile's top (the streets) above the paper
+const G_WORLD = G;                                // (the groups only slide sideways: the same height in the world)
 
 // ------------------------------------------------------------------------------------------------ shaders
 const VERT = /* glsl */`
@@ -223,6 +225,7 @@ export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', '
   fill.position.copy(offDir(EL * 0.6, YAW)).multiplyScalar(10);
 
   const cities = {};
+  const raycaster = new THREE.Raycaster();
   let ready = false, layoutInfo = null, k = 0.01, dist = 20;
   const T0 = new THREE.Vector3(0, 1.0, 0);       // the common target (set from the models' bounds)
   const union = new THREE.Box3();
@@ -283,6 +286,7 @@ export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', '
     const shCodeTile = shadowCode(d, movers, ['tile']);           // the tile's own shadow falls on the paper only
     const pieces = {};
     for (const [name, e] of Object.entries(d.pieces)) {
+      if (e.live) continue;                                       // the globe: drawn by cities3d-globe.js
       const scatter = e.piv != null, tile = name === 'tile';
       const L = LMS[tile ? 'ground' : 'rest'] || LMS.all;
       const u = {
@@ -319,14 +323,23 @@ export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', '
     }));
     paper.renderOrder = -1;
     group.add(paper);
+    // the globe (Worldwide): a piece of its own kind, built live
+    let globe = null;
+    if (d.globe) {
+      globe = await createGlobe({ d, small, IMG, loadTex, shared });
+      group.add(globe.root);
+      globe.root.visible = false;
+      pieces.globe = { mesh: globe.root, e: d.pieces.globe || {}, how: 'globe', u: {}, t0: -1, done: false, home: globe.root.position.clone(), G: globe };
+    }
     // its bounds (for the camera's fit): the tile and everything standing on it
     const box = new THREE.Box3();
     for (const [name, p] of Object.entries(pieces)) {
       if (name === 'gulls') continue;
+      if (!p.mesh.geometry) { if (p.G) box.union(p.G.box()); continue; }
       const b = p.mesh.geometry.boundingBox.clone().translate(p.mesh.position);
       box.union(b);
     }
-    const c = { id, d, group, pieces, paper, setW, shU, box, landed: false, t0: -1, pin: new THREE.Vector3(...(d.pin || [0, G, 0])), life: 0 };
+    const c = { id, d, group, pieces, paper, setW, shU, box, landed: false, t0: -1, pin: new THREE.Vector3(...(d.pin || [0, G, 0])), life: 0, globe };
     // scattered things (trees, palms, people) pop up spreading out from where the pin lands
     for (const p of Object.values(pieces)) if (p.u.uPopO) p.u.uPopO.value.copy(c.pin).sub(p.home);
     cities[id] = c;
@@ -372,7 +385,7 @@ export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', '
     const mesh = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), mat); mesh.rotation.x = -Math.PI / 2; mesh.visible = false; mesh.renderOrder = 2; scene.add(mesh);
     return { mesh, mat, t0: -9 };
   })();
-  const pinState = { y: 0, vy: 0, squashT: -9, prevGround: false, lean: 0, yaw: 0, spin: 0, k: 1 };
+  const pinState = { y: 0, vy: 0, squashT: -9, prevGround: false, lean: 0, yaw: 0.24, spin: 0, k: 1 };
 
   // ---------------------------------------------------------------------------------------------- layout
   // info: { W, H, rect: {x, y, w, h} (the .ct-life box of a city panel standing at home, px in the canvas),
@@ -391,7 +404,7 @@ export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', '
     const pts = [];
     for (const c of Object.values(cities)) {
       for (const [name, p] of Object.entries(c.pieces)) {
-        if (name === 'gulls') continue;
+        if (name === 'gulls' || !p.mesh.geometry) continue;
         const b = p.mesh.geometry.boundingBox.clone().translate(p.home);
         for (let i = 0; i < 8; i++) pts.push(new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z));
       }
@@ -421,6 +434,8 @@ export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', '
     for (const id of ids) {
       const c = cities[id]; if (!c) continue;
       c.group.position.copy(RIGHT).multiplyScalar(((info.homes[id] ?? 0) - h0) * k);
+      // the globe stands a size up on a phone held upright (its name is above it there, not beside it)
+      if (c.globe) c.group.scale.setScalar(W / H < 0.9 ? 1.3 : 1);
       c.group.updateMatrixWorld(true);
     }
     pinState.k = 1;
@@ -432,6 +447,7 @@ export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', '
   function land(id, now) {
     const c = cities[id];
     if (!c || c.landed) return;
+    if (!c.warm) { c.pendingLand = true; return; }           // still warming: it builds the moment it is ready
     c.landed = true; c.t0 = now;
     let t = 0.15;
     for (const [name, how] of c.d.order) {
@@ -456,6 +472,11 @@ export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', '
       const t = now - p.t0;
       if (t < 0) { m.visible = false; c.setW(name, 0); continue; }
       m.visible = true;
+      if (p.how === 'globe') {                                   // the globe poses itself (it turns, swells, presses up)
+        const L = c.lifeAt != null ? smooth(clamp((now - c.lifeAt) / 2)) : 0;
+        c.setW(name, p.G.pose(t, now, L));
+        continue;
+      }
       m.position.copy(p.home); m.scale.set(1, 1, 1); m.rotation.set(0, 0, 0);
       let w = 1;
       switch (p.how) {
@@ -515,24 +536,35 @@ export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', '
   }
 
   // ---------------------------------------------------------------------------------------------- the pin's way
-  // f: where the strip stands, as a float (0 the intro, 1 London, 2 Dubai, 3 Istanbul, 4 the next city)
-  const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3();
-  function pinSpot(i) {
+  // f: where the strip stands, as a float (0 the intro, 1 London, 2 Dubai, 3 Istanbul, 4 Worldwide: the globe)
+  const tmp = new THREE.Vector3(), tmp2 = new THREE.Vector3(), nrmG = new THREE.Vector3(), upB = new THREE.Vector3();
+  const qUp = new THREE.Quaternion(), qLean = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), Z = new THREE.Vector3(0, 0, 1);
+  const fwd = new THREE.Vector3(), rgt = new THREE.Vector3(), mBasis = new THREE.Matrix4();
+  const globeOf = () => cities[ids[ids.length - 1]]?.globe || null;
+  // on the globe it tours the route: London, Dubai, Istanbul (the strip's order), and round again, or to a city tapped
+  const tour = { at: 0, to: -1, hop0: -9, stay0: 0, queued: -1, on: false };
+  const HOP = 1.05, STAY = 2.7;
+  function pinSpot(i, nrm) {
     const c = cities[ids[i]]; if (!c) return null;
+    if (c.globe) return c.globe.cityWorld(tour.at, new THREE.Vector3(), nrm, !c.globe.built);
+    if (nrm) nrm.copy(Y);
     return c.pin.clone().applyMatrix4(c.group.matrixWorld);
   }
   const fly = { y: 8, v: 0, settled: 0, lastF: 0 };
   function posePin(f, now, dt) {
     const n = ids.length;
-    const spots = ids.map((_, i) => pinSpot(i));
+    const G = globeOf();
+    const spots = ids.map((_, i) => pinSpot(i, i === n - 1 ? nrmG : null));
     if (!spots[0]) { pin.visible = false; return; }
     const pos = tmp.copy(spots[0]);
     let arc = 0, spin = 0, hoverW = 1;
-    // it lands only once the strip rests on a city (never on the next one's tile: there it hovers)
-    const fi = Math.round(f), near = Math.abs(f - fi) < 0.004 && fi >= 1 && fi <= n - 1;
+    // it lands only once the strip rests on a city (on the globe once the globe has come to rest)
+    const fi = Math.round(f), near = Math.abs(f - fi) < 0.004 && fi >= 1 && fi <= n && (fi < n || (G && G.built));
     const df = Math.abs(f - fly.lastF) / Math.max(dt, 1e-3); fly.lastF = f;
     fly.settled = near && df < 0.06 ? fly.settled + dt : 0;
     const landed = fly.settled > 0.07;
+    // how much the globe holds it (it leans to the surface, a touch smaller, its shadow on the curve of the world)
+    const gW = G ? smooth(clamp((f - (n - 1) - 0.62) / 0.33)) : 0;
     if (f <= 1) {                                      // the intro: it comes down out of the sky onto London
       const u = clamp((f - 0.45) / 0.55);
       if (u <= 0) { pin.visible = false; pinShadow.mesh.visible = false; fly.y = 8; fly.v = 0; return; }
@@ -547,11 +579,28 @@ export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', '
       arc = Math.sin(Math.PI * u) * 2.4;
       spin = e * Math.PI * 2;
     }
+    // on the globe, resting: the tour (hops along the route, a twirl each, a ripple where it lands)
+    let hopImpact = 0;
+    const onGlobe = G && G.built && landed && fi === n;
+    if (onGlobe) {
+      if (!tour.on) { tour.on = true; tour.to = -1; tour.stay0 = now; }
+      const want = tour.queued >= 0 && tour.queued !== tour.at;
+      if (tour.to < 0 && !G.st.grabbed && (now - tour.stay0 > STAY || want)) {
+        tour.to = want ? tour.queued : (tour.at + 1) % 3; tour.queued = -1; tour.hop0 = now;
+      }
+      if (tour.to >= 0) {
+        const u = clamp((now - tour.hop0) / HOP), e = easeInOut(u);
+        G.routeWorld(tour.at, tour.to, e, pos, nrmG);
+        pos.addScaledVector(nrmG, 0.2 * Math.sin(Math.PI * e));
+        spin = e * Math.PI * 2;
+        if (u >= 1) { tour.at = tour.to; tour.to = -1; tour.stay0 = now; hopImpact = 0.8; G.cityWorld(tour.at, pos, nrmG); }
+      } else G.cityWorld(tour.at, pos, nrmG);
+    } else if (tour.on && !(G && fi === n && Math.abs(f - n) < 0.02)) { tour.on = false; tour.to = -1; }
     const HOV = 0.55 + Math.sin(now * 2.1) * 0.06;
     const hover = !landed;
     const target = arc + (landed ? 0 : HOV * hoverW);
     // down: it falls (gravity), up: it springs
-    let impact = 0;
+    let impact = hopImpact;
     if (target < fly.y) {
       fly.v -= 24 * dt; fly.y += fly.v * dt;
       if (fly.y <= target) { if (target < 0.01 && fly.v < -1.0) impact = Math.min(1, -fly.v / 5); fly.y = target; fly.v = 0; }
@@ -560,33 +609,50 @@ export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', '
       fly.v += (K * (target - fly.y) - C * fly.v) * dt; fly.y += fly.v * dt;
     }
     const lift = Math.max(0, fly.y);
-    if (impact) { pinState.squashT = now; pinState.squashK = impact; ripple.t0 = now; ripple.mesh.position.set(pos.x, pos.y + 0.004, pos.z); onLanded(fi); }
+    if (impact) {
+      pinState.squashT = now; pinState.squashK = impact; onLanded(fi);
+      if (G && gW > 0.5) { G.ripple(tour.at, now); ripple.t0 = -9; }
+      else { ripple.t0 = now; ripple.mesh.position.set(pos.x, pos.y + 0.004, pos.z); }
+    }
     pin.visible = true;
     const st = now - pinState.squashT;
     const sq = st < 1.2 ? Math.exp(-st * 6) * Math.sin(st * 20) * (pinState.squashK ?? 1) : 0;
-    pin.position.set(pos.x, pos.y + lift, pos.z);
-    // it faces the lens, turned a touch so its depth shows, and leans toward the pointer like the hero's
-    pinState.yaw += ((YAW + 0.24 + pointer.x * 0.25) - pinState.yaw) * Math.min(1, dt * 6);
+    // upright on the cities; on the globe it leans half way to the surface (a pin stuck in a globe)
+    upB.copy(Y).lerp(nrmG, 0.3 * gW).normalize();
+    const scale = lerp(1, 0.74, gW);
+    pin.position.copy(pos).addScaledVector(upB, lift);
+    // it faces the lens (the strip's own direction, so it keeps its place as the camera walks), turned a touch so its
+    // depth shows, and leans toward the pointer like the hero's; its frame stands on upB (upright, or leaning on the globe)
+    pinState.yaw += ((0.24 + pointer.x * 0.25) - pinState.yaw) * Math.min(1, dt * 6);
     pinBody.rotation.set(0, pinState.yaw + spin, 0);
-    pinBody.scale.set(1 + 0.12 * sq, 1 - 0.2 * sq, 1 + 0.12 * sq);
-    pin.rotation.set(0, 0, -pointer.x * 0.05 * (hover ? 1.6 : 1));
-    // its shadow on whatever is under it
-    const groundY = pos.y;
+    pinBody.scale.set((1 + 0.12 * sq) * scale, (1 - 0.2 * sq) * scale, (1 + 0.12 * sq) * scale);
+    fwd.set(Math.sin(YAW), 0, Math.cos(YAW)).addScaledVector(upB, -Math.sin(YAW) * upB.x - Math.cos(YAW) * upB.z).normalize();
+    rgt.crossVectors(upB, fwd).normalize();
+    qUp.setFromRotationMatrix(mBasis.makeBasis(rgt, upB, fwd));
+    pin.quaternion.copy(qUp).multiply(qLean.setFromAxisAngle(Z, -pointer.x * 0.05 * (hover ? 1.6 : 1)));
+    // its shadow on whatever is under it: the paper and the boards (a quad), the globe (in the globe's own light)
+    const groundY = Math.min(pos.y, G ? G_WORLD : pos.y);
     const g = pinShadow.g, P = g.attributes.position.array, Hh = g.attributes.aH.array;
     const gd = tmp2.set(LIGHT.x, 0, LIGHT.z).normalize();
     const cot = Math.hypot(LIGHT.x, LIGHT.z) / -LIGHT.y;
     const side = new THREE.Vector3(-gd.z, 0, gd.x);
+    const above = pos.y - groundY;
     for (let j = 0; j < 4; j++) {
       const [u, v] = pinShadow.local[j];
-      const hgt = v * pinShadow.h * (1 - 0.2 * sq);
-      P[j * 3] = pos.x + side.x * (u - 0.5) * pinShadow.w + gd.x * (hgt + lift) * cot;
+      const hgt = v * pinShadow.h * (1 - 0.2 * sq) * scale;
+      P[j * 3] = pos.x + side.x * (u - 0.5) * pinShadow.w * scale + gd.x * (hgt + lift + above) * cot;
       P[j * 3 + 1] = groundY + 0.003;
-      P[j * 3 + 2] = pos.z + side.z * (u - 0.5) * pinShadow.w + gd.z * (hgt + lift) * cot;
-      Hh[j] = hgt + lift;
+      P[j * 3 + 2] = pos.z + side.z * (u - 0.5) * pinShadow.w * scale + gd.z * (hgt + lift + above) * cot;
+      Hh[j] = hgt + lift + above;
     }
     g.attributes.position.needsUpdate = true; g.attributes.aH.needsUpdate = true;
-    pinShadow.mat.uniforms.uOpacity.value = clamp(1.7 - lift * 0.22, 0, 1.7);
-    pinShadow.mesh.visible = true;
+    pinShadow.mat.uniforms.uOpacity.value = clamp(1.7 - (lift + above) * 0.22, 0, 1.7) * (1 - gW);
+    pinShadow.mesh.visible = gW < 0.999;
+    if (G) {
+      const head = tmp2.copy(pin.position).addScaledVector(upB, 0.633 * scale * (1 - 0.2 * sq));
+      G.setPinShadow(head, pin.position, 0.31 * scale, 0.07 * scale, gW);
+      G.tick(now);
+    }
     // the ripple on landing
     const rt = now - ripple.t0;
     ripple.mesh.visible = rt < 1.1;
@@ -628,11 +694,12 @@ export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', '
     camera.position.copy(T).addScaledVector(offDir(el, yaw), dist);
     camera.lookAt(T);
     for (const c of Object.values(cities)) {
-      c.group.visible = true;
+      c.group.visible = !!c.warm;                             // never drawn before its shaders and pictures are ready
       posePieces(c, clock);
       life(c, clock, dt);
     }
     posePin(fPos, clock, dt);
+    for (const c of Object.values(cities)) if (c.needPrime) { c.needPrime = false; prime(c); }
     renderer.render(scene, camera);
   }
 
@@ -648,6 +715,7 @@ export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', '
     if (!c) return;
     const texs = new Set();
     for (const p of Object.values(c.pieces)) if (p.u.uLM) texs.add(p.u.uLM.value);
+    if (c.globe) for (const t of c.globe.textures) texs.add(t);
     for (const [key, u] of Object.entries(c.shU)) if (key.startsWith('uSh')) texs.add(u.value);
     for (const t of texs) {
       try { if (t.image && t.image.decode) await t.image.decode(); } catch (e) { /* decoded on upload instead */ }
@@ -656,6 +724,21 @@ export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', '
     }
     await idle();
     try { await renderer.compileAsync(scene, camera); } catch (e) { /* compiled on first draw instead */ }
+    // its meshes' buffers and the GPU's pipelines come with a first real draw: it is drawn once, everything showing, into
+    // a single pixel of the canvas (compiling uploads no geometry); while the strip is on screen that happens inside the
+    // next frame, just before the frame's own draw, so nothing flashes
+    if (running && ready) c.needPrime = true; else prime(c);
+  }
+
+  function prime(c) {
+    const saved = [];
+    c.group.traverse((o) => { saved.push([o, o.visible, o.frustumCulled]); o.visible = true; o.frustumCulled = false; });
+    renderer.setScissorTest(true); renderer.setScissor(0, 0, 1, 1);
+    renderer.render(c.group, camera);
+    renderer.setScissorTest(false);
+    for (const [o, v, f] of saved) { o.visible = v; o.frustumCulled = f; }
+    c.warm = true;
+    if (c.pendingLand) { c.pendingLand = false; land(c.id, clock); }
   }
 
   // load the first city, then the rest
@@ -675,6 +758,16 @@ export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', '
     setScroll(px, f) { scrollPx = px; fPos = f; },
     land: (id) => land(id, clock), landNow,
     pointer(nx, ny) { pointer.tx = nx; pointer.ty = ny; },
+    // the globe at the end: the pointer on it (normalised device coordinates over the canvas)
+    globe: {
+      ready: () => !!globeOf()?.built,
+      hit(nx, ny) { const Gl = globeOf(); if (!Gl || !Gl.built) return { hit: false, city: -1 }; raycaster.setFromCamera({ x: nx, y: ny }, camera); return Gl.hit(raycaster); },
+      grab() { globeOf()?.grab(); },
+      turn(dPx) { globeOf()?.turn(dPx, k); },
+      release(vPx) { globeOf()?.release(vPx, k); },
+      hover(i) { globeOf()?.hover(i); },
+      send(i) { if (i >= 0) tour.queued = i; },
+    },
     renderer, scene, camera, cities,
     debug: () => ({ dist, k, T0: T0.toArray(), viewOff, clock, pr }),
   };

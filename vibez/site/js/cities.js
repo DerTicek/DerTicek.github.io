@@ -2,11 +2,12 @@
 //
 // One long strip of the film's bone paper, walked sideways as the page scrolls: the intro, then London, Dubai and
 // Istanbul as architect's models in the film's clay (js/cities3d.js draws them in real time, with the light Cycles
-// baked for them), then the next city's tile, still empty. One camera walks the strip with the copy, so every city
+// baked for them), then the world: a clay globe on a brass meridian. One camera walks the strip with the copy, so every city
 // moves with its own words while its near corner passes a little faster than its far one. Each city builds itself as
 // it arrives (its landmarks drop and settle, the bus drives over the bridge, the boats come in, trees and people pop
 // up), its number counts up, and the VIBEZ pin carries us on: it lands on each city's square, lifts off and arcs to
-// the next, and hovers over the empty tile at the end. The strip settles on a city when the scroll rests (towards
+// the next, and at the end hops onto the globe and round the three live cities (a drag turns the globe, a tap sends
+// the pin to a city). The strip settles on a city when the scroll rests (towards
 // where you were going), the arrow keys step through it, and each city's paper takes a breath of its own colour.
 // Reduced motion, no WebGL or no script: a column of the cities as still Cycles renders, nothing moving.
 
@@ -212,6 +213,46 @@ function columnMode() {
     addEventListener('pointermove', (e) => stage.pointer((e.clientX / innerWidth) * 2 - 1, (e.clientY / innerHeight) * 2 - 1), { passive: true });
   }
   addEventListener('resize', () => { measure(); });
+
+  // ---------------------------------------------------------------------------------- the globe at the end
+  // a drag in its box turns it (with inertia; then it comes home to the three cities), a tap on a city sends the pin there, a
+  // city under the mouse swells. Only sideways drags are its own (touch-action: pan-y): the page still scrolls.
+  const worldLife = cityPanel.next && $('.ct-life', cityPanel.next);
+  if (worldLife && stage.globe) {
+    const atWorld = () => Math.abs(F - (order.length - 1)) < 0.05 && stage.globe.ready();
+    const ndc = (e) => { const r = canvas.getBoundingClientRect(); return [((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1]; };
+    let drag = null;
+    const mark = (h) => { worldLife.classList.toggle('is-over-city', h.city >= 0); worldLife.classList.toggle('is-over-globe', h.hit && h.city < 0); };
+    worldLife.addEventListener('pointerdown', (e) => {
+      if (!atWorld() || (e.pointerType === 'mouse' && e.button !== 0)) return;
+      const h = stage.globe.hit(...ndc(e));                     // a drag anywhere in its box turns it (small on phones)
+      drag = { id: e.pointerId, x0: e.clientX, y0: e.clientY, lx: e.clientX, lt: performance.now(), v: 0, moved: 0, city: h.city, on: false };
+      try { worldLife.setPointerCapture(e.pointerId); } catch (_) { /* fine without */ }
+    });
+    worldLife.addEventListener('pointermove', (e) => {
+      if (drag && e.pointerId === drag.id) {
+        const t = performance.now(), dx = e.clientX - drag.lx;
+        drag.moved = Math.max(drag.moved, Math.abs(e.clientX - drag.x0) + Math.abs(e.clientY - drag.y0));
+        if (!drag.on && drag.moved > 6) { drag.on = true; stage.globe.grab(); worldLife.classList.add('is-turning'); }
+        if (drag.on) { stage.globe.turn(dx); drag.v = drag.v * 0.55 + (dx / Math.max(1, t - drag.lt)) * 1000 * 0.45; }
+        drag.lx = e.clientX; drag.lt = t;
+        return;
+      }
+      if (e.pointerType !== 'mouse') return;
+      const h = atWorld() ? stage.globe.hit(...ndc(e)) : { hit: false, city: -1 };
+      stage.globe.hover(h.city); mark(h);
+    });
+    const end = (e, cancel) => {
+      if (!drag || e.pointerId !== drag.id) return;
+      if (drag.on) stage.globe.release(cancel || performance.now() - drag.lt > 90 ? 0 : drag.v);
+      else if (!cancel && drag.city >= 0) stage.globe.send(drag.city);
+      worldLife.classList.remove('is-turning');
+      drag = null;
+    };
+    worldLife.addEventListener('pointerup', (e) => end(e, false));
+    worldLife.addEventListener('pointercancel', (e) => end(e, true));
+    worldLife.addEventListener('pointerleave', () => { if (!drag) { stage.globe.hover(-1); mark({ hit: false, city: -1 }); } });
+  }
 
   window.__cities = {
     stage, update, scrollToF, F: () => F, X: () => X, homes: () => homes,

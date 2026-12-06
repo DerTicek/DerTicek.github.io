@@ -156,3 +156,15 @@ html:not(.js) .ct-rail { display: none; }
   /* on a phone the still runs a little larger than its box: the model fills the width, its long shadow runs off */
   .ct-lead.is-column .ct-poster, html:not(.js) .ct-poster { inset: auto; left: -5%; top: -6%; width: 116%; height: 114%; }
 }
+
+
+/* the globe at the end: sideways drags turn it (the page keeps vertical ones), a city under the mouse is a link */
+.ct-lead.is-gl .ct-world .ct-life { touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+.ct-lead.is-gl .ct-world .ct-life.is-over-globe { cursor: grab; }
+.ct-lead.is-gl .ct-world .ct-life.is-over-city { cursor: pointer; }
+.ct-lead.is-gl .ct-world .ct-life.is-turning { cursor: grabbing; }
+/* the globe's still is tall: it stands in the lower part of its box, clear of the name */
+.ct-lead.is-column .ct-world .ct-poster, html:not(.js) .ct-world .ct-poster { top: 15%; height: 85%; object-position: 60% 100%; }
+@media (max-width: 760px) {
+  .ct-lead.is-column .ct-world .ct-poster, html:not(.js) .ct-world .ct-poster { top: 10%; left: 0; width: 100%; height: 96%; object-position: 50% 100%; }
+}
