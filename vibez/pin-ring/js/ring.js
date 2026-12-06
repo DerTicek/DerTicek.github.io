@@ -1055,13 +1055,16 @@ export function initRing(opts) {
     ripple(0, 0, 1.25, 0.17);
     onLand();
     const beat = clock;   // the pin's landing: the beat (0.5 s) the deal is counted from
-    await wait(0.5); if (!alive(my)) return;   // (the deck is dealt on the next beat, after the ripple)
+    // the pin's impact deals the deck: the prints fly out as it lands, on its squash (6 Dec, Adrian: "it takes a while
+    // before the cards fly from the middle"; they used to wait a beat, 0.5 s, for the ripple)
+    const DEAL0 = 0.06;
+    await wait(DEAL0); if (!alive(my)) return;
     // the deck is dealt out along the spokes (DEAL), and the prints stand up as it goes (flip.js, deal): the front
     // print's foot touches down on the fourth beat, each pair round both sides a quarter of a beat after the last, the
     // print at the back on the fifth beat
     cards.forEach((c) => {
       const r = DEAL_RANK[c.i], turn = turnAt((c.i - ring.x) * TAU / N);
-      const touch = beat + 1.5 + Math.ceil(r / 2) * 0.125 + (r && r % 2 === 0 ? 0.03 : 0);
+      const touch = beat + DEAL0 + 1.0 + Math.ceil(r / 2) * 0.125 + (r && r % 2 === 0 ? 0.03 : 0);   // (a second after the deal starts, as before)
       c.flip.to(1, 'deal', { turn, delay: Math.max(0, touch - touchTime('deal', turn) - clock) });
     });
     const t0 = clock;
@@ -1077,7 +1080,7 @@ export function initRing(opts) {
       };
       tick();
     });
-    await wait(beat + 2.2 - clock); if (!alive(my)) return;
+    await wait(beat + DEAL0 + 1.7 - clock); if (!alive(my)) return;
     pinState.pos.y = 0;
     introDone = true;
     await wait(0.25); if (!alive(my)) return;
