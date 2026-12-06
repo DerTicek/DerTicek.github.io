@@ -22,8 +22,10 @@
 .rw-body .slot-tag { --sl-ink: rgba(52, 24, 16, .76); }
 
 /* ---------------------------------------------------------------- 00 · the lead */
-.rw-lead { position: relative; height: 100svh; min-height: 660px; max-height: 1180px; overflow: hidden; touch-action: pan-y; }
-.rw-coins { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.rw-lead { position: relative; height: 100svh; min-height: 660px; max-height: 1180px; overflow-x: clip; overflow-y: visible; touch-action: pan-y; }
+/* the towers' canvases run on a little below the section (js sizes them), so the nearest tower is never cut by an
+   edge as the page scrolls */
+.rw-coins { position: absolute; left: 0; top: 0; width: 100%; display: block; pointer-events: none; }
 .rw-coins.is-back { z-index: 0; }
 .rw-coins.is-front { z-index: 3; }
 .rw-lead-in {
@@ -63,11 +65,13 @@
 .rw-earn { padding-top: clamp(110px, 16vh, 200px); }
 .rw-earn-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); }
 .rw-earn-side { grid-column: 1 / span 5; grid-row: 1; }
-.rw-earn-pin { position: sticky; top: calc(64px + 4vh); display: flex; flex-direction: column; min-height: calc(100svh - 64px - 8vh); }
+.rw-earn-pin { position: sticky; z-index: 2; top: calc(64px + 4vh); display: flex; flex-direction: column; min-height: calc(100svh - 64px - 8vh); }
 .rw-earn-head h2 { margin-top: 24px; }
 .rw-earn-text { margin-top: 26px; max-width: 27em; }
 .rw-tower { position: relative; flex: 1; min-height: 240px; margin-top: 18px; }
-.rw-tower-c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* the tower and the coins thrown on to it share one canvas, inside the sticky tower (so it is pinned with it and leaves
+   with it): js sizes it to the section's width and the screen's height and places it over the prints beside it */
+.rw-tower-c { position: absolute; left: 0; top: 0; display: block; pointer-events: none; }
 .rw-tower-cap { display: flex; gap: 6px 18px; flex-wrap: wrap; margin: 12px 0 0; color: rgba(52, 24, 16, .5); }
 .rw-tower-cap span { position: relative; padding-left: 14px; transition: color .4s; }
 .rw-tower-cap span::before {   /* a coin for each hour reached */
@@ -213,7 +217,9 @@
   .rw-earn-grid { grid-template-columns: 34% 1fr; column-gap: 14px; }
   .rw-earn-side, .rw-earn-pin { display: contents; }
   .rw-earn-head { grid-column: 1 / -1; grid-row: 1; }
-  .rw-tower { grid-column: 1; grid-row: 2; position: sticky; top: 76px; height: 46svh; min-height: 0; margin-top: 32px; align-self: start; }
+  /* (its bottom margin keeps it clear of the hours under it when both reach the end of the section: a sticky box keeps
+     its margin inside its containing block) */
+  .rw-tower { grid-column: 1; grid-row: 2; position: sticky; z-index: 2; top: 76px; height: 46svh; min-height: 0; margin: 32px 0 56px; align-self: start; }
   .rw-tower-cap { grid-column: 1; grid-row: 3; position: sticky; bottom: 20px; align-self: end; font-size: 11px; }
   .rw-visits { grid-column: 2; grid-row: 2 / span 2; padding: 6svh 0 14svh; }
   .rw-visit { min-height: 66svh; }

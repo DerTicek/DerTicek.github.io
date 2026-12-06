@@ -4,14 +4,25 @@
 // the coin face on), so a stack on the page is built a coin at a time as the film builds its own.
 //   00 lead     the points film plays; its coins pile up into towers on the paper round the print, landing on the
 //               film's own beats and then in a cascade on the 120 bpm grid; tap the paper to drop one more
-//   01 loyalty  a night out (19:30 the door, 20:30 the table, 21:00 friends): each visit's print drops its coins on
-//               to one tower that stays beside you (sticky), and gives them back if you scroll back
-//   02 status   five stacks, each taller than the last; the pin (you) hops up them as you scroll
+//   01 loyalty  a night out (19:30 the door, 20:30 the table, 21:00 friends): each visit's print throws its coins on
+//               to one tower that stays beside you (sticky), and takes them back if you scroll back
+//   02 status   five stacks, each taller than the last; the pin (you) climbs them as you scroll
 //   03 cashback the film's tag hangs on its twine and turns round as you pass (the film's amounts, then up to 10%)
 //   04 spend    the film's three coins land on the paper as plinths and the drink, the meal (under its cloche) and
 //               the gift land on them on the spend film's beats; then the cloche lifts
 //   05 token    a coin rolls in on its edge and stands
 // Everything stops when off screen; reduced motion shows every end state, still.
+//
+// How the coins stay right (site round three, 6 Dec: "a coin gets stuck on the page with sticky scroll... the ones
+// that get thrown onto the pile are especially buggy"):
+//   - what the scroll asks for is a pure function of the scroll (01: which visits are past the reading line; 02: which
+//     step you are on). The coins only ever move towards it, from wherever they are, and any coin can turn round.
+//   - every coin is drawn in a canvas that moves with the thing it lands on (01: the canvas lives inside the sticky
+//     tower and covers the screen beside it), never in a fixed overlay, and the canvas is cleared whole every frame
+//     it draws, so nothing can be left behind when a pinned section un-pins or the loop stops.
+//   - time is simulated: each loop advances by the frame's own dt, clamped (a tab that was away, a long frame, a
+//     stalled film: everything carries on from where it was, nothing lands all at once or starts mid-air).
+//   - off screen (an anchor jump, a fling past) a section is simply set to where it should be.
 
 import { cutSrc } from '../../assets/film/cuts.js';
 
@@ -24,10 +35,25 @@ const clamp = (v, a = 0, b = 1) => Math.min(b, Math.max(a, v));
 const lerp = (a, b, t) => a + (b - a) * t;
 const easeOut = (t) => 1 - Math.pow(1 - t, 3);
 const easeIO = (t) => (t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2);
+const smooth = (a, b, t) => { const k = clamp((t - a) / (b - a)); return k * k * (3 - 2 * k); };
 const now = () => performance.now() / 1000;
 const isPhone = () => innerWidth <= 760;
 let rnd = mulberry(7);
 function mulberry(a) { return () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+
+// a frame loop that runs only while something moves: kick() asks for a frame; step(dt) returns true to go on. dt is
+// the frame's own, clamped to 1/20 s, so nothing jumps after a hidden tab or a long frame: it carries on where it was
+function loop(step) {
+  let raf = 0, last = 0;
+  const tick = (ms) => {
+    raf = 0;
+    const t = ms / 1000, dt = last ? clamp(t - last, 0, 1 / 20) : 1 / 60;
+    last = t;
+    if (step(dt)) raf = requestAnimationFrame(tick);
+    else last = 0;
+  };
+  return () => { if (!raf) raf = requestAnimationFrame(tick); };
+}
 
 // (the masthead reads the rose paper under it and takes the shell's warm tone by itself: site.js)
 
@@ -42,7 +68,8 @@ const ready = Promise.all([
   load('img/rewards/pin.webp').then((i) => { SP.pin = i; }),
   load('img/rewards/face.webp').then((i) => { SP.face = i; }),
 ]);
-const TUMBLE = { cell: 256, cols: 8, n: 32, dia: 0.74 * 256 };       // the coin fills 74 % of its cell (coin_sprites.py)
+const TUMBLE = { cell: 256, cols: 8, n: 32, dia: 0.74 * 256, flat: 25 };  // the coin fills 74 % of its cell; frame 25
+                                                                    // lies face up, as a coin on a stack does
 const SH = '74, 30, 18';                                            // the rose room's shadow
 
 function canvasFit(cv, w, h) {
@@ -56,19 +83,33 @@ function canvasFit(cv, w, h) {
 
 // ---------------------------------------------------------------- a stack of the film's coins
 // x, y: the centre of its foot on the paper (css px of its canvas); cw: a coin's width (css px); n: coins.
-// The stack is drawn into its own small canvas (shadow + coins, blur baked in) whenever its count changes; the top
-// coin is drawn live while it lands (it rocks on its rim and settles, the stack under it rattles).
+// The coins at rest are drawn into the stack's own small canvas (shadow + coins, blur baked in) whenever their count
+// changes. Coins that have just landed are drawn live, each on its own clock, so several can settle at once: each
+// meets the stack at an angle, rocks on its rim with a small hop and settles, and the stack under it rattles.
+const SETTLE = .66;
 class Stack {
   constructor(o) {
-    Object.assign(this, { n: 0, blur: 0, land: null, seed: 1, alpha: 1 }, o);
+    Object.assign(this, { n: 0, blur: 0, seed: 1, alpha: 1 }, o);
     const r = mulberry(this.seed * 97 + 13);
     this.jit = Array.from({ length: 80 }, (_, i) => ({ dx: (r() - .5) * (i ? .05 : 0), row: Math.floor(r() * 4) }));
-    this.cache = null; this.cacheN = -1; this.cacheKey = '';
+    this.cache = null; this.cacheKey = '';
+    this.live = [];                                                   // { i, a: age (s), dir, amp, dy, hand }
   }
   get s() { return this.cw / SP.meta.coin.dia; }
   get step() { return SP.meta.coin.step * this.s; }
-  top(n = this.n) { return this.y - n * this.step; }                // the paper point under the top coin's face
-  height(n = this.n) { return n * this.step; }
+  top(n = this.n) { return this.y - n * this.step; }                // the paper point under coin n's foot
+  slotX(i) { return this.x + this.jit[i % 80].dx * this.cw; }
+  centre(i) { return this.top(i) - this.step * .5; }                  // where a tumbling coin's middle meets slot i
+  // a coin arrives on top. amp: how hard (1 = a throw); dy: how far above its slot it still is (it comes down the
+  // rest of the way as it settles); hand: it came in as the tumble sprite, which hands over for a few frames
+  land(dir, amp = 1, dy = 0, hand = true) { this.live.push({ i: this.n, a: 0, dir, amp, dy, hand }); this.n += 1; }
+  take() { if (this.n <= 0) return; this.n -= 1; this.live = this.live.filter((l) => l.i < this.n); }
+  tick(dt) {
+    for (const l of this.live) l.a += dt;
+    this.live = this.live.filter((l) => l.a < SETTLE && l.i < this.n);
+    return this.live.length > 0;
+  }
+  get busy() { return this.live.length > 0; }
   drawCoin(c, i, ox, oy, rot = 0) {
     const C = SP.meta.coin, s = this.s, j = this.jit[i % 80];
     const w = C.w * s, h = C.h * s;
@@ -96,12 +137,13 @@ class Stack {
     c.beginPath(); c.ellipse(ox - 4000 + cw * .03, oy + cw * .015, cw * .5, cw * .13, 0, 0, Math.PI * 2); c.fill();
     c.restore();
   }
-  bake(n) {
-    // the stack's coins 0..n-1 and its shadow, in a canvas of their own (re-made only when n or size changes)
-    const cw = this.cw, H = n * this.step;
+  bake(n, shadowN = n) {
+    // the stack's coins 0..n-1 and its shadow (cast by shadowN coins: the live ones are part of the stack's
+    // silhouette too), in a canvas of their own, re-made only when the counts or the size change
+    const cw = this.cw, H = Math.max(n, shadowN) * this.step;
     const pad = 14 + this.blur * 3, sh = H * .78 + cw * .5 + 10 + H * .07 * 2;   // room for the shadow's reach and blur
     const w = pad + cw * .62 + Math.max(cw * .62, sh) + pad, h = H + cw * .9 + pad * 2;
-    const key = `${n}|${cw.toFixed(2)}|${this.blur}`;
+    const key = `${n}|${shadowN}|${cw.toFixed(2)}|${this.blur}`;
     if (this.cacheKey === key) return;
     const cv = this.cache || (this.cache = document.createElement('canvas'));
     const c = canvasFit(cv, w, h);
@@ -109,48 +151,69 @@ class Stack {
     const ox = pad + cw * .62, oy = h - pad - cw * .22;
     this.ox = ox; this.oy = oy; this.cw0 = w; this.ch0 = h;
     if (this.blur && 'filter' in c) c.filter = `blur(${this.blur}px)`;
-    if (n > 0) this.shadow(c, ox, oy, n);
+    if (shadowN > 0) this.shadow(c, ox, oy, shadowN);
     for (let i = 0; i < n; i++) this.drawCoin(c, i, ox, oy);
     c.filter = 'none';
     this.cacheKey = key;
   }
-  draw(c, t) {
+  draw(c) {
     if (!SP.coins || !SP.meta) return;
-    const L = this.land, live = L && t - L.t < .62;
-    if (!live) this.land = null;
-    const nStatic = live ? this.n - 1 : this.n;
-    this.bake(nStatic);
-    let rx = 0;
-    if (live) {                                                         // the stack under a landing coin rattles
-      const a = t - L.t;
-      rx = Math.sin(a * 2 * Math.PI * 17) * Math.exp(-a / .09) * this.cw * .006;
-    }
-    if (this.cache && nStatic >= 0) {
+    const live = this.live;
+    let lo = this.n;
+    for (const l of live) lo = Math.min(lo, l.i);
+    this.bake(lo, this.n);
+    let rx = 0;                                                       // the stack under a landing coin rattles
+    for (const l of live) rx += Math.sin(l.a * 2 * Math.PI * 17) * Math.exp(-l.a / .09) * this.cw * .006 * Math.min(1.2, l.amp);
+    if (this.cache) {
       c.globalAlpha = this.alpha;
       c.drawImage(this.cache, this.x - this.ox + rx, this.y - this.oy, this.cw0, this.ch0);
       c.globalAlpha = 1;
     }
-    if (live) {
-      const a = t - L.t;
-      // it meets the stack at an angle, rocks on its rim and settles (a damped wobble), with a small hop
-      const rot = L.dir * .16 * Math.exp(-a / .13) * Math.cos(a * 2 * Math.PI * 6.5);
-      const hop = Math.abs(Math.sin(a * 2 * Math.PI * 6.5)) * Math.exp(-a / .07) * this.cw * .045;
-      if (this.blur && 'filter' in c) c.filter = `blur(${this.blur}px)`;
-      c.globalAlpha = this.alpha;
-      this.drawCoin(c, this.n - 1, this.x, this.y - hop, rot);
-      c.globalAlpha = 1; c.filter = 'none';
+    if (lo >= this.n) return;
+    if (this.blur && 'filter' in c) c.filter = `blur(${this.blur}px)`;
+    c.globalAlpha = this.alpha;
+    for (let i = lo; i < this.n; i++) {
+      const l = live.find((q) => q.i === i);
+      if (!l) { this.drawCoin(c, i, this.x + rx, this.y); continue; }
+      // it meets the stack at an angle, rocks on its rim and settles (a damped wobble), with a small hop; any height it
+      // still had above its slot it comes down quickly
+      const a = l.a, A = l.amp;
+      const rot = l.dir * .16 * A * Math.exp(-a / .13) * Math.cos(a * 2 * Math.PI * 6.5);
+      const hop = Math.abs(Math.sin(a * 2 * Math.PI * 6.5)) * Math.exp(-a / .07) * this.cw * .045 * A;
+      const dy = l.dy * Math.exp(-a / .04);
+      this.drawCoin(c, i, this.x + rx, this.y - hop - dy, rot);
+      // the tumble's flat frame fades into the stack's own coin over the first frames (two renders of one coin)
+      if (l.hand && a < .1 && SP.tumble) {
+        c.globalAlpha = this.alpha * (1 - a / .1);
+        drawTumble(c, this.slotX(i) + rx, this.centre(i) - hop - dy, this.cw, TUMBLE.flat, 0, this.alpha * (1 - a / .1), true);
+        c.globalAlpha = this.alpha;
+      }
     }
+    c.globalAlpha = 1; c.filter = 'none';
   }
 }
 
-// a coin in the air: the hero's tumble (32 frames), falling under gravity on to a stack's top
-function drawTumble(c, x, y, cw, f, blur = 0, alpha = 1) {
-  if (!SP.tumble) return;
-  const k = cw / TUMBLE.dia, d = TUMBLE.cell * k, fi = ((Math.floor(f) % 32) + 32) % 32;
-  if (blur && 'filter' in c) c.filter = `blur(${blur}px)`;
+// a coin in the air: the hero's tumble (32 frames: one full turn about the coin's width)
+function drawTumble(c, x, y, cw, f, blur = 0, alpha = 1, keepFilter = false) {
+  if (!SP.tumble || alpha <= 0) return;
+  const k = cw / TUMBLE.dia, d = TUMBLE.cell * k, fi = ((Math.round(f) % 32) + 32) % 32;
+  if (blur && 'filter' in c && !keepFilter) c.filter = `blur(${blur}px)`;
+  const a0 = c.globalAlpha;
   c.globalAlpha = alpha;
   c.drawImage(SP.tumble, (fi % 8) * 256, Math.floor(fi / 8) * 256, 256, 256, x - d / 2, y - d / 2, d, d);
-  c.globalAlpha = 1; c.filter = 'none';
+  c.globalAlpha = a0;
+  if (!keepFilter) c.filter = 'none';
+}
+
+// a throw under gravity between two points that may move while the coin is in the air (the page scrolls, the tower is
+// pinned): u is the coin's time in its flight (0..1); the path is a true parabola through a (u = 0) and b (u = 1) with
+// its top `lift` px above the higher of the two (x moves evenly, y with constant gravity), so a throw, a drop and a
+// throw played backwards are all real arcs
+function arc(a, b, lift, u) {
+  const apex = Math.min(a.y, b.y) - lift;
+  const s1 = Math.sqrt(Math.max(1e-3, a.y - apex)), s2 = Math.sqrt(Math.max(1e-3, b.y - apex));
+  const us = s1 / (s1 + s2), K = (s1 + s2) * (s1 + s2);
+  return { x: lerp(a.x, b.x, u), y: apex + K * (u - us) * (u - us), K };
 }
 
 // ================================================================ 00 · the lead
@@ -177,13 +240,16 @@ const lead = (() => {
   // the film's coins land at 0.80, 0.96, 1.10 and 1.60 s into the cut (tools/points_web): the page's first four
   // land with them, on the towers nearest the print; then the cascade, on 16ths of the film's 120 bpm
   const FILM_BEATS = [[.80, 'f2'], [.96, 'b1'], [1.10, 'f5'], [1.60, 'b3']];
-  let W = 0, H = 0, P = null, towers = [], byId = {}, cb, cf, falling = [], t0 = null, raf = 0, visible = true, built = false;
+  let W = 0, H = 0, CH = 0, P = null, towers = [], byId = {}, cb, cf, falling = [], visible = true, built = false;
+  let queue = [], filmT = 0, glintT = -1, nextGlint = 0, glintTimer = 0;
 
   function layout() {
     const r = el.getBoundingClientRect(), pr = print.getBoundingClientRect();
     W = r.width; H = r.height;
-    cb = canvasFit(back, W, H); cf = canvasFit(front, W, H);
     P = { x: pr.left - r.left + pr.width / 2, foot: pr.bottom - r.top, w: pr.width, h: pr.height };
+    // the canvases run on a little below the section, so the nearest tower is never cut by its edge as you scroll
+    CH = H + Math.round(P.h * .2 + 40);
+    cb = canvasFit(back, W, CH); cf = canvasFit(front, W, CH);
     const phone = isPhone();
     const keep = towers.length ? Object.fromEntries(towers.map((t) => [t.id, t.n])) : null;
     towers = []; byId = {};
@@ -196,7 +262,7 @@ const lead = (() => {
       towers.push(st); byId[d.id] = st;
     });
     towers.sort((a, b) => a.y - b.y);
-    kick();
+    dirty = true; kick();
   }
 
   function schedule() {
@@ -219,92 +285,112 @@ const lead = (() => {
     return q.map((d) => {
       const t = byId[d.id];
       const fall = .62 + rnd() * .22;
-      return { ...d, fall, x0: (rnd() - .5) * t.cw * 1.6, spin: 30 + rnd() * 26, rot: (rnd() - .5) * .5, done: false };
+      return { ...d, fall, x0: (rnd() - .5) * t.cw * 1.6, spin: 30 + rnd() * 26, started: false };
     });
   }
 
-  let queue = [];
   function start() {
     if (built) return;
-    built = true;
+    built = true; filmT = 0;
     queue = schedule();
-    t0 = now();
     kick();
   }
-  const clock = () => {
-    if (!video.paused && !video.ended && video.currentTime > 0 && video.currentTime < 2.9) return video.currentTime;
-    return t0 == null ? 0 : now() - t0;
-  };
 
-  function drop(id, x0, fallT = .55) {
+  // a coin begins to fall: from above the paper (the top of the section), towards the top of its tower
+  function spawn(id, fall, x0, spin, age = 0) {
     const t = byId[id]; if (!t) return;
-    falling.push({ id, ts: now(), fall: fallT, x0, spin: 34 + rnd() * 20, f0: 25, y0: -t.cw - 40 - rnd() * 60 });
-    kick();
+    falling.push({ id, age, fall, x0, spin, y0: -t.cw - 30 - rnd() * 90, slot: t.n + falling.filter((f) => f.id === id).length });
   }
 
-  function frame() {
-    raf = 0;
-    if (!visible || !SP.meta || !cb) return;
-    const tc = clock(), tw = now();
-    // spawn the scheduled coins whose fall has begun
-    queue.forEach((d) => {
-      if (d.started || tc < d.tl - d.fall) return;
-      d.started = true;
-      const t = byId[d.id]; if (!t) return;
-      falling.push({ id: d.id, ts: tw - (tc - (d.tl - d.fall)), fall: d.fall, x0: d.x0, spin: d.spin, f0: 25, y0: -t.cw - 30 - rnd() * 90 });
-    });
-    cb.clearRect(0, 0, W, H); cf.clearRect(0, 0, W, H);
-    let busy = queue.some((d) => !d.started);
-    // land the coins that have reached their stacks
-    falling = falling.filter((f) => {
-      const u = (tw - f.ts) / f.fall;
-      if (u < 1) return true;
-      const t = byId[f.id];
-      if (t) { t.n += 1; t.land = { t: tw, dir: rnd() < .5 ? -1 : 1 }; }
-      return false;
-    });
-    for (const t of towers) {
-      const c = t.layer === 'back' ? cb : cf;
-      t.draw(c, tw);
-      if (t.land) busy = true;
+  let dirty = true;
+  const kick = loop((dt) => {
+    if (!visible || !SP.meta || !cb) return false;
+    // the film's clock: it runs with the frames (so a hidden tab or a scroll away pauses the cascade where it is) and
+    // follows the film itself while the film plays normally
+    if (built) {
+      filmT += dt;
+      if (!video.paused && !video.ended && video.currentTime > 0 && video.currentTime < 2.9 && Math.abs(video.currentTime - filmT) < .2) filmT = video.currentTime;
     }
+    let busy = false;
+    for (const d of queue) {
+      if (d.started) continue;
+      busy = true;
+      if (filmT < d.tl - d.fall) continue;
+      d.started = true;
+      // on time it starts at the top; late (a stall), it still starts at the top, never in mid-air
+      spawn(d.id, d.fall, d.x0, d.spin, Math.min(filmT - (d.tl - d.fall), 1 / 30));
+    }
+    // the falling coins: each heads for the slot it will land in (the next free one on its tower, counting the
+    // coins that will land there before it), eased so that a slot taken by another coin never makes it jump
+    const rank = {};
+    falling.sort((a, b) => b.age / b.fall - a.age / a.fall);
     for (const f of falling) {
       const t = byId[f.id]; if (!t) continue;
-      const u = clamp((tw - f.ts) / f.fall);
-      const yTop = t.top(t.n) - t.step * .5;
-      const y = lerp(f.y0, yTop, u * u);                                  // gravity: it gathers speed
-      const x = t.x + f.x0 * (1 - easeOut(u));
-      const fr = f.f0 - f.spin * f.fall * (1 - u);
-      drawTumble(t.layer === 'back' ? cb : cf, x, y, t.cw, fr, t.blur);
-      busy = true;
+      const want = t.n + (rank[f.id] = (rank[f.id] ?? -1) + 1);
+      f.slot += (want - f.slot) * (1 - Math.exp(-dt / .05));
+      f.age += dt;
     }
+    falling = falling.filter((f) => {
+      const t = byId[f.id];
+      if (!t) return false;
+      if (f.age < f.fall) return true;
+      t.land(rnd() < .5 ? -1 : 1, 1, (f.slot - t.n) * t.step);
+      return false;
+    });
+    for (const t of towers) if (t.tick(dt)) busy = true;
+    if (falling.length) busy = true;
     // the window's light glints along the rose gold now and then: a soft band crosses the towers (only their own
-    // pixels: source-atop), once every 6.5 s after the cascade
-    const gl = (tw - glintAt) / 1.7;
-    if (!RM && glintAt && gl > 0 && gl < 1) {
-      const gx = lerp(-W * .25, W * 1.25, easeIO(gl)), bw = W * .16;
+    // pixels: source-atop), every 6.5 s once the cascade is over
+    if (!RM && built && !busy && glintT < 0 && nextGlint && now() >= nextGlint) glintT = 0;
+    if (glintT >= 0) { glintT += dt / 1.7; busy = true; if (glintT >= 1) { glintT = -1; armGlint(6.5); } }
+    if (!busy && built && !RM && !nextGlint) armGlint(2.5);
+    if (busy || dirty) draw();
+    dirty = false;
+    return busy || glintT >= 0;
+  });
+  function armGlint(s) {
+    nextGlint = now() + s;
+    clearTimeout(glintTimer); glintTimer = setTimeout(kick, s * 1000 + 20);
+  }
+
+  function draw() {
+    cb.clearRect(0, 0, W, CH); cf.clearRect(0, 0, W, CH);
+    for (const t of towers) t.draw(t.layer === 'back' ? cb : cf);
+    for (const f of falling) {
+      const t = byId[f.id]; if (!t) continue;
+      const u = clamp(f.age / f.fall);
+      const y = lerp(f.y0, t.centre(f.slot), u * u);                      // gravity: it gathers speed
+      const x = t.x + f.x0 * (1 - easeOut(u));
+      const fr = TUMBLE.flat - f.spin * f.fall * (1 - u);
+      drawTumble(t.layer === 'back' ? cb : cf, x, y, t.cw, fr, t.blur);
+    }
+    if (glintT >= 0 && glintT < 1) {
+      const gx = lerp(-W * .25, W * 1.25, easeIO(glintT)), bw = W * .16;
       for (const c of [cb, cf]) {
         c.save(); c.globalCompositeOperation = 'source-atop';
         const g = c.createLinearGradient(gx - bw, 0, gx + bw, H * .35);
         g.addColorStop(0, 'rgba(255, 238, 226, 0)'); g.addColorStop(.5, 'rgba(255, 238, 226, .26)'); g.addColorStop(1, 'rgba(255, 238, 226, 0)');
-        c.fillStyle = g; c.fillRect(0, 0, W, H); c.restore();
+        c.fillStyle = g; c.fillRect(0, 0, W, CH); c.restore();
       }
-      busy = true;
-    } else if (glintAt && gl >= 1) { glintAt = 0; setTimeout(() => { glintAt = now(); kick(); }, 6500); busy = true; }
-    if (!busy && built && !glintAt && !glintArmed && !RM) { glintArmed = true; setTimeout(() => { glintAt = now(); kick(); }, 2500); }
-    if (busy) kick();
+    }
   }
-  let glintAt = 0, glintArmed = false;
-  function kick() { if (!raf && visible) raf = requestAnimationFrame(frame); }
 
-  // tap the paper: one more coin on the nearest stack (each grows at most a little past its own height)
-  el.addEventListener('pointerdown', (e) => {
-    if (RM || e.target.closest('a, button, input, .mast')) return;
+  // tap the paper: one more coin on the nearest stack (each grows at most a little past its own height). A click,
+  // not a pointerdown: a finger that starts a scroll on the paper drops nothing
+  el.addEventListener('click', (e) => {
+    if (RM || !built || e.target.closest('a, button, input, .mast')) return;
     const r = el.getBoundingClientRect(), x = e.clientX - r.left;
     let best = null, bd = 1e9;
-    towers.forEach((t) => { if (t.id === 'flat' || t.n >= t.target + 8) return; const d = Math.abs(t.x - x) + (t.layer === 'front' ? 0 : 30); if (d < bd) { bd = d; best = t; } });
+    towers.forEach((t) => {
+      if (t.id === 'flat') return;
+      const coming = falling.filter((f) => f.id === t.id).length;
+      if (t.n + coming >= t.target + 8) return;
+      const d = Math.abs(t.x - x) + (t.layer === 'front' ? 0 : 30);
+      if (d < bd) { bd = d; best = t; }
+    });
     if (!best) return;
-    drop(best.id, (rnd() - .5) * best.cw);
+    spawn(best.id, .55, (rnd() - .5) * best.cw, 34 + rnd() * 20);
+    kick();
     if (hint) hint.classList.add('is-done');
   });
 
@@ -314,14 +400,14 @@ const lead = (() => {
     if (!video.src) video.src = cutSrc(ASSETS, 'points');
     const go = () => { video.currentTime = 0; const p = video.play(); if (p) p.catch(() => {}); };
     if (video.readyState >= 2) go(); else video.addEventListener('loadeddata', go, { once: true });
-    video.addEventListener('playing', () => { if (!built) { built = true; queue = schedule(); } t0 = now() - video.currentTime; kick(); }, { once: true });
+    video.addEventListener('playing', () => { if (!built) start(); filmT = video.currentTime; kick(); }, { once: true });
     setTimeout(start, 1600);                                              // the coins go even if the film cannot
   }
   if (RM) video.setAttribute('poster', ASSETS + 'film/posters/points.jpg');
 
   new IntersectionObserver(([e]) => {
     visible = e.isIntersecting;
-    if (visible) kick();
+    if (visible) { dirty = true; kick(); }
     else if (!video.paused) video.pause();
   }, { threshold: 0 }).observe(el);
   ready.then(() => {
@@ -351,95 +437,178 @@ const lead = (() => {
 })();
 
 // ================================================================ 01 · loyalty: a coin for every visit
+// What the scroll asks for: the visits whose print has passed the reading line (a little above the middle of the
+// screen) have given their coins to the tower (3, 3 and 6 with friends); the others have them back. That is all the
+// state there is. Each coin is thrown out of its visit's print on a real arc and lands on the tower, or hops off the
+// top of the tower and is thrown back into the print. A coin in the air always finishes its arc (a thrown coin cannot
+// change its mind); if the scroll has changed its mind meanwhile, it lands and is thrown straight back. So every
+// throw is a whole, real one, and the tower always ends up with exactly what the scroll says. The tower and the
+// throws share one canvas inside the sticky tower, so they are pinned with it and leave with it.
 (() => {
   const sec = $('.rw-earn'); if (!sec) return;
-  const cv = $('.rw-tower-c', sec), box = $('.rw-tower', sec);
-  const visits = $$('.rw-visit', sec), hours = $$('.rw-tower-cap span', sec);
-  const clockOn = (k) => hours.forEach((h, i) => h.classList.toggle('is-on', i < k));
+  const cv = $('.rw-tower-c', sec), box = $('.rw-tower', sec), grid = $('.rw-earn-grid', sec);
+  const visits = $$('.rw-visit', sec), prints = visits.map((v) => $('.print', v)), hours = $$('.rw-tower-cap span', sec);
+  const M = visits.map((v) => +v.dataset.coins || 1);
   const BASE = 4;
-  let c, st = null, flights = [], raf = 0, reached = 0, fly = null, fc = null;
-  const fixed = () => {
-    if (fly) return;
-    fly = document.createElement('canvas');
-    fly.className = 'rw-fly'; fly.setAttribute('aria-hidden', 'true');
-    Object.assign(fly.style, { position: 'fixed', inset: '0', zIndex: 30, pointerEvents: 'none' });
-    document.body.appendChild(fly);
-  };
+  const reached = visits.map(() => false), landed = visits.map(() => 0), cool = visits.map(() => 0);
+  let c = null, st = null, CV = null, on = false, G = 3400, flights = [], pileCool = 0, shown = -1, dirty = true;
+
+  const clockOn = (k) => { if (k !== shown) { shown = k; hours.forEach((h, i) => h.classList.toggle('is-on', i < k)); } };
+  const want = (i) => (reached[i] ? M[i] : 0);
+
   function layout() {
-    const r = box.getBoundingClientRect();
-    c = canvasFit(cv, r.width, r.height);
-    const cw = Math.min(r.width * (isPhone() ? .8 : .36), 168);
-    const n = st ? st.n : BASE + (RM ? 5 : 0);
-    st = new Stack({ x: r.width * (isPhone() ? .5 : .32), y: r.height - cw * .3, cw, n, seed: 31 });
-    if (fly) fc = canvasFit(fly, innerWidth, innerHeight);
-    draw();
+    const phone = isPhone();
+    const tb = box.getBoundingClientRect(), gr = grid.getBoundingClientRect();
+    // where the tower's box sits on the screen while it is pinned (the sticky element's top + the tower's place in it)
+    const sticky = getComputedStyle(box).position === 'sticky' ? box : box.closest('.rw-earn-pin') || box;
+    const sr = sticky.getBoundingClientRect();
+    const pinned = (parseFloat(getComputedStyle(sticky).top) || 0) + (tb.top - sr.top);
+    // the canvas: the whole width of the section's grid and the whole screen while pinned (with room above for the
+    // tops of the arcs), positioned in the tower's own box so it moves exactly as the tower does
+    const padX = 28, padT = 150, padB = 40;
+    CV = { l: gr.left - tb.left - padX, t: -pinned - padT, w: Math.ceil(gr.width + padX * 2), h: Math.ceil(innerHeight + padT + padB) };
+    cv.style.left = CV.l + 'px'; cv.style.top = CV.t + 'px';
+    c = canvasFit(cv, CV.w, CV.h);
+    // a coin's width: as the tower's box allows, and small enough that the whole night's tower (4 + 12) stands inside it
+    const C = SP.meta.coin, full = BASE + M.reduce((a, b) => a + b, 0);
+    const cw = Math.min(tb.width * (phone ? .8 : .36), 168, tb.height / (.64 + full * C.step / C.dia));
+    st = new Stack({ x: -CV.l + tb.width * (phone ? .5 : .32), y: -CV.t + tb.height - cw * .3, cw, n: BASE + landed.reduce((a, b) => a + b, 0), seed: 31 });
+    G = 3400 * clamp(innerHeight / 900, .62, 1.2);                     // gravity, in px/s², scaled with the screen
+    dirty = true; kick();
   }
-  const total = (k) => BASE + visits.slice(0, k).reduce((a, v) => a + (+v.dataset.coins || 1), 0);
-  function draw() {
-    raf = 0;
-    if (!SP.meta) return;
-    const t = now();
-    c.clearRect(0, 0, cv.width, cv.height);
-    st.draw(c, t);
-    let busy = !!st.land;
-    if (fc) fc.clearRect(0, 0, innerWidth, innerHeight);
-    const br = box.getBoundingClientRect();
-    flights = flights.filter((f) => {
-      const u = clamp((t - f.ts) / f.dur);
-      const to = { x: br.left + st.x, y: br.top + st.top(f.back ? st.n : st.n) - st.step * .5 };
-      const A = f.back ? to : f.from, B = f.back ? f.from : to;
-      const k = f.back ? easeIO(u) : u * u * (3 - 2 * u);
-      const x = lerp(A.x, B.x, k), y = lerp(A.y, B.y, k) - Math.sin(Math.PI * k) * f.arc;
-      drawTumble(fc, x, y, st.cw * lerp(f.back ? 1 : .7, f.back ? .7 : 1, k), 25 - f.spin * (1 - u), 0, f.back ? 1 - u * .6 : 1);
-      if (u >= 1) {
-        if (!f.back) { st.n += 1; st.land = { t, dir: rnd() < .5 ? -1 : 1 }; }
-        return false;
-      }
-      return true;
-    });
-    if (flights.length || busy) raf = requestAnimationFrame(draw);
-  }
-  const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
-  function update() {
-    // how many visits are behind the reading line (a little above the middle of the screen)
+
+  // the reading line, with a little hysteresis so a print resting on the line does not give and take back
+  function read() {
     const line = innerHeight * .56;
-    let k = 0;
-    visits.forEach((v, i) => { const r = $('.print', v).getBoundingClientRect(); if (r.top + r.height * .5 < line) k = i + 1; });
-    if (k === reached) return;
-    if (RM) { reached = k; st.n = total(k); clockOn(k); draw(); return; }
-    fixed(); if (!fc) fc = canvasFit(fly, innerWidth, innerHeight);
-    const t = now();
-    if (k > reached) {
-      for (let i = reached; i < k; i++) {
-        const pr = $('.print', visits[i]).getBoundingClientRect();
-        const m = +visits[i].dataset.coins || 1;
-        for (let j = 0; j < m; j++) flights.push({ ts: t + j * .16, dur: .78, from: { x: pr.left + pr.width * (.5 + (j - (m - 1) / 2) * .22), y: pr.top + pr.height * .78 }, arc: 80 + j * 24, spin: 40 + j * 9, back: false });
-      }
-    } else {
-      for (let i = reached - 1; i >= k; i--) {
-        const pr = $('.print', visits[i]).getBoundingClientRect();
-        const m = +visits[i].dataset.coins || 1;
-        for (let j = 0; j < m; j++) { st.n = Math.max(BASE, st.n - 1); flights.push({ ts: t + j * .08, dur: .6, from: { x: pr.left + pr.width * .5, y: pr.top + pr.height * .78 }, arc: 60, spin: 30, back: true }); }
+    prints.forEach((p, i) => {
+      const r = p.getBoundingClientRect(), m = r.top + r.height * .5;
+      if (m < line - 6) reached[i] = true; else if (m > line + 30) reached[i] = false;
+    });
+    clockOn(reached.filter(Boolean).length);
+  }
+
+  // off screen, or reduced motion: the tower simply has what the scroll says
+  function settle() {
+    visits.forEach((_, i) => { landed[i] = want(i); });
+    const n = BASE + landed.reduce((a, b) => a + b, 0);
+    if (flights.length || st.live.length || st.n !== n) dirty = true;
+    flights = []; st.n = n; st.live = [];
+  }
+
+  // a coin's ends: where it leaves the print (the film's floor, spread across the print by the coin's lane) and the
+  // slot it lands in on the tower, both in the canvas's coordinates, read live (the print scrolls; the tower is pinned)
+  let cr = null, prs = null;
+  function ends(f) {
+    const p = prs[f.v], m = M[f.v];
+    const a = { x: p.left - cr.left + p.width * (.5 + (f.j - (m - 1) / 2) * (m > 3 ? .13 : .21)), y: p.top - cr.top + p.height * .74 };
+    const b = { x: st.slotX(Math.max(0, Math.round(f.slot))), y: st.centre(f.slot) };
+    return [a, b];
+  }
+  function lift(a, b) { return clamp(Math.hypot(b.x - a.x, b.y - a.y) * .24, 46, 210) * (isPhone() ? .8 : 1); }
+
+  function launch(i, j, u, dir, slot) {
+    const f = { v: i, j, u, dir, vel: dir, slot, spin: 32 + Math.floor(rnd() * 3) * 8, T: 0 };
+    // its time in the air follows from gravity and the height of its arc, measured once as it leaves
+    cr = cv.getBoundingClientRect(); prs = prints.map((p) => p.getBoundingClientRect());
+    const [a, b] = ends(f), K = arc(a, b, lift(a, b), 0).K;
+    f.T = clamp(Math.sqrt(2 * K / G), .46, .95) * (.94 + rnd() * .12);
+    if (dir < 0) f.vel = -.35;                                          // off the pile: it lifts away, then flies
+    flights.push(f);
+  }
+
+  function plan(dt) {
+    pileCool -= dt;
+    const top = st.live.find((l) => l.i === st.n - 1);
+    for (let i = 0; i < M.length; i++) {
+      cool[i] -= dt;
+      const w = want(i);
+      // the coins this visit has given: on the tower, or on their way to it
+      let have = landed[i] + flights.filter((f) => f.v === i && f.dir > 0).length;
+      if (have < w && cool[i] <= 0) {                                   // a new one out of the print, one at a time
+        launch(i, have % M[i], 0, 1, st.n + flights.filter((f) => f.dir > 0).length);
+        cool[i] = .085;
+      } else if (have > w && landed[i] > 0 && pileCool <= 0 && !(top && top.a < .16)) {
+        // the top coin hops off (once it has settled a moment, if it has only just landed) and is thrown home
+        landed[i]--; st.take();
+        launch(i, (landed[i] + M[i] - 1) % M[i], 1, -1, st.n);
+        pileCool = .075;
       }
     }
-    flights.forEach((f) => { if (f.ts > t) f.ts = Math.max(f.ts, t); });
-    reached = k; clockOn(k);
-    kick();
   }
+
+  function fly(dt) {
+    // the coins on their way up are ranked by how far they have come: the first to arrive takes the next slot
+    const ups = flights.filter((f) => f.dir > 0).sort((a, b) => b.u - a.u);
+    ups.forEach((f, r) => { f.slot += (st.n + r - f.slot) * (1 - Math.exp(-dt / .06)); });
+    for (const f of flights) {
+      f.vel += clamp(f.dir - f.vel, -dt * 7, dt * 7);
+      f.u = clamp(f.u + f.vel * dt / f.T, 0, 1);
+    }
+    flights = flights.filter((f) => {
+      if (f.dir > 0 && f.u >= 1) {
+        landed[f.v]++;
+        st.land(rnd() < .5 ? -1 : 1, 1, (f.slot - st.n) * st.step);
+        return false;
+      }
+      return !(f.dir < 0 && f.u <= 0);                                 // home: back inside its print
+    });
+  }
+
+  function draw() {
+    c.clearRect(0, 0, CV.w, CV.h);                                     // the whole canvas, every frame it draws
+    st.draw(c);
+    if (!flights.length) return;
+    cr = cv.getBoundingClientRect(); prs = prints.map((p) => p.getBoundingClientRect());
+    for (const f of flights) {
+      const [a, b] = ends(f), u = f.u;
+      const p = arc(a, b, lift(a, b), u);
+      // out of the film it comes small and grows to the tower's size; it turns over as it flies and lies flat as it
+      // lands; it fades in leaving the print (and out going back into it)
+      const size = st.cw * lerp(.62, 1, smooth(0, .75, u));
+      const fr = TUMBLE.flat - f.spin * (1 - u);
+      drawTumble(c, p.x, p.y, size, fr, 0, smooth(0, .1, u));
+    }
+  }
+
+  const kick = loop((dt) => {
+    if (!st || !SP.meta) return false;
+    read();
+    if (!on || RM) { settle(); if (dirty) { draw(); dirty = false; } return false; }
+    plan(dt);
+    fly(dt);
+    const live = st.tick(dt);
+    const busy = flights.length > 0 || live;
+    if (busy || dirty) draw();
+    dirty = false;
+    // keep running while anything moves, and a few frames after: the last frame drawn is always a clean one
+    return busy;
+  });
+
   ready.then(() => {
+    if (!SP.meta) return;
     layout();
-    addEventListener('scroll', update, { passive: true });
-    addEventListener('resize', () => { layout(); update(); });
-    update();
+    new IntersectionObserver(([e]) => { on = e.isIntersecting; kick(); }, { threshold: 0 }).observe(sec);
+    addEventListener('scroll', kick, { passive: true });
+    // the canvas follows the tower's box (fonts, the phone's bars, a resize): re-measured whenever it changes
+    let rt = 0;
+    const re = () => { clearTimeout(rt); rt = setTimeout(layout, 60); };
+    addEventListener('resize', re);
+    new ResizeObserver(re).observe(box);
+    document.fonts && document.fonts.ready.then(re);
+    kick();
   });
 })();
 
 // ================================================================ 02 · status: steps of coins, the pin climbs
+// The five stacks build left to right, a coin every 40 ms, once first seen. The pin drops on to the first one and climbs
+// to the step the scroll asks for, a step at a time, only ever standing on a finished stack; it never changes its
+// mind in the air (a new step waits until it has landed).
 (() => {
   const sec = $('.rw-status'); if (!sec) return;
   const wrap = $('.rw-steps', sec), cv = $('.rw-steps-c', sec);
   const N = [3, 7, 12, 18, 25];
-  let c, W, H, stacks = [], pin = { k: -1, from: 0, ts: 0 }, raf = 0, built = 0, bt = 0, seen = false;
+  let c, W, H, stacks = [], on = false, seen = false, bt = 0, dirty = true;
+  let pin = null;                                                     // { k, hop: { from, u, T, drop } | null, land }
   function layout() {
     const r = wrap.getBoundingClientRect(); W = r.width; H = r.height;
     c = canvasFit(cv, W, H);
@@ -451,57 +620,93 @@ const lead = (() => {
     const xs = phone ? [.13, .32, .5, .68, .87] : [.16, .33, .5, .67, .84];
     const keep = stacks.map((s) => s.n);
     stacks = N.map((n, i) => new Stack({ x: W * xs[i], y: H - cw * .32, cw, n: keep[i] ?? (RM ? n : 0), target: n, seed: 50 + i }));
-    draw();
+    if (pin) pin.hop = null;                                          // a resize: it stands where it was going
+    dirty = true; kick();
   }
   function prog() {
     const r = wrap.getBoundingClientRect();
     return clamp((innerHeight * .82 - r.top) / (innerHeight * .62));
   }
+  const asked = () => clamp(Math.floor(prog() * 5), 0, 4);
+  const full = () => { let k = 0; while (k < stacks.length && stacks[k].n >= stacks[k].target) k++; return k; };
+  const standAt = (k) => ({ x: stacks[k].x, y: stacks[k].top(stacks[k].n) });
+  const pinH = () => stacks[0].cw * 1.25;
+
   function draw() {
-    raf = 0; if (!SP.meta) return;
-    const t = now();
     c.clearRect(0, 0, W, H);
-    let busy = false;
-    // the stacks fill, left to right, a coin every 40 ms, once they are first seen
-    if (seen && !RM) {
-      const want = Math.floor((t - bt) / .04);
-      let k = 0;
-      stacks.forEach((s) => { const add = clamp(want - k, 0, s.target); if (add > s.n) { s.n = add; s.land = { t, dir: rnd() < .5 ? -1 : 1 }; } if (s.n < s.target) busy = true; k += s.target; });
+    stacks.forEach((s) => s.draw(c));
+    if (!pin || !SP.pin) return;
+    const P = SP.meta.pin, B = standAt(pin.k), h = pin.hop;
+    let x = B.x, y = B.y, floorY = B.y, up = 0, fr = 0;
+    if (h) {
+      const A = h.from, lift = h.drop ? 0 : Math.max(34, Math.abs(B.y - A.y) * .35 + 36);
+      const p = arc(A, B, lift, h.u);
+      x = p.x; y = p.y; floorY = lerp(A.y, B.y, h.u); up = clamp((floorY - y) / (pinH() * 1.6));
+      if (!h.drop) fr = B.x > A.x ? 2 : 1;
+      if (h.drop) { floorY = B.y; up = clamp((B.y - y) / (H * .5)); }
     }
-    stacks.forEach((s) => { s.draw(c, t); if (s.land) busy = true; });
-    // the pin: stands on the top of the step you have reached, hops to the next as you scroll
-    if (SP.pin && built) {
-      const P = SP.meta.pin, k = clamp(Math.floor(prog() * 5), 0, 4);
-      if (k !== pin.k) { pin.from = pin.k < 0 ? k : pin.k; pin.k = k; pin.ts = RM ? -9 : t; }
-      const u = clamp((t - pin.ts) / .55);
-      const A = stacks[pin.from], B = stacks[pin.k];
-      const ax = A.x, ay = A.top(A.target), bx = B.x, by = B.top(B.target);
-      const e = easeIO(u);
-      const apex = Math.max(36, Math.abs(by - ay) * .35 + 40);
-      const x = lerp(ax, bx, e), y = lerp(ay, by, e) - Math.sin(Math.PI * u) * apex;
-      const ph = B.cw * 1.25, s = ph / P.h, pw = P.w * s;
-      let sy = 1, sx = 1;
-      const land = (t - pin.ts - .55);
-      if (u >= 1 && land < .5) { const a = land; sy = 1 - .16 * Math.exp(-a / .07) * Math.cos(a * 30); sx = 1 + (1 - sy) * .6; }
-      const fr = u < 1 ? (bx > ax ? 2 : 1) : 0;
-      // its contact shadow on the coin's face
-      c.save(); c.fillStyle = `rgba(${SH}, ${.32 * (1 - Math.sin(Math.PI * u) * .7)})`; c.filter = 'blur(3px)';
-      c.beginPath(); c.ellipse(x + 4, lerp(ay, by, e), B.cw * .22 * (1 - Math.sin(Math.PI * u) * .4), B.cw * .06, 0, 0, Math.PI * 2); c.fill(); c.restore();
-      c.save(); c.translate(x, y); c.scale(sx, sy);
-      c.drawImage(SP.pin, fr * P.w, 0, P.w, P.h, -P.px * s, -P.py * s, pw, ph);
-      c.restore();
-      if (u < 1 || land < .5) busy = true;
-    }
-    if (busy) raf = requestAnimationFrame(draw);
+    // it lands with a squash and a little recoil
+    let sy = 1, sx = 1;
+    if (!h && pin.land < .5) { const a = pin.land; sy = 1 - .16 * Math.exp(-a / .07) * Math.cos(a * 30); sx = 1 + (1 - sy) * .6; }
+    const ph = pinH(), s = ph / P.h, pw = P.w * s;
+    // its contact shadow on the coin's face, fainter and smaller the higher it is
+    c.save(); c.fillStyle = `rgba(${SH}, ${.32 * (1 - up * .75)})`; c.filter = 'blur(3px)';
+    c.beginPath(); c.ellipse(x + 4, floorY, stacks[0].cw * .22 * (1 - up * .45), stacks[0].cw * .06, 0, 0, Math.PI * 2); c.fill(); c.restore();
+    // (dropping in, it comes out of the air rather than out of the canvas's top edge)
+    c.save(); c.translate(x, y); c.scale(sx, sy); if (h && h.drop) c.globalAlpha = smooth(0, .4, h.u);
+    c.drawImage(SP.pin, fr * P.w, 0, P.w, P.h, -P.px * s, -P.py * s, pw, ph);
+    c.restore();
   }
-  const kick = () => { if (!raf) raf = requestAnimationFrame(draw); };
+
+  const kick = loop((dt) => {
+    if (!c || !stacks.length) return false;
+    let busy = false;
+    // the stacks fill, left to right, a coin every 40 ms, once they are first seen (each comes down a little way on to
+    // the one below and rocks)
+    if (seen && !RM && on) {
+      bt += dt;
+      const want = Math.floor(bt / .04);
+      let k = 0;
+      stacks.forEach((s) => {
+        const add = clamp(want - k, 0, s.target);
+        while (s.n < add) s.land(rnd() < .5 ? -1 : 1, .7, s.cw * .3, false);
+        if (s.n < s.target) busy = true;
+        k += s.target;
+      });
+    }
+    for (const s of stacks) if (s.tick(dt)) busy = true;
+    // the pin: it stands on the highest finished step the scroll has reached
+    const done = full(), target = Math.min(asked(), done - 1);
+    if (!pin && done >= 1 && (RM || bt > .3)) {
+      pin = { k: Math.max(0, target), hop: null, land: 9 };
+      if (!RM && on) { const B = standAt(pin.k); pin.hop = { from: { x: B.x, y: Math.max(pinH() * .5, B.y - H * .55) }, u: 0, T: .5, drop: true }; }
+    }
+    if (pin && target >= 0) {
+      if (RM || !on) { pin.k = target; pin.hop = null; pin.land = 9; }
+      else if (!pin.hop && pin.land > .14 && target !== pin.k) {
+        const from = standAt(pin.k), far = Math.abs(target - pin.k);
+        pin.k += Math.sign(target - pin.k);
+        pin.hop = { from, u: 0, T: far > 1 ? .38 : .48, drop: false };
+      }
+    }
+    if (pin && pin.hop) {
+      pin.hop.u += dt / pin.hop.T; busy = true;
+      if (pin.hop.u >= 1) { pin.hop = null; pin.land = 0; }
+    } else if (pin) { pin.land += dt; if (pin.land < .5) busy = true; }
+    if (pin && target >= 0 && target !== pin.k) busy = true;
+    if (busy || dirty) draw();
+    dirty = false;
+    return busy && on;
+  });
+
   ready.then(() => {
     if (!SP.meta) return;
     layout();
-    new IntersectionObserver(([e]) => { if (e.isIntersecting && !seen) { seen = true; bt = now(); setTimeout(() => { built = 1; kick(); }, RM ? 0 : 1300); kick(); } }, { threshold: .35 }).observe(wrap);
-    if (RM) { built = 1; }
-    addEventListener('scroll', () => { if (built) kick(); }, { passive: true });
-    addEventListener('resize', layout);
+    new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on) { dirty = true; kick(); } }, { threshold: 0 }).observe(wrap);
+    new IntersectionObserver(([e]) => { if (e.isIntersecting && !seen) { seen = true; kick(); } }, { threshold: .35 }).observe(wrap);
+    addEventListener('scroll', kick, { passive: true });
+    let rt = 0;
+    addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(layout, 100); });
   });
 })();
 
@@ -566,27 +771,39 @@ const lead = (() => {
   addEventListener('resize', place);
 
   const shOf = (it, n) => $(`.rw-sh .is-${n}`, it);
-  // a thing lands: it falls from above the paper, gathers speed, squashes a hair on contact and settles; its shadow
-  // gathers under it as it comes down
-  function land(el, sh, at, h = 520) {
-    const fall = [{ transform: `translateY(${-h}px)`, opacity: 1 }, { transform: 'translateY(0)', opacity: 1, offset: .62, easing: 'cubic-bezier(.3,0,.2,1)' },
-      { transform: 'translateY(0) scale(1.03, .96)', offset: .74 }, { transform: 'translateY(-3px) scale(.99, 1.01)', offset: .86 }, { transform: 'none', opacity: 1 }];
-    el.animate(fall, { duration: 760, delay: at * 1000, easing: 'cubic-bezier(.55,0,.85,.4)', fill: 'backwards' });
-    if (sh) sh.animate([{ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'none' }], { duration: 520, delay: at * 1000 + 160, easing: 'ease-out', fill: 'backwards' });
+  // a thing lands: it falls from above the top of the screen (never seen hanging in the air while it waits its turn),
+  // gathering speed as a dropped thing does, squashes a hair on contact, recoils and settles; its shadow gathers under
+  // it as it comes down and is full as it touches
+  const FALL = 760, HIT = .62;
+  function land(el, sh, at) {
+    const r = el.getBoundingClientRect();
+    const h = Math.max(320, r.bottom + 60);                             // its own height above the top of the screen
+    const fall = [
+      { transform: `translateY(${-h}px)`, opacity: 0 },
+      { transform: `translateY(${-h}px)`, opacity: 1, offset: .001, easing: 'cubic-bezier(.11, 0, .5, 0)' },
+      { transform: 'translateY(0)', offset: HIT, easing: 'cubic-bezier(.2, .6, .35, 1)' },
+      { transform: 'translateY(0) scale(1.03, .96)', offset: .72, easing: 'ease-out' },
+      { transform: 'translateY(-3px) scale(.99, 1.01)', offset: .85, easing: 'ease-in-out' },
+      { transform: 'none', opacity: 1 }];
+    el.animate(fall, { duration: FALL, delay: at * 1000, fill: 'backwards' });
+    // (the shadow's dark core is meant to be under the thing: it only comes in over the last of the fall)
+    if (sh) sh.animate([{ opacity: 0, transform: 'scale(.7)' }, { opacity: 1, transform: 'none' }], { duration: FALL * HIT * .3, delay: at * 1000 + FALL * HIT * .7, easing: 'cubic-bezier(.5, 0, .9, .6)', fill: 'backwards' });
   }
+  // it touches down on the film's beat (its fall starts that much before)
+  const on = (beat) => Math.max(0, beat - HIT * FALL / 1000);
   function run() {
     if (played) return; played = true;
     if (RM) { liftCloche(true); return; }
     // on the spend film's own beats: its coins land at about 0.45, 0.62 and 0.80 s, the coupe 1.0, the meal under
     // its cloche 1.4, the gift 1.8; the page's land with them, then the cloche lifts
     const [d, m, g] = items;
-    land($('.rw-plinth', d), shOf(d, 'plinth'), .45, 640);
-    land($('.rw-plinth', m), shOf(m, 'plinth'), .62, 640);
-    land($('.rw-plinth', g), shOf(g, 'plinth'), .8, 640);
-    land($('.rw-thing', d), shOf(d, 'drink'), 1.0, 560);
-    land($('.rw-thing', m), shOf(m, 'meal'), 1.4, 560);
-    land($('.rw-cloche', m), shOf(m, 'cloche'), 1.4, 560);
-    land($('.rw-thing', g), shOf(g, 'gift'), 1.8, 560);
+    land($('.rw-plinth', d), shOf(d, 'plinth'), on(.45));
+    land($('.rw-plinth', m), shOf(m, 'plinth'), on(.62));
+    land($('.rw-plinth', g), shOf(g, 'plinth'), on(.8));
+    land($('.rw-thing', d), shOf(d, 'drink'), on(1.0));
+    land($('.rw-thing', m), shOf(m, 'meal'), on(1.4));
+    land($('.rw-cloche', m), shOf(m, 'cloche'), on(1.4));
+    land($('.rw-thing', g), shOf(g, 'gift'), on(1.8));
     items.forEach((it) => it.classList.add('is-on'));
     setTimeout(() => liftCloche(), 2900);
     if (video) {

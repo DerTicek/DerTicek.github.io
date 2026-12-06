@@ -9,10 +9,14 @@
 //               right of the print, so the carpet runs out towards you and to the left, to the headline's side.
 //               Tap the print to see it again.
 //   01 side     each benefit's print turns round as you read (scroll); its back is the venue's side. Tap to turn.
+//               The backs are the Pin Ring's own (js/backs.js, the hero's deck: the film's world as a deep ground,
+//               its pattern, the double frame, the medallion with the foil pin, the wordmark), painted here at the
+//               screen's full density; the foil catches the window's light as a print turns to you.
 //               The offers' tags fall out of the page into a row; the film's Reserved card lands.
 //   03 contact  the Reserved card, for your venue, tilts to the pointer and catches the window's light.
 
 import { cutSrc } from '../../assets/film/cuts.js';
+import { paintBack, paintBackFx, BACK_W } from './backs.js';     // the Pin Ring prints' backs (the hero's; not changed here)
 
 const ASSETS = '../assets/';
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -317,56 +321,172 @@ function canvasFit(cv, w, h) {
 })();
 
 // ================================================================ 01 · the prints turn round
+// Every print here is one of the guest's films; its back is yours, the venue's side, printed as the Pin Ring's prints
+// are (the same deck). Each benefit takes the back of the film's world that says it best:
+const BACKS = [
+  { id: 'venues', title: 'Enhanced marketing', line: 'Events, discounts and unique experiences.' },        // your door
+  { id: 'favourites', title: 'More visibility', line: 'Your venue, shared by the people who love it.' },   // on the map
+  { id: 'points', title: 'Loyal guests', line: 'Repeat visits, rewarded with points.' },                   // the coins
+  { id: 'friends', title: 'Community', line: 'Guests meet, share and plan their nights.' },               // the city
+  { id: 'table', title: 'Real-time booking', line: 'Found and booked in one app.' },                       // the lace
+];
+
+// backs.js paints at its own size (BACK_W x BACK_H, the hero's texture). A card here can be larger on the screen than
+// that, so it is painted k times larger: while it paints, the canvases it makes are k times larger underneath and
+// their drawing is scaled to match (their sizes, transforms, canvas-to-canvas copies and shadows), so the same art
+// comes out at the screen's full density.
+function paintAt(k, fn) {
+  if (k <= 1.01) return fn();
+  const CW = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'width');
+  const CH = Object.getOwnPropertyDescriptor(HTMLCanvasElement.prototype, 'height');
+  const big = new WeakSet();
+  const grow = (cv) => {
+    let w = 300, h = 150;
+    Object.defineProperty(cv, 'width', { configurable: true, get: () => w, set: (v) => { w = v; CW.set.call(cv, Math.round(v * k)); } });
+    Object.defineProperty(cv, 'height', { configurable: true, get: () => h, set: (v) => { h = v; CH.set.call(cv, Math.round(v * k)); } });
+    const get = cv.getContext.bind(cv);
+    cv.getContext = (type, o) => {
+      const g = get(type, o);
+      if (!g || g.__k) return g;
+      g.__k = k;
+      const st = g.setTransform.bind(g), di = g.drawImage.bind(g);
+      g.setTransform = (a, b, c, d, e, f) => st(a * k, b * k, c * k, d * k, e * k, f * k);
+      g.drawImage = (img, ...r) => (r.length === 2 && big.has(img) ? di(img, r[0], r[1], img.width, img.height) : di(img, ...r));
+      ['shadowBlur', 'shadowOffsetX', 'shadowOffsetY'].forEach((p) => {
+        const D = Object.getOwnPropertyDescriptor(CanvasRenderingContext2D.prototype, p);
+        Object.defineProperty(g, p, { configurable: true, get: () => D.get.call(g) / k, set: (v) => D.set.call(g, v * k) });
+      });
+      st(k, 0, 0, k, 0, 0);
+      return g;
+    };
+    big.add(cv);
+    return cv;
+  };
+  const make = Document.prototype.createElement;
+  document.createElement = function (tag, o) { const el = make.call(this, tag, o); return String(tag).toLowerCase() === 'canvas' ? grow(el) : el; };
+  try { return fn(); } finally { delete document.createElement; }
+}
+
 (() => {
   const rows = $$('.bz-row');
   if (!rows.length) return;
-  const st = rows.map((row) => {
+  const st = rows.map((row, i) => {
     const card = $('.bz-card', row), inner = $('.bz-card-in', card), cast = $('.bz-card-cast', card), video = $('video', card);
-    return { row, card, inner, cast, video, flip: 0, flipA: 0, flipFrom: 0, flipT: -9, angle: -1, on: false };
+    return { i, row, card, inner, cast, video, back: $('.bz-face.is-back', card), foil: null, flip: 0, flipA: 0, flipV: 0, angle: -1, on: false };
   });
+
+  // ---- the backs: painted once each, a card or so before it comes into view, one a frame
+  const FONTS = ['500 50px "Red Hat Display"', '500 23px "Red Hat Mono"'];
+  const fontsReady = document.fonts ? Promise.all(FONTS.map((f) => document.fonts.load(f))).then(() => document.fonts.ready).catch(() => {}) : Promise.resolve();
+  let foilURL = null, foilK = 0;
+  const scaleFor = (s) => {
+    const w = s.inner.getBoundingClientRect().width || 300;
+    return clamp(Math.ceil(w * (window.devicePixelRatio || 1) / BACK_W * 4) / 4, 1, 2.25);
+  };
+  // the foil's mask, the same for every back (backs.js's foil map: r pearl, g mint): white where the foil is
+  function foilMask(k) {
+    if (foilURL && foilK >= k) return Promise.resolve(foilURL);
+    const fx = paintAt(k, paintBackFx);
+    const c = document.createElement('canvas'); c.width = fx.width * k; c.height = fx.height * k;
+    const g = c.getContext('2d');
+    g.drawImage(fx, 0, 0);
+    const im = g.getImageData(0, 0, c.width, c.height), d = im.data;
+    for (let p = 0; p < d.length; p += 4) { const a = Math.max(d[p], d[p + 1]); d[p] = d[p + 1] = d[p + 2] = 255; d[p + 3] = a; }
+    g.putImageData(im, 0, 0);
+    return new Promise((res) => c.toBlob((b) => { if (b) { foilURL = URL.createObjectURL(b); foilK = k; } res(foilURL); }, 'image/png'));
+  }
+  const queue = [];
+  let busyPaint = false;
+  function paintNext() {
+    if (busyPaint || !queue.length) return;
+    busyPaint = true;
+    const s = queue.shift();
+    requestAnimationFrame(() => fontsReady.then(() => {
+      try {
+        const B = BACKS[s.i % BACKS.length], k = scaleFor(s);
+        const art = paintAt(k, () => paintBack(B.id, s.i, rows.length, B.title, B.line));
+        const box = document.createElement('div'); box.className = 'bz-art'; box.setAttribute('aria-hidden', 'true');
+        art.className = 'bz-art-c';
+        const foil = document.createElement('i'); foil.className = 'bz-foil';
+        box.append(art, foil);
+        s.back.appendChild(box);
+        s.back.classList.add('has-art');
+        s.foil = foil;
+        foilMask(k).then((u) => { if (u) foil.style.setProperty('--foil', `url(${u})`); });
+        s.angle = -1; kick();
+      } catch (e) { /* the page's own back stays */ }
+      busyPaint = false;
+      setTimeout(paintNext, 30);
+    }));
+  }
+  const near = new IntersectionObserver((es) => es.forEach((e) => {
+    if (!e.isIntersecting) return;
+    near.unobserve(e.target);
+    const s = st.find((q) => q.card === e.target);
+    if (s && !queue.includes(s)) { queue.push(s); paintNext(); }
+  }), { rootMargin: '120% 0px' });
+  st.forEach((s) => near.observe(s.card));
+
+  // ---- turning: the scroll turns each print as you read; a tap (or Enter) turns it by hand, with a little spring as
+  // it comes to rest face on
   st.forEach((s) => {
-    const toggle = () => { s.flipFrom = s.flipA; s.flip = 1 - s.flip; s.flipT = now(); s.card.setAttribute('aria-pressed', String(!!s.flip)); kick(); };
+    const toggle = () => { s.flip = 1 - s.flip; s.card.setAttribute('aria-pressed', String(!!s.flip)); kick(); };
     s.card.addEventListener('click', toggle);
     s.card.addEventListener('keydown', (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
   });
-  let raf = 0;
-  function frame() {
+  let raf = 0, last = 0;
+  function frame(ms) {
     raf = 0;
+    const dt = last ? clamp((ms - last) / 1000, 0, 1 / 20) : 1 / 60;
+    last = ms;
     let busy = false;
     const vh = innerHeight;
     st.forEach((s) => {
+      // the hand's turn: a spring, a little under-damped (half a second over, one small overshoot of about 8 deg, still)
+      if (RM) { s.flipA = s.flip; s.flipV = 0; }
+      else {
+        const w = 9, z = .7;
+        s.flipV += (-(s.flipA - s.flip) * w * w - 2 * z * w * s.flipV) * dt;
+        s.flipA += s.flipV * dt;
+        if (Math.abs(s.flipA - s.flip) < 1e-4 && Math.abs(s.flipV) < 1e-3) { s.flipA = s.flip; s.flipV = 0; } else busy = true;
+      }
       const r = s.inner.getBoundingClientRect();
       if (r.bottom < -200 || r.top > vh + 200) { s.on = false; if (s.video && !s.video.paused) s.video.pause(); return; }
       s.on = true;
       const mid = r.top + r.height / 2;
       // it turns as its middle crosses from 68 % to 34 % of the screen
       const q = RM ? (mid < vh * .5 ? 1 : 0) : easeIO(clamp((vh * .68 - mid) / (vh * .34)));
-      const ft = clamp((now() - s.flipT) / .8);
-      s.flipA = lerp(s.flipFrom, s.flip, RM ? 1 : easeIO(ft));
-      if (ft < 1) busy = true;
       const a = (q + s.flipA) * 180;
-      const lift = Math.sin((a % 180) / 180 * Math.PI);
+      const lift = Math.abs(Math.sin(a * Math.PI / 180));
       if (Math.abs(a - s.angle) > .05) {
         s.angle = a;
         s.inner.style.transform = `translateY(${(-lift * 14).toFixed(1)}px) rotateY(${a.toFixed(2)}deg)`;
         const k = Math.abs(Math.cos(a * Math.PI / 180));
         s.cast.style.transform = `skewX(-46deg) scaleY(${(.9 - lift * .2).toFixed(3)}) scaleX(${(.2 + .8 * k).toFixed(3)})`;
         s.cast.style.opacity = (1 - lift * .4).toFixed(3);
-        s.row.style.setProperty('--turn', ((a % 360) > 90 && (a % 360) < 270 ? 1 : 0));
+        const m = ((a % 360) + 360) % 360;
+        s.row.style.setProperty('--turn', m > 90 && m < 270 ? 1 : 0);
+        // the window's light runs across the back's foil (the pin, its rules, the wordmark) as it turns to face you:
+        // in from the right as it comes off the edge, gone as it lies square
+        if (s.foil) {
+          const face = clamp(1 - Math.abs(m - 180) / 90);           // 0 edge on, 1 square to you
+          s.foil.style.setProperty('--sx', `${(lerp(-40, 140, face)).toFixed(2)}%`);
+          s.foil.style.opacity = (Math.sin(face * Math.PI) * .95 + .05).toFixed(3);
+        }
       }
       // its film plays only while its face is towards you
-      const front = (a % 360) < 90 || (a % 360) > 270;
+      const m = ((a % 360) + 360) % 360, front = m < 90 || m > 270;
       if (s.video) {
         if (front && !RM) { if (!s.video.src) s.video.src = s.video.dataset.src; if (s.video.paused) s.video.play().catch(() => {}); }
         else if (!s.video.paused) s.video.pause();
       }
     });
-    if (busy) raf = requestAnimationFrame(frame);
+    if (busy) raf = requestAnimationFrame(frame); else last = 0;
   }
   const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
   addEventListener('scroll', kick, { passive: true });
   addEventListener('resize', kick);
-  frame();
+  kick();
 })();
 
 // the offers' tags fall out of the page into their row; the film's Reserved card lands on the paper
@@ -379,14 +499,20 @@ function canvasFit(cv, w, h) {
       const rest = getComputedStyle(t).transform;
       t.style.opacity = '';
       if (RM) return;
+      // (6 Dec: they used to drop 340 px straight down through the heading and its text.) Now they are dealt out
+      // of the print along their own row, under the copy: from behind the print's edge, skidding, up on their strings
       const spin = [-38, 26, 52][i % 3];
+      const card = t.closest('.bz-row')?.querySelector('.bz-card')?.getBoundingClientRect(), tr = t.getBoundingClientRect();
+      const left = card && card.left + card.width / 2 < tr.left;
+      const dx = card ? (left ? card.right - 30 - tr.right : card.left + 30 - tr.left) : -260;
       t.animate([
-        { transform: `translateY(-340px) rotate(${spin}deg)`, opacity: 0 },
-        { transform: `translateY(-200px) rotate(${spin * .6}deg)`, opacity: 1, offset: .25 },
-        { transform: rest, offset: .7, easing: 'cubic-bezier(.3,0,.2,1)' },
-        { transform: `${rest} translateY(-5px) rotate(${i % 2 ? 2 : -2}deg)`, offset: .84 },
+        { transform: `translate(${dx.toFixed(0)}px, 26px) rotate(${spin}deg) scale(.82)`, opacity: 0 },
+        { opacity: 1, offset: .16 },
+        { transform: `translate(${(dx * .32).toFixed(0)}px, -10px) rotate(${spin * .35}deg) scale(.97)`, offset: .5 },
+        { transform: rest, offset: .74, easing: 'cubic-bezier(.3,0,.2,1)' },
+        { transform: `${rest} translateY(-4px) rotate(${i % 2 ? 2 : -2}deg)`, offset: .87 },
         { transform: rest },
-      ], { duration: 1100, delay: 120 + i * 170, easing: 'cubic-bezier(.45,0,.8,.5)', fill: 'backwards' });
+      ], { duration: 1050, delay: 120 + i * 150, easing: 'cubic-bezier(.33,0,.6,.6)', fill: 'backwards' });
     });
   }, .6);
   const resv = $('.bz-resv');

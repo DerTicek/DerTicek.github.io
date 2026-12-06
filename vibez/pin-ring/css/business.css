@@ -48,10 +48,11 @@
 .bz-rows { list-style: none; margin: clamp(60px, 9vh, 120px) 0 0; padding: 0; }
 .bz-row {
   display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center;
-  min-height: 88svh; padding: 4vh 0;
+  min-height: 76svh; padding: 4vh 0;   /* (88svh read as a screen of empty paper per benefit, 6 Dec) */
 }
 .bz-card { grid-column: 2 / span 3; grid-row: 1; position: relative; perspective: 1500px; cursor: pointer; border-radius: 14px; outline-offset: 6px; }
-.bz-copy { grid-column: 7 / span 5; grid-row: 1; }
+.bz-copy { grid-column: 7 / span 5; grid-row: 1; position: relative; z-index: 1; }
+.bz-row .bz-card { z-index: 2; }   /* (the offer tags are dealt out from behind the print, 6 Dec) */
 .bz-row:nth-child(even) .bz-card { grid-column: 9 / span 3; }
 .bz-row:nth-child(even) .bz-copy { grid-column: 2 / span 5; }
 .bz-card-in { position: relative; z-index: 1; aspect-ratio: 9 / 16; transform-style: preserve-3d; will-change: transform; }
@@ -80,6 +81,21 @@
 .bz-medal::before { content: ''; position: absolute; inset: 21%; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(251, 248, 242, .22); }
 @keyframes bzRing { to { transform: rotate(360deg); } }
 .bz-back-t { position: relative; z-index: 1; padding: 0 22px 24px; font: 500 clamp(18px, 1.55vw, 24px)/1.08 var(--display); letter-spacing: -.024em; }
+/* (the back above is the page's own, shown until the Pin Ring's back is painted over it, or if it cannot be) */
+/* the Pin Ring's back (js/backs.js, painted by js/business.js at the screen's density). backs.js draws it turned half
+   round, as the hero sees it from the print's top edge; here the print turns about its upright, so it is turned back */
+.bz-face.is-back.has-art { background: #0B3F44; }
+.bz-face.is-back.has-art > :not(.bz-art), .bz-face.is-back.has-art::before, .bz-face.is-back.has-art::after { display: none; }
+.bz-art { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; transform: rotate(180deg); animation: bzArt .5s ease-out both; }
+@keyframes bzArt { from { opacity: 0; } }
+.bz-art-c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* its foil (the pin, the rules, the wordmark: backs.js's foil map as a mask) catches the window's light as it turns */
+.bz-foil {
+  position: absolute; inset: 0; opacity: 0; pointer-events: none; mix-blend-mode: screen;
+  -webkit-mask: var(--foil, linear-gradient(transparent, transparent)) 0 0 / 100% 100% no-repeat;
+  mask: var(--foil, linear-gradient(transparent, transparent)) 0 0 / 100% 100% no-repeat;
+  background: linear-gradient(104deg, rgba(255, 248, 236, 0) 36%, rgba(255, 248, 236, .9) 50%, rgba(255, 248, 236, 0) 64%) var(--sx, -40%) 0 / 250% 100% no-repeat;
+}
 .bz-card-cast {   /* its shadow on the paper: falls right and back; narrows as the print turns edge on */
   position: absolute; z-index: 0; left: 10%; right: -6%; bottom: 0; height: 44%; pointer-events: none;
   background: linear-gradient(to top, rgba(var(--sh), .34), rgba(var(--sh), .1) 55%, rgba(var(--sh), 0) 95%);
@@ -120,7 +136,7 @@
 .bz-tag-band::after {   /* the clay string */
   content: ''; position: absolute; left: 50%; bottom: 52%; width: 1.5px; height: 46px; margin-left: -.75px; background: #B16B53; transform-origin: 50% 100%; transform: rotate(8deg);
 }
-.bz-tag-k { position: absolute; left: 9.4cqw; top: 38%; font: 600 5.8cqw/1 var(--text); letter-spacing: .24em; text-transform: uppercase; color: #007981; }
+.bz-tag-k { position: absolute; left: 9.4cqw; top: 37%; font: 600 7.4cqw/1 var(--text); letter-spacing: .24em; text-transform: uppercase; color: #007981; }
 .bz-tag-n { position: absolute; left: 8.9cqw; right: 6cqw; top: 45%; font: 500 15.5cqw/1.02 var(--display); letter-spacing: -.022em; }
 .bz-tag-n::after { content: ''; position: absolute; left: 0; right: 4cqw; top: calc(100% + 9cqw); border-top: 1px solid rgba(11, 63, 68, .16); }
 
@@ -246,4 +262,6 @@
 
 @media (prefers-reduced-motion: reduce) {
   .bz-medal svg { animation: none; }
+  .bz-art { animation: none; }
+  .bz-foil { display: none; }
 }
