@@ -54,8 +54,14 @@ document.querySelectorAll('.stop').forEach((stop) => {
 // ------------------------------------------------------------------------------------------------ smooth scroll
 let lenis = window.__lenis || null;
 if (!lenis && !reduced && !embed && fine && window.Lenis !== undefined && document.body.dataset.smooth !== 'off') makeLenis();
+function ownScroll(n) {
+  return n.scrollHeight > n.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY);
+}
+window.__ownScroll = ownScroll;
 async function makeLenis() {
-  lenis = new window.Lenis({ lerp: 0.11, wheelMultiplier: 0.95 });
+  // prevent: a box with its own scroll (the help panel's answers and chat, any list that scrolls) keeps the wheel; a
+  // running Lenis would otherwise take it for the page (6 Dec: the help panel would not scroll once a FAQ was open)
+  lenis = new window.Lenis({ lerp: 0.11, wheelMultiplier: 0.95, prevent: ownScroll });
   window.__lenis = lenis;
   lenis.on('scroll', () => window.ScrollTrigger?.update());
   const raf = (t) => { lenis.raf(t); requestAnimationFrame(raf); };

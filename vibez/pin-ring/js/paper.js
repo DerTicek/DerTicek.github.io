@@ -17,7 +17,9 @@ document.querySelectorAll('.stop').forEach((stop) => {
 export function smoothScroll({ reduced, embed }) {
   if (window.__lenis) return window.__lenis;   // (js/site.js made one already)
   if (reduced || embed || !window.Lenis || matchMedia('(pointer: coarse)').matches) return null;
-  const lenis = new window.Lenis({ lerp: 0.11, wheelMultiplier: 0.95 });
+  // a box with its own scroll keeps the wheel (as js/site.js's)
+  const ownScroll = window.__ownScroll || ((n) => n.scrollHeight > n.clientHeight + 1 && /(auto|scroll)/.test(getComputedStyle(n).overflowY));
+  const lenis = new window.Lenis({ lerp: 0.11, wheelMultiplier: 0.95, prevent: ownScroll });
   lenis.on('scroll', ScrollTrigger.update);
   gsap.ticker.add((t) => lenis.raf(t * 1000));
   gsap.ticker.lagSmoothing(0);
