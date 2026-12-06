@@ -2,7 +2,7 @@
    The token's rose room (where the film's coins are), the papers lying on it as the objects they are: covers that are
    their real first pages, the stack of pages under each, the window's light from the upper left and warm shadows to the
    lower right. A paper opens out of its cover into the reader (js/vault.js), which dims the room to the film's night.
-   Mint is the pin only: the headline's stop and the pin standing on the papers. The markup between the vault:
+   Mint is the pin only: the headline's stop. The markup between the vault:
    markers is written by tools/vault/build.py from docs/manifest.toml. */
 
 body.vt-body {
@@ -44,7 +44,7 @@ body.vt-body {
 .vt-note { display: flex; align-items: baseline; gap: 12px; max-width: 30em; margin: clamp(26px, 3vw, 38px) 0 0; font-size: 14px; line-height: 1.5; color: var(--body); }
 .vt-note .vt-tag { flex: none; transform: translateY(-2px); }
 
-/* the still life: three papers on the rose paper, the first on top, the pin standing on it */
+/* the still life: three papers on the rose paper, the first on top */
 .vt-still { grid-column: 7 / span 6; margin: 0; position: relative; }
 .vs-stack { position: relative; width: min(100%, 640px, 52vw); margin: 0 0 0 auto; aspect-ratio: 1 / .96; }
 .vs-doc { position: absolute; display: block; width: 47%; text-decoration: none; color: inherit; transform: rotate(var(--rot)); transform-origin: 50% 60%; -webkit-tap-highlight-color: transparent; }
@@ -126,35 +126,17 @@ body.vt-body {
 .vt-book.is-away .vt-front { visibility: hidden; }
 .vt-book.is-away::after { opacity: 1; }
 
-/* the pin, standing on the top paper */
-.vs-pin { position: absolute; z-index: 6; left: 66.5%; top: 63%; width: 9.5%; aspect-ratio: 226 / 324; pointer-events: auto; cursor: pointer; }
-.vs-pin-im { position: absolute; inset: 0; background: url(../img/token-pages/pin.webp) 0 0 / 600% 200% no-repeat; transform-origin: 50% 96%; }
-.vs-pin-sh { position: absolute; left: -93%; top: 63%; width: 316%; aspect-ratio: 286 / 62; background: url(../img/token-pages/pin-shadow.webp) 0 0 / 100% 100% no-repeat; opacity: .85; mix-blend-mode: multiply; transform-origin: 30% 70%; }
-
-/* dealt onto the paper (js/vault.js adds .is-dealt): each paper falls a short way and settles; then the pin drops */
+/* dealt onto the paper (js/vault.js adds .is-dealt): each paper falls a short way and settles
+   (6 Dec: the film's pin no longer drops on top: half off the paper's edge, with a shadow lit for another place, it read
+   as random) */
 .js .vt-still:not(.is-still) .vs-doc { opacity: 0; transform: translate3d(0, -36px, 0) rotate(calc(var(--rot) + 6deg)) scale(1.03); }
-.js .vt-still:not(.is-still) .vs-pin-im { opacity: 0; transform: translate3d(0, -160%, 0); }
-.js .vt-still:not(.is-still) .vs-pin-sh { opacity: 0; transform: scale(.4); }
 .vt-still.is-dealt .vs-doc { animation: vsDeal .95s var(--land) both; }
 .vt-still.is-dealt .vs-2 { animation-delay: .1s; } .vt-still.is-dealt .vs-1 { animation-delay: .26s; } .vt-still.is-dealt .vs-0 { animation-delay: .44s; }
-.vt-still.is-dealt .vs-pin-im { animation: vsPin .9s cubic-bezier(.3, 0, .2, 1) 1.05s both; }
-.vt-still.is-dealt .vs-pin-sh { animation: vsPinSh .9s cubic-bezier(.3, 0, .2, 1) 1.05s both; }
 @keyframes vsDeal {
   0% { opacity: 0; transform: translate3d(0, -36px, 0) rotate(calc(var(--rot) + 6deg)) scale(1.03); }
   30% { opacity: 1; }
   100% { opacity: 1; transform: rotate(var(--rot)); }
 }
-@keyframes vsPin {
-  0% { opacity: 0; transform: translate3d(0, -160%, 0) scale(.96, 1.04); }
-  12% { opacity: 1; }
-  46% { transform: translate3d(0, 0, 0) scale(.95, 1.06); }
-  58% { transform: translate3d(0, 0, 0) scale(1.14, .84); }
-  74% { transform: translate3d(0, -5%, 0) scale(.97, 1.04); }
-  100% { opacity: 1; transform: none; }
-}
-@keyframes vsPinSh { 0% { opacity: 0; transform: scale(.4); } 46% { opacity: .85; transform: scale(1); } 58% { transform: scale(1.06, 1); } 100% { opacity: .85; transform: none; } }
-.vs-pin.is-boop .vs-pin-im { animation: vsBoop .62s cubic-bezier(.3, 0, .2, 1); }
-@keyframes vsBoop { 0% { transform: none; } 30% { transform: translateY(-16%) scale(.97, 1.03); } 55% { transform: none; } 66% { transform: scale(1.1, .9); } 82% { transform: translateY(-2%); } 100% { transform: none; } }
 
 /* ---------------------------------------------------------------------------------------------------- the desk */
 .vt-desk { padding-top: clamp(80px, 12vh, 160px); padding-bottom: clamp(100px, 14vh, 180px); }
@@ -424,9 +406,8 @@ html.vr-lock, html.vr-lock body { overflow: hidden; }
 
 /* ---------------------------------------------------------------------------------------------------- reduced motion */
 @media (prefers-reduced-motion: reduce) {
-  .js .vt-still:not(.is-still) .vs-doc, .js .vt-still:not(.is-still) .vs-pin-im, .js .vt-still:not(.is-still) .vs-pin-sh { opacity: 1; transform: rotate(var(--rot)); }
-  .js .vt-still:not(.is-still) .vs-pin-im, .js .vt-still:not(.is-still) .vs-pin-sh { transform: none; }
-  .vt-still.is-dealt .vs-doc, .vt-still.is-dealt .vs-pin-im, .vt-still.is-dealt .vs-pin-sh, .vs-pin.is-boop .vs-pin-im { animation: none; }
+  .js .vt-still:not(.is-still) .vs-doc { opacity: 1; transform: rotate(var(--rot)); }
+  .vt-still.is-dealt .vs-doc { animation: none; }
   .vt-book, .vt-front, .vt-cover, .vs-doc, .vt-sheen, .vt-stamp { transition: none !important; }
   .vs-doc:hover .vt-front, .vt-doc.is-hover .vt-front { transform: none !important; }
   .vr.is-opening *, .vr.is-closing *, .vr.is-fading * { animation-duration: .2s !important; animation-delay: 0s !important; }

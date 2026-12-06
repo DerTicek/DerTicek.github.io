@@ -1,7 +1,6 @@
 /* VIBEZ · Paper Studio · the Vault (vault.html): the papers on the desk, and the reader they open into.
 
-   The lead: the first three papers are dealt onto the rose paper one by one, then the pin drops on top (it hops and
-   turns when you point at it). The desk: pointing at a paper lifts it and opens its cover a little on the page under
+   The lead: the first three papers are dealt onto the rose paper one by one. The desk: pointing at a paper lifts it and opens its cover a little on the page under
    it (css); a click opens it. The reader: the cover leaves its place on the desk and flies into the room, which dims to
    the film's night; the pages follow at 2x. Desktops scroll down the pages, zoom (buttons, + and -, ctrl/cmd + wheel,
    a trackpad's pinch) and drag to pan when zoomed; phones swipe from page to page, pinch or double-tap to zoom and pan.
@@ -30,22 +29,6 @@ if (still) {
     const ready = top && !top.complete ? new Promise((r) => { top.addEventListener('load', r, { once: true }); top.addEventListener('error', r, { once: true }); setTimeout(r, 1500); }) : Promise.resolve();
     ready.then(() => requestAnimationFrame(go));
   }
-  // the pin: point at it (or tap it) and it hops and turns once, as on the shop's roof in the film
-  const pin = still.querySelector('.vs-pin'), pim = still.querySelector('.vs-pin-im');
-  let spinning = false;
-  const spin = () => {
-    if (spinning || reduced) return; spinning = true;
-    pin.classList.remove('is-boop'); void pin.offsetWidth; pin.classList.add('is-boop');
-    let f = 0;
-    const step = () => {
-      f++; const k = f % 12;
-      pim.style.backgroundPosition = `${(k % 6) * 20}% ${Math.floor(k / 6) * 100}%`;
-      if (f < 12) setTimeout(step, 42); else { spinning = false; pim.style.backgroundPosition = ''; }
-    };
-    setTimeout(step, 60);
-  };
-  pin?.addEventListener('pointerenter', spin);
-  pin?.addEventListener('click', spin);
 }
 
 // ---------------------------------------------------------------------------------------------------- the desk
