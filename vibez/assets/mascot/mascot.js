@@ -73,8 +73,19 @@ const RISE_HIDDEN = -0.95;
 // drawn outside the circle and so cannot hide it. The line turns with his chest, about the upright through this
 // shoulder, as his body does: a forearm held in the plane of his chest stays in front of it while he turns to look
 // at the panel.)
+// FLANK: and never his flank under the armpit (skin that hangs on the arm less than FLANK[0] and was further than
+// FLANK[1] metres from the upper arm's bone as he was modelled, arms at rest, round past the shoulder joint: the arm's
+// own round, its underside with it, is 8 to 10 cm from the bone, the flank beside it 10 to 15), nor any triangle of
+// skin that touches it, while the arm is low (FLANK_EL: elevation in degrees, from all of it below the first to none of
+// it above the second, the line between let out and not moving smoothly over those triangles in between). Held low and
+// out, as in the offer, the upper arm runs down beside his flank, the posed sleeve takes in the long thin triangles
+// from the armpit down his side, and where they crossed the rim beside the arm's underside they showed as a thin dark
+// spike over the white rim, the white of the rim between it and the arm (until the eighth pass); the flank hangs only
+// half on the arm, so no share of the weights alone tells it from the arm's underside the sleeve is there to fill.
+// Raised, as in the wave and on the phone, those same triangles are the underside of the arm going into the armpit, and
+// without them the arm would narrow at the rim (round five's pinch), so they stay.
 const ARM_SKIN = 0.8, OUT_FROM = 0.3, WINDOW_Z = -0.04;
-const SLEEVE = [0.11, 0.09], SLEEVE_SKIN = 0.2, SLEEVE_R = [0.18, 0.3];
+const SLEEVE = [0.11, 0.09], SLEEVE_SKIN = 0.2, SLEEVE_R = [0.18, 0.3], FLANK = [0.6, 0.1], FLANK_EL = [40, 55];
 const HOLD_R = [0.16, 0.18, 0.14], UP_EASE = 0.05, DOWN_EL = 20;
 
 // ---------------------------------------------------------------------------------------------- springs
@@ -228,7 +239,8 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
       return out;
     };
     g.setAttribute('aFree', new THREE.BufferAttribute(share(/Neck|Head/), 1));
-    g.setAttribute('aArm', new THREE.BufferAttribute(share(/Right(Arm|ForeArm|Hand)/), 1));
+    const arm = share(/Right(Arm|ForeArm|Hand)/);
+    g.setAttribute('aArm', new THREE.BufferAttribute(arm, 1));
     // (the forearm from OUT_FROM of the way down it, and the hand, measured on him as he was modelled)
     holder.updateMatrixWorld(true);
     const joint = (n) => mesh.skeleton.bones.find((b) => b.name.endsWith(n)).getWorldPosition(V3());
@@ -238,31 +250,39 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
       fore[i] = fore[i] >= 0.5 && mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).sub(E).dot(ax) / len2 >= OUT_FROM ? 1 : 0;
     }
     g.setAttribute('aFore', new THREE.BufferAttribute(fore, 1));
+    // (his flank under the armpit: see FLANK. Measured here, on him as he was modelled)
+    const A = joint('RightArm'), ua = joint('RightForeArm').sub(A), ul2 = ua.lengthSq(), flank = new Float32Array(fore.length);
+    for (let i = 0; i < flank.length; i++) {
+      mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).sub(A);
+      const d = v.addScaledVector(ua, -clamp(v.dot(ua) / ul2)).length();
+      flank[i] = arm[i] < FLANK[0] && d > FLANK[1] ? 1 : 0;
+    }
+    g.setAttribute('aFlank', new THREE.BufferAttribute(flank, 1));
   }
 
   // the crop, in screen space: inside the disc's inner circle, or above its centre line for his head and neck. And
   // his right arm's own skin anywhere while that arm is up (uOut for the forearm and the hand, uUp for the rest of
   // the arm: see ARM_SKIN), in front of WINDOW_Z's line (uWin, turned with his chest); and his upper arm as a whole
-// sleeve, its end at the shoulder round (uSA, uSB:
-  // the posed shoulder joint and elbow; uSl: SLEEVE, SLEEVE_SKIN) while uUp is. The gates only change while what they
+  // sleeve, its end at the shoulder round (uSA, uSB: the posed shoulder joint and elbow; uSl: SLEEVE, SLEEVE_SKIN), not
+  // his flank while the arm is low (vFlank, uFl: FLANK, FLANK_EL), while uUp is. The gates only change while what they
   // let out is inside the circle (see rightArm), and his shoulder leans into the opening while the arm is up: nothing
   // appears or goes at once, and what you see of the arm is never cut anywhere but where it passes behind the rim,
   // as his chest does, its underside running on into the circle at its full width. (The arm's share of the skin and
   // the sleeve are read as they fall between the vertices, so the arm's edge at the armpit is a smooth outline, not
   // the mesh's triangles.)
-  const crop = { uHole: { value: new THREE.Vector3(0, 0, 1) }, uCut: { value: 0 }, uCropOn: { value: 1 }, uWin: { value: new THREE.Vector4(0, 0, 1, WINDOW_Z) }, uOut: { value: 0 }, uUp: { value: 0 }, uSA: { value: V3() }, uSB: { value: V3() }, uSl: { value: V3(SLEEVE[0], SLEEVE[1], SLEEVE_SKIN) } };
+  const crop = { uHole: { value: new THREE.Vector3(0, 0, 1) }, uCut: { value: 0 }, uCropOn: { value: 1 }, uWin: { value: new THREE.Vector4(0, 0, 1, WINDOW_Z) }, uOut: { value: 0 }, uUp: { value: 0 }, uSA: { value: V3() }, uSB: { value: V3() }, uSl: { value: V3(SLEEVE[0], SLEEVE[1], SLEEVE_SKIN) }, uFl: { value: 1 } };
   const withCrop = (mat, freeExpr, anchor = '#include <dithering_fragment>', apply = 'gl_FragColor *= a;') => {
     const man = freeExpr === 'vFree';
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, crop);
       if (man) {
         sh.vertexShader = sh.vertexShader
-          .replace('#include <common>', '#include <common>\nattribute float aFree;\nattribute float aArm;\nattribute float aFore;\nvarying float vFree;\nvarying float vArm;\nvarying float vFore;\nvarying float vWz;\nvarying vec3 vWp;')
-          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFree = aFree; vArm = aArm; vFore = aFore;')
+          .replace('#include <common>', '#include <common>\nattribute float aFree;\nattribute float aArm;\nattribute float aFore;\nattribute float aFlank;\nvarying float vFree;\nvarying float vArm;\nvarying float vFore;\nvarying float vFlank;\nvarying float vWz;\nvarying vec3 vWp;')
+          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFree = aFree; vArm = aArm; vFore = aFore; vFlank = aFlank;')
           .replace('#include <project_vertex>', '#include <project_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vWz = vWp.z;');
       }
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nuniform vec3 uHole;\nuniform float uCut;\nuniform float uCropOn;\nuniform vec4 uWin;\nuniform float uOut;\nuniform float uUp;\nuniform vec3 uSA;\nuniform vec3 uSB;\nuniform vec3 uSl;\n${man ? 'varying float vFree;\nvarying float vArm;\nvarying float vFore;\nvarying float vWz;\nvarying vec3 vWp;' : ''}`)
+        .replace('#include <common>', `#include <common>\nuniform vec3 uHole;\nuniform float uCut;\nuniform float uCropOn;\nuniform vec4 uWin;\nuniform float uOut;\nuniform float uUp;\nuniform vec3 uSA;\nuniform vec3 uSB;\nuniform vec3 uSl;\nuniform float uFl;\n${man ? 'varying float vFree;\nvarying float vArm;\nvarying float vFore;\nvarying float vFlank;\nvarying float vWz;\nvarying vec3 vWp;' : ''}`)
         .replace(anchor, `${anchor}
           if (uCropOn > 0.5) {
             float dC = length(gl_FragCoord.xy - uHole.xy);
@@ -272,7 +292,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
             ${man ? `a = max(a, step(${ARM_SKIN.toFixed(3)}, vArm) * step(uWin.w, dot(vWp, uWin.xyz)) * (vFore > 0.5 ? uOut : uUp));
             vec3 sab = uSB - uSA; float st = dot(vWp - uSA, sab) / max(dot(sab, sab), 1e-6);
             float sd = length(vWp - uSA - sab * clamp(st, 0.0, 1.0));
-            a = max(a, uUp * step(uSl.z, vArm) * step(sd, mix(uSl.x, uSl.y, clamp(st, 0.0, 1.0))));` : ''}
+            a = max(a, uUp * step(uSl.z, vArm) * step(vFlank, 1.0 - uFl) * step(sd, mix(uSl.x, uSl.y, clamp(st, 0.0, 1.0))));` : ''}
             if (a <= 0.0) discard;
             ${apply}
           }`);
@@ -485,6 +505,8 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     // the sleeve, filling in as the elbow swings out over the rim (see SLEEVE_R)
     const k = smooth((re - SLEEVE_R[0]) / (SLEEVE_R[1] - SLEEVE_R[0]));
     crop.uSl.value.set(SLEEVE[0] * k, SLEEVE[1] * k, SLEEVE_SKIN);
+    // not his flank while the arm is low (see FLANK_EL)
+    crop.uFl.value = 1 - smooth((G.el.x - FLANK_EL[0]) / (FLANK_EL[1] - FLANK_EL[0]));
     gp.free = false;
   }
 
@@ -870,7 +892,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     advance(dt, step = 1 / 60) { sleep(); for (let t = 0; t < dt - 1e-9; t += step) frame(step); },
     render: () => renderer.render(scene, cam),
     get busy() { return busy(); },
-    _: { THREE, rig, scene, cam, renderer, S, holder, mesh, key, hemi, rim, back, crop, L, G, gp, gSnap, LAG, G_OUT, WINDOW_Z, ARM_SKIN, HOLD_R, pathPose: (g, P) => { const o = {}; for (const c of ACH) o[c] = pathAt(c, clamp(g - LAG[GRP[c]], 0, 3), P); return o; }, MID, A_REST, A_IN, A_WAVE, A_SHOW, A_SHOW_UP, startWave: (o) => { gw = { t0: T, dur: 1.36, hz: 2.05, amp: 12, ...o }; }, raise, lower,
+    _: { THREE, rig, scene, cam, renderer, S, holder, mesh, key, hemi, rim, back, crop, L, G, gp, gSnap, LAG, G_OUT, WINDOW_Z, ARM_SKIN, FLANK, FLANK_EL, HOLD_R, pathPose: (g, P) => { const o = {}; for (const c of ACH) o[c] = pathAt(c, clamp(g - LAG[GRP[c]], 0, 3), P); return o; }, MID, A_REST, A_IN, A_WAVE, A_SHOW, A_SHOW_UP, startWave: (o) => { gw = { t0: T, dur: 1.36, hz: 2.05, amp: 12, ...o }; }, raise, lower,
       // (tests: back under the rim, so enter() plays again)
       rehide: () => { clearCues(); gHome(); state = 'hidden'; S.rise.snap(RISE_HIDDEN); frame(0); } },
     dispose() { sleep(); renderer.dispose(); },
