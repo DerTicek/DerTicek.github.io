@@ -59,6 +59,14 @@
 .tv-beat-b .tv-h { max-width: 7em; }
 .tv-lede { margin-top: 30px; max-width: 27em; }
 .tv-chips { margin-top: 26px; }
+/* a clear patch of sky behind the words: the clouds drift under the copy as you scroll, and their white and soft
+   shadows broke up the lede's line ends (6 Dec, Adrian: "this text is harder to see in front of the clouds"). A soft wash
+   of the paper (--bone) under the lede and the chips, above the clouds; it moves and fades with its beat */
+.tv-beat { position: relative; }
+.tv-beat::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none; left: -12%; right: -26%; top: 38%; bottom: -22%;
+  background: radial-gradient(closest-side, rgb(236 230 217 / .95), rgb(236 230 217 / .82) 52%, rgb(236 230 217 / 0));
+}
 .tv-cue {
   position: absolute; left: var(--gut); bottom: 26px; margin: 0; display: flex; align-items: center; gap: 12px;
   color: var(--q-ink); letter-spacing: .14em; text-transform: uppercase; font-size: 11px;
@@ -217,6 +225,7 @@ body[data-tone="rose"] .tv-cash .link { border-color: rgba(52, 24, 16, .35); }
   .tv-h { max-width: none; }
   .tv-lede { margin-top: 18px; max-width: 34em; }
   .tv-cue { display: none; }
+  .tv-beat::before { display: none; }   /* the copy sits above the clouds here */
 }
 @media (max-width: 760px) {
   .tv-body { --tv-gap: 110px; }
