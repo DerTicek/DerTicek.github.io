@@ -1,0 +1,97 @@
+/* VIBEZ · Paper Studio · the site's iPhones (js/phone3d.js, js/phone3d-gl.js). Load after the page's own CSS.
+   One phone everywhere: the film's (storyboard/tools/v7/devices.py) in modern iPhone proportions, 71.5 x 148.6 mm,
+   a 1.3 mm rounded champagne rim, an even 1.6 mm black bezel, the screen exactly the app's screenshots (644 x 1400).
+   The numbers below are those mm as percentages of the phone's width (W) and height (H):
+     rim 1.8182 %W | 0.8748 %H       screen inset 4.0559 %W | 1.9515 %H       screen 91.888 %W x 96.097 %H
+     body corner 16.503 %W | 7.941 %H, screen corner 14.52 %SW | 6.68 %SH (superellipse, the film's p = 2.7)
+     island 28.49 %W x 4.257 %H, 3.085 %H from the top (it covers the island painted in the screenshots)
+   Before the script runs (and without it) the element itself is the CSS phone; once mounted it is a stage:
+   cast + contact shadows, the CSS shell, the 3D body canvas, and the face (the screen, turned in 3D). */
+
+:is(.ap-phone, .hs-how .screen, [data-phone3d]) {
+  --p3d-band: linear-gradient(152deg, #FBF7EF 0%, #E9E0D2 16%, #C2B6A4 38%, #D9CFBF 55%, #F4EEE4 70%, #B3A792 100%);
+  --p3d-glass: linear-gradient(170deg, #182224 0%, #0B1213 34%, #070C0D 100%);
+  aspect-ratio: 715 / 1486;
+  padding: 1.8182%;
+  border-radius: 12.695% / 6.108%;
+  background: var(--p3d-glass) content-box, var(--p3d-band) border-box;
+  box-shadow: inset 0 0 0 .6px rgba(255, 255, 255, .5), 0 1px 1px rgba(var(--sh), .16), 10px 16px 22px -16px rgba(var(--sh), .55);
+}
+:is(.ap-phone, .hs-how .screen, [data-phone3d])::before { content: none; }    /* the old skewed shadow: the stage has its own */
+/* the island, before the script (the face carries its own after) */
+:is(.ap-phone, .hs-how .screen, [data-phone3d])::after {
+  content: ''; position: absolute; z-index: 2; left: 35.755%; width: 28.49%; top: 3.085%; height: 4.257%; border-radius: 999px;
+  background: radial-gradient(circle at 80.7% 50%, #1D3335 0 4.6%, #0F1B1C 7%, transparent 12%), #040707;
+  pointer-events: none;
+}
+
+/* the screen: the page's own media element, where the phone's glass is */
+:is(.ap-phone, .hs-how .screen, [data-phone3d]) > :is(img, video, picture),
+.p3d .p3d-face > :is(img, video, picture) {
+  position: absolute; margin: 0; left: 4.0559%; right: 4.0559%; top: 1.9515%; bottom: 1.9515%; width: 91.888%; height: 96.097%;
+  object-fit: cover; border-radius: 11.17% / 5.14%; background: #0E2E33; padding: 0;
+}
+/* the venue screen's numbered marks sit on the screen, so they follow its inset */
+.p3d .ap-mark { left: calc(4.0559% + 91.888% * var(--x)); top: calc(1.9515% + 96.097% * var(--y)); }
+
+@supports (corner-shape: superellipse(2)) {
+  :is(.ap-phone, .hs-how .screen, [data-phone3d]), .p3d-shell { border-radius: 16.503% / 7.941%; corner-shape: superellipse(1.433); }
+  :is(.ap-phone, .hs-how .screen, [data-phone3d]) > :is(img, video, picture),
+  .p3d .p3d-face > :is(img, video, picture), .p3d-glare { border-radius: 14.52% / 6.68%; corner-shape: superellipse(1.433); }
+}
+
+/* ---------- mounted: the element becomes the phone's stage ---------- */
+.p3d.p3d {
+  padding: 0; background: none; box-shadow: none; isolation: isolate;
+  perspective: var(--p3d-p, 1800px); perspective-origin: 50% 50%;
+}
+.p3d.p3d::after { content: none; }
+.p3d > .p3d-cast, .p3d > .p3d-contact, .p3d > .p3d-shell, .p3d > .p3d-body, .p3d > .p3d-face { position: absolute; pointer-events: none; }
+
+/* shadows on the paper, as the prints': the cast falls right and back, soft and warm; the contact where it stands */
+.p3d > .p3d-cast {
+  left: 16%; right: -4%; bottom: 0; height: 40%;
+  background: linear-gradient(to top, rgba(var(--sh), .32), rgba(var(--sh), .1) 55%, rgba(var(--sh), 0) 95%);
+  transform-origin: 50% 100%; transform: skewX(-46deg) scaleY(.9);
+  filter: blur(calc(var(--p3d-w, 220px) * .055)); border-radius: 40% 40% 6px 6px; mix-blend-mode: multiply;
+}
+.p3d > .p3d-contact {
+  left: 3%; right: -2%; bottom: -1.3%; height: 2.8%;
+  background: radial-gradient(closest-side, rgba(var(--sh), .55), rgba(var(--sh), 0));
+  filter: blur(1.5px); mix-blend-mode: multiply;
+}
+
+/* the CSS phone, turned with the face: what shows until the 3D body is drawn (and if it never can be) */
+.p3d > .p3d-shell {
+  inset: 0; padding: 1.8182%; border-radius: 12.695% / 6.108%;
+  background: var(--p3d-glass) content-box, var(--p3d-band) border-box;
+  box-shadow: inset 0 0 0 .6px rgba(255, 255, 255, .5);
+  transform-origin: 50% 50%; backface-visibility: hidden;
+}
+/* the 3D body: a canvas a little larger than the phone, so a turned band never clips */
+.p3d > .p3d-body { left: -6%; top: -3%; width: 112%; height: 106%; opacity: 0; transition: opacity .35s var(--ease-out, ease); }
+.p3d.is-live > .p3d-body { opacity: 1; }
+.p3d.is-live > .p3d-shell { opacity: 0; transition: opacity 0s .36s; }
+
+/* the face: the screen and what lives on it, turned by the same pose the body was drawn with */
+.p3d > .p3d-face { inset: 0; z-index: 1; transform-origin: 50% 50%; backface-visibility: hidden; will-change: transform; pointer-events: auto; }
+.p3d-island {
+  position: absolute; z-index: 3; left: 35.755%; width: 28.49%; top: 3.085%; height: 4.257%; border-radius: 999px; pointer-events: none;
+  background: radial-gradient(circle at 80.7% 50%, #1D3335 0 4.6%, #0F1B1C 7%, transparent 12%), #030606;
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .05);
+}
+/* the glass over the screen: the key light's soft reflection (it slides as the phone turns) and a hairline edge */
+.p3d-glare {
+  position: absolute; z-index: 2; left: 4.0559%; right: 4.0559%; top: 1.9515%; bottom: 1.9515%;
+  border-radius: 11.17% / 5.14%; overflow: hidden; pointer-events: none;
+  box-shadow: inset 0 0 0 .5px rgba(255, 255, 255, .07);
+}
+.p3d-glare > i {
+  position: absolute; inset: -70% -90%; mix-blend-mode: screen; will-change: transform;
+  background: linear-gradient(112deg, rgba(255, 249, 238, 0) 34%, rgba(255, 249, 238, .15) 43%, rgba(255, 249, 238, .05) 49.5%,
+    rgba(255, 249, 238, 0) 55%, rgba(255, 249, 238, 0) 60%, rgba(255, 249, 238, .06) 64%, rgba(255, 249, 238, 0) 69%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .p3d > .p3d-body, .p3d.is-live > .p3d-shell { transition: none; }
+}

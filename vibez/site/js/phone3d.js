@@ -1,0 +1,272 @@
+// VIBEZ · Paper Studio · the site's iPhones: one shared phone, the film's own, in real 3D.
+//
+// Every phone on the site (not the Pin Ring's, not the footer's end card) is the same object: the film's phone
+// (storyboard/tools/v7/devices.py) in modern iPhone proportions. It is built from three layers on the phone's own
+// element, which keeps its place and size in the section:
+//   .p3d-shell   the phone drawn in CSS (champagne band, black glass): what shows before the 3D is ready, without
+//                WebGL, and in reduced data; it matches the 3D's rest pose so the hand-over is invisible
+//   .p3d-body    a 2D canvas the shared studio (js/phone3d-gl.js: ONE WebGL context for the whole page) draws the
+//                3D body into: the band and its rims with real reflections, the glass, the side buttons
+//   .p3d-face    the screen: the page's own media element (img/video, untouched, whatever the films put there) and
+//                anything else that lived on the phone (the venue screen's numbered marks), plus the island and the
+//                glass's sheen; turned in CSS 3D by exactly the pose the canvas was drawn with, so it stays as
+//                crisp as the page and never needs a texture upload
+// The pose answers each place gently: a page-wide camera (a phone below the middle of the screen shows its top
+// edge, one to the right its left band), a lean toward a fine pointer, and per place:
+//   stand     (default) the above
+//   reel      the sideways reel of screens: the turn follows the phone across the screen, like a carousel
+//   specimen  the labelled venue screen: the phone holds still (its marks and hairlines stay true), the studio's
+//             light moves round it instead
+//   drop      the four steps on the home page: as a screen drops into place it rocks once on its base
+// Off screen nothing runs; the loop parks when every phone has settled; reduced motion: the rest pose, still.
+// Hooks: window.__phones (the list), ?nophone3d keeps the CSS phones.
+
+const ASPECT = 0.715 / 1.486;                                   // G.W / G.H in phone3d-gl.js
+const REST = { rx: 0.035, ry: 0.1 };                            // a hair from above, the lit left band just showing
+const PLACES = [                                                // where the phones are, and how each moves
+  { sel: '.ap-info-phone', mode: 'specimen' },
+  { sel: '.ap-sc .ap-phone', mode: 'reel' },
+  { sel: '.hs-how .stops .screen', mode: 'drop' },
+  { sel: '.ap-phone', mode: 'stand' },
+  { sel: '[data-phone3d]', mode: null },                       // data-phone3d="stand|reel|specimen|drop"
+];
+
+const q = new URLSearchParams(location.search);
+const reducedMQ = matchMedia('(prefers-reduced-motion: reduce)');
+const fineMQ = matchMedia('(hover: hover) and (pointer: fine)');
+const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+const phones = [];
+let studio = null, studioP = null, raf = 0, last = 0, losses = 0;
+let px = null, py = null;                                       // the pointer (fine pointers only), null when away
+
+function mount(el, mode) {
+  if (el.__p3d) return;
+  const p = { el, mode, vis: false, near: false, live: false, w: 0, h: 0, cw: 0, ch: 0, dw: 0, dh: 0, P: 0,
+    x: { rx: REST.rx, ry: REST.ry, ex: 0, ey: 0 }, v: { rx: 0, ry: 0, ex: 0, ey: 0 }, drawn: null, kick: 0 };
+  el.__p3d = p;
+  el.classList.add('p3d');
+  el.dataset.p3d = mode;
+  const face = document.createElement('div');
+  face.className = 'p3d-face';
+  while (el.firstChild) face.appendChild(el.firstChild);        // the screen's own element(s), moved, not copied
+  const isl = document.createElement('span'); isl.className = 'p3d-island'; isl.setAttribute('aria-hidden', 'true');
+  const glare = document.createElement('span'); glare.className = 'p3d-glare'; glare.setAttribute('aria-hidden', 'true');
+  const sheen = document.createElement('i'); glare.append(sheen);
+  face.append(isl, glare);
+  const mk = (tag, cls) => { const e = document.createElement(tag); e.className = cls; e.setAttribute('aria-hidden', 'true'); return e; };
+  const cast = mk('span', 'p3d-cast'), contact = mk('span', 'p3d-contact'), shell = mk('span', 'p3d-shell'), cv = mk('canvas', 'p3d-body');
+  el.append(cast, contact, shell, cv, face);
+  Object.assign(p, { face, sheen, shell, cv, ctx: null });
+  measure(p);
+  pose(p, true);
+  apply(p);
+  phones.push(p);
+  return p;
+}
+
+// sizes: the element's layout box (transforms aside), the canvas's CSS and device size, the CSS perspective
+function measure(p, dw, dh) {
+  const w = p.el.offsetWidth, h = p.el.offsetHeight;
+  if (!w || !h) return;
+  p.w = w; p.h = h;
+  p.cw = p.cv.offsetWidth || w * 1.12; p.ch = p.cv.offsetHeight || h * 1.06;
+  const dpr = devicePixelRatio || 1;
+  if (dw) { p.devW = dw; p.devH = dh; }                         // the canvas's exact device px (ResizeObserver), kept
+  let DW = p.devW || Math.round(p.cw * dpr), DH = p.devH || Math.round(p.ch * dpr);
+  const cap = 1.7e6;                                            // device px per phone canvas, at most
+  if (DW * DH > cap) { const s = Math.sqrt(cap / (DW * DH)); DW = Math.round(DW * s); DH = Math.round(DH * s); }
+  if (DW !== p.dw || DH !== p.dh) { p.dw = p.cv.width = DW; p.dh = p.cv.height = DH; p.drawn = null; }
+  p.P = Math.round(h * 3.1);                                    // a long lens: the face barely foreshortens
+  p.el.style.setProperty('--p3d-p', `${p.P}px`);
+  p.el.style.setProperty('--p3d-w', `${w}px`);
+}
+
+// the pose each phone is heading for, from where it is on the screen, the pointer and its place
+function target(p) {
+  if (p.force) return { ...p.force };
+  const t = { rx: REST.rx, ry: REST.ry, ex: 0, ey: 0 };
+  if (reducedMQ.matches) return t;
+  const r = where(p);
+  if (!r.width) return t;
+  const vw = innerWidth, vh = innerHeight;
+  const dx = clamp((r.left + r.width / 2 - vw / 2) / vw, -0.8, 0.8);
+  const dy = clamp((r.top + r.height / 2 - vh / 2) / vh, -0.8, 0.8);
+  let lx = 0, ly = 0;                                           // the lean toward the pointer (-1..1 over a phone's reach)
+  if (px !== null && fineMQ.matches) {
+    const reach = Math.max(420, r.width * 2.4);
+    lx = clamp((px - (r.left + r.width / 2)) / reach, -1, 1);
+    ly = clamp((py - (r.top + r.height / 2)) / reach, -1, 1);
+  }
+  if (p.mode === 'specimen') {                                  // holds still; the light comes round it
+    t.ex = lx * 0.55 + dx * 0.4;
+    t.ey = ly * 0.22 - dy * 0.3;
+    return t;
+  }
+  const k = p.mode === 'reel' ? { x: 0.62, y: 0.14, lx: 0.12, ly: 0.06 } : { x: 0.3, y: 0.24, lx: 0.16, ly: 0.09 };
+  t.ry = REST.ry + dx * k.x + lx * k.lx;
+  t.rx = REST.rx + dy * k.y + ly * k.ly;
+  return t;
+}
+
+// where the phone is on the screen. The reel moves sideways under a held section, so it is read every frame; the
+// others move only with the page, so their place on the page is kept and the scroll subtracted (no layout reads
+// in the middle of other scripts' frames), refreshed every half second and whenever sizes change
+function where(p) {
+  if (p.mode === 'reel' || !p.box || ++p.boxAge > 30) {
+    const r = p.el.getBoundingClientRect();
+    p.box = { x: r.left + scrollX, y: r.top + scrollY, w: r.width, h: r.height }; p.boxAge = 0;
+    return r;
+  }
+  return { left: p.box.x - scrollX, top: p.box.y - scrollY, width: p.box.w, height: p.box.h };
+}
+
+// springs (per axis): a = w^2 (target - x) - 2 z w v
+const OM = 2 * Math.PI * 1.15, ZE = 0.86;
+function pose(p, snap, dt = 0) {
+  const t = target(p);
+  let moving = false;
+  for (const a of ['rx', 'ry', 'ex', 'ey']) {
+    if (snap) { p.x[a] = t[a]; p.v[a] = 0; continue; }
+    const acc = OM * OM * (t[a] - p.x[a]) - 2 * ZE * OM * p.v[a];
+    p.v[a] += acc * dt; p.x[a] += p.v[a] * dt;
+    if (Math.abs(t[a] - p.x[a]) > 2e-5 || Math.abs(p.v[a]) > 4e-4) moving = true;
+    else { p.x[a] = t[a]; p.v[a] = 0; }
+  }
+  return moving;
+}
+
+// the face (CSS 3D) and the glass's sheen follow the pose; the body is drawn with the same numbers
+function apply(p) {
+  const { rx, ry, ex, ey } = p.x;
+  const tf = `rotateY(${ry.toFixed(5)}rad) rotateX(${(-rx).toFixed(5)}rad)`;
+  p.face.style.transform = tf;
+  if (!p.live) p.shell.style.transform = tf;
+  // the sheen is the key light's reflection: it slides across the glass twice as fast as the glass turns
+  const sx = (ry - REST.ry) * 2 + ex, sy = (rx - REST.rx) * 2 - ey;
+  p.sheen.style.transform = `translate3d(${(sx * 38).toFixed(2)}%, ${(sy * 30).toFixed(2)}%, 0)`;
+}
+
+function draw(p) {
+  if (!studio || studio.lost) return;
+  if (!p.dw) measure(p);                                        // released far away, or never sized: size it now
+  if (!p.dw) return;
+  const d = p.drawn, x = p.x;
+  if (d && Math.abs(d.rx - x.rx) + Math.abs(d.ry - x.ry) + Math.abs(d.ex - x.ex) + Math.abs(d.ey - x.ey) < 1.5e-5) return;
+  if (!p.ctx) p.ctx = p.cv.getContext('2d');
+  stats.draws++;
+  studio.draw({ ctx: p.ctx, w: p.dw, h: p.dh, cw: p.cw, ch: p.ch, ew: p.w, P: p.P, rx: x.rx, ry: x.ry, ex: x.ex, ey: x.ey });
+  p.drawn = { ...x };
+  if (!p.live) {
+    p.live = true;
+    requestAnimationFrame(() => p.el.classList.add('is-live'));
+  }
+}
+
+const stats = { ticks: 0, draws: 0, ms: 0, max: 0 };
+function tick(now) {
+  raf = 0;
+  const t0 = performance.now();
+  const dt = Math.min(0.05, last ? (now - last) / 1000 : 1 / 60);
+  last = now;
+  let busy = false;
+  if (studio) {                                                  // the shared buffer fits the phones near the screen
+    let W = 0, H = 0;
+    for (const p of phones) if (p.near && p.dw) { W = Math.max(W, p.dw); H = Math.max(H, p.dh); }
+    studio.fit(W, H);
+  }
+  for (const p of phones) {
+    if (!p.vis) continue;
+    if (p.kick) { p.v.rx += p.kick; p.kick = 0; }
+    const m = pose(p, reducedMQ.matches, dt);
+    apply(p);
+    draw(p);
+    busy ||= m;
+  }
+  const ms = performance.now() - t0;
+  stats.ticks++; stats.ms += ms; if (ms > stats.max) stats.max = ms;
+  if (busy) wake(); else last = 0;
+}
+function wake() { if (!raf) raf = requestAnimationFrame(tick); }
+
+// the studio: made once, when the first phone comes near (three.js is fetched then, not with the page)
+function needStudio() {
+  if (studio || studioP || q.has('nophone3d')) return;
+  studioP = import('./phone3d-gl.js').then(({ createStudio }) => {
+    try {
+      studio = createStudio({ onLost: lost });
+    } catch (e) { console.warn('[phone3d] no WebGL: the CSS phones stay', e); return; }
+    for (const p of phones) if (p.near) { pose(p, true); apply(p); draw(p); }
+  }).catch((e) => console.warn('[phone3d]', e));
+}
+function lost() {                                               // the context went: the CSS phones, then (twice at most) a new one
+  for (const p of phones) { p.live = false; p.drawn = null; p.el.classList.remove('is-live'); }
+  studio = null;
+  if (++losses <= 2) { studioP = null; setTimeout(() => { if (phones.some((p) => p.near)) needStudio(); }, 1500); }
+  wake();
+}
+// a phone far off the screen gives its canvas back (GPU memory on phones); it is drawn again on the way in
+function release(p) {
+  if (!p.dw) return;
+  p.cv.width = p.cv.height = 0; p.dw = p.dh = 0;
+  p.live = false; p.drawn = null; p.el.classList.remove('is-live');
+}
+
+function init() {
+  const found = new Map();
+  for (const pl of PLACES) {
+    document.querySelectorAll(pl.sel).forEach((el) => {
+      if (!found.has(el)) found.set(el, pl.mode || (['stand', 'reel', 'specimen', 'drop'].includes(el.dataset.phone3d) ? el.dataset.phone3d : 'stand'));
+    });
+  }
+  if (!found.size) return;
+  found.forEach((mode, el) => mount(el, mode));
+
+  const near = new IntersectionObserver((es) => es.forEach((e) => {
+    const p = e.target.__p3d; p.near = e.isIntersecting; p.box = null;
+    if (p.near) { needStudio(); if (studio) { measure(p); pose(p, true); apply(p); draw(p); } }
+  }), { rootMargin: '700px 0px 700px 0px' });
+  const far = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) release(e.target.__p3d); }),
+    { rootMargin: '2400px 0px 2400px 0px' });
+  const seen = new IntersectionObserver((es) => es.forEach((e) => {
+    const p = e.target.__p3d; p.vis = e.isIntersecting;
+    if (p.vis) wake();
+  }), { rootMargin: '80px 0px 80px 0px' });
+  const ro = new ResizeObserver((es) => es.forEach((e) => {
+    const p = (e.target.__p3d || e.target.parentElement.__p3d);
+    if (!p) return;
+    const dp = e.devicePixelContentBoxSize?.[0];
+    if (e.target === p.cv && dp) measure(p, dp.inlineSize, dp.blockSize); else measure(p);
+    p.drawn = null; p.box = null;
+    if (p.near) { apply(p); draw(p); }
+    if (p.vis) wake();
+  }));
+  for (const p of phones) {
+    near.observe(p.el); seen.observe(p.el); far.observe(p.el);
+    try { ro.observe(p.cv, { box: 'device-pixel-content-box' }); } catch { ro.observe(p.cv); }
+    // the home page's steps: when a screen drops into place (its step turns .is-on) it rocks once on its base
+    if (p.mode === 'drop') {
+      const li = p.el.closest('li');
+      if (li) {
+        let on = li.classList.contains('is-on');
+        new MutationObserver(() => {
+          const now = li.classList.contains('is-on');
+          if (now && !on && !reducedMQ.matches) { p.kick = -1.6; p.box = null; wake(); }
+          on = now;
+        }).observe(li, { attributes: true, attributeFilter: ['class'] });
+      }
+    }
+  }
+
+  addEventListener('scroll', wake, { passive: true, capture: true });   // the page, and the reel's own swipe
+  addEventListener('resize', () => { for (const p of phones) p.box = null; wake(); }, { passive: true });
+  addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse' || e.pointerType === 'pen') { px = e.clientX; py = e.clientY; wake(); } }, { passive: true });
+  document.addEventListener('mouseout', (e) => { if (!e.relatedTarget) { px = py = null; wake(); } }, { passive: true });
+  addEventListener('blur', () => { px = py = null; wake(); });
+  reducedMQ.addEventListener?.('change', () => { for (const p of phones) { pose(p, true); apply(p); p.drawn = null; draw(p); } });
+  window.__phones = phones;
+  // test hook: __phone3d.hold(i, {rx, ry, ex, ey}) holds phone i in a pose (null lets it go)
+  window.__phone3d = { phones, stats, get studio() { return studio; }, hold(i, f) { const p = phones[i]; p.force = f && { rx: REST.rx, ry: REST.ry, ex: 0, ey: 0, ...f }; wake(); } };
+}
+
+if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+else init();
