@@ -699,7 +699,7 @@ const grounds = [
   { el: document.querySelector('.hs-cities'), c: BONE },
   { el: document.querySelector('.hs-moment'), c: BONE },
   { el: document.querySelector('.hs-join'), c: rgb('#076D72') },
-].filter((g) => g.el);
+].filter((g) => g.el && !root.classList.contains('hero-only'));   // index.html?hero: the hero's own paper runs on below it
 let groundKey = '';
 function paintGround(y) {
   const room = window.__ring?.room;

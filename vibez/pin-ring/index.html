@@ -16,6 +16,12 @@
 <link rel="stylesheet" href="css/home-story.css">
 <link rel="stylesheet" href="css/phone3d.css">   <!-- the iPhones: one shared 3D phone (js/phone3d.js) -->
 <link rel="modulepreload" href="../assets/vendor/three.module.min.js">
+<!-- ?hero (index.html?hero): the hero alone, then a screen of empty paper to scroll into; for showing the hero by itself -->
+<script>/[?&]hero(&|=|$)/.test(location.search)&&document.documentElement.classList.add('hero-only')</script>
+<style>
+.hero-only #main > :not(.hero), .hero-only #site-foot { display: none !important; }
+.hero-only #main::after { content: ''; display: block; height: 100vh; height: 100svh; }
+</style>
 <meta name="robots" content="noindex, nofollow">
 <meta property="og:title" content="VIBEZ · Own your night">
 <meta property="og:description" content="The films stand in a ring on the paper; the VIBEZ pin drops, the ring unrolls and the pin opens one film at a time.">
