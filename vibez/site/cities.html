@@ -119,9 +119,11 @@
 
 <main id="main" data-page="cities">
 
-  <!-- 00 · One long strip of paper, walked sideways as the page scrolls: the intro, then each city as a still life in
-       the film's own clay (tools/cities_models.py), its pieces landing as you arrive; then the next page of the world,
-       still empty. js/cities.js. -->
+  <!-- 00 · One long strip of paper, walked sideways as the page scrolls: the intro, then each city as an architect's
+       model in the film's own clay (S15's city tile; tools/cities3d builds and bakes them in Blender with the film's kit),
+       drawn live by js/cities3d.js and building itself as you arrive; then the next city's tile, still empty, the pin
+       hovering over it. js/cities.js. The posters are the same models rendered by Cycles: the still page (reduced
+       motion, no WebGL, no script). -->
   <section class="ct-lead" aria-label="The cities">
     <div class="ct-pin">
       <div class="ct-track">
@@ -142,40 +144,44 @@
 
         <article class="ct-panel ct-city" id="london" data-city="london" aria-labelledby="ct-london">
           <h2 class="ct-name" id="ct-london">London</h2>
-          <div class="ct-life" data-city="london" role="img" aria-label="London as a still life in clay: the clock tower with its hands at nine, the Eye turning, a terracotta double-decker bus"></div>
+          <div class="ct-life" data-city="london" role="img" aria-label="London as an architect's model in clay: the Elizabeth Tower with its hands at nine, the Palace of Westminster and Victoria Tower, Westminster Abbey, the Eye turning on the South Bank, a terracotta bus crossing Westminster Bridge over the Thames">
+            <img class="ct-poster" data-src="img/cities3d/london-poster.webp" alt="" loading="lazy" decoding="async"><noscript><img class="ct-poster" src="img/cities3d/london-poster.webp" alt=""></noscript>
+          </div>
           <div class="ct-copy">
             <p class="ct-n mono"><span>01</span> / 03</p>
-            <p class="ct-fact"><span class="ct-num">1,000</span> <span class="ct-unit">locations at your fingertips<span class="stop">.</span></span></p>
+            <p class="ct-fact"><span class="ct-num" data-to="1000">1,000</span> <span class="ct-unit">locations at your fingertips<span class="stop">.</span></span></p>
             <p class="t-body ct-line">From iconic landmarks to trendy neighbourhoods, London comes alive with VIBEZ. Find your place in the city that never stops moving.</p>
           </div>
         </article>
 
         <article class="ct-panel ct-city" id="dubai" data-city="dubai" aria-labelledby="ct-dubai">
           <h2 class="ct-name" id="ct-dubai">Dubai</h2>
-          <div class="ct-life" data-city="dubai" role="img" aria-label="Dubai as a still life in clay: the stepped tower, the sail on its island, two palms, low sand dunes"></div>
+          <div class="ct-life" data-city="dubai" role="img" aria-label="Dubai as an architect's model in clay: the Burj Khalifa rising over Downtown and its fountain lake, the Museum of the Future, the Burj Al Arab on its island, palms along the beach, a dhow on the Gulf, dunes where the city ends">
+            <img class="ct-poster" data-src="img/cities3d/dubai-poster.webp" alt="" loading="lazy" decoding="async"><noscript><img class="ct-poster" src="img/cities3d/dubai-poster.webp" alt=""></noscript>
+          </div>
           <div class="ct-copy">
             <p class="ct-n mono"><span>02</span> / 03</p>
-            <p class="ct-fact"><span class="ct-pre">Access over</span> <span class="ct-num">500</span> <span class="ct-unit">locations<span class="stop">.</span></span></p>
+            <p class="ct-fact"><span class="ct-pre">Access over</span> <span class="ct-num" data-to="500">500</span> <span class="ct-unit">locations<span class="stop">.</span></span></p>
             <p class="t-body ct-line">Discover Dubai like never before, from vibrant nightlife to hidden gems across the city. With VIBEZ, every moment here turns into an experience.</p>
           </div>
         </article>
 
         <article class="ct-panel ct-city" id="istanbul" data-city="istanbul" aria-labelledby="ct-istanbul">
           <h2 class="ct-name" id="ct-istanbul">Istanbul</h2>
-          <div class="ct-life" data-city="istanbul" role="img" aria-label="Istanbul as a still life in clay: a domed mosque with four minarets, Galata Tower, a ferry crossing a ribbon of teal water"></div>
+          <div class="ct-life" data-city="istanbul" role="img" aria-label="Istanbul as an architect's model in clay: the Blue Mosque's cascade of domes and six minarets, Galata Tower on its hill, the Galata Bridge with fishermen, a ferry crossing the Golden Horn, the Maiden's Tower on its rock, gulls">
+            <img class="ct-poster" data-src="img/cities3d/istanbul-poster.webp" alt="" loading="lazy" decoding="async"><noscript><img class="ct-poster" src="img/cities3d/istanbul-poster.webp" alt=""></noscript>
+          </div>
           <div class="ct-copy">
             <p class="ct-n mono"><span>03</span> / 03</p>
-            <p class="ct-fact"><span class="ct-pre">Over</span> <span class="ct-num">2,000</span> <span class="ct-unit">locations, through our partners<span class="stop">.</span></span></p>
+            <p class="ct-fact"><span class="ct-pre">Over</span> <span class="ct-num" data-to="2000">2,000</span> <span class="ct-unit">locations, through our partners<span class="stop">.</span></span></p>
             <p class="t-body ct-line">Istanbul is where cultures meet, and VIBEZ connects you with thousands of locals to explore, enjoy and share with friends.</p>
           </div>
         </article>
 
-        <article class="ct-panel ct-world" id="worldwide" aria-labelledby="ct-world">
+        <article class="ct-panel ct-city ct-world" id="worldwide" data-city="next" aria-labelledby="ct-world">
           <h2 class="ct-name ct-name-w" id="ct-world">Worldwide<span class="stop">.</span></h2>
-          <div class="ct-plot" aria-hidden="true">
-            <span class="ct-foot"></span>
-            <span class="ct-wpin"><img src="img/travel/cities/pin-pin.webp" alt="" width="360" height="520" loading="lazy" decoding="async"></span>
-            <span class="ct-wpin-sh"></span>
+          <div class="ct-life" data-city="next" role="img" aria-label="The next city's tile, still empty: survey stakes on a blank plot, the VIBEZ pin hovering over it">
+            <img class="ct-poster" data-src="img/cities3d/next-poster.webp" alt="" loading="lazy" decoding="async"><noscript><img class="ct-poster" src="img/cities3d/next-poster.webp" alt=""></noscript>
           </div>
           <div class="ct-copy">
             <p class="ct-n mono">Next</p>
@@ -185,6 +191,9 @@
           </div>
         </article>
       </div>
+
+      <!-- the model cities, drawn live over the strip (js/cities3d.js) -->
+      <canvas class="ct-gl" aria-hidden="true"></canvas>
 
       <!-- where you are on the strip: the pin's dot walks along it -->
       <nav class="ct-rail" aria-label="Cities">
