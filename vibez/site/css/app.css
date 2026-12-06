@@ -311,15 +311,7 @@
 .ap-ob-tag.is-on span { background: var(--teal); color: #fff; }
 .ap-ob.is-behind { z-index: -1; }
 
-/* 05 · favourites and lists */
-.ap-fav { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center; }
-.ap-fav .ap-feat-head { grid-column: 1 / span 5; }
-.ap-fav-stage { grid-column: 7 / span 6; position: relative; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: end; }
-.ap-fav-film { grid-column: 1 / span 4; grid-row: 1; margin: 0; }
-.ap-fav-phone { grid-column: 4 / span 3; grid-row: 1; width: 82%; justify-self: end; margin-bottom: -10%; z-index: 2; }
-.ap-fav-list { grid-column: 1 / span 6; list-style: none; margin: clamp(56px, 6vw, 90px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: var(--col-gap); }
-.ap-fav-list li { border-top: 1px solid var(--rule); padding-top: 14px; font: 500 clamp(16px, 1.25vw, 19px)/1.2 var(--display); letter-spacing: -.016em; color: var(--teal-ink); }
-.ap-fav-list .mono { display: block; margin-bottom: 8px; color: var(--q-ink); font-weight: 400; }
+/* 05 · favourites and lists: css/app-favourites.css (its own section, .ap-favs) */
 
 /* the app, screen by screen: a reel of phones standing on the paper, pulled sideways by the scroll */
 .ap-screens { position: relative; margin-top: clamp(90px, 12vh, 160px); }
@@ -483,9 +475,6 @@
   .ap-ob-guitar { width: 26px; margin: -80px 0 0 -13px; }
   .ap-ob-palm { width: 56px; margin: -75px 0 0 -28px; }
 
-  .ap-fav-list { grid-template-columns: 1fr; row-gap: 0; margin-top: 70px; }
-  .ap-fav-list li { padding: 14px 0; display: flex; gap: 14px; align-items: baseline; }
-  .ap-fav-list .mono { width: 4em; margin: 0; }
 
   .ap-screens { margin-top: 120px; }
   .ap-screens-pin { position: relative; min-height: 0; padding: 0; }

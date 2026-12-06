@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/phone3d.css">   <!-- the iPhones: one shared 3D phone (js/phone3d.js) -->
+<link rel="stylesheet" href="css/app-favourites.css">
 <meta name="robots" content="noindex, nofollow">
 </head>
 <body class="ap-body" data-mast-tone="dark">
@@ -314,23 +315,45 @@
     </div>
   </section>
 
-  <!-- feature 05 · favourites and lists -->
-  <section class="ap-feat ap-fav wrap" aria-labelledby="ap-f05-h">
-    <div class="ap-feat-head">
+  <!-- feature 05 · favourites and lists: the film's S11 map on the paper; the tips land on it, pinned where they were
+       written, and the list fills (js/app-favourites.js, css/app-favourites.css; the favs agent, 6 Dec) -->
+  <section class="ap-favs" id="favourites" aria-labelledby="ap-f05-h">
+    <div class="ap-favs-head">
       <p class="ap-fno mono"><span>Feature 05</span><span class="ap-fno-p">Clarity</span></p>
       <h2 class="t-2 ap-rv" id="ap-f05-h">Find new favourites<span class="stop">.</span> <span class="lo">Keep them close.</span></h2>
       <p class="t-body ap-feat-text">Make your own profile, save your favourite places and make lists by genre or city, so the places you love are a tap away. With tips from people who’ve been there.</p>
     </div>
-    <div class="ap-fav-stage">
-      <figure class="ap-fav-film">
-        <div class="plate"><div class="print"><video class="ap-v" muted loop playsinline preload="none" poster="../assets/film/posters/favourites.jpg" data-src="../assets/film/loops/favourites.mp4" aria-label="From the VIBEZ film: a paper map with mint pins, and postcards with tips from people who have been there"></video></div><span class="cast"></span><span class="contact"></span></div>
-      </figure>
-      <div class="ap-phone ap-fav-phone"><img src="../assets/img/app/scr-home-clean.jpg" alt="The VIBEZ app's home: what's important and what's soon, with a quick menu for My Tickets, Favourites, Profile and Messages" width="644" height="1400" loading="lazy" decoding="async"></div>
-      <ul class="ap-fav-list">
-        <li><span class="mono">Save</span>Your favourite places</li>
-        <li><span class="mono">Sort</span>Lists by genre or city</li>
-        <li><span class="mono">Share</span>Your profile, your feed</li>
-      </ul>
+    <div class="ap-favs-track">
+      <div class="ap-favs-pin">
+        <canvas class="ap-favs-gl" aria-hidden="true"></canvas>
+        <div class="plate ap-favs-flat" aria-hidden="true"><div class="print"><img src="../assets/film/posters/favourites.jpg" alt="" width="1080" height="1920" loading="lazy" decoding="async"></div><span class="cast"></span><span class="contact"></span></div>
+        <p class="sr">From the VIBEZ film: a fold-out paper map of Dubai falls open on the table and six VIBEZ pins drop on to it. Postcards with tips from Ines and Theo arrive one by one, each pinned to the map where it was written, and saved to the list.</p>
+        <div class="ap-favs-ui wrap">
+          <div class="ap-favs-col">
+            <div class="ap-favs-list">
+              <div class="ap-favs-lhead">
+                <p class="ap-favs-title mono"><span class="yr">Your </span>favourites <span aria-hidden="true">·</span> Dubai</p>
+                <p class="ap-favs-count mono" aria-live="polite"><b class="ap-favs-n">0</b> of 6 saved</p>
+              </div>
+              <div class="ap-favs-tabs" role="group" aria-label="Your lists">
+                <button type="button" class="ap-favs-tab" data-list="all" aria-pressed="true" disabled>All <i>0</i></button>
+                <button type="button" class="ap-favs-tab" data-list="stays" aria-pressed="false" disabled>Stays <i>0</i></button>
+                <button type="button" class="ap-favs-tab" data-list="sights" aria-pressed="false" disabled>Sights <i>0</i></button>
+                <button type="button" class="ap-favs-tab" data-list="exp" aria-pressed="false" disabled>Experiences <i>0</i></button>
+              </div>
+              <ol class="ap-favs-slots" aria-label="Saved places">
+              <li class="ap-favs-slot" data-id="royal" data-list="stays"><button type="button" disabled><span class="th"><img src="img/app/favs/thumb-royal.webp" alt="" width="128" height="128" loading="lazy" decoding="async"></span><span class="tx"><b>Atlantis The Royal</b><span class="tg">Stays<span class="st" aria-hidden="true">★★★★★</span></span></span><span class="av"><img src="img/app/favs/av-ines.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><span class="sr">. Stays. Ines’s tip: “What a great day at the sea!” Five stars.</span></button></li>
+              <li class="ap-favs-slot" data-id="desert" data-list="exp"><button type="button" disabled><span class="th"><img src="img/app/favs/thumb-desert.webp" alt="" width="128" height="128" loading="lazy" decoding="async"></span><span class="tx"><b>Al Lahbab desert</b><span class="tg">Experiences<span class="st" aria-hidden="true">★★★★★</span></span></span><span class="av"><img src="img/app/favs/av-theo.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><span class="sr">. Experiences. Theo’s tip: “Great experience at the Dubai desert!” Five stars.</span></button></li>
+              <li class="ap-favs-slot" data-id="arab" data-list="sights"><button type="button" disabled><span class="th"><img src="img/app/favs/thumb-arab.webp" alt="" width="128" height="128" loading="lazy" decoding="async"></span><span class="tx"><b>Burj Al Arab</b><span class="tg">Sights<span class="st" aria-hidden="true">★★★★★</span></span></span><span class="av"><img src="img/app/favs/av-theo.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><span class="sr">. Sights. Theo’s tip: “Sunset by the sea. Unreal!” Five stars.</span></button></li>
+              <li class="ap-favs-slot" data-id="motf" data-list="sights"><button type="button" disabled><span class="th"><img src="img/app/favs/thumb-motf.webp" alt="" width="128" height="128" loading="lazy" decoding="async"></span><span class="tx"><b>Museum of the Future</b><span class="tg">Sights<span class="st" aria-hidden="true">★★★★★</span></span></span><span class="av"><img src="img/app/favs/av-ines.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><span class="sr">. Sights. Ines’s tip: “Go early, no queue at all!” Five stars.</span></button></li>
+              <li class="ap-favs-slot" data-id="perle" data-list="exp"><button type="button" disabled><span class="th"><img src="img/app/favs/thumb-perle.webp" alt="" width="128" height="128" loading="lazy" decoding="async"></span><span class="tx"><b>La Perle</b><span class="tg">Experiences<span class="st" aria-hidden="true">★★★★★</span></span></span><span class="av"><img src="img/app/favs/av-theo.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><span class="sr">. Experiences. Theo’s tip: “Best show in town!” Five stars.</span></button></li>
+              <li class="ap-favs-slot" data-id="rove" data-list="stays"><button type="button" disabled><span class="th"><img src="img/app/favs/thumb-rove.webp" alt="" width="128" height="128" loading="lazy" decoding="async"></span><span class="tx"><b>Rove at the Park</b><span class="tg">Stays<span class="st" aria-hidden="true">★★★★★</span></span></span><span class="av"><img src="img/app/favs/av-ines.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><span class="sr">. Stays. Ines’s tip: “Comfy rooms, great pool!” Five stars.</span></button></li>
+              </ol>
+            </div>
+          </div>
+        </div>
+        <p class="ap-favs-hint mono" aria-hidden="true"><span class="fine">Pick a card to read it again</span><span class="touch">Tap a card to read it</span></p>
+      </div>
     </div>
   </section>
 
@@ -468,5 +491,6 @@
 <script type="module" src="js/site.js"></script>
 <script type="module" src="js/app.js"></script>
 <script type="module" src="js/app-shop.js"></script>
+<script type="module" src="js/app-favourites.js"></script>
 </body>
 </html>
