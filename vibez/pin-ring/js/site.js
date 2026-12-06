@@ -355,38 +355,87 @@ addEventListener('pageshow', (e) => {
 });
 
 // ------------------------------------------------------------------------------------------------ film frames
-// <div class="plate" data-film="flight"></div> is filled with the print (poster first, the loop when on screen);
+// <div class="plate" data-film="flight"></div> is filled with the print (poster first, the film when on screen);
 // any video[data-src] plays only while it is on screen; no more than four play at once (the most visible win).
+// The site's own film cards (assets/film/site/, made by tools/site_cuts/site_cuts.py; the films agent, 6 Dec):
+//   data-src=".../site/<id>-rest.mp4"  the shot's rest: its calm stretch on an eased clock, a seamless loop (its first
+//                                      frame is <id>-rest.jpg)
+//   data-act=".../site/<id>-act.mp4"   (optional) the shot's action, played once each time the card comes on screen
+//                                      (poster <id>-act.jpg, its first frame); its last frame is the rest's first, so
+//                                      the rest takes over with no jump. Off screen the card goes back to its start.
+//                                      Reduced motion: the rest only.
+//   data-enc                           the ".mp4" is swapped for the encode this device decodes best (AV1, HEVC or
+//                                      H.264: assets/film/cuts.js picks it for the hero's cuts too)
 const filmSrc = (id, kind = 'loops') => `${FILM}${kind}/${id}.mp4`;
+const SITE = `${FILM}site/`;
+const SITE_IDS = ['trip', 'flight', 'stay', 'table', 'favourites', 'venues', 'offers', 'nearby', 'friends', 'plans', 'ticket', 'moments', 'points', 'spend', 'shop', 'invite', 'window'];
+// (cuts.js decides within half a second for the hero and goes on deciding after that on a busy page: the cards wait up
+// to 1.5 s for it, and each video asks for the decision as it loads)
+let cutsMod = null;
+const encReady = import('../../assets/film/cuts.js').then((m) => Promise.race([m.cutFormat, new Promise((r) => setTimeout(r, 1500))]).then(() => { cutsMod = m; })).catch(() => {});
+const enc = (v, url) => (v.dataset.enc !== undefined && cutsMod ? url.replace(/\.mp4$/, cutsMod.cutSrc('', 'x').slice('film/cuts/x'.length)) : url);
 function fillPlate(p) {
   if (p.querySelector('.print')) return;
-  const id = p.dataset.film, kind = p.dataset.play === 'once' ? 'full' : 'loops';
-  p.innerHTML = `<div class="print"><video muted ${kind === 'loops' ? 'loop ' : ''}playsinline preload="none" poster="${FILM}posters/${id}.jpg" data-src="${filmSrc(id, kind)}"${p.dataset.alt ? ` aria-label="${p.dataset.alt.replace(/"/g, '&quot;')}"` : ' aria-hidden="true"'}></video></div><span class="cast"></span><span class="contact"></span>`;
+  const id = p.dataset.film, label = p.dataset.alt ? ` aria-label="${p.dataset.alt.replace(/"/g, '&quot;')}"` : ' aria-hidden="true"';
+  if (SITE_IDS.includes(id)) {
+    const act = p.dataset.act !== undefined ? ` data-act="${SITE}${id}-act.mp4"` : '';
+    p.innerHTML = `<div class="print"><video muted loop playsinline preload="none" poster="${SITE}${id}-${act ? 'act' : 'rest'}.jpg" data-src="${SITE}${id}-rest.mp4"${act} data-enc${label}></video></div><span class="cast"></span><span class="contact"></span>`;
+    return;
+  }
+  const kind = p.dataset.play === 'once' ? 'full' : 'loops';
+  p.innerHTML = `<div class="print"><video muted ${kind === 'loops' ? 'loop ' : ''}playsinline preload="none" poster="${FILM}posters/${id}.jpg" data-src="${filmSrc(id, kind)}"${label}></video></div><span class="cast"></span><span class="contact"></span>`;
 }
 document.querySelectorAll('.plate[data-film]').forEach(fillPlate);
+// a card with an action: 'act' (its first frame up, or playing it) -> 'rest' (looping its rest)
+const actCard = (v) => {
+  const rest = v.dataset.src, act = v.dataset.act;
+  const toAct = () => { v.dataset.phase = 'act'; v.loop = false; v.poster = act.replace(/\.mp4$/, '.jpg'); v.src = enc(v, act); };
+  const toRest = () => { v.dataset.phase = 'rest'; v.poster = rest.replace(/\.mp4$/, '.jpg'); v.loop = true; v.src = enc(v, rest); };
+  v.addEventListener('ended', () => { if (v.dataset.phase === 'act') { toRest(); v.play().catch(() => {}); } });
+  return { toAct, toRest };
+};
 const films = (() => {
   const seen = new Map();   // video -> visible ratio
+  const cards = new Map();  // video -> its action card (data-act)
   const MAX = 4;
+  const start = (v) => {
+    if (!v.src && v.dataset.src) {
+      const c = cards.get(v);
+      if (c) c.toAct(); else v.src = enc(v, v.dataset.src);
+      v.preload = 'auto';
+    }
+    if (v.paused && !(v.dataset.play === 'once' && v.ended)) v.play().catch(() => {});
+  };
   const choose = () => {
-    const vis = [...seen].filter(([, r]) => r > 0.12).sort((a, b) => b[1] - a[1]);
+    // (an action waits until half its card is on screen, so it is seen from its start; a rest starts as it comes in)
+    const vis = [...seen].filter(([v, r]) => r > (cards.has(v) && v.dataset.phase !== 'rest' && v.paused ? 0.5 : 0.12)).sort((a, b) => b[1] - a[1]);
     const on = new Set(vis.slice(0, MAX).map(([v]) => v));
     seen.forEach((r, v) => {
-      if (on.has(v) && !document.hidden) {
-        if (!v.src && v.dataset.src) { v.src = v.dataset.src; v.preload = 'auto'; }
-        if (v.paused && !(v.dataset.play === 'once' && v.ended)) v.play().catch(() => {});
-      } else if (!v.paused) v.pause();
+      if (on.has(v) && !document.hidden) start(v);
+      else {
+        if (!v.paused) v.pause();
+        // gone from the screen: an action card goes back to its first frame, to play it again when it comes back
+        const c = cards.get(v);
+        if (c && r === 0 && v.dataset.phase === 'rest') c.toAct();
+        else if (c && r > 0 && !v.src && !document.hidden) { c.toAct(); v.preload = 'auto'; }   // coming in: load it, ready to play
+      }
     });
   };
   const io = new IntersectionObserver((ens) => { ens.forEach((en) => seen.set(en.target, en.isIntersecting ? en.intersectionRatio : 0)); choose(); },
-    { threshold: [0, 0.12, 0.3, 0.6, 0.9], rootMargin: '60px 0px' });
+    { threshold: [0, 0.12, 0.3, 0.5, 0.6, 0.9], rootMargin: '60px 0px' });
   const watch = (root = document) => root.querySelectorAll('video[data-src], video[data-autoplay]').forEach((v) => {
     if (v.closest('.hero') || v.dataset.own !== undefined || seen.has(v)) return;
     const once = v.closest('[data-play="once"]'); if (once) v.dataset.play = 'once';
-    seen.set(v, 0); io.observe(v);
+    if (v.dataset.act) {
+      if (reduced) { v.poster = v.dataset.src.replace(/\.mp4$/, '.jpg'); delete v.dataset.act; }
+      else { v.loop = false; cards.set(v, actCard(v)); }
+    }
+    seen.set(v, 0);
   });
   document.addEventListener('visibilitychange', choose);
-  watch();
-  return { watch };
+  // (the encode is known within a few ms of load, never more than half a second: nothing is loaded before it)
+  encReady.then(() => { watch(); seen.forEach((r, v) => io.observe(v)); });
+  return { watch: (root) => encReady.then(() => { const before = new Set(seen.keys()); watch(root); seen.forEach((r, v) => { if (!before.has(v)) io.observe(v); }); }), act: actCard, enc, ready: encReady };
 })();
 
 // ------------------------------------------------------------------------------------------------ reveal motion

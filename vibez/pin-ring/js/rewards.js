@@ -807,7 +807,7 @@ const lead = (() => {
     items.forEach((it) => it.classList.add('is-on'));
     setTimeout(() => liftCloche(), 2900);
     if (video) {
-      if (!video.src) video.src = video.dataset.src;
+      if (!video.src) video.src = window.VZ?.films?.enc ? window.VZ.films.enc(video, video.dataset.src) : video.dataset.src;
       const stopAt = 3.45;
       const go = () => { video.currentTime = 0; video.play().catch(() => {}); };
       if (video.readyState >= 2) go(); else video.addEventListener('loadeddata', go, { once: true });
@@ -844,7 +844,7 @@ const lead = (() => {
     }
   }, { threshold: .45 }).observe(stage);
   // the film's element: preload as the section comes near
-  new IntersectionObserver(([e]) => { if (e.isIntersecting && video && !video.src) { video.preload = 'auto'; video.src = video.dataset.src; } }, { rootMargin: '600px 0px' }).observe(stage);
+  new IntersectionObserver(([e]) => { if (e.isIntersecting && video && !video.src) { video.preload = 'auto'; video.src = window.VZ?.films?.enc ? window.VZ.films.enc(video, video.dataset.src) : video.dataset.src; } }, { rootMargin: '600px 0px' }).observe(stage);
 })();
 
 // ================================================================ 05 · the token: a coin rolls in on its edge

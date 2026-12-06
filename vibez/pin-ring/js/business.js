@@ -477,7 +477,7 @@ function paintAt(k, fn) {
       // its film plays only while its face is towards you
       const m = ((a % 360) + 360) % 360, front = m < 90 || m > 270;
       if (s.video) {
-        if (front && !RM) { if (!s.video.src) s.video.src = s.video.dataset.src; if (s.video.paused) s.video.play().catch(() => {}); }
+        if (front && !RM) { if (!s.video.src) s.video.src = window.VZ?.films?.enc ? window.VZ.films.enc(s.video, s.video.dataset.src) : s.video.dataset.src; if (s.video.paused) s.video.play().catch(() => {}); }
         else if (!s.video.paused) s.video.pause();
       }
     });

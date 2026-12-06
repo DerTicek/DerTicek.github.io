@@ -1,7 +1,7 @@
 // VIBEZ · Paper Studio · The app (app.html)
 //
-// The lead is the film's first act, scrubbed by the scroll (img/app/scrub-lights.mp4: film frames 190-245, a dissolve,
-// then 420-800): the man on the sofa at night, app after app round him (and the same tiles, rendered from the film's
+// The lead is the film's first act, scrubbed by the scroll (assets/film/site/app-scrub.mp4, tools/site_cuts: the loop's
+// still into S02's chat tile becoming the bubble, a dissolve, then film 420-795): the man on the sofa at night, app after app round him (and the same tiles, rendered from the film's
 // S01 scene by tools/app_tiles/, float out of the picture on to the night page); the pin drops on to his table and the
 // lights come on, in the film and on the page at once (the night opens from the film's lamp outward); the tiles take
 // the light, then go into the picture where the pin stands; the box opens. The headline turns from the problem
@@ -45,12 +45,15 @@ inView($$('.ap-shelves'));
     return;
   }
 
-  // the films: the sofa's own seamless loop while the page is still; the scrub as soon as the scroll moves
-  scrub.src = 'img/app/scrub-lights.mp4';
-  loop.src = loop.dataset.src;
-  loop.play().catch(() => {});
+  // the films: while the page is still, S02's run as a seamless loop (assets/film/site/app-lead: he looks at the plane,
+  // the bed and the fork tiles in turn and back down at his phone; tools/site_cuts, films agent 6 Dec); the scrub as
+  // soon as the scroll moves. The scrub starts on the loop's first frame and ends at film frame 795, before the box's
+  // lid starts closing into the suitcase (the old one ran on to 800: "it snaps/moves weirdly towards the end")
+  scrub.src = '../assets/film/site/app-scrub.mp4';
+  const startLoop = () => { if (!loop.src) loop.src = window.VZ?.films?.enc ? window.VZ.films.enc(loop, loop.dataset.src) : loop.dataset.src; loop.play().catch(() => {}); };
+  if (window.VZ?.films?.ready) window.VZ.films.ready.then(startLoop); else startLoop();
   const seek = seeker(scrub);
-  const FPS = 30, LAST = 424;
+  const FPS = 30, LAST = 419;
   // scroll progress -> scrub frame (the pin's drop and the light are given more of the scroll than the rest)
   const KEYS = [[0, 0], [0.06, 0], [0.30, 116], [0.40, 136], [0.66, 300], [0.94, LAST], [1, LAST]];
   const frameAt = (p) => {

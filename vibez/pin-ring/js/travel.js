@@ -121,9 +121,9 @@ for (const c of FORE) {
 }
 
 // the films: the website's cuts (best encode for this device, from cuts.js)
-vF.poster = `${IMG}flight-0.jpg`;
+vF.poster = `${ASSETS}film/site/lead-flight.jpg`;   // (the cut's first frame decoded as browsers do, BT.709: films agent)
 vF.src = cutSrc(ASSETS, 'flight');
-vS.poster = `${ASSETS}film/posters/stay.jpg`;
+vS.poster = `${ASSETS}film/site/lead-stay.jpg`;   // (the cut's first frame: the print used to arrive with the finished bed, which vanished as the cut began)
 let stayLoaded = false;
 const loadStay = () => { if (!stayLoaded) { stayLoaded = true; vS.src = cutSrc(ASSETS, 'stay'); vS.preload = 'auto'; } };
 

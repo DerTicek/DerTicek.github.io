@@ -134,7 +134,7 @@ function setPlaying(i) {
   index.forEach((a, k) => a.classList.toggle('is-on', k === i));
   videos.forEach((v, k) => {
     if (k === i && visible) {
-      if (!v.src) { v.src = v.dataset.src; v.preload = 'auto'; }
+      if (!v.src) { v.src = window.VZ?.films?.enc ? window.VZ.films.enc(v, v.dataset.src) : v.dataset.src; v.preload = 'auto'; }
       v.play().catch(() => {});
     } else v.pause();
   });

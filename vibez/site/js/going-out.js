@@ -70,8 +70,12 @@ const now = () => { const d = new Date(); return `${String(d.getHours()).padStar
 
   // the film's clock, by its own frames (full clip, 30 fps)
   const FILM_TIME = (t) => t < 14 / 30 ? '19:00' : t < 21 / 30 ? '19:10' : t < 29 / 30 ? '19:20' : '19:30';
-  const START = 0.17, END = 3.06;   // after its morph in; before its morph out (the camera is in through the door)
-  film.src = '../assets/film/full/venues.mp4';
+  // after its morph in and after the set's snap at film 1315 (it used to start 4 frames before it: the door jumped a
+  // few px as it began); before its morph out (the camera is in through the door). Poster: film 1316 (films agent)
+  const START = 11 / 30, END = 3.06;
+  // (the door's whole shot re-encoded tagged, the same frames: assets/film/site/venues-full; this device's best encode)
+  const DOOR = '../assets/film/site/venues-full.mp4';
+  (window.VZ?.films?.ready || Promise.resolve()).then(() => { film.src = window.VZ?.films?.enc ? window.VZ.films.enc(film, DOOR) : DOOR; });
   film.preload = 'auto';
   let state = 'rest', vis = true, wait = 0, raf = 0;
   const tick = () => {
@@ -92,7 +96,13 @@ const now = () => { const d = new Date(); return `${String(d.getHours()).padStar
   };
   function rest() {
     state = 'rest';
-    try { film.currentTime = START; } catch (e) { /* */ }
+    // (films agent) the camera has gone in through the door: the door comes back through a short fade, not a cut
+    film.style.transition = 'opacity .45s ease'; film.style.opacity = '0';
+    setTimeout(() => {
+      try { film.currentTime = START; } catch (e) { /* */ }
+      const back = () => { film.style.opacity = ''; };
+      if (film.seeking) film.addEventListener('seeked', back, { once: true }); else back();
+    }, 470);
     clock.set(now()); caption('Now', 'real time');
     clearTimeout(wait); wait = setTimeout(play, 6500);
   }
@@ -169,8 +179,39 @@ inView($$('.go-crowd'), 'is-in', '0px 0px -18% 0px');
     seal.setAttribute('aria-pressed', String(open));
     seal.setAttribute('aria-label', open ? 'Close the invitation' : 'Open the invitation');
   };
-  seal.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
-  env.addEventListener('click', () => { if (env.classList.contains('is-open')) toggle(); });
+  seal.addEventListener('click', (e) => { e.stopPropagation(); toggle(); film?.(env.classList.contains('is-open')); });
+  env.addEventListener('click', () => { if (env.classList.contains('is-open')) { toggle(); film?.(false); } });
+
+  // (films agent, 6 Dec) the film's envelope beside it keeps step with the page's: as the print comes on screen it lands
+  // and the pin seals it, then it waits, sealed; one click on the page's seal and the film's opens too, the card rises
+  // and rests there; closing the page's brings the film's back to sealed through a short fade. assets/film/site:
+  // invite-seal-act (film 2456-2471), invite-seal-rest (the still before the flap lifts), invite-open-act (2471-2506),
+  // invite-rest (the card up). It used to loop the shared invite loop, which ran into the end card's morph and back.
+  const v = $('.go-invite-v'), S = '../assets/film/site/';
+  let film = null;
+  if (v) {
+    const E = (u) => (window.VZ?.films?.enc ? window.VZ.films.enc(v, u) : u);
+    let phase = '', vis = false;
+    const show = (name, loop) => { v.poster = S + name + '.jpg'; v.loop = loop; v.src = E(S + name + '.mp4'); if (vis) v.play().catch(() => {}); };
+    v.addEventListener('ended', () => {
+      if (phase === 'seal') { phase = 'sealed'; show('invite-seal-rest', true); }
+      else if (phase === 'open') { phase = 'up'; show('invite-rest', true); }
+    });
+    film = (open) => {
+      if (reduced) { v.poster = S + (open ? 'invite-rest' : 'invite-seal-rest') + '.jpg'; return; }
+      if (open) { phase = 'open'; v.style.opacity = ''; show('invite-open-act', false); return; }
+      if (phase === 'seal' || phase === 'sealed' || phase === '') return;
+      v.style.transition = 'opacity .4s ease'; v.style.opacity = '0';
+      setTimeout(() => { phase = 'sealed'; show('invite-seal-rest', true); v.style.opacity = ''; }, 420);
+    };
+    if (reduced) v.poster = S + 'invite-seal-rest.jpg';
+    else new IntersectionObserver(([e]) => {
+      vis = e.isIntersecting;                                         // (it plays while any of it is on screen ...)
+      if (e.intersectionRatio >= 0.5 && !phase) { phase = 'seal'; show('invite-seal-act', false); }   // (... and lands once half of it is)
+      else if (vis && v.paused && v.src && phase) v.play().catch(() => {});
+      else if (!vis && !v.paused) v.pause();
+    }, { threshold: [0, 0.5] }).observe(v);
+  }
 })();
 
 (function photos() {

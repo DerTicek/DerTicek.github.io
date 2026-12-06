@@ -33,6 +33,8 @@ const rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 const mixc = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
 const cssc = (c, a) => (a === undefined ? `rgb(${c.map(Math.round).join(', ')})` : `rgba(${c.map(Math.round).join(', ')}, ${a.toFixed(3)})`);
 // write a style only when it changes (a scroll frame touches many; unchanged writes still cost style work)
+// the best encode this device decodes (films agent: data-enc, site.js's VZ.films.enc; H.264 until it is known)
+const enc = (v, url) => (window.VZ?.films?.enc ? window.VZ.films.enc(v, url) : url);
 const setv = (el, k, v) => { const c = el._sv || (el._sv = {}); if (c[k] !== v) { c[k] = v; el.style.setProperty(k, v); } };
 const lum = (c) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
 
@@ -171,7 +173,7 @@ const time = (() => {
       b.el.classList.toggle('is-lights', lights);
       if (!reduced) {
         if (lights) { if (!pa.paused) pa.pause(); }
-        else if (b.visible && pa.paused) { if (!pa.src) pa.src = pa.dataset.src; pa.play().catch(() => {}); }
+        else if (b.visible && pa.paused) { if (!pa.src) pa.src = enc(pa, pa.dataset.src); pa.play().catch(() => {}); }
         wantF = Math.round(clamp((p - S0) / (S1 - S0)) * (SCRUB_FRAMES - 1));
         seek(false);
       }
@@ -490,7 +492,7 @@ const strip = (() => {
     playing = k;
     if (k < 0 || reduced) return;
     const v = items[k].v;
-    if (!v.src && v.dataset.src) { v.src = v.dataset.src; v.preload = 'auto'; }
+    if (!v.src && v.dataset.src) { v.src = enc(v, v.dataset.src); v.preload = 'auto'; }
     v.play().catch(() => {});
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden) play(-1); });
@@ -640,13 +642,21 @@ onEnter(rows, (li) => { li.classList.add('is-in'); const n = li.querySelector('.
 // the beats' films are this script's, not the shell's: a beat's film is made ready a screen before it arrives (so its
 // start never stalls the scroll) and plays only while its beat is on screen (the first beat's scrub and loop are its
 // own draw's; data-own is in the markup too, as site.js takes its videos before this module runs)
-beats.forEach((b) => { b.vids = [...b.el.querySelectorAll('video')]; b.vids.forEach((v) => { v.dataset.own = ''; }); b.loop = b.id === 'time' ? null : b.vids[0]; });
+// (an action starts once half its print is on screen, so it is seen from its start: an observer, no layout reads here)
+const halfIO = new IntersectionObserver((ens) => { ens.forEach((en) => { en.target._half = en.intersectionRatio >= 0.5; }); films(scrollY); }, { threshold: [0, 0.5] });
+// (films agent, 6 Dec) a beat's film with an action (data-act: tools/site_cuts) plays the action once as its beat comes
+// on screen, then its rest loops (site.js's player does the hand-over, VZ.films.act); far away, it goes back to the start
+beats.forEach((b) => {
+  b.vids = [...b.el.querySelectorAll('video')]; b.vids.forEach((v) => { v.dataset.own = ''; }); b.loop = b.id === 'time' ? null : b.vids[0];
+  if (b.loop?.dataset.act && !reduced && window.VZ?.films?.act) { b.card = window.VZ.films.act(b.loop); b.loop.loop = false; halfIO.observe(b.loop); }
+});
 function films(y) {
   beats.forEach((b) => {
     const v = b.loop; if (!v || reduced) return;
     const ahead = y + vh * 2.2 > b.top && y < b.top + b.height + vh;
-    if (ahead && !v.src && v.dataset.src) { v.preload = 'auto'; v.src = v.dataset.src; }
-    const on = b.visible && !document.hidden;
+    if (ahead && !v.src && v.dataset.src) { v.preload = 'auto'; if (b.card) b.card.toAct(); else v.src = enc(v, v.dataset.src); }
+    if (!ahead && b.card && v.dataset.phase === 'rest') { v.pause(); v.removeAttribute('src'); v.load(); delete v.dataset.phase; v.poster = v.dataset.act.replace(/\.mp4$/, '.jpg'); }
+    const on = b.visible && !document.hidden && !(b.card && v.dataset.phase === 'act' && v.paused && !v._half);
     if (on && v.paused && v.src) v.play().catch(() => {});
     else if (!on && !v.paused) v.pause();
   });
@@ -654,7 +664,7 @@ function films(y) {
 document.addEventListener('visibilitychange', () => films(scrollY));
 if (reduced) {
   // a still, calm version: the posters, every beat at its end
-  page.querySelectorAll('video[data-src]').forEach((v) => { v.removeAttribute('data-src'); });
+  page.querySelectorAll('video[data-src]').forEach((v) => { if (v.dataset.act) v.poster = v.dataset.src.replace(/\.mp4$/, '.jpg'); v.removeAttribute('data-src'); });
 }
 
 // ------------------------------------------------------------------------------------------------ start

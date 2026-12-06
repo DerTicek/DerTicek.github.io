@@ -151,8 +151,9 @@ if (kinds.length) {
     const id = li.dataset.film;
     kfilm.style.opacity = '0';
     setTimeout(() => {
-      kfilm.poster = `${FILM}posters/${id}.jpg`;
-      kfilm.src = `${FILM}loops/${id}.mp4`;
+      kfilm.poster = `${FILM}site/${id}-rest.jpg`;                  // (the films agent: the shots' clean rests, tools/site_cuts)
+      kfilm.setAttribute('data-enc', '');
+      kfilm.src = window.VZ?.films?.enc ? window.VZ.films.enc(kfilm, `${FILM}site/${id}-rest.mp4`) : `${FILM}site/${id}-rest.mp4`;
       if (!reduced) kfilm.play().catch(() => {});
       kfilm.style.opacity = '';
     }, reduced ? 0 : 220);

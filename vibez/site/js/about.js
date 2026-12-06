@@ -61,7 +61,12 @@ if (reduced) {
     if (!video.paused) raf = requestAnimationFrame(tick);
   };
   video.addEventListener('play', () => { cancelAnimationFrame(raf); raf = requestAnimationFrame(tick); });
-  const play = (from = null) => { if (from !== null) { video.currentTime = from; held = false; } if (!held) video.play().catch(() => setK(3)); };
+  // the shot, re-encoded tagged (assets/film/site/box-full, the same frames as before: films agent), in this device's
+  // best encode (site.js decides it within a moment of load)
+  const ready = (window.VZ?.films?.ready || Promise.resolve()).then(() => {
+    if (!video.src) { video.src = window.VZ?.films?.enc ? window.VZ.films.enc(video, video.dataset.src) : video.dataset.src; video.preload = 'auto'; }
+  });
+  const play = (from = null) => ready.then(() => { if (from !== null) { video.currentTime = from; held = false; } if (!held) video.play().catch(() => setK(3)); });
   // starts once the headline is up; pauses off screen, carries on when back
   let seen = false;
   new IntersectionObserver(([en]) => {
