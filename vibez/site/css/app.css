@@ -116,25 +116,61 @@
 .ap-lead.is-box .ap-cue { opacity: 0; }
 
 /* =====================================================================================================================
-   01 · about: explore the world with VIBEZ, and the shop
+   01 · about: explore the world with VIBEZ. The film's shop (S21) stands on the paper beside its own print, rendered
+   for the page (tools/layout_shop/: the empty shop, its nine things, their shadows); the nine shelves are stocked in the
+   film's order and rhythm as it comes into view (js/app-shop.js); the lattice beside it names each shelf as it fills.
+   layout agent, 6 Dec: the old version left the left half empty and stood a small print far right.
    ================================================================================================================== */
-.ap-about { padding-top: clamp(120px, 16vh, 200px); }
-.ap-about-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: start; }
-.ap-about-label { grid-column: 1 / span 2; grid-row: 1; margin: 1.1em 0 0; }
-.ap-statement { grid-column: 3 / span 10; grid-row: 1; font: 500 clamp(40px, 6.2vw, 116px)/.96 var(--display); letter-spacing: -.04em; margin: 0; }
-.ap-about-text { grid-column: 3 / span 5; grid-row: 2; margin-top: clamp(40px, 5vw, 72px); display: grid; gap: 22px; }
-.ap-shop { grid-column: 9 / span 4; grid-row: 2 / span 2; margin: clamp(40px, 5vw, 72px) 0 0; display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: var(--col-gap); align-items: end; }
-.ap-shop-plate { grid-column: 1 / span 2; width: 74%; justify-self: end; }
-.ap-shop figcaption { grid-column: 1 / span 2; margin-top: 30px; }
-.ap-shop-cap { color: var(--q-ink); margin: 0 0 12px; }
-/* the shop's nine cubbies, named as in the film, on the same lattice */
-.ap-shelves { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); }
-.ap-shelves li {
-  border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); padding: 12px 10px 11px;
-  font: 500 13.5px/1.2 var(--display); letter-spacing: -.005em; color: var(--teal-ink);
+.ap-ex {
+  padding-top: var(--ap-sec, clamp(120px, 16vh, 200px));
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap);
+  grid-template-rows: auto auto auto 1fr; align-items: start;
 }
-.js .ap-shelves li { opacity: 0; transform: translateY(6px); transition: opacity .5s var(--ease-out), transform .7s var(--ease-out); transition-delay: calc(var(--i) * .07s); }
-.ap-shelves.is-in li { opacity: 1; transform: none; }
+.ap-ex-label { grid-column: 1 / -1; grid-row: 1; margin: 0 0 22px; }
+.ap-ex-h { grid-column: 1 / -1; grid-row: 2; margin: 0; font: 500 clamp(44px, 6.85vw, 126px)/.96 var(--display); letter-spacing: -.042em; color: var(--fg); }
+.ap-ex-copy { grid-column: 1 / span 5; grid-row: 3; margin-top: clamp(44px, 4.6vw, 76px); display: grid; gap: 20px; max-width: 31em; }
+.ap-ex-shelves { grid-column: 1 / span 5; grid-row: 4; align-self: end; margin: 56px 0 clamp(44px, 3.9vw, 66px); }
+.ap-ex-shop { grid-column: 6 / span 7; grid-row: 3 / span 2; align-self: end; margin: clamp(30px, 3.4vw, 56px) 0 0; position: relative; }
+.ap-ex-row { display: flex; flex-direction: row-reverse; justify-content: center; align-items: flex-end; gap: clamp(8px, 1.2vw, 18px); }
+
+/* the shop: the empty cabinet, and over it nine windows, one per shelf's opening, each holding the things and their
+   shadows placed so the files line up with the shop underneath (--x..--h: the opening; --iw/--ix/--iy: the files) */
+.ap-ex-stage { flex: none; position: relative; isolation: isolate; width: min(84%, 72svh * 1590 / 1744); }
+.ap-ex-empty { width: 100%; height: auto; }
+.ap-ex-cells { position: absolute; inset: 0; }
+.ap-ex-cell { position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h); overflow: hidden; }
+.ap-ex-cell img { position: absolute; left: var(--ix); top: var(--iy); width: var(--iw); max-width: none; height: auto; }
+.ap-ex-shade { mix-blend-mode: multiply; }
+.ap-ex-mv { position: absolute; inset: 0; overflow: hidden; transform-origin: 50% 100%; will-change: transform; }
+.js .ap-ex.is-armed .ap-ex-cell:not(.is-in) .ap-ex-mv { visibility: hidden; }
+.js .ap-ex.is-armed .ap-ex-cell:not(.is-in) .ap-ex-shade { opacity: 0; }
+.ap-ex-cell.is-alive[data-k="events"] .ap-ex-mv { animation: exSway 2s ease-in-out infinite; }
+@keyframes exSway { 0%, 100% { transform: rotate(-1.6deg); } 50% { transform: rotate(1.6deg); } }
+
+/* the film's own print of the shop, standing at the shop's foot: where it stepped out of */
+.ap-ex-print { flex: none; width: min(14.5%, 13svh); margin-bottom: 3.6%; z-index: 2; }
+.ap-ex-print .print { border-radius: 9px; padding: 2.5px; }
+.ap-ex-print .print video { border-radius: 7px; }
+.ap-ex-cap { display: flex; align-items: baseline; justify-content: center; gap: 16px; margin-top: 14px; }
+.ap-ex-cap .mono { color: var(--q-ink); flex: none; }
+.ap-ex-vo { font: 500 clamp(16px, 1.25vw, 19px)/1.3 var(--display); letter-spacing: -.014em; color: var(--teal-ink); }
+
+/* the lattice: the nine shelves named, in the shop's own order; each lights as its thing lands */
+.ap-ex-shelves-k { margin: 0 0 14px; color: var(--q-ink); }
+.ap-ex-index { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--rule); border-left: 1px solid var(--rule); counter-reset: none; }
+.ap-ex-index li {
+  position: relative; display: grid; align-content: start; gap: 5px; padding: 14px 14px 18px;
+  border-right: 1px solid var(--rule); border-bottom: 1px solid var(--rule); cursor: default; transition: background-color .35s;
+}
+.ap-ex-index li::before { content: ''; position: absolute; left: -1px; right: -1px; top: -1px; height: 2px; background: var(--teal); transform: scaleX(0); transform-origin: 0 50%; transition: transform .7s var(--ease-out); }
+.ap-ex-index .mono { color: var(--q-ink); transition: color .4s; }
+.ap-ex-index b { font: 500 clamp(17px, 1.42vw, 21px)/1.1 var(--display); letter-spacing: -.02em; color: var(--teal-ink); transition: color .4s; }
+.ap-ex-index li > span:last-child { font-size: 14px; line-height: 1.42; color: var(--body); text-wrap: pretty; transition: opacity .4s; }
+.js .ap-ex.is-armed .ap-ex-index li:not(.is-on) b { color: rgba(11, 63, 68, .4); }
+.js .ap-ex.is-armed .ap-ex-index li:not(.is-on) > span:last-child { opacity: .45; }
+.ap-ex-index li.is-on::before { transform: scaleX(1); }
+.ap-ex-index li.is-on .mono { color: var(--teal); }
+.ap-ex-index li.is-hover { background: rgba(255, 253, 247, .5); }
 
 /* =====================================================================================================================
    the features
@@ -203,7 +239,7 @@
 .ap-stop.s4::before { left: auto; right: 0; transform: translate(4.5px, -4.5px); }
 
 /* ---------- 02 · Clarity: the act's opening ---------- */
-.ap-act { padding-top: clamp(170px, 26vh, 320px); }
+.ap-act { padding-top: clamp(150px, 22vh, 260px); }
 .ap-act-in { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: end; border-top: 1px solid var(--rule); padding-top: clamp(28px, 3vw, 44px); }
 .ap-act-no { grid-column: 1 / span 4; margin: 0 0 -.06em -.05em; font: 300 clamp(150px, 19vw, 340px)/.78 var(--display); letter-spacing: -.07em; color: var(--teal); }
 .ap-act-copy { grid-column: 6 / span 7; }
@@ -240,7 +276,9 @@
 .ap-info-stage.is-in .ap-note { opacity: 1; transform: none; }
 
 /* 03 · recommendations and the AI: the film's compass, its teal ring carried out on to the paper */
-.ap-ai { position: relative; height: 300vh; margin-top: clamp(80px, 12vh, 160px); }
+/* layout agent: no feature padding on top of the pinned stage (its content is centred in the screen already: the two
+   together left ~480 px of empty paper above "Feature 03" at 1440 x 900) */
+.ap-ai { position: relative; height: 300vh; margin-top: clamp(24px, 4vh, 56px); padding-top: 0; }
 .ap-ai-pin { position: sticky; top: 0; height: 100vh; height: 100svh; display: flex; align-items: center; overflow: hidden; }
 .ap-ai-in { width: 100%; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center; }
 .ap-ai-head { grid-column: 1 / span 5; position: relative; z-index: 3; }
@@ -284,7 +322,7 @@
 .ap-fav-list .mono { display: block; margin-bottom: 8px; color: var(--q-ink); font-weight: 400; }
 
 /* the app, screen by screen: a reel of phones standing on the paper, pulled sideways by the scroll */
-.ap-screens { position: relative; margin-top: clamp(150px, 22vh, 260px); }
+.ap-screens { position: relative; margin-top: clamp(90px, 12vh, 160px); }
 .ap-screens-pin { position: sticky; top: 0; min-height: 100svh; display: flex; flex-direction: column; justify-content: center; overflow: hidden; padding: calc(var(--mast-h) - 20px) 0 40px; }
 .ap-reel { margin-top: clamp(36px, 5vh, 64px); overflow: hidden; outline-offset: -3px; }
 .ap-reel-track { list-style: none; margin: 0; padding: 0 var(--gut) 40px; display: flex; gap: clamp(28px, 3.6vw, 64px); width: max-content; will-change: transform; }
@@ -312,19 +350,22 @@
 .ap-nextcard-l { font-size: 14.5px; color: var(--body); }
 .ap-nextcard .arr { width: 22px; height: 14px; transition: transform .45s var(--ease-out); }
 .ap-nextcard:hover .arr { transform: translateX(5px); }
-/* the next page, big */
+/* the next page, big. layout agent, 6 Dec: the title's descenders ("g") nearly sat on the line under it and its
+   print floated alone at the far right; now label, title and line keep the system's steps (26 px label -> title,
+   the title's own descender room, then 28 px), and the print stands beside the title, bigger, where the eye ends */
 .ap-nextbig {
-  display: grid; grid-template-columns: 1fr auto; align-items: end; column-gap: 24px; row-gap: 12px; padding: clamp(28px, 3vw, 44px) 0;
+  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: clamp(24px, 4vw, 72px);
+  padding: clamp(40px, 4.4vw, 72px) 0 clamp(44px, 4.8vw, 78px);
   border-top: 1px solid var(--rule); border-bottom: 1px solid var(--rule); color: var(--teal-ink); text-decoration: none;
 }
-.ap-nextbig > .mono { grid-column: 1; color: var(--q-ink); }
-.ap-nextbig-t { grid-column: 1; display: flex; align-items: center; gap: .25em; font: 500 clamp(56px, 9vw, 168px)/.9 var(--display); letter-spacing: -.05em; }
+.ap-nextbig > .mono { grid-column: 1; grid-row: 1; margin: 0 0 clamp(18px, 1.9vw, 28px); color: var(--q-ink); text-transform: uppercase; letter-spacing: .1em; font-size: 11.5px; font-weight: 500; }
+.ap-nextbig-t { grid-column: 1; grid-row: 2; display: flex; align-items: center; gap: .22em; font: 500 clamp(56px, 9vw, 168px)/1 var(--display); letter-spacing: -.05em; padding-bottom: .04em; }
 .ap-nextbig-arr { display: inline-grid; place-items: center; width: .5em; height: .5em; transition: transform .6s var(--ease-out); }
 .ap-nextbig-arr svg { width: 100%; height: auto; }
 .ap-nextbig:hover .ap-nextbig-arr { transform: translateX(.12em); }
-.ap-nextbig-l { grid-column: 1; font-size: 16px; color: var(--body); }
-.ap-nextbig-print { grid-column: 2; grid-row: 1 / span 3; width: clamp(70px, 7vw, 110px); align-self: center; }
-.ap-nextbig:hover .ap-nextbig-print { transform: translateY(-6px) rotate(-3deg); }
+.ap-nextbig-l { grid-column: 1; grid-row: 3; margin-top: clamp(20px, 2vw, 30px); font-size: clamp(16.5px, 1.25vw, 19px); line-height: 1.45; color: var(--body); max-width: 32em; }
+.ap-nextbig-print { grid-column: 2; grid-row: 1 / span 3; width: clamp(84px, 9vw, 150px); align-self: center; transform: rotate(3deg); transition: transform .6s cubic-bezier(.2, 1.4, .4, 1); }
+.ap-nextbig:hover .ap-nextbig-print { transform: translateY(-6px) rotate(-2deg); }
 
 
 /* ---------- tablet ---------- */
@@ -335,12 +376,11 @@
   .ap-box-tag { left: auto; right: 0; bottom: auto; top: calc(100% + 14px); }
   .ap-book .ap-feat-head, .ap-fav .ap-feat-head, .ap-route .ap-feat-head, .ap-info .ap-feat-head { grid-column: 1 / span 10; }
   .ap-book-stage, .ap-fav-stage { grid-column: 1 / span 10; margin-top: 60px; }
-  .ap-shop { grid-column: 8 / span 5; }
-  .ap-about-text { grid-column: 1 / span 6; }
-  .ap-statement { grid-column: 1 / -1; grid-row: 2; margin-top: 20px; }
-  .ap-about-text { grid-row: 3; }
-  .ap-shop { grid-row: 3 / span 2; }
-  .ap-about-label { grid-column: 1 / -1; }
+  /* landscape tablets keep the two columns, the copy side a column wider */
+  .ap-ex-copy, .ap-ex-shelves { grid-column: 1 / span 6; }
+  .ap-ex-shop { grid-column: 7 / span 6; align-self: center; }
+  .ap-ex-shelves { margin-bottom: 0; }
+  .ap-ex-index li { padding: 12px 10px 14px; }
   .ap-ai-head { grid-column: 1 / span 6; }
   .ap-compass { grid-column: 7 / span 6; }
   .ap-info-phone { grid-column: 4 / span 6; }
@@ -349,6 +389,14 @@
   .ap-act-no { grid-column: 1 / span 5; }
   .ap-nextcard { grid-column: 1 / -1; margin-top: 50px; }
   .ap-next-copy { grid-column: 1 / -1; }
+}
+
+/* the explore section stacks on upright tablets and narrow windows: copy, the shop centred, the lattice full width */
+@media (max-width: 1100px) and (orientation: portrait), (max-width: 900px) {
+  .ap-ex { grid-template-rows: none; }
+  .ap-ex-copy { grid-column: 1 / span 8; grid-row: 3; }
+  .ap-ex-shop { grid-column: 2 / span 10; grid-row: 4; margin-top: 56px; }
+  .ap-ex-shelves { grid-column: 1 / -1; grid-row: 5; margin: 56px 0 0; }
 }
 
 /* ---------- phone ---------- */
@@ -370,11 +418,24 @@
   .ap-box-parts span::before { width: 8px; }
   .ap-cue { display: none; }
 
-  .ap-about { padding-top: 110px; }
-  .ap-statement { font-size: clamp(40px, 11.6vw, 56px); }
-  .ap-about-text, .ap-shop { grid-column: 1 / -1; }
-  .ap-shop { grid-row: 4; margin-top: 56px; }
-  .ap-shop-plate { width: 62%; justify-self: start; }
+  .ap-ex { padding-top: 110px; }
+  .ap-ex-label { margin-bottom: 16px; }
+  .ap-ex-h { font-size: clamp(38px, 11.4vw, 50px); }
+  .ap-ex-l { display: block; }
+  .ap-ex-copy { grid-column: 1 / -1; margin-top: 26px; gap: 14px; }
+  .ap-ex-copy .t-lede { font-size: 17px; }
+  .ap-ex-shop { grid-column: 1 / -1; margin: 40px -6px 0; }
+  .ap-ex-row { gap: 6px; }
+  .ap-ex-stage { width: 80%; }
+  .ap-ex-print { width: 18%; }
+  .ap-ex-print .print { border-radius: 6px; padding: 2px; }
+  .ap-ex-print .print video { border-radius: 4.5px; }
+  .ap-ex-cap { flex-direction: column; align-items: flex-start; gap: 6px; margin: 16px 6px 0; }
+  .ap-ex-vo { font-size: 16px; }
+  .ap-ex-shelves { margin-top: 40px; }
+  .ap-ex-index li { padding: 11px 9px 13px; min-height: 0; gap: 4px; }
+  .ap-ex-index b { font-size: 15px; letter-spacing: -.015em; }
+  .ap-ex-index li > span:last-child { font-size: 12.5px; line-height: 1.38; }
 
   .ap-feat { padding-top: 120px; }
   .ap-book-stage, .ap-fav-stage { grid-column: 1 / -1; margin-top: 48px; }
@@ -410,7 +471,7 @@
   .ap-note b { font-size: 17px; }
   .ap-note > span:last-child { font-size: 13.5px; }
 
-  .ap-ai { height: auto; }
+  .ap-ai { height: auto; margin-top: 0; padding-top: 72px; }
   .ap-ai-pin { position: relative; height: auto; display: block; overflow: visible; }
   .ap-ai-in { display: flex; flex-direction: column; }
   .ap-ai-item p { max-height: none; opacity: 1; margin-top: 4px; }
@@ -436,7 +497,10 @@
   .ap-sc:first-child { scroll-snap-align: start; }
 
   .ap-next { padding-top: 120px; }
-  .ap-nextbig-t { font-size: clamp(56px, 18vw, 84px); }
+  .ap-nextbig { column-gap: 18px; padding: 34px 0 38px; }
+  .ap-nextbig > .mono { margin-bottom: 14px; font-size: 10.5px; }
+  .ap-nextbig-t { font-size: clamp(44px, 13vw, 80px); white-space: nowrap; }
+  .ap-nextbig-l { margin-top: 16px; font-size: 16px; }
   .ap-nextbig-print { width: 58px; }
 }
 
@@ -457,7 +521,7 @@
   .ap-plate .ap-still { display: block; }
   .ap-box-tag { opacity: 1; transform: none; }
   .ap-lead-in { padding-bottom: 60px; }
-  .ap-ai { height: auto; }
+  .ap-ai { height: auto; padding-top: clamp(90px, 12vh, 140px); }
   .ap-ai-pin { position: relative; height: auto; padding: 60px 0; }
   .ap-ai-item p { max-height: none; opacity: 1; margin-top: 4px; }
   .ap-ai-item b { color: var(--teal-ink); }
