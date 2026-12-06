@@ -87,6 +87,46 @@ const RISE_HIDDEN = -0.95;
 const ARM_SKIN = 0.8, OUT_FROM = 0.3, WINDOW_Z = -0.04;
 const SLEEVE = [0.11, 0.09], SLEEVE_SKIN = 0.2, SLEEVE_R = [0.18, 0.3], FLANK = [0.6, 0.1], FLANK_EL = [40, 55];
 const HOLD_R = [0.16, 0.18, 0.14], UP_EASE = 0.05, DOWN_EL = 20;
+// CLEAN: what is left of the arm at the rim is cleaned, every frame it is out, after the crop: anything drawn there
+// thinner than five pixels of the screen is taken away (a grey opening of the frame's coverage by a square five pixels
+// across: whatever no such square fits inside goes; edges, curves and their soft pixels stay as they are), and every
+// other pixel is the frame as drawn. Where: from the circle out to CLEAN[0] metres beyond it, not over his head and
+// neck (CLEAN[2] either side of his middle, above the centre line) nor his hand (within CLEAN[1] of the lines from his
+// wrist to the last joints of his thumb and fingers: fingers are thin by nature). The crop decides skin by skin,
+// between the vertices; where it meets skin seen edge on (his flank, the armpit's fold) it leaves single pixels and
+// hairlines a triangle wide: grey specks below the arm's underside, a nub a pixel proud where the underside meets the
+// rim (a step four pixels long: a smaller square fits over it), a ragged edge for a frame or two, a hairline over the
+// shoulder as its gate eases. Adrian sees each of these at real size; until the ninth pass they stayed.
+const CLEAN = [0.095, 0.065, 0.13];
+// DQ_BONES: his right arm from the shoulder joint to the wrist is skinned by dual quaternions (skin that hangs on
+// these bones only: not his shoulder, his flank or his fingers, which three skins as before). Three's skinning mixes
+// the bones' matrices, and where a bone turns about its own length the mix shrinks the skin toward the bone: with his
+// palm up in the offer the forearm's twist bone is turned 116 degrees from the forearm and his sleeve necked to half
+// its girth above the wrist (until the ninth pass). Mixed as turns, the skin keeps its distance from the bone, and the
+// elbow keeps its volume as it bends.
+const DQ_BONES = /^Right(Arm|ForeArm|ForeArmTwist|Hand)$/;
+// HINGE: the elbow folds about the hinge he was modelled with (his forearm hangs a little bent at rest; that bend's
+// axis). The upper arm is laid along the elbow by the shortest swing from hanging, so it never turned about itself,
+// and in every gesture the forearm folded 80 to 90 degrees off that hinge: sideways, the point of his elbow on the
+// flank of the sleeve and the bend drawn in toward the joint (until the ninth pass: "kinda weird ... thin or rotated").
+// Now the upper arm turns about itself until its hinge lies across the bend, more as the elbow bends (none below
+// HINGE_BEND[0] degrees, all of it from HINGE_BEND[1]: at rest he is as he was), and the forearm is laid on from its
+// place at rest. His skin takes that turn down the upper arm (HINGE_ALONG: none up to that fraction of the way from
+// the shoulder joint, all of it from the second), and with it the turn about its own length that the forearm is
+// laid on with (the upper arm's skin hangs a little on the forearm too: left in, that turn swung it out over the rim
+// in a corner for a frame); so his shoulder and everything the crop decides there are as before. (Taken only over
+// the last quarter of the upper arm, the turn left a dent beside the point of the elbow; ending at the elbow itself,
+// the elbow's skin kept some of the old fold.) While the arm is low (the gate of FLANK_EL), the skin under it that
+// lies further from the bone than the sleeve and hangs partly on his flank takes none of the turn (HINGE_WEB: from
+// the sleeve's girth, in upper arms' lengths from the bone, to none from the second, the more of it that hangs on
+// his body, none at all from the third's share), each point's share then evened with its neighbours' HINGE_WEB[3]
+// times so the sleeve hands its turn on to it without a step in its outline: taking its share, that skin folded
+// against his flank, a dark nick where the sleeve leaves the rim in the held offer. Raised, that skin is the arm's
+// underside and turns with the sleeve (kept with his flank there too, the phone's offer narrowed 13 % at the rim),
+// all but the armpit's own point, the skin of it that hangs on the arm at least HINGE_PIT's share (from none of it
+// kept out at the first to all at the second): turning, that point folded into a lip where the underside meets the
+// rim in the wave and the phone's offer, wider than the nub the eighth pass had there.
+const HINGE_BEND = [25, 55], HINGE_ALONG = [0.3, 0.9], HINGE_WEB = [0.2, 0.3, 0.2, 4], HINGE_PIT = [0.6, 0.7];
 
 // ---------------------------------------------------------------------------------------------- springs
 // x'' = w^2 (target - x) - 2 zeta w x', stepped at 240 Hz (stable for every rate we use)
@@ -260,6 +300,98 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     g.setAttribute('aFlank', new THREE.BufferAttribute(flank, 1));
   }
 
+  // (his right arm from the shoulder joint down, without his fingers: skin that hangs on nothing else is skinned by
+  // dual quaternions, see DQ_BONES; and how far along his upper arm the skin is, see HINGE)
+  const dqOn = mesh.skeleton.bones.map((b) => DQ_BONES.test(b.name.replace(/^mixamorig/, '')));
+  const armI = mesh.skeleton.bones.findIndex((b) => b.name.endsWith('RightArm')), foreI = mesh.skeleton.bones.findIndex((b) => b.name.endsWith('RightForeArm'));
+  {
+    const g = mesh.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, dq = new Float32Array(si.count), ut = new Float32Array(si.count), uw = new Float32Array(si.count);
+    for (let i = 0; i < si.count; i++) {
+      let ok = true;
+      for (let k = 0; k < 4; k++) if (sw.getComponent(i, k) > 0 && !dqOn[si.getComponent(i, k)]) ok = false;
+      dq[i] = ok ? 1 : 0;
+    }
+    g.setAttribute('aDq', new THREE.BufferAttribute(dq, 1));
+    holder.updateMatrixWorld(true);
+    const S = mesh.skeleton.bones[armI].getWorldPosition(V3()), ax = mesh.skeleton.bones[armI].children.find((c) => c.isBone).getWorldPosition(V3()).sub(S), l2 = ax.lengthSq(), v = V3(), arm = g.attributes.aArm;
+    for (let i = 0; i < ut.length; i++) {
+      const t = mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld).sub(S).dot(ax) / l2, d = v.addScaledVector(ax, -t).length() / Math.sqrt(l2);
+      const a = arm.getX(i), r = smooth((t - HINGE_ALONG[0]) / (HINGE_ALONG[1] - HINGE_ALONG[0])), web = smooth((d - HINGE_WEB[0]) / (HINGE_WEB[1] - HINGE_WEB[0])) * smooth((1 - a) / HINGE_WEB[2]);
+      ut[i] = r * (1 - web * smooth((a - HINGE_PIT[0]) / (HINGE_PIT[1] - HINGE_PIT[0])));
+      uw[i] = r * (1 - web);
+    }
+    g.setAttribute('aUt', new THREE.BufferAttribute(ut, 1));
+    // (with the arm low, evened with its neighbours' HINGE_WEB[3] times; copies of one point along the texture's seams
+    // count as one)
+    const P = g.attributes.position, ix = g.index.array, key = new Map(), grp = new Int32Array(ut.length);
+    for (let i = 0; i < ut.length; i++) {
+      const k = `${P.getX(i).toFixed(5)},${P.getY(i).toFixed(5)},${P.getZ(i).toFixed(5)}`;
+      if (!key.has(k)) key.set(k, key.size);
+      grp[i] = key.get(k);
+    }
+    const nb = Array.from({ length: key.size }, () => new Set());
+    for (let t = 0; t < ix.length; t += 3) for (let a = 0; a < 3; a++) for (let b = 0; b < 3; b++) if (a !== b) nb[grp[ix[t + a]]].add(grp[ix[t + b]]);
+    let f = new Float32Array(key.size);
+    for (let i = 0; i < ut.length; i++) f[grp[i]] = uw[i];
+    for (let n = 0; n < HINGE_WEB[3]; n++) {
+      const h = new Float32Array(f.length);
+      nb.forEach((s, j) => { let m = 0; for (const k of s) m += f[k]; h[j] = s.size ? 0.5 * f[j] + 0.5 * m / s.size : f[j]; });
+      f = h;
+    }
+    for (let i = 0; i < ut.length; i++) uw[i] = f[grp[i]];
+    g.setAttribute('aUw', new THREE.BufferAttribute(uw, 1));
+  }
+  // the upper arm's roll (see HINGE), and the skin's share of it: all of it at the elbow, none at the shoulder; and the
+  // forearm's own turn about its length that comes with it (uForeRoll), taken back off the same skin the same way, so
+  // where the upper arm's skin takes none of it, it is drawn as it was, its small share of the forearm too; uArmWeb:
+  // how low the arm is (crop.uFl), and with it how much of the skin under it stays with his flank (HINGE_WEB)
+  const bindOf = (i) => mesh.skeleton.boneInverses[i].clone().invert();
+  const armU = {
+    uArmRoll: { value: 0 }, uArmIdx: { value: armI }, uArmBind: { value: bindOf(armI) }, uArmInv: { value: mesh.skeleton.boneInverses[armI].clone() },
+    uForeRoll: { value: 0 }, uForeIdx: { value: foreI }, uForeBind: { value: bindOf(foreI) }, uForeInv: { value: mesh.skeleton.boneInverses[foreI].clone() },
+    uArmWeb: { value: 1 },
+  };
+  // the same on the CPU, for the checks (tools/mascot/path.py): vertex i as drawn, in the mesh's own space
+  const _dqL = V3(), _dqP = V3(), _dqM = new THREE.Matrix4(), _dqC = new THREE.Matrix4(), _dqY = new THREE.Matrix4(), _dqT = V3(), _dqS = V3(), _dqQ = new THREE.Quaternion(), _dqR = [0, 0, 0, 0], _dqE = [0, 0, 0, 0];
+  const boneAt = (i, b, out) => {
+    out.multiplyMatrices(mesh.skeleton.bones[b].matrixWorld, mesh.skeleton.boneInverses[b]);
+    const k = 1 - THREE.MathUtils.lerp(mesh.geometry.attributes.aUt.getX(i), mesh.geometry.attributes.aUw.getX(i), armU.uArmWeb.value);
+    if (b === armI && armU.uArmRoll.value * k) out.multiply(_dqC.copy(armU.uArmBind.value).multiply(_dqY.makeRotationY(-armU.uArmRoll.value * k)).multiply(armU.uArmInv.value));
+    if (b === foreI && armU.uForeRoll.value * k) out.multiply(_dqC.copy(armU.uForeBind.value).multiply(_dqY.makeRotationY(-armU.uForeRoll.value * k)).multiply(armU.uForeInv.value));
+    return out.premultiply(mesh.bindMatrixInverse).multiply(mesh.bindMatrix);
+  };
+  function vertexAt(i, out) {
+    const g = mesh.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, k = g.attributes.aDq.getX(i);
+    let onArm = false;
+    for (let j = 0; j < 4; j++) if (sw.getComponent(i, j) > 0 && (si.getComponent(i, j) === armI || si.getComponent(i, j) === foreI)) onArm = true;
+    if (!(k > 0) && !(onArm && armU.uArmRoll.value)) return mesh.getVertexPosition(i, out);
+    // (his blink is on his eyelids only, never on the arm: no morph to add here)
+    _dqP.fromBufferAttribute(g.attributes.position, i);
+    _dqL.set(0, 0, 0); _dqR.fill(0); _dqE.fill(0);
+    let q0 = null, sc = 0;
+    for (let j = 0; j < 4; j++) {
+      const w = sw.getComponent(i, j); if (!(w > 0)) continue;
+      boneAt(i, si.getComponent(i, j), _dqM);
+      _dqL.addScaledVector(_dqT.copy(_dqP).applyMatrix4(_dqM), w);
+      if (!(k > 0)) continue;
+      _dqM.decompose(_dqT, _dqQ, _dqS);
+      const r = [_dqQ.x, _dqQ.y, _dqQ.z, _dqQ.w];
+      if (!q0) q0 = r.slice();
+      const sg = r[0] * q0[0] + r[1] * q0[1] + r[2] * q0[2] + r[3] * q0[3] < 0 ? -w : w;
+      const t = _dqT, ew = -0.5 * (t.x * r[0] + t.y * r[1] + t.z * r[2]);
+      const ex = 0.5 * (t.x * r[3] + t.y * r[2] - t.z * r[1]), ey = 0.5 * (t.y * r[3] + t.z * r[0] - t.x * r[2]), ez = 0.5 * (t.z * r[3] + t.x * r[1] - t.y * r[0]);
+      for (let c = 0; c < 4; c++) _dqR[c] += sg * r[c];
+      sc += w * _dqS.x;
+      _dqE[0] += sg * ex; _dqE[1] += sg * ey; _dqE[2] += sg * ez; _dqE[3] += sg * ew;
+    }
+    if (!(k > 0)) return out.copy(_dqL);
+    const n = Math.hypot(..._dqR);
+    const [x, y, z, w] = _dqR.map((c) => c / n), [ex, ey, ez, ew] = _dqE.map((c) => c / n);
+    const p = out.copy(_dqP).multiplyScalar(sc), cx = y * p.z - z * p.y + w * p.x, cy = z * p.x - x * p.z + w * p.y, cz = x * p.y - y * p.x + w * p.z;
+    const tx = 2 * (w * ex - ew * x + (y * ez - z * ey)), ty = 2 * (w * ey - ew * y + (z * ex - x * ez)), tz = 2 * (w * ez - ew * z + (x * ey - y * ex));
+    return p.set(p.x + 2 * (y * cz - z * cy) + tx, p.y + 2 * (z * cx - x * cz) + ty, p.z + 2 * (x * cy - y * cx) + tz).lerp(_dqL, 1 - k);
+  }
+
   // the crop, in screen space: inside the disc's inner circle, or above its centre line for his head and neck. And
   // his right arm's own skin anywhere while that arm is up (uOut for the forearm and the hand, uUp for the rest of
   // the arm: see ARM_SKIN), in front of WINDOW_Z's line (uWin, turned with his chest); and his upper arm as a whole
@@ -271,11 +403,89 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
   // the sleeve are read as they fall between the vertices, so the arm's edge at the armpit is a smooth outline, not
   // the mesh's triangles.)
   const crop = { uHole: { value: new THREE.Vector3(0, 0, 1) }, uCut: { value: 0 }, uCropOn: { value: 1 }, uWin: { value: new THREE.Vector4(0, 0, 1, WINDOW_Z) }, uOut: { value: 0 }, uUp: { value: 0 }, uSA: { value: V3() }, uSB: { value: V3() }, uSl: { value: V3(SLEEVE[0], SLEEVE[1], SLEEVE_SKIN) }, uFl: { value: 1 } };
+  // dual quaternion skinning for what aDq marks (see DQ_BONES); the rest of him as three skins him
+  const withDQ = (sh) => {
+    Object.assign(sh.uniforms, armU);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <skinning_pars_vertex>', `#include <skinning_pars_vertex>
+        #ifdef USE_SKINNING
+        attribute float aDq;
+        attribute float aUt;
+        attribute float aUw;
+        uniform float uArmWeb;
+        uniform float uArmRoll;
+        uniform float uArmIdx;
+        uniform mat4 uArmBind;
+        uniform mat4 uArmInv;
+        uniform float uForeRoll;
+        uniform float uForeIdx;
+        uniform mat4 uForeBind;
+        uniform mat4 uForeInv;
+        mat4 dqRollY(float a) { float c = cos(a), s = sin(a); return mat4(c, 0.0, -s, 0.0, 0.0, 1.0, 0.0, 0.0, s, 0.0, c, 0.0, 0.0, 0.0, 0.0, 1.0); }
+        // a bone's turn and place in the mesh's own space, as a unit dual quaternion (r: the turn, e: the place)
+        // (and its size: the skeleton is drawn a little smaller than the mesh was bound, the same for every bone)
+        void dqOf(mat4 m, out vec4 r, out vec4 e, out float s) {
+          mat4 b = bindMatrixInverse * m * bindMatrix;
+          s = length(b[0].xyz);
+          vec3 c0 = normalize(b[0].xyz), c1 = normalize(b[1].xyz), c2 = normalize(b[2].xyz), t = b[3].xyz;
+          float tr = c0.x + c1.y + c2.z;
+          if (tr > 0.0) { float k = sqrt(tr + 1.0) * 2.0; r = vec4((c1.z - c2.y) / k, (c2.x - c0.z) / k, (c0.y - c1.x) / k, 0.25 * k); }
+          else if (c0.x > c1.y && c0.x > c2.z) { float k = sqrt(1.0 + c0.x - c1.y - c2.z) * 2.0; r = vec4(0.25 * k, (c1.x + c0.y) / k, (c2.x + c0.z) / k, (c1.z - c2.y) / k); }
+          else if (c1.y > c2.z) { float k = sqrt(1.0 + c1.y - c0.x - c2.z) * 2.0; r = vec4((c1.x + c0.y) / k, 0.25 * k, (c2.y + c1.z) / k, (c2.x - c0.z) / k); }
+          else { float k = sqrt(1.0 + c2.z - c0.x - c1.y) * 2.0; r = vec4((c2.x + c0.z) / k, (c2.y + c1.z) / k, 0.25 * k, (c0.y - c1.x) / k); }
+          e = vec4(0.5 * (t * r.w + cross(t, r.xyz)), -0.5 * dot(t, r.xyz));
+        }
+        #endif`)
+      .replace('#include <skinbase_vertex>', `#include <skinbase_vertex>
+        #ifdef USE_SKINNING
+        // (the upper arm's roll, taken back off the skin toward the shoulder: see HINGE)
+        float ut = mix(aUt, aUw, uArmWeb);
+        if (ut < 1.0 && (uArmRoll != 0.0 || uForeRoll != 0.0)) {
+          mat4 ua = uArmBind * dqRollY(-uArmRoll * (1.0 - ut)) * uArmInv, uf = uForeBind * dqRollY(-uForeRoll * (1.0 - ut)) * uForeInv;
+          if (abs(skinIndex.x - uArmIdx) < 0.5) boneMatX = boneMatX * ua; else if (abs(skinIndex.x - uForeIdx) < 0.5) boneMatX = boneMatX * uf;
+          if (abs(skinIndex.y - uArmIdx) < 0.5) boneMatY = boneMatY * ua; else if (abs(skinIndex.y - uForeIdx) < 0.5) boneMatY = boneMatY * uf;
+          if (abs(skinIndex.z - uArmIdx) < 0.5) boneMatZ = boneMatZ * ua; else if (abs(skinIndex.z - uForeIdx) < 0.5) boneMatZ = boneMatZ * uf;
+          if (abs(skinIndex.w - uArmIdx) < 0.5) boneMatW = boneMatW * ua; else if (abs(skinIndex.w - uForeIdx) < 0.5) boneMatW = boneMatW * uf;
+        }
+        vec4 dqR = vec4(0.0), dqE = vec4(0.0); float dqS = 1.0;
+        if (aDq > 0.0) {
+          vec4 r0, e0, r, e; float s;
+          dqOf(boneMatX, r0, e0, s); dqR = skinWeight.x * r0; dqE = skinWeight.x * e0; dqS = skinWeight.x * s;
+          dqOf(boneMatY, r, e, s); float sy = dot(r, r0) < 0.0 ? -skinWeight.y : skinWeight.y; dqR += sy * r; dqE += sy * e; dqS += skinWeight.y * s;
+          dqOf(boneMatZ, r, e, s); float sz = dot(r, r0) < 0.0 ? -skinWeight.z : skinWeight.z; dqR += sz * r; dqE += sz * e; dqS += skinWeight.z * s;
+          dqOf(boneMatW, r, e, s); float sw = dot(r, r0) < 0.0 ? -skinWeight.w : skinWeight.w; dqR += sw * r; dqE += sw * e; dqS += skinWeight.w * s;
+          float n = length(dqR); dqR /= n; dqE /= n;
+        }
+        #endif`)
+      .replace('#include <skinnormal_vertex>', `#ifdef USE_SKINNING
+        vec3 dqN = objectNormal;
+        #ifdef USE_TANGENT
+        vec3 dqT = objectTangent;
+        #endif
+        #endif
+        #include <skinnormal_vertex>
+        #ifdef USE_SKINNING
+        if (aDq > 0.0) {
+          objectNormal = mix(objectNormal, dqN + 2.0 * cross(dqR.xyz, cross(dqR.xyz, dqN) + dqR.w * dqN), aDq);
+          #ifdef USE_TANGENT
+          objectTangent = mix(objectTangent, dqT + 2.0 * cross(dqR.xyz, cross(dqR.xyz, dqT) + dqR.w * dqT), aDq);
+          #endif
+        }
+        #endif`)
+      .replace('#include <skinning_vertex>', `#ifdef USE_SKINNING
+        vec3 dp = transformed * dqS;
+        #endif
+        #include <skinning_vertex>
+        #ifdef USE_SKINNING
+        if (aDq > 0.0) transformed = mix(transformed, dp + 2.0 * cross(dqR.xyz, cross(dqR.xyz, dp) + dqR.w * dp) + 2.0 * (dqR.w * dqE.xyz - dqE.w * dqR.xyz + cross(dqR.xyz, dqE.xyz)), aDq);
+        #endif`);
+  };
   const withCrop = (mat, freeExpr, anchor = '#include <dithering_fragment>', apply = 'gl_FragColor *= a;') => {
     const man = freeExpr === 'vFree';
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, crop);
       if (man) {
+        withDQ(sh);
         sh.vertexShader = sh.vertexShader
           .replace('#include <common>', '#include <common>\nattribute float aFree;\nattribute float aArm;\nattribute float aFore;\nattribute float aFlank;\nvarying float vFree;\nvarying float vArm;\nvarying float vFore;\nvarying float vFlank;\nvarying float vWz;\nvarying vec3 vWp;')
           .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFree = aFree; vArm = aArm; vFore = aFore; vFlank = aFlank;')
@@ -305,6 +515,9 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     map, normalMap, aoMap, aoMapIntensity: 0.9, roughness: 0.72, metalness: 0, envMapIntensity: 1,
   }), 'vFree');
   mesh.castShadow = mesh.receiveShadow = true;
+  mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  mesh.customDepthMaterial.onBeforeCompile = withDQ;
+  mesh.customDepthMaterial.customProgramCacheKey = () => 'dq-depth';
   mesh.frustumCulled = false;
 
   // his shadow on the teal behind him (inside the porthole only)
@@ -312,6 +525,55 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
   const back = new THREE.Mesh(new THREE.PlaneGeometry(3, 3), shadowMat);
   back.position.set(0, HOLE_Y, -0.32); back.receiveShadow = true;
   scene.add(back);
+
+  // the clean-up after the crop (see CLEAN): the frame as drawn, copied, and drawn back over itself opened
+  let cleanTex = new THREE.FramebufferTexture(1, 1);
+  const cleanMat = new THREE.ShaderMaterial({
+    uniforms: { tMap: { value: cleanTex }, uHole: crop.uHole, uHand: { value: Array.from({ length: 6 }, () => new THREE.Vector2()) }, uClean: { value: new THREE.Vector3() } },
+    vertexShader: 'void main() { gl_Position = vec4(position.xy, 0.0, 1.0); }',
+    fragmentShader: `uniform sampler2D tMap;
+      uniform vec3 uHole;
+      uniform vec2 uHand[6];
+      uniform vec3 uClean;
+      void main() {
+        ivec2 p = ivec2(gl_FragCoord.xy), hi = textureSize(tMap, 0) - 1;
+        vec4 c = texelFetch(tMap, p, 0);
+        float k = uHole.z / ${HOLE_R.toFixed(3)};
+        vec2 m = (gl_FragCoord.xy - uHole.xy) / k;
+        float r = length(m) * k, hand = 1e9;
+        for (int f = 1; f < 6; f++) {
+          vec2 ab = uHand[f] - uHand[0], am = m - uHand[0];
+          hand = min(hand, length(am - ab * clamp(dot(am, ab) / max(dot(ab, ab), 1e-8), 0.0, 1.0)));
+        }
+        if (c.a > 0.0 && r > uHole.z && r < uHole.z + uClean.x * k && hand > uClean.y && !(m.y > 0.0 && m.x > -uClean.z)) {
+          // the 9 x 9 around it; each row's minimum over five; each 5 x 5's minimum; the largest of those that cover it
+          float t[81], w[45];
+          for (int j = 0; j < 9; j++) for (int i = 0; i < 9; i++) t[j * 9 + i] = texelFetch(tMap, clamp(p + ivec2(i - 4, j - 4), ivec2(0), hi), 0).a;
+          for (int j = 0; j < 9; j++) for (int i = 0; i < 5; i++) w[j * 5 + i] = min(min(min(t[j * 9 + i], t[j * 9 + i + 1]), min(t[j * 9 + i + 2], t[j * 9 + i + 3])), t[j * 9 + i + 4]);
+          float o = 0.0;
+          for (int j = 0; j < 5; j++) for (int i = 0; i < 5; i++) o = max(o, min(min(min(w[j * 5 + i], w[j * 5 + i + 5]), min(w[j * 5 + i + 10], w[j * 5 + i + 15])), w[j * 5 + i + 20]));
+          if (o < c.a) c *= o / c.a;
+        }
+        gl_FragColor = c;
+      }`,
+    depthTest: false, depthWrite: false, blending: THREE.NoBlending, toneMapped: false,
+  });
+  const cleanScene = new THREE.Scene(), cleanCam = new THREE.OrthographicCamera(-1, 1, 1, -1, 0, 1), _db = new THREE.Vector2();
+  const cleanQuad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), cleanMat);
+  cleanQuad.frustumCulled = false; cleanScene.add(cleanQuad);
+  cleanMat.uniforms.uClean.value.set(CLEAN[0], CLEAN[1], CLEAN[2]);
+  // a frame: drawn, then, while his arm is out, cleaned at the rim
+  function draw() {
+    renderer.render(scene, cam);
+    if (crop.uCropOn.value < 0.5 || Math.max(crop.uUp.value, crop.uOut.value) <= 0) return;
+    renderer.getDrawingBufferSize(_db);
+    if (cleanTex.image.width !== _db.x || cleanTex.image.height !== _db.y) {
+      cleanTex.dispose(); cleanTex = new THREE.FramebufferTexture(_db.x, _db.y); cleanMat.uniforms.tMap.value = cleanTex;
+    }
+    renderer.copyFramebufferToTexture(cleanTex);
+    const ac = renderer.autoClear;
+    renderer.autoClear = false; renderer.render(cleanScene, cleanCam); renderer.autoClear = ac;
+  }
 
   const rig = new Rig(holder, mesh);
 
@@ -334,7 +596,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
   // faces, in his chest's frame (his left is +X, up +Y, toward you +Z). Worked out for his right arm; his left is its
   // mirror image.
   const ARMO = { u: V3(), f: V3(), fingers: V3(), palm: V3() };
-  const _ab = V3(), _am = V3(), _ag = V3(), _at = V3(), _aS = V3(), _aE = V3(), _aW = V3();
+  const _ab = V3(), _am = V3(), _ag = V3(), _at = V3(), _aS = V3(), _aE = V3(), _aW = V3(), _au = V3();
   const _cq = new THREE.Quaternion(), _cI = new THREE.Quaternion(), _hq = new THREE.Quaternion();
   function armDirs(P, mirror, o) {
     const e = P.el * D2R, p = P.pl * D2R, se = Math.sin(e), ce = Math.cos(e), sp = Math.sin(p), cp = Math.cos(p);
@@ -356,6 +618,13 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     if (mirror) { o.u.x = -o.u.x; o.f.x = -o.f.x; o.fingers.x = -o.fingers.x; o.palm.x = -o.palm.x; }
     return o;
   }
+  // (the elbow's hinge as he was modelled, in his upper arm's own frame: his forearm at rest is bent a little, about it)
+  const hingeRest = (() => {
+    rig.reset(); holder.updateMatrixWorld(true);
+    const S = rig.b.RightArm.getWorldPosition(V3()), E = rig.b.RightForeArm.getWorldPosition(V3()), W = rig.b.RightHand.getWorldPosition(V3());
+    return V3().crossVectors(E.clone().sub(S), W.sub(E)).normalize().applyQuaternion(rig.b.RightArm.getWorldQuaternion(new THREE.Quaternion()).invert());
+  })();
+  const _hq2 = new THREE.Quaternion(), _hq3 = new THREE.Quaternion(), YV = new THREE.Vector3(0, 1, 0);
   const chestRest = (() => { rig.reset(); holder.updateMatrixWorld(true); return rig.b.Spine2.getWorldQuaternion(new THREE.Quaternion()).invert(); })();
   // an arm laid on the rig from its angles: from the shoulder as it is now (the clavicle has been turned already)
   function setArm(s, P) {
@@ -366,6 +635,26 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     _aE.copy(_aS).addScaledVector(o.u, rig.arm[s].L1 * k);
     _aW.copy(_aE).addScaledVector(o.f, rig.arm[s].L2 * k);
     rig.armTo(s, _aE, _aW);
+    if (s === 'R') {
+      // the elbow folds about its own hinge (HINGE): the upper arm turned about itself until the hinge it was made
+      // with lies across the bend, then the forearm laid along the wrist again from its place at rest
+      const up = rig.b.RightArm, fo = rig.b.RightForeArm;
+      _ab.subVectors(_aE, _aS).normalize(); _am.subVectors(_aW, _aE).normalize();
+      const bend = Math.acos(clamp(_ab.dot(_am), -1, 1)) / D2R;
+      _ag.crossVectors(_ab, _am).normalize();
+      _at.copy(hingeRest).applyQuaternion(up.getWorldQuaternion(_hq2)); _at.addScaledVector(_ab, -_at.dot(_ab)).normalize();
+      const roll = Math.atan2(_au.crossVectors(_at, _ag).dot(_ab), _at.dot(_ag)) * smooth((bend - HINGE_BEND[0]) / (HINGE_BEND[1] - HINGE_BEND[0]));
+      armU.uArmRoll.value = roll; armU.uForeRoll.value = 0;
+      if (roll) {
+        fo.getWorldQuaternion(_hq3);
+        up.quaternion.multiply(_hq2.setFromAxisAngle(YV, roll)); up.updateWorldMatrix(false, true);
+        fo.quaternion.copy(fo.userData.rest); fo.updateWorldMatrix(false, true);
+        rig.aim(fo, _ag.subVectors(_aW, _aE));
+        // (how far that leaves the forearm turned about its own length from where the shortest swing laid it)
+        _hq3.invert().multiply(fo.getWorldQuaternion(_hq2));
+        armU.uForeRoll.value = 2 * Math.atan2(_hq3.y, _hq3.w);
+      }
+    }
     rig.handTo(s, rig.handQ(s, o.fingers, o.palm, _hq));
     rig.twist(s, 0.9);
     rig.fingers(s, P.curl, P.spread, P.thumb);
@@ -507,6 +796,9 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     crop.uSl.value.set(SLEEVE[0] * k, SLEEVE[1] * k, SLEEVE_SKIN);
     // not his flank while the arm is low (see FLANK_EL)
     crop.uFl.value = 1 - smooth((G.el.x - FLANK_EL[0]) / (FLANK_EL[1] - FLANK_EL[0]));
+    armU.uArmWeb.value = crop.uFl.value;
+    // where his hand is, as you see it, for the clean-up at the rim (see CLEAN): the wrist and the middle fingertip
+    ['', 'Thumb3', 'Index3', 'Middle3', 'Ring3', 'Pinky3'].forEach((f, i) => cleanMat.uniforms.uHand.value[i].set(...seen(rig.b[`RightHand${f}`].getWorldPosition(_au))));
     gp.free = false;
   }
 
@@ -809,7 +1101,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     } else {
       T += left; behave(left); pose(1e-6);
     }
-    renderer.render(scene, cam);
+    draw();
     if (firstFrame) { firstFrame = false; onFirstFrame?.(); }
   }
   function tick(now) {
@@ -890,9 +1182,9 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     get armUp() { return gUp || gp.s > 0.02; },
     // tests: run the motion clock forward by dt seconds in steps (deterministic frames for contact sheets)
     advance(dt, step = 1 / 60) { sleep(); for (let t = 0; t < dt - 1e-9; t += step) frame(step); },
-    render: () => renderer.render(scene, cam),
+    render: draw,
     get busy() { return busy(); },
-    _: { THREE, rig, scene, cam, renderer, S, holder, mesh, key, hemi, rim, back, crop, L, G, gp, gSnap, LAG, G_OUT, WINDOW_Z, ARM_SKIN, FLANK, FLANK_EL, HOLD_R, pathPose: (g, P) => { const o = {}; for (const c of ACH) o[c] = pathAt(c, clamp(g - LAG[GRP[c]], 0, 3), P); return o; }, MID, A_REST, A_IN, A_WAVE, A_SHOW, A_SHOW_UP, startWave: (o) => { gw = { t0: T, dur: 1.36, hz: 2.05, amp: 12, ...o }; }, raise, lower,
+    _: { THREE, rig, scene, cam, renderer, S, holder, mesh, key, hemi, rim, back, crop, L, G, gp, gSnap, LAG, G_OUT, WINDOW_Z, ARM_SKIN, FLANK, FLANK_EL, CLEAN, HOLD_R, vertexAt, pathPose: (g, P) => { const o = {}; for (const c of ACH) o[c] = pathAt(c, clamp(g - LAG[GRP[c]], 0, 3), P); return o; }, MID, A_REST, A_IN, A_WAVE, A_SHOW, A_SHOW_UP, startWave: (o) => { gw = { t0: T, dur: 1.36, hz: 2.05, amp: 12, ...o }; }, raise, lower,
       // (tests: back under the rim, so enter() plays again)
       rehide: () => { clearCues(); gHome(); state = 'hidden'; S.rise.snap(RISE_HIDDEN); frame(0); } },
     dispose() { sleep(); renderer.dispose(); },
