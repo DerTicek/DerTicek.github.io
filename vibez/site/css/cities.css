@@ -64,13 +64,13 @@
 .ct-line { margin-top: 18px; max-width: 26em; }
 .ct-get { margin-top: 22px; }
 /* before a city arrives, its copy waits (it rises as the city builds itself) */
-.ct-lead.is-3d .ct-city:not(.is-arrived) .ct-copy > * { opacity: 0; }
+.ct-lead.is-3d .ct-city:not(.is-arrived) .ct-copy > * { opacity: 0; visibility: hidden; }   /* hidden: Tab never lands on it */
 
 /* the rail: where you are on the strip */
 .ct-rail {
   position: absolute; z-index: 5; left: var(--gut); right: var(--gut); bottom: 26px;
   display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); align-items: end;
-  transition: opacity .6s var(--ease-out);
+  transition: opacity .6s var(--ease-out), visibility 0s;
 }
 .ct-stop {
   position: relative; padding: 0 0 16px; min-height: 44px; text-decoration: none;
@@ -84,7 +84,7 @@
   position: absolute; top: -3.5px; left: 0; width: 8px; height: 8px; margin-left: -4px; border-radius: 50%; background: var(--mint);
   box-shadow: 0 0 0 1.5px var(--teal-ink);
 }
-.ct-lead.is-intro .ct-rail { opacity: 0; }
+.ct-lead.is-intro .ct-rail { opacity: 0; visibility: hidden; transition: opacity .6s var(--ease-out), visibility 0s .6s; }   /* out of the Tab order while unseen */
 
 /* =====================================================================================================================
    01 · in every city

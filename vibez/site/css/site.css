@@ -579,6 +579,13 @@ a:focus-visible > .roll > span, a:focus-visible > .roll::after { transform: tran
 .link .arr { width: 14px; height: 9px; transition: transform .45s var(--ease-out); }
 .link.on-dark { color: #fff; border-color: rgba(255, 255, 255, .42); }
 
+/* (the audit, 6 Dec) headlines break into lines of even length: no last line of one stranded word ("Invite friends in
+   one / click.", "Designed for real-world / use.", twenty of them across the pages and widths). The hero's lines are
+   set one by one (nowrap) and are not touched by this. */
+main h1, main h2, main h3, .site-foot h2 { text-wrap: balance; }
+/* (the audit) a section a same-page link has moved focus to (js/site.js): it holds the keyboard's place, without a ring round the whole section */
+[data-af]:focus, [data-af]:focus-visible { outline: none; }
+
 /* reveal motion (js/site.js): headlines rise out of their baseline and the stop lands (.reveal, paper.css + home.css
    rules), prints land on the paper ([data-land] groups), quiet copy comes up in light (data-reveal="fade"), hairlines
    draw (data-reveal="rule"), real numbers count up (data-reveal="count"). Nothing moves without JS or with reduced motion. */

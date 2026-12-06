@@ -467,7 +467,7 @@ const lead = (() => {
     // tops of the arcs), positioned in the tower's own box so it moves exactly as the tower does
     const padX = 28, padT = 150, padB = 40;
     CV = { l: gr.left - tb.left - padX, t: -pinned - padT, w: Math.ceil(gr.width + padX * 2), h: Math.ceil(innerHeight + padT + padB) };
-    cv.style.left = CV.l + 'px'; cv.style.top = CV.t + 'px';
+    cv.style.left = CV.l + 'px'; cv.style.top = CV.t + 'px'; cv.style.visibility = 'visible';
     c = canvasFit(cv, CV.w, CV.h);
     // a coin's width: as the tower's box allows, and small enough that the whole night's tower (4 + 12) stands inside it
     const C = SP.meta.coin, full = BASE + M.reduce((a, b) => a + b, 0);

@@ -42,7 +42,8 @@ const ground = document.querySelector('.ground');
 if (ground) {
   ground.style.transition = reduced ? 'none' : 'background-color .7s cubic-bezier(.4, 0, .2, 1)';
   const chapters = [...document.querySelectorAll('main > section[data-ground]')];
-  const set = (g) => { ground.style.backgroundColor = GROUND[g] || GROUND.rose; document.body.style.setProperty('--ground', GROUND[g]); };
+  // (the audit: the body says which sheet it is, so a chapter's type can follow the paper it is actually on: token.css)
+  const set = (g) => { ground.style.backgroundColor = GROUND[g] || GROUND.rose; document.body.style.setProperty('--ground', GROUND[g]); document.body.dataset.sheet = GROUND[g] ? g : 'rose'; };
   set('rose');
   const io = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) set(en.target.dataset.ground); }), { rootMargin: '-85% 0px -14% 0px' });
   chapters.forEach((c) => io.observe(c));

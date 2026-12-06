@@ -38,7 +38,7 @@ body.tp.is-paper .tone-rose { --fg: #34180F; --fg-2: rgba(52, 24, 16, .62); --in
 .tp-h1 {
   font-size: clamp(40px, 4.75vw, 88px); line-height: .98; letter-spacing: -.036em; margin: 0;
 }
-.tp-h1 .line { display: block; white-space: nowrap; overflow: hidden; padding: 0 .12em .12em 0; margin-bottom: -.12em; }
+.tp-h1 .line { display: block; white-space: nowrap; overflow: hidden; overflow: visible clip; padding: 0 .12em .12em 0; margin-bottom: -.12em; }   /* (the audit: masks the rise top and bottom only; "Quarter by quarter." was cut at the column's edge until it had risen) */
 .tp-h1 .line > span { display: inline-block; }
 .tp-h1.is-set .line { overflow: visible; }
 .tp-lede { margin: clamp(22px, 2.4vw, 32px) 0 0; max-width: 27em; font-size: clamp(16px, 1.2vw, 19px); line-height: 1.52; }
@@ -90,7 +90,7 @@ body.tp.is-paper .tone-rose { --fg: #34180F; --fg-2: rgba(52, 24, 16, .62); --in
 
 @media (max-width: 760px) {
   .tp-head { padding-top: 104px; }
-  .tp-h1 { font-size: clamp(38px, 11vw, 56px); }
+  .tp-h1 { font-size: clamp(34px, 11vw, 56px); }
   .tp h2.tp-h2 { font-size: clamp(30px, 8.4vw, 44px); }
   .tp-next { grid-template-columns: 1fr; }
   .tp-next .nx-title { grid-column: 1; font-size: clamp(40px, 13vw, 64px); }
@@ -222,6 +222,14 @@ body.tp.is-paper .tone-rose { --fg: #34180F; --fg-2: rgba(52, 24, 16, .62); --in
 .ut-pin { position: absolute; z-index: 20; pointer-events: none; }
 .ut-st { position: absolute; left: 0; top: 0; margin: 0; transform-origin: 50% 100%; will-change: transform; }
 .ut-st .plate { width: 100%; }
+/* (the audit, 6 Dec) the stations get their size and place from token-utility.js; until then each was its film's full
+   720 px poster, piled in the stage's corner: on a real connection the page opened with one huge print across its
+   right half, which then jumped into the loop (a layout shift of 0.23). They wait unseen and come up in light. */
+.js .ut-stage:not(.is-laid) .ut-st, .js .ut-stage:not(.is-laid) .ut-pin { visibility: hidden; }
+.js .ut-st { animation: utIn .7s var(--ease-out) both; }
+@keyframes utIn { from { opacity: 0; } }
+html:not(.js) .ut-st { position: relative; display: inline-block; width: 22%; margin-right: 2%; }
+@media (prefers-reduced-motion: reduce) { .js .ut-st { animation: none; } }
 .ut-st .print { transition: filter .6s var(--ease-out); }
 .ut-st:not(.is-on) .print { filter: saturate(.82) brightness(.96); }
 .ut-st figcaption {

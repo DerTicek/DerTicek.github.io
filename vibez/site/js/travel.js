@@ -208,7 +208,35 @@ function drawOne(id, video, a, sr) {
     const [sx, sy, sw, sh, X, Y, s] = c;
     cx2.drawImage(sheet, sx, sy, sw, sh, ox + X * kx, oy + Y * ky, sw * s * kx, sh * s * ky);
   }
-  if (clipped) { cx2.restore(); drawn = true; }
+  if (clipped) {
+    // (the audit, 6 Dec) The cells were rendered for the hero, and end where the hero's screen ends. On a phone the
+    // left pillow and the key come in from the hero's left screen edge, which on this page is in the middle of the
+    // paper, about 85 px left of the print: they appeared there out of nothing, cut by a straight edge. Where the
+    // cells' own edge falls on the screen, they come out of the paper's light instead: faded in over the first stretch.
+    // (only the stay's on phones, and only its left edge: elsewhere the cells' ends are off the screen, or are the
+    // things themselves at rest, like the plane's nose out of its print)
+    if (id === 'stay' && innerWidth < 760) {
+      const xl = ox + edgesOf(o).x0 * kx;
+      if (xl > 2) {
+        const w = Math.max(28, (ox - xl) * 0.55), g = cx2.createLinearGradient(xl, 0, xl + w, 0);
+        g.addColorStop(0, 'rgba(0,0,0,1)'); g.addColorStop(1, 'rgba(0,0,0,0)');
+        cx2.globalAlpha = 1; cx2.globalCompositeOperation = 'destination-out';
+        cx2.fillStyle = g; cx2.fillRect(-10, -10, xl + w + 10, ch + 20);
+      }
+    }
+    cx2.restore(); drawn = true;
+  }
+}
+// how far the cells of a film reach to the left of its picture, in film px (once per version)
+function edgesOf(o) {
+  const key = innerWidth < 760 ? 'phone' : 'desk';
+  o._edges = o._edges || {};
+  if (!o._edges[key]) {
+    let x0 = 0;
+    for (const [cells] of o.sets()) for (const k in cells) { const c = cells[k]; if (c) x0 = Math.min(x0, c[4]); }
+    o._edges[key] = { x0 };
+  }
+  return o._edges[key];
 }
 function drawOutside() {
   if (drawn) { cx2.setTransform(1, 0, 0, 1, 0, 0); cx2.clearRect(0, 0, cv.width, cv.height); drawn = false; }

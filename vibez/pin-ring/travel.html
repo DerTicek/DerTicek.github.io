@@ -20,6 +20,14 @@
 
 <!-- site:header -->
 <script>
+/* (the audit, 6 Dec) The scripts are coming: say so before the first paint. Every "hidden until its script reveals it"
+   rule in the pages' css is written .js …; js/site.js used to set the class only once the modules had loaded, so on a
+   real connection a page painted with everything shown, then hid it, then revealed it. If the scripts have not run
+   after 6 s (blocked, offline), the class comes off and the page stands as plain, complete HTML. */
+document.documentElement.classList.add('js');
+setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js'); }, 6000);
+</script>
+<script>
 /* page transitions, the arriving half (the leaving half is in js/site.js; the look is in css/site.css). It has to be
    here, inline before the page's first paint, to catch 'pagereveal'. The page opens out of the pin's dot where the last
    page was left, through a round window with a mint rim; the dot itself flies to this page's place in the nav. */

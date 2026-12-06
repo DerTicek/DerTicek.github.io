@@ -192,7 +192,15 @@ inView($$('.go-crowd'), 'is-in', '0px 0px -18% 0px');
   if (v) {
     const E = (u) => (window.VZ?.films?.enc ? window.VZ.films.enc(v, u) : u);
     let phase = '', vis = false;
-    const show = (name, loop) => { v.poster = S + name + '.jpg'; v.loop = loop; v.src = E(S + name + '.mp4'); if (vis) v.play().catch(() => {}); };
+    // (the audit: site.js's swap changes the file with no flash: the next file and its first frame are fetched first,
+    // the picture on screen stays until they are there; the files that follow are fetched while this one plays)
+    const NEXT = { 'invite-seal-act': 'invite-seal-rest', 'invite-seal-rest': 'invite-open-act', 'invite-open-act': 'invite-rest' };
+    const show = (name, loop) => {
+      const F = window.VZ?.films;
+      if (F?.swap) { const done = F.swap(v, S + name + '.mp4', { loop, play: vis }); if (NEXT[name]) F.warm(v, S + NEXT[name] + '.mp4'); return done; }
+      v.poster = S + name + '.jpg'; v.loop = loop; v.src = E(S + name + '.mp4'); if (vis) v.play().catch(() => {});
+      return Promise.resolve(true);
+    };
     v.addEventListener('ended', () => {
       if (phase === 'seal') { phase = 'sealed'; show('invite-seal-rest', true); }
       else if (phase === 'open') { phase = 'up'; show('invite-rest', true); }
@@ -202,13 +210,13 @@ inView($$('.go-crowd'), 'is-in', '0px 0px -18% 0px');
       if (open) { phase = 'open'; v.style.opacity = ''; show('invite-open-act', false); return; }
       if (phase === 'seal' || phase === 'sealed' || phase === '') return;
       v.style.transition = 'opacity .4s ease'; v.style.opacity = '0';
-      setTimeout(() => { phase = 'sealed'; show('invite-seal-rest', true); v.style.opacity = ''; }, 420);
+      setTimeout(() => { phase = 'sealed'; show('invite-seal-rest', true).then(() => { v.style.opacity = ''; }); }, 420);   // (it comes back up once the sealed film is in)
     };
     if (reduced) v.poster = S + 'invite-seal-rest.jpg';
     else new IntersectionObserver(([e]) => {
       vis = e.isIntersecting;                                         // (it plays while any of it is on screen ...)
       if (e.intersectionRatio >= 0.5 && !phase) { phase = 'seal'; show('invite-seal-act', false); }   // (... and lands once half of it is)
-      else if (vis && v.paused && v.src && phase) v.play().catch(() => {});
+      else if (vis && v.paused && v.src && phase && !v.ended) v.play().catch(() => {});   // (ended: it stands on its last frame until the next file is in)
       else if (!vis && !v.paused) v.pause();
     }, { threshold: [0, 0.5] }).observe(v);
   }

@@ -107,8 +107,20 @@ main[data-page="home"] {
   display: flex; align-items: center; pointer-events: none;
   color: var(--bar-ink, var(--teal-ink)); opacity: 0;
 }
-/* in the flow (tablets, phones) the page runs under the bar: it gets the paper's colour, fading out at its foot */
-.hs-flow .story-bar { background: linear-gradient(var(--bar-bg, transparent) 72%, transparent); }
+/* in the flow (tablets, phones) the page runs under the bar: it gets the paper's colour, fading out under its foot.
+   (the audit, 6 Dec: the colour used to fade out across the bar's own hairline, so a line of copy passing under it
+   read struck through; it now holds to below the hairline and fades out over the 26 px under the bar) */
+.hs-flow .story-bar::before {
+  content: ''; position: absolute; left: 0; right: 0; top: 0; height: calc(100% + 26px); z-index: 0; pointer-events: none;
+  background: linear-gradient(var(--bar-bg, transparent) calc(100% - 30px), transparent);
+}
+/* on desktops each beat is pinned clear of the bar; as a beat lets go and scrolls up under it, home-story.js fades the
+   beat's stage out under the bar (--cut: where the bar's foot is, in the stage's own pixels), so nothing runs through
+   the six names */
+.beat-stage.is-leaving {
+  -webkit-mask-image: linear-gradient(to bottom, transparent var(--cut, 0px), #000 calc(var(--cut, 0px) + 46px));
+  mask-image: linear-gradient(to bottom, transparent var(--cut, 0px), #000 calc(var(--cut, 0px) + 46px));
+}
 .story.is-on .story-bar { opacity: 1; }
 .story-bar ol { position: relative; z-index: 1; display: flex; gap: clamp(18px, 2.6vw, 44px); list-style: none; margin: 0; padding: 0; pointer-events: auto; }
 .story-bar a { display: flex; gap: 7px; min-height: 44px; align-items: center; text-decoration: none; color: inherit; opacity: .74; transition: opacity .45s; }
@@ -472,7 +484,13 @@ html:not(.js) .beat .bubble, html:not(.js) .beat .beat-facts li { opacity: 1; tr
   main[data-page="home"] { --hs-ph: min(58svh, 128vw, 760px); }
   .story-bar { height: 58px; margin-bottom: -58px; }
   .story-bar ol { gap: 14px; }
-  .story-bar li:not(.is-now) .sb-t { display: none; }
+  /* (the audit) the name of the problem you are in unfolds beside its number, and the one you left folds away: it used
+     to switch with display, so the other numbers jumped sideways each time (the page's only layout shift on phones).
+     --sb-fold tells js/home-story.js that the names fold, so it sends the pin to where the number will be. */
+  .story-bar { --sb-fold: 1; }
+  .story-bar .sb-t { display: inline-block; max-width: 0; margin-left: -8px; opacity: 0; overflow: hidden; overflow: clip visible;
+    transition: max-width .62s cubic-bezier(.65, 0, .35, 1), margin-left .62s cubic-bezier(.65, 0, .35, 1), opacity .3s; }
+  .story-bar li.is-now .sb-t { max-width: 9em; margin-left: 0; opacity: 1; transition-delay: 0s, 0s, .22s; }
   .story-bar a { gap: 8px; min-width: 24px; }
   .sb-line { bottom: 6px; }
   .beat, .beat.b-time { height: auto; }
@@ -511,7 +529,7 @@ html:not(.js) .beat .bubble, html:not(.js) .beat .beat-facts li { opacity: 1; tr
 
   .moment-head .hs-label, .moment-head .hs-h2, .moment-head .hs-link { grid-column: 1 / -1; justify-self: start; }
   .moment-head .hs-link { margin-top: 18px; }
-  .moment-head .hs-h2 { font-size: clamp(28px, 7.4vw, 46px); }
+  .moment-head .hs-h2 { font-size: clamp(28px, 7.4vw, 46px); text-wrap: balance; }   /* audit: each sentence on its own line, no stranded word */
   .strip-wrap { overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none; -webkit-overflow-scrolling: touch; padding-bottom: 12px; }
   .strip-wrap::-webkit-scrollbar { display: none; }
   .strip { transform: none !important; scroll-padding: 0 var(--gut); }
@@ -548,3 +566,4 @@ html:not(.js) .beat .bubble, html:not(.js) .beat .beat-facts li { opacity: 1; tr
   .hs-words .w > span { transform: none !important; }
   .hs-words .stop::after { opacity: 1; }
 }
+@media (prefers-reduced-motion: reduce) { .story-bar .sb-t { transition: none; } }

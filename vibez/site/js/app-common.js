@@ -1,7 +1,7 @@
 // VIBEZ · Paper Studio · what app.html and going-out.html share: the flags, smooth scroll (unless the shell already
 // runs it), headlines that rise out of their baseline, prints whose films play only while they are on screen, and
 // quiet copy that comes up in light.
-import { smoothScroll } from './paper.js';
+import { smoothScroll, riseLines } from './paper.js';
 
 const { gsap, ScrollTrigger } = window;
 gsap.registerPlugin(ScrollTrigger);
@@ -29,11 +29,10 @@ export function scroller() {
 export function revealLines(els) {
   els.forEach((el) => {
     if (reduced || !window.SplitText) { el.classList.add('is-set'); return; }
-    const split = new window.SplitText(el, { type: 'lines', linesClass: 'rl', mask: 'lines' });
-    gsap.set(split.lines, { yPercent: 106 });
+    const it = riseLines(el, 106);   // (paper.js: no blank line where the last word wraps alone; plain text again once risen)
     ScrollTrigger.create({
       trigger: el, start: 'top 84%', once: true,
-      onEnter: () => gsap.to(split.lines, { yPercent: 0, duration: 1.05, ease: 'expo.out', stagger: 0.1, onComplete: () => el.classList.add('is-set') }),
+      onEnter: () => it.rise(),
     });
   });
 }

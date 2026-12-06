@@ -96,7 +96,7 @@ function setWords(el, on) {
 // ------------------------------------------------------------------------------------------------ the beats
 const beats = [...document.querySelectorAll('.beat')].map((el, k) => ({
   el, k, id: el.dataset.beat, room: el.dataset.room ? rgb(el.dataset.room) : null,
-  set: el.querySelector('.beat-set'), h: el.querySelector('.beat-h'),
+  set: el.querySelector('.beat-set'), h: el.querySelector('.beat-h'), stage: el.querySelector('.beat-stage'),
   p: 0, ps: 0, pRaw: 0, top: 0, height: 0, setTop: 0, W: 1, H: 1, state: -1, side: el.classList.contains('is-left') ? -1 : 1,
 }));
 beats.forEach((b) => splitWords(b.h));
@@ -747,7 +747,15 @@ function setBar(k) {
   barItems.forEach((li, i) => { li.classList.toggle('is-now', i === k); li.classList.toggle('is-done', i < k); li.querySelector('a').toggleAttribute('aria-current', i === k); });
   if (k < 0) return;
   const a = barItems[k].querySelector('a'), ol = a.closest('ol');
-  const x = ol.offsetLeft + a.offsetLeft + (a.querySelector('.sb-n').offsetWidth / 2) - 6;
+  // (the audit) on phones the names fold and unfold with a transition (css: --sb-fold), so the layout read now is still
+  // the old one: the pin goes to where the number will be once every name before it has folded
+  let left = a.offsetLeft;
+  if (getComputedStyle(bar).getPropertyValue('--sb-fold').trim() === '1') {
+    const gap = parseFloat(getComputedStyle(ol).columnGap) || 0;
+    left = 0;
+    for (let i = 0; i < k; i++) left += Math.max(parseFloat(getComputedStyle(barItems[i].querySelector('a')).minWidth) || 0, barItems[i].querySelector('.sb-n').offsetWidth) + gap;
+  }
+  const x = ol.offsetLeft + left + (a.querySelector('.sb-n').offsetWidth / 2) - 6;
   setv(barPin, '--pin-x', `${x}px`);
   barPin.style.transition = first || reduced ? 'none' : 'transform .62s cubic-bezier(.65, 0, .35, 1)';
   if (!first && !reduced) { barPin.classList.remove('is-hop'); void barPin.offsetWidth; barPin.classList.add('is-hop'); }
@@ -932,6 +940,15 @@ function frame(still = false) {
       setState(b, reduced || b.pRaw > a, reduced || b.pRaw > ans, reduced || b.pRaw > f);
     }
     DRAW[b.id]?.draw(reduced ? 1 : b.ps, t, still, dt);
+    // (the audit, 6 Dec) a beat that has let go scrolls up under the story's bar: its stage fades out under the bar
+    // instead of running through the six names (css: .beat-stage.is-leaving). --cut is the bar's foot in the stage's
+    // own pixels; it eases in over the first 90 px so nothing jumps as the stage lets go.
+    if (!flow && b.stage) {
+      const over = y - (b.top + b.height - vh);
+      const leaving = over > 0 && over < vh;
+      if (leaving !== b.leaving) { b.leaving = leaving; b.stage.classList.toggle('is-leaving', leaving); }
+      if (leaving) setv(b.stage, '--cut', `${((over + (bar ? bar.getBoundingClientRect().top : 0) + 52) * smooth(Math.min(1, over / 90))).toFixed(1)}px`);
+    } else if (b.leaving) { b.leaving = false; b.stage.classList.remove('is-leaving'); }
     if (y >= b.top - vh * 0.5 && y < b.top + b.height - vh * 0.5) current = b.k;
   });
   if (time && B.time) time.near(B.time.top - y);
@@ -997,7 +1014,7 @@ function films(y) {
     if (ahead && !v.src && v.dataset.src) { v.preload = 'auto'; if (b.card) b.card.toAct(); else v.src = enc(v, v.dataset.src); }
     if (!ahead && b.card && v.dataset.phase === 'rest') { v.pause(); v.removeAttribute('src'); v.load(); delete v.dataset.phase; v.poster = v.dataset.act.replace(/\.mp4$/, '.jpg'); }
     const on = b.visible && !document.hidden && !(b.card && v.dataset.phase === 'act' && v.paused && !v._half);
-    if (on && v.paused && v.src) v.play().catch(() => {});
+    if (on && v.paused && v.src && !(v.ended && v.dataset.phase === 'rest')) v.play().catch(() => {});   // (ended and waiting for its rest: site.js swaps it in)
     else if (!on && !v.paused) v.pause();
   });
 }

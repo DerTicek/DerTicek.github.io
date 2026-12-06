@@ -61,6 +61,7 @@ function layout() {
   pinCv.style.width = `${pwid}px`; pinCv.style.height = `${phgt}px`;
   pinCv.style.left = `${cx - COINS.pin.ax * ps}px`; pinCv.style.top = `${cy - COINS.pin.ay * ps}px`;
   G.ps = ps; G.pdpr = dpr;
+  stage.classList.add('is-laid');   // (the audit: the prints show once they have their places; css .ut-stage:not(.is-laid))
 }
 
 // where the coin rests at station i (on the ring, just before the print), and any angle on the ring

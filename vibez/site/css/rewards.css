@@ -36,7 +36,9 @@
 .rw-lead-copy { grid-column: 1 / span 6; grid-row: 1; align-self: center; position: relative; z-index: 1; margin-top: -4vh; }
 .rw-kicker { margin: 0 0 clamp(22px, 3.2vh, 34px); }
 .rw-h1 { white-space: nowrap; }
-.rw-h1 .line { display: block; overflow: hidden; padding: 0 .1em .11em 0; margin-bottom: -.11em; }
+/* (the audit, 6 Dec) the line is a mask for the rise, top and bottom only: it used to cut sideways too, at the copy
+   column's edge, so the headline rose as "Earn points and cashb" and its last letters popped in a second later */
+.rw-h1 .line { display: block; overflow: hidden; overflow: visible clip; padding: 0 .1em .11em 0; margin-bottom: -.11em; }
 .rw-h1 .line > span { display: inline-block; }
 .rw-h1 .line:first-child { margin-left: -.04em; }
 .rw-h1.is-set .line { overflow: visible; }
@@ -71,7 +73,7 @@
 .rw-tower { position: relative; flex: 1; min-height: 240px; margin-top: 18px; }
 /* the tower and the coins thrown on to it share one canvas, inside the sticky tower (so it is pinned with it and leaves
    with it): js sizes it to the section's width and the screen's height and places it over the prints beside it */
-.rw-tower-c { position: absolute; left: 0; top: 0; display: block; pointer-events: none; }
+.rw-tower-c { position: absolute; left: 0; top: 0; display: block; pointer-events: none; visibility: hidden; }   /* (the audit) shown once rewards.js has sized and placed it: an empty canvas jumping to its place was the page's only layout shift at load (CLS 0.04-0.06) */
 .rw-tower-cap { display: flex; gap: 6px 18px; flex-wrap: wrap; margin: 12px 0 0; color: rgba(52, 24, 16, .5); }
 .rw-tower-cap span { position: relative; padding-left: 14px; transition: color .4s; }
 .rw-tower-cap span::before {   /* a coin for each hour reached */
@@ -208,7 +210,7 @@
 
 /* ---------------------------------------------------------------- phone */
 @media (max-width: 760px) {
-  .rw-h1 { font-size: clamp(31px, 8.6vw, 44px); white-space: normal; }
+  .rw-h1 { font-size: clamp(27px, 8.6vw, 44px); white-space: normal; }
   .rw-h1 .line { white-space: nowrap; }
   .rw-lead-film { width: 54%; margin-right: 6%; margin-top: 34px; }
   .rw-lede { margin-top: 92px; font-size: 17px; }
@@ -220,9 +222,12 @@
   /* (its bottom margin keeps it clear of the hours under it when both reach the end of the section: a sticky box keeps
      its margin inside its containing block) */
   .rw-tower { grid-column: 1; grid-row: 2; position: sticky; z-index: 2; top: 76px; height: 46svh; min-height: 0; margin: 32px 0 56px; align-self: start; }
-  .rw-tower-cap { grid-column: 1; grid-row: 3; position: sticky; bottom: 20px; align-self: end; font-size: 11px; }
+  /* (the audit) the hours' legend travels right under the tower, in the tower's own row and pinned with it. It used
+     to stick to the foot of the screen for the whole section, so it printed over the head's copy as the section
+     came in, and slid behind the coins as the tower rose past it */
+  .rw-tower-cap { grid-column: 1; grid-row: 2; position: sticky; top: calc(76px + 46svh + 16px); align-self: start; margin: calc(32px + 46svh + 16px) 0 0; font-size: 11px; }
   .rw-visits { grid-column: 2; grid-row: 2 / span 2; padding: 6svh 0 14svh; }
-  .rw-visit { min-height: 66svh; }
+  .rw-visit { min-height: 66svh; padding-block: 24px; }   /* (the audit) on a short phone (664 px) a visit is taller than 66svh: without this its caption sat right on the next print */
   .rw-visit .filmframe, .rw-visit.is-friends .filmframe { width: 100%; margin: 0; }
   .rw-visit figcaption { margin-top: 18px; gap: 8px; }
   .rw-vline { font-size: 20px; }

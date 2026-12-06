@@ -71,7 +71,9 @@ function measure(p, dw, dh) {
   p.w = w; p.h = h;
   p.cw = p.cv.offsetWidth || w * 1.12; p.ch = p.cv.offsetHeight || h * 1.06;
   const dpr = devicePixelRatio || 1;
-  if (dw) { p.devW = dw; p.devH = dh; }                         // the canvas's exact device px (ResizeObserver), kept
+  // the canvas's exact device px (ResizeObserver), kept; an emulated pixel density (DevTools' device mode, a
+  // screenshot service) reports CSS px there, which would draw the phone at 1x: then use CSS px × dpr (audit)
+  if (dw) { const ok = Math.abs(dw - p.cw * dpr) <= dpr + 1; p.devW = ok ? dw : 0; p.devH = ok ? dh : 0; }
   let DW = p.devW || Math.round(p.cw * dpr), DH = p.devH || Math.round(p.ch * dpr);
   const cap = 1.7e6;                                            // device px per phone canvas, at most
   if (DW * DH > cap) { const s = Math.sqrt(cap / (DW * DH)); DW = Math.round(DW * s); DH = Math.round(DH * s); }

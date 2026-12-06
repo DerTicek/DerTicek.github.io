@@ -240,7 +240,7 @@
   .bz-row:nth-child(even) .bz-card { align-self: flex-end; margin: 0 4% 0 0; }
   .bz-copy { margin-top: 40px; }
   .bz-guest q { font-size: 27px; }
-  .bz-offers { min-height: 0; }
+  .bz-offers { min-height: 0; justify-content: center; padding-inline: 8px; }   /* (the audit) the first tag hangs at an angle: its corner was cut by the screen's left edge */
   .bz-tag { width: 30%; }
   .bz-resv { width: 64%; }
 

@@ -49,7 +49,9 @@ inView($$('.ap-shelves'));
   // the bed and the fork tiles in turn and back down at his phone; tools/site_cuts, films agent 6 Dec); the scrub as
   // soon as the scroll moves. The scrub starts on the loop's first frame and ends at film frame 795, before the box's
   // lid starts closing into the suitcase (the old one ran on to 800: "it snaps/moves weirdly towards the end")
-  scrub.src = '../assets/film/site/app-scrub.mp4';
+  // (the audit: on a print drawn across more than 800 device pixels, the 1080 scrub and loop: site.js's hd tier)
+  const SCRUB = '../assets/film/site/app-scrub.mp4', Fm = window.VZ?.films;
+  (Fm?.ready || Promise.resolve()).then(() => { scrub.src = Fm?.hd ? Fm.hd(loop, SCRUB) : SCRUB; });
   const startLoop = () => { if (!loop.src) loop.src = window.VZ?.films?.enc ? window.VZ.films.enc(loop, loop.dataset.src) : loop.dataset.src; loop.play().catch(() => {}); };
   if (window.VZ?.films?.ready) window.VZ.films.ready.then(startLoop); else startLoop();
   const seek = seeker(scrub);
@@ -86,6 +88,10 @@ inView($$('.ap-shelves'));
     // the tiles hang round the picture, clear of the headline: far ones small and soft, near ones big and soft
     const copy = $('.ap-lead-copy', sec).getBoundingClientRect();
     const keep = { x0: copy.left - pr0.left - 20, y0: copy.top - pr0.top - 10, x1: copy.right - pr0.left - 40, y1: copy.bottom - pr0.top };
+    // (the audit) on phones the copy runs the full width above the picture, and the tiles rise as you scroll: they
+    // fade out under the copy's foot instead of drifting through the headline
+    const cut = phone() ? `linear-gradient(to bottom, transparent ${Math.round(keep.y1 - 6)}px, #000 ${Math.round(keep.y1 + 30)}px)` : '';
+    sky.style.webkitMaskImage = cut; sky.style.maskImage = cut;
     const n = phone() ? 11 : 20, base = phone() ? 46 : clamp(W * 0.052, 58, 98);
     tiles = [];
     const rr = rnd; let tries = 0;
@@ -254,7 +260,8 @@ inView($$('.ap-shelves'));
       const right = n.dataset.side === 'r';
       const ax = (right ? b.left - 16 : b.right + 16) - sr.left, ay = b.top + b.height / 2 - sr.top;
       const edge = (right ? pr.right + 26 : pr.left - 26) - sr.left;
-      const d = `M${mx.toFixed(1)} ${my.toFixed(1)} L${edge.toFixed(1)} ${my.toFixed(1)} L${(right ? ax - 30 : ax + 30).toFixed(1)} ${ay.toFixed(1)} L${ax.toFixed(1)} ${ay.toFixed(1)}`;
+      const rim = mx + (right ? 1 : -1) * (m.offsetWidth / 2 + 2.5);   // audit: from the mark's rim, never through its number
+      const d = `M${rim.toFixed(1)} ${my.toFixed(1)} L${edge.toFixed(1)} ${my.toFixed(1)} L${(right ? ax - 30 : ax + 30).toFixed(1)} ${ay.toFixed(1)} L${ax.toFixed(1)} ${ay.toFixed(1)}`;
       const path = document.createElementNS('http://www.w3.org/2000/svg', 'path'); path.setAttribute('d', d);
       const dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle'); dot.setAttribute('cx', ax); dot.setAttribute('cy', ay); dot.setAttribute('r', 2.2);
       svg.append(path, dot);
@@ -287,6 +294,11 @@ inView($$('.ap-shelves'));
   const box = $('.ap-compass', sec), ring = $('.ap-ring', sec), print = $('.ap-compass-plate .print', sec);
   const eFilm = $('.ap-ring-film', sec), eOrb = $('.ap-ring-orbit', sec);
   const obs = $$('.ap-ob', sec), items = $$('.ap-ai-item', sec), tags = $$('.ap-ob-tag', sec);
+  // (the audit) each description opens to its own height (--h), not to a guessed 6em. With the guess, the one closing
+  // only began to shrink halfway through its transition, so for a moment both stood open, and the headline above
+  // (the column is centred in the screen) bobbed 20 px up and back at every change.
+  const fitItems = () => items.forEach((it) => { const p = it.querySelector('p'); if (p) p.style.setProperty('--h', p.scrollHeight + 'px'); });
+  fitItems(); document.fonts?.ready?.then(fitItems); addEventListener('resize', fitItems);
   // each thing's angle on the ring (0 = nearest the viewer, positive = to the right)
   const BASE = { guitar: 150, palm: 230 };
   const FRONT = -38;                                   // where the chosen part stands: front left, beside the copy
