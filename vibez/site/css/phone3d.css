@@ -92,6 +92,9 @@
     rgba(255, 249, 238, 0) 55%, rgba(255, 249, 238, 0) 60%, rgba(255, 249, 238, .06) 64%, rgba(255, 249, 238, 0) 69%);
 }
 
+/* (a phone a page keeps drawn, __phone3d.keep: it is drawn before it is seen, its body is there at once) */
+.p3d.p3d-kept > .p3d-body, .p3d.p3d-kept.is-live > .p3d-shell { transition: none; }
+
 @media (prefers-reduced-motion: reduce) {
   .p3d > .p3d-body, .p3d.is-live > .p3d-shell { transition: none; }
 }

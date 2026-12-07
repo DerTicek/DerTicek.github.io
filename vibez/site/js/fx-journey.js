@@ -16,11 +16,14 @@
 //           to the notes and the notes rise; the hold ends with the marks and hairlines going (the notes go on with
 //           their section)
 //   on      the section goes on up; the phone stays, its screen waking to home under another sweep of light; once the
-//           venue's notes have passed (it never crosses them) it moves to above where #one-app's phone lies
-//   landing #one-app holds; the first stretch of its hold (css --fxx-j) is the landing: the phone comes down on to the
-//           paper and lies down (tipped back 58 degrees, turned 16, the film's camera: the exploded view's own pose),
-//           and the render takes over at that pose (js/fx-exploded.js: a still cross-fade, the rings, the light);
-//           from there it is the exploded phone, and then the reel's first phone (round two)
+//           venue's notes have passed (it never crosses them) it goes, in ONE move (round five: Adrian, "this should be
+//           one continuous motion rather than splitting it into first being pushed and then lying down"): it slides
+//           across, turns and lies down together, on one eased curve, into the spot where #one-app's phone lies (tipped
+//           back 58 degrees, turned 16, the film's camera: the exploded view's own pose), touching the paper as the
+//           first stretch of #one-app's hold (css --fxx-j) reaches TOUCH; the render takes over at that pose
+//           (js/fx-exploded.js: a still cross-fade, the rings, the light); from there it is the exploded phone, and
+//           then the reel's first phone (round two). The move runs on #one-app's own smoothed scroll (__fxx.sm), the
+//           number its render follows in the same frame, so the two never disagree
 // Backwards, everything the same way back: it is all a function of the scroll.
 //
 // How it stays with the page (iOS scrolls on its own thread; a layer moved by script every frame lags it):
@@ -68,6 +71,8 @@
   const notes = $$('.ap-note', stage), leaders = $('.ap-leaders', stage);
   const band = document.createElement('i'); band.className = 'fxt-wake'; band.setAttribute('aria-hidden', 'true');
   $('.p3d-glare', tv)?.append(band);
+  const lieSh = document.createElement('span'); lieSh.className = 'fxt-lie'; lieSh.setAttribute('aria-hidden', 'true');
+  tv.prepend(lieSh);                                                                 // (its soft shadow while it lies: under all of it)
 
   // ---------------------------------------------------------------------------------------------- helpers
   const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -138,19 +143,18 @@
     if (!G) return;
     const lie = window.__fxx?.lie?.();
     if (!lie) return;
-    const { vh, safe, I, iRel, s2, s3, Ppin, notesRel } = G;
+    const { vh, I, iRel, s2, s3, Ppin, notesRel } = G;
     G.J = window.__fxx.J || 0;
     G.TOUCH = window.__fxx.TOUCH || 0.74; G.XF = window.__fxx.XF || [0.8, 0.92];
     // (the render is orthographic: lying, the 3D phone is seen through a lens long enough to be the same to the pixel)
     G.lie = { cx: lie.x, cy: lie.y, w: lie.w, pose: { ...lie.pose, lens: 400 } };
-    // standing, a little above where it will lie, no taller than the room under the masthead
-    const cy = lie.y - 0.1 * vh, wMax = Math.max(60, (cy - safe) * 2 / ASP);
-    G.pre = { cx: lie.x, cy, w: Math.min(lie.w * 0.92, I.w, wMax) };
-    G.Wt = Math.ceil(Math.max(G.rS.w, iRel.w, lie.w, G.pre.w));
+    G.sTouch = s3 + G.TOUCH * G.J;                                                   // (the scroll where it touches the paper)
+    G.Wt = Math.ceil(Math.max(G.rS.w, iRel.w, lie.w));
     setVar(tv, '--fxt-w', `${G.Wt}px`);
-    // leaving the venue: never across its notes. Those standing where the move goes (between the venue's place and the
-    // spot above #one-app's phone) must have gone up past the phone first
-    const x0 = Math.min(I.cx - I.w / 2, G.pre.cx - G.pre.w / 2) - 12, x1 = Math.max(I.cx + I.w / 2, G.pre.cx + G.pre.w / 2) + 12;
+    // leaving the venue: never across its notes. Those standing where the move goes (between the venue's place and
+    // where it lies: lying turned it is wider than it stands) must have gone up past the phone first
+    const half = 0.8 * lie.w;
+    const x0 = Math.min(I.cx - I.w / 2, lie.x - half) - 12, x1 = Math.max(I.cx + I.w / 2, lie.x + half) + 12;
     let nb = 0;
     for (const n of notesRel) if (n.x < x1 && n.x + n.w > x0) nb = Math.max(nb, n.y + n.h);
     const top = Ppin + iRel.y;                                                       // (the phone's top, in the venue's place)
@@ -198,11 +202,13 @@
     wide: { glide: [0, 0.3], marks: 0.27, lines: 0.33, notes: 0.38, out: [0.84, 0.95] },
     narrow: { glide: [0, 0.14], marks: 0.06, lines: 0.1, notes: 0.1, out: [0.84, 0.95] },
   };
-  let raf = 0, sxLast = -1, settle = 0;
+  let raf = 0;
   const stats = { frames: 0, ms: 0, max: 0 };
-  function state(s, fl) {
+  // s: the page's scroll (the stations that go with the page or hold with it), yS: #one-app's smoothed one, as a
+  // scroll of the page (the move to #one-app), fl: its landing's progress from that
+  function state(s, yS, fl) {
     const g = G, h = g.narrow ? HOLD.narrow : HOLD.wide;
-    const st = { cx: 0, cy: 0, w: 0, pose: null, k1: 0, k2: 0, marks: 0, lines: 0, fp: 0, notes: 0, op: 1, cast: 1 };
+    const st = { cx: 0, cy: 0, w: 0, pose: null, k1: 0, k2: 0, marks: 0, lines: 0, fp: 0, notes: 0, op: 1, cast: 1, contact: 1, lie: 0, e: 0 };
     st.k1 = range(s, g.w1[0], g.w1[1]);
     if (g.w2) st.k2 = range(s, g.w2[0], g.w2[1]);
     if (s < g.s0) {                                                                   // in the route's place, with the page
@@ -228,36 +234,42 @@
       const gone = 1 - ease(range(fp, h.out[0], h.out[1]));
       st.marks = gone; st.lines = gone; st.notes = 1;
       st.hold = h;
-    } else if (!g.lie || s < g.s3 || fl <= 0) {                                       // on: up and over to #one-app
-      const pre = g.pre || { ...g.I };
-      const a = ease2(range(s, g.sClear, g.s3)), dir = Math.sign(pre.cx - g.I.cx);
-      st.cx = lerp(g.I.cx, pre.cx, a); st.cy = lerp(g.I.cy, pre.cy, a);
-      st.w = lerp(g.I.w, pre.w, a) * (1 + 0.03 * Math.sin(Math.PI * a));
-      const p = mixPose(specimen(g.I.cx, g.I.cy), stand(pre.cx, pre.cy), a);
-      p.ry += 0.22 * dir * Math.sin(Math.PI * a); p.ex += 0.5 * Math.sin(Math.PI * a);
-      st.pose = p; st.notes = 1;
-    } else {                                                                          // the landing
-      const T_ = g.TOUCH, pre = g.pre, lie = g.lie;
-      const e = ease2(range(fl, 0, T_)), eR = ease2(range(fl, 0.06, T_));
-      st.cx = lerp(pre.cx, lie.cx, e); st.cy = lerp(pre.cy, lie.cy, ease(range(fl, 0, T_)));
-      st.w = lerp(pre.w, lie.w, e);
-      const from = stand(pre.cx, pre.cy);
-      st.pose = { rx: lerp(from.rx, lie.pose.rx, eR), ry: lerp(from.ry, lie.pose.ry, eR), rz: lerp(0, lie.pose.rz, eR),
-        ex: lerp(from.ex, 0, eR), ey: lerp(from.ey, 0, eR), lens: lensMix(3.1, lie.pose.lens, eR) };
-      st.op = 1 - range(fl, g.XF[0], g.XF[1]);
-      st.cast = 1 - range(fl, 0.04, 0.4);
+    } else {                                                                          // on: across and down, lying down, in one
+      // one eased curve from the venue's place (standing, as the specimen held still) to where #one-app's phone lies:
+      // where it is, how big, how it is turned, all on it (no stop on the way, no kink in its speed; backwards the same)
+      const I = g.I, lie = g.lie || { cx: I.cx, cy: I.cy, w: I.w, pose: specimen(I.cx, I.cy) };
+      const m = g.lie ? range(yS, g.sClear, g.sTouch) : 0, e = ease2(m);
+      const from = specimen(I.cx, I.cy), to = lie.pose;
+      st.cx = lerp(I.cx, lie.cx, e); st.cy = lerp(I.cy, lie.cy, e); st.w = lerp(I.w, lie.w, e);
+      st.pose = { rx: lerp(from.rx, to.rx, e), ry: lerp(from.ry, to.ry, e), rz: lerp(0, to.rz, e), ex: lerp(from.ex, to.ex || 0, e),
+        ey: lerp(from.ey, to.ey || 0, e), lens: lensMix(3.1, to.lens, e) };
+      // its shadows on the paper: standing, the cast and the contact line at its bottom edge (which rises as it tips
+      // back); lying, a soft one under it, handed to #one-app's own as it comes down on to the paper
+      st.cast = 1 - range(e, 0.1, 0.55);
+      st.contact = 1 - range(e, 0.35, 0.75);
+      st.lie = range(e, 0.3, 0.7) * (1 - range(fl, 0.3, g.TOUCH || 0.74));
+      st.op = g.XF ? 1 - range(fl, g.XF[0], g.XF[1]) : 1;
       st.notes = 1;
+      st.e = e;
     }
     return st;
   }
 
-  function frame() {
+  // how far its bottom edge is above the element's own bottom, tipped back by rx (px of the element, unscaled; the
+  // pivot is the glass's middle, the camera phone3d's: lens phone heights away)
+  const rise = (He, pose) => { const f = -pose.rx, Pp = (pose.lens || 3.1) * He; return He / 2 - (He / 2) * Math.cos(f) * Pp / (Pp - (He / 2) * Math.sin(f)); };
+  function frame(now) {
     raf = 0;
     if (!G) return;
     const t0 = performance.now();
-    const s = scrollY, fl = window.__fxx?.fl ?? 0;
+    if (!(now > 0)) now = t0;
+    const s = scrollY;
     if (!G.lie) lieLayout();
-    const st = state(s, fl);
+    // the move runs on #one-app's smoothed scroll: this frame's, the number its render is drawn from this frame
+    const X = window.__fxx, near = !!(G.lie && X?.sm && s >= G.s2 - G.vh);
+    const sx = near ? X.sm(now) : null;
+    const yS = sx === null ? s : G.s3 + sx, fl = sx === null || !G.J ? 0 : clamp(sx / G.J);
+    const st = state(s, yS, fl);
     // the phone: in the ride's px (the ride is the route's phone's place until it sticks, then the screen's T)
     const Wt = G.Wt || Math.max(G.rS.w, G.iRel.w), Ht = Wt * ASP;
     const top = s < G.s0 ? G.rS.y - s : G.T;
@@ -267,6 +279,16 @@
     set(tv, 'opacity', st.op >= 1 ? '' : st.op.toFixed(3));
     set(tv, 'visibility', st.op > 0.002 ? '' : 'hidden');
     setVar(tv, '--fxt-cast', st.cast.toFixed(3));
+    setVar(tv, '--fxt-contact', st.contact.toFixed(3));
+    // (on the move: its shadows keep to its bottom edge as it tips back; the soft one under it takes its shape)
+    let ty = 0;
+    if (st.e > 0) {
+      const He = Wt * ASP, I = G.I;
+      ty = Math.max(0, rise(He, st.pose) - rise(He, specimen(I.cx, I.cy)));
+      set(lieSh, 'transform', `translate3d(2.5%, 2%, 0) scaleY(${Math.cos(-st.pose.rx).toFixed(4)}) rotate(${(-st.pose.rz).toFixed(4)}rad)`);
+    }
+    setVar(tv, '--fxt-ty', `${ty.toFixed(2)}px`);
+    setVar(tv, '--fxt-lie', st.lie.toFixed(3));
     if (st.op > 0.002) { p3.force = { ...st.pose, snap: true }; P3.render(tv); }
     // its screens: the next uncovered behind a sweep of the window's light (the band's bright line is the edge)
     reveal(scr[1], st.k1); reveal(scr[2], st.k2);
@@ -294,11 +316,8 @@
     });
     const ms = performance.now() - t0;
     stats.frames++; stats.ms += ms; if (ms > stats.max) stats.max = ms;
-    // (#one-app's progress is smoothed there, in its own frame: keep up with it until it has settled. Its smoothed
-    // position, not fl: fl sits at 0 or 1 while that position is still on its way in)
-    const sx = window.__fxx?.s ?? 0;
-    if (s >= G.s3 - 0.6 * G.vh) { if (sx !== sxLast) settle = 4; if (settle-- > 0) wake(); }
-    sxLast = sx;
+    // (the smoothed scroll is still on its way: keep moving it, and the phone with it, until it has settled)
+    if (near && !X.settled) wake();
   }
   function reveal(img, kk) {
     if (!img) return;
@@ -316,7 +335,7 @@
   }
 
   // ---------------------------------------------------------------------------------------------- wiring
-  addEventListener('scroll', () => { settle = 4; wake(); }, { passive: true });
+  addEventListener('scroll', wake, { passive: true });
   let rt = 0, lastW = innerWidth, lastH = innerHeight;
   const relayout = () => { clearTimeout(rt); rt = setTimeout(() => { if (R.classList.contains('fxt-on')) layout(); }, 140); };
   // (touch: the address bar's show and hide resizes the window: only a real change of size lays it out again)
@@ -329,5 +348,5 @@
   const go = () => { if (R.classList.contains('fxt-on')) layout(); };
   (document.fonts?.ready || Promise.resolve()).then(go);
   addEventListener('load', go, { once: true });
-  window.__fxt = { get G() { return G; }, layout, frame, stats, state: (s, fl) => G && state(s, fl) };
+  window.__fxt = { get G() { return G; }, layout, frame, stats, state: (s, fl, yS = s) => G && state(s, yS, fl) };
 })();

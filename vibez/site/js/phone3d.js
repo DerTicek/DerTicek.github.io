@@ -28,6 +28,11 @@
 // (fx-journey, 7 Dec round four) A page may also park a phone: window.__phone3d.park(el) stops drawing it and gives its
 // canvas back (its element, screen and marks stay where they are: the page shows another phone in its place); park(el,
 // false) lets it go again. A phone nobody parks is drawn exactly as before.
+// (fx-exploded, 7 Dec round five) A page may keep a driven phone drawn: window.__phone3d.keep(el) counts it as near
+// and never gives its canvas back, even where the observers cannot see it (moved out past a scroller's clip by its
+// own transform, as the reel's five are while they are dealt in from the screen's edge); keep(el, false) hands it
+// back to the observers. While a phone is driven its CSS shell (under the 3D body) turns with it too, so whatever is
+// still showing of it is never left at an old pose. A phone nobody keeps or drives is drawn exactly as before.
 
 const ASPECT = 0.715 / 1.486;                                   // G.W / G.H in phone3d-gl.js
 const REST = { rx: 0.035, ry: 0.1 };                            // a hair from above, the lit left band just showing
@@ -156,7 +161,7 @@ function apply(p) {
   const P = lensP(p);
   if (P && P !== p.Pshown) { p.Pshown = P; p.el.style.setProperty('--p3d-p', `${P}px`); }
   p.face.style.transform = tf;
-  if (!p.live) p.shell.style.transform = tf;
+  if (!p.live || p.force) p.shell.style.transform = tf;      // (driven: it may still be showing, it keeps up)
   // the sheen is the key light's reflection: it slides across the glass twice as fast as the glass turns
   const sx = (ry - REST.ry) * 2 + ex, sy = (rx - REST.rx) * 2 - ey;
   p.sheen.style.transform = `translate3d(${(sx * 38).toFixed(2)}%, ${(sy * 30).toFixed(2)}%, 0)`;
@@ -177,7 +182,8 @@ function draw(p) {
   p.drawn = { ...x, P };
   if (!p.live) {
     p.live = true;
-    requestAnimationFrame(() => p.el.classList.add('is-live'));
+    if (p.kept) p.el.classList.add('is-live');                  // (kept: at once)
+    else requestAnimationFrame(() => p.el.classList.add('is-live'));
   }
 }
 
@@ -241,10 +247,10 @@ function init() {
   found.forEach((mode, el) => mount(el, mode));
 
   const near = new IntersectionObserver((es) => es.forEach((e) => {
-    const p = e.target.__p3d; p.near = e.isIntersecting; p.box = null;
+    const p = e.target.__p3d; p.ioNear = e.isIntersecting; p.near = p.ioNear || !!p.kept; p.box = null;
     if (p.near) { needStudio(); if (studio) { measure(p); pose(p, true); apply(p); draw(p); } }
   }), { rootMargin: '700px 0px 700px 0px' });
-  const far = new IntersectionObserver((es) => es.forEach((e) => { if (!e.isIntersecting) release(e.target.__p3d); }),
+  const far = new IntersectionObserver((es) => es.forEach((e) => { const p = e.target.__p3d; p.ioFar = e.isIntersecting; if (!p.ioFar && !p.kept) release(p); }),
     { rootMargin: '2400px 0px 2400px 0px' });
   const seen = new IntersectionObserver((es) => es.forEach((e) => {
     const p = e.target.__p3d; p.vis = e.isIntersecting;
@@ -291,7 +297,16 @@ function init() {
     // (fx-exploded) the pose a driven phone would have if nobody drove it (read only): let go at exactly it, it does not move
     natural(el) { const p = el?.__p3d; if (!p) return null; const f = p.force; p.force = null; const t = target(p); p.force = f; return t; },
     // (fx-journey) park a phone (not drawn, canvas given back) or let it go again
-    park(el, on = true) { const p = el?.__p3d; if (!p) return; p.parked = !!on; if (on) release(p); else { p.box = null; p.drawn = null; wake(); } } };
+    park(el, on = true) { const p = el?.__p3d; if (!p) return; p.parked = !!on; if (on) release(p); else { p.box = null; p.drawn = null; wake(); } },
+    // (fx-exploded) keep a phone drawn wherever it is (see the top), or hand it back to the observers
+    keep(el, on = true) {
+      const p = el?.__p3d; if (!p || !!p.kept === !!on) return;
+      p.kept = !!on;
+      p.el.classList.toggle('p3d-kept', p.kept);                  // (its body comes in at once, no cross-fade from the shell)
+      if (on) { p.near = true; needStudio(); if (studio) { measure(p); pose(p, true); apply(p); draw(p); if (p.live) p.el.classList.add('is-live'); } }
+      else { p.near = !!p.ioNear; if (p.ioFar === false) release(p); }
+      wake();
+    } };
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });

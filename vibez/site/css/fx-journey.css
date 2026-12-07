@@ -22,7 +22,13 @@ html.fxt-on .fxt-rail {
 .fxt-phone { position: absolute; left: 0; top: 0; width: var(--fxt-w, 200px); transform-origin: 0 0; will-change: transform, opacity; }   /* (its proportions: css/phone3d.css) */
 /* lying turned on the paper (the landing) the phone is wider than it stands: its 3D body's canvas is wider */
 .fxt-phone > .p3d-body { left: -30%; top: -5%; width: 160%; height: 110%; }
-.fxt-phone > .p3d-cast, .fxt-phone > .p3d-contact { opacity: var(--fxt-cast, 1); }
+/* its shadows: standing, the cast and the contact line; on its way to #one-app they keep to its bottom edge as it tips
+   back (--fxt-ty) and go, and a soft one comes up under it as it lies (.fxt-lie: its shape, from the script), handed to
+   #one-app's own as it comes down on to the paper */
+.fxt-phone > .p3d-cast { opacity: var(--fxt-cast, 1); translate: 0 calc(-1 * var(--fxt-ty, 0px)); }
+.fxt-phone > .p3d-contact { opacity: var(--fxt-contact, 1); translate: 0 calc(-1 * var(--fxt-ty, 0px)); }
+.fxt-lie { position: absolute; inset: 0; border-radius: 16.5% / 7.9%; pointer-events: none; opacity: var(--fxt-lie, 0);
+  background: rgba(var(--sh), .3); filter: blur(calc(var(--fxt-w, 200px) * .035)); transform-origin: 50% 50%; }
 .fxt-phone .p3d-face { pointer-events: none; }
 /* its three screens, one over another (map, venue, home); the next one is uncovered behind a sweep of the window's light */
 .fxt-phone .fxt-scr[data-k="venue"], .fxt-phone .fxt-scr[data-k="home"] { clip-path: inset(0 100% 0 0); }

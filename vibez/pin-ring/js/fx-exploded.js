@@ -9,8 +9,8 @@
 // The headline is the problem ("App after app", a dim dot). Then the layers sink back into the phone, the glass snaps
 // shut over them, the phone settles, and the headline turns to the answer: "One app." with the mint stop.
 // Then the hand-over: the phone lifts off the paper, stands up and flies into the reel below ("Screen by screen.",
-// the app's six screens on the site's 3D phones), where it IS the first phone; the reel's other five are dealt out
-// from behind it, one after another, each rocking once as it lands.
+// the app's six screens on the site's 3D phones), where it IS the first phone; the reel's other five are dealt on to
+// the paper from the right like prints, one after another, and then stand up together.
 //
 // How it is drawn: the phone and the five things are renders from the film's own kit (tools/fx_exploded/render.py)
 // by ONE orthographic camera, 32 degrees down. In an orthographic view a lift straight up is a plain shift up the
@@ -260,11 +260,30 @@ import { VIEW, PICS } from './fx-exploded-data.js';
   let settle = 0, amp = 0.012;                                                       // the settle: when, how hard
   let te = -1, entered = still || journey, frozen = false;                           // the entrance: its clock (s), done
   let flWas = 0, ringT = 0;                                                          // (the journey's landing: rings on the touch)
-  // the five's arrival (see arrival()): which way, b's clock, their own poses
-  const AV = ['a', 'b', 'c'].includes(q.get('fxarrive')) ? q.get('fxarrive') : 'a';
+  // the five's arrival (see arrival()): its clock, their own poses
   const TB = 2.3, NAT0 = { rx: 0.035, ry: 0.1, rz: 0, ex: 0, ey: 0 };
-  const RZJ = [0, 0.05, -0.04, 0.06, -0.05, 0.03];                                   // (b: each print lies a little askew)
-  let tb = 0, tbSnap = false, tbHold = null;
+  const RZJ = [0, 0.05, -0.04, 0.06, -0.05, 0.03];                                   // (each print lies a little askew)
+  let tb = 0, tbSnap = false, tbHold = null, fwd = false, sWas = 0;
+
+  // the scroll this pin follows: its own (s: the track's top above the screen's) and the smoothed one everything here
+  // is drawn from (sS), moved once a frame by whoever asks first (this frame, or js/fx-journey.js's in its own: the
+  // travelling phone and this render read the same number in the same frame). It never trails the page by more than
+  // LAG of the screen: (7 Dec, round five) a fast fling up out of the reel left it most of a screen behind, and for a
+  // frame or two the travelling phone stood over the render (one followed the page, the other the stage)
+  const LAG = 0.12;
+  let smT = -1, smLast = 0, trTop = 0;
+  function sm(now) {
+    if (!ready || now <= smT) return sS;
+    const dt = smLast && now - smLast < 200 ? (now - smLast) / 1000 : 1 / 60;
+    smT = smLast = now;
+    trTop = track.getBoundingClientRect().top; s = -trTop;
+    if (still) return (sS = REST * E);
+    if (Math.abs(s - sS) > 2.5 * Hp) { sS = s; tbSnap = true; }                      // a jump (a link, a reload): no scrub through
+    sS += (s - sS) * (1 - Math.exp(-dt * 11));
+    sS = clamp(sS, s - LAG * Hp, s + LAG * Hp);
+    if (Math.abs(s - sS) < 0.3) sS = s;
+    return sS;
+  }
 
   const stats = { frames: 0, ms: 0, max: 0 };
   function frame(now, force) {
@@ -273,15 +292,8 @@ import { VIEW, PICS } from './fx-exploded-data.js';
     const t0 = performance.now();
     const dt = Math.min(0.05, last ? (now - last) / 1000 : 1 / 60);
     last = now;
-    const tr = track.getBoundingClientRect();
-    s = -tr.top;
-    let busy = false;
-    if (still) sS = REST * E;
-    else {
-      if (Math.abs(s - sS) > 2.5 * Hp) { sS = s; tbSnap = true; }                    // a jump (a link, a reload): no scrub through
-      sS += (s - sS) * (1 - Math.exp(-dt * 11));
-      if (Math.abs(s - sS) < 0.3) sS = s; else busy = true;
-    }
+    sm(now);
+    let busy = !still && s !== sS;
     const sx = sS - J;                                                               // (the journey: its landing comes first)
     const fl = journey ? clamp(sS / J) : 1;                                          // the landing
     const pe = still ? REST : clamp(sx / E);                                         // the explode
@@ -292,11 +304,19 @@ import { VIEW, PICS } from './fx-exploded-data.js';
     const handing = RL && D && u > 0 && u < 1 && RL.proxy.__p3d;
     const rects = handing ? [RL.pin.getBoundingClientRect(), pin.getBoundingClientRect(), RL.phones[0].getBoundingClientRect()] : null;
     const swiped = RL && D && (w < 1 || RL.busy) && innerWidth <= 760 && RL.reel.scrollLeft > 0;
-    // b plays on time: forwards once the first phone has landed, backwards once it is lifted again
-    if (RL && D && AV === 'b') {
-      const fwd = w > 0.015;
+    // the arrival plays on time: forwards once the first phone has landed; backwards as soon as the scroll heads back
+    // towards it (from a quarter of the way in), and never later than the scroll: the five have all gone, and the
+    // camera is back on the first phone, before it lifts off again (round five: on a quick scroll back up it lifted
+    // off over the five still standing; on phones, at full size over the row the camera still held pulled back)
+    if (RL && D) {
+      const dS = sS - sWas; sWas = sS;
+      if (w <= 0.015) fwd = false; else if (w >= 0.25 || dS > 0.5) fwd = true; else if (dS < -0.5) fwd = false;
       if (tbHold !== null) tb = tbHold;
-      else if (tbSnap) tb = fwd ? TB : 0; else tb = clamp(tb + (fwd ? dt : -dt * 1.3), 0, TB);
+      else if (tbSnap) tb = w > 0.015 ? TB : 0;
+      else {
+        tb = clamp(tb + (fwd ? dt : -dt * 1.3), 0, TB);
+        if (!fwd) tb = Math.min(tb, TB * range(sS, J + E + H, J + E + H + 0.25 * A));
+      }
       if (tb > 0 && tb < TB) busy = true;
     }
     tbSnap = false;
@@ -306,7 +326,7 @@ import { VIEW, PICS } from './fx-exploded-data.js';
     // the entrance: once, when the stage is well up the screen; part-way in already (a reload, from below): just there
     if (!entered) {
       if (pe > 0.05 || u > 0) entered = true;
-      else if (te < 0 && vis && tr.top < innerHeight * 0.25) te = 0;
+      else if (te < 0 && vis && trTop < innerHeight * 0.25) te = 0;
       if (te >= 0 && !entered && !frozen) { te += dt * (pe > 0.01 ? 3.5 : 1); busy = true; if (te > 2.6) entered = true; }
     }
     const tE = entered ? 99 : te;
@@ -406,6 +426,10 @@ import { VIEW, PICS } from './fx-exploded-data.js';
       if (still || force) { l.a = A; l.v = 0; }
       else {
         l.v += (OMEGA * OMEGA * (A - l.a) - 2 * ZETA * OMEGA * l.v) * dt; l.a += l.v * dt;
+        // (never more open than the scroll lets it be near the shut phone: on a fast scroll back up the stack shuts
+        // with the scroll, not a spring's half second later under the phone that has gone on up the page; round five)
+        const cap = A + 6 * pe;
+        if (l.a > cap) { l.a = cap; l.v = Math.min(l.v, 0); }
         if (l.a < 0) { l.a = 0; l.v = 0; }
         if (Math.abs(A - l.a) < 2e-4 && Math.abs(l.v) < 2e-3) { l.a = A; l.v = 0; } else busy = true;
       }
@@ -468,8 +492,12 @@ import { VIEW, PICS } from './fx-exploded-data.js';
     tog(RL.proxy, 'is-on', handing);
     if (handing && p3) proxy(u, phY, rects);
     if (swiped) RL.reel.scrollLeft = 0;                                              // (phones: the reel at its start until they have all arrived)
-    const ar = arrival(u, w);
+    const ar = arrival();
     RL.busy = !ar.done;
+    // (dealt in from past the reel's clip, where phone3d's observers cannot see them: kept drawn all the way, and for as
+    // long as they may still go back, so no phone ever shows its CSS shell, dark and at an old pose, as it slides)
+    const keep = u > 0.5 && (w < 1 || !ar.done);
+    if (keep !== RL.kept) { RL.kept = keep; for (let i = 1; i < RL.items.length; i++) window.__phone3d?.keep?.(RL.phones[i], keep); }
     tog(rs, 'fx-wait', !ar.done);                                                     // (it lies over this pin: no pointer)
     for (let i = 1; i < RL.items.length; i++) phone(i, ar.st[i]);
     set(RL.items[0], 'zIndex', '10');
@@ -479,76 +507,31 @@ import { VIEW, PICS } from './fx-exploded-data.js';
     // sideways, one px of scroll a px
     const sc = 1 - ar.cam * (1 - RL.zoom), px = over > 0 ? -clamp(s - J - E - D, 0, over) : 0, py = ar.cam * RL.camY;
     set(RL.track, 'transform', sc < 0.99999 || px || Math.abs(py) > 0.01 ? `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0) scale(${sc.toFixed(5)})` : '');
-    if (RL.beam) {
-      const bm = ar.beam;
-      if (bm && bm.a > 0.001) {
-        const X = RL.tx0 + RL.x[0] + (bm.x - RL.x[0]) * sc, Y = RL.ty0 + RL.midY + py, Wb = RL.w1 * 2.6 * sc, Hb = RL.h1 * 1.5 * sc;
-        set(RL.beam, 'transform', `translate3d(${(X - Wb / 2).toFixed(2)}px, ${(Y - Hb / 2).toFixed(2)}px, 0)`);
-        set(RL.beam, 'width', `${Wb.toFixed(1)}px`); set(RL.beam, 'height', `${Hb.toFixed(1)}px`);
-        set(RL.beam, 'opacity', bm.a.toFixed(3));
-      } else set(RL.beam, 'opacity', '0');
-    }
   }
 
   // ---------------------------------------------------------------------------------------------- the five arrive
-  // three ways, to compare (?fxarrive=a|b|c; a unless asked):
-  //   a  stand up, in a wave (the scroll): they lie face up on the paper in their places, as the first phone lay a
-  //      moment ago (the film's camera); one after another each stands up on its bottom edge, its screen waking
-  //      under a sweep of the window's light, its shadow rising with it
-  //   b  dealt like prints (on time, once the first phone has landed; backwards, in reverse): dealt on to the paper
-  //      from the right like the Pin Ring's prints, sliding flat with a little spin, one after another; then all
-  //      stand up together and wake
-  //   c  turned to the light (the scroll): they stand in their places with their backs to you, like cards dealt face
-  //      down; a pool of the window's light runs along the row from the first phone, and as it reaches each one it
-  //      turns round to face you, its screen catching the light as it comes round
+  // dealt like prints, on time (once the first phone has landed; backwards, in reverse, as the scroll heads back to it,
+  // all gone before it lifts off: see frame()):
+  // dealt on to the paper from the right like the Pin Ring's prints, sliding flat with a little spin, one after
+  // another; then all stand up together on their bottom edges and wake under a sweep of the window's light.
   // Where the row does not fit (phones, upright tablets) the camera pulls back to hold all six while they arrive
   // and comes back to the first; their captions rise as it does.
-  function arrival(u, w) {
-    const st = [], cap = (x) => out3(clamp(x)), n = RL.items.length;
+  function arrival() {
+    const st = [], cap = (x) => out3(clamp(x)), n = RL.items.length, t = tb;
     const nat = (i) => RL.nat[i] || (RL.nat[i] = window.__phone3d?.natural(RL.phones[i]) || NAT0);
-    let cam = 0, cap1 = 1, beam = null, done = true;
-    if (AV === 'b') {
-      const t = tb;
-      cam = RL.cam ? ease(range(t, 0, 0.4)) * (1 - ease(range(t, 1.95, TB))) : 0;
-      const sc = 1 - cam * (1 - RL.zoom), xv = RL.x[0] + (RL.pinW - RL.tx0 - RL.x[0]) / sc;   // the screen's right edge
-      for (let i = 1; i < n; i++) {
-        const a = 0.25 + (i - 1) * 0.12, d = out3(range(t, a, a + 0.6));
-        const g = 1.15 + (i - 1) * 0.05, e = ease2(range(t, g, g + 0.55));
-        const sd = standing(nat(i), e, RZ0 + RZJ[i] + 0.2 * (1 - d));                // (it spins into its skew as it slows)
-        const k = range(t, g + 0.3, g + 0.75);
-        st[i] = { op: range(t, a, a + 0.05), tx: (xv - RL.x[i] + RL.w1 * 0.45) * (1 - d), ty: sd.ty, pose: e < 1 ? sd.pose : null,
-          scr: 1, sweep: k, cast: range(e, 0.3, 1), lie: 1 - e,
-          cap: RL.cam ? cap(range(t, 2.0, TB)) : cap(range(t, g + 0.6, g + 0.9)) };
-      }
-      cap1 = RL.cam ? cap(range(t, 2.0, TB)) : cap(range(t, 0.05, 0.4));
-      done = t >= TB;
-    } else if (AV === 'c') {
-      cam = RL.cam ? ease(range(w, 0, 0.14)) * (1 - ease(range(w, 0.86, 1))) : 0;
-      const b = range(w, RL.cam ? 0.12 : 0.02, RL.cam ? 0.84 : 0.9);
-      const bx = RL.cx[0] + (RL.cx[n - 1] + RL.w1 * 0.7 - RL.cx[0]) * b;
-      for (let i = 1; i < n; i++) {
-        // (its back to you, the light comes, it turns round to face you: through its edge, its screen to the light)
-        const lit = range(bx - RL.cx[i], -0.55 * RL.w1, 0.3 * RL.w1), e = ease(lit), N = nat(i);
-        st[i] = { op: w > 0 ? 1 : ease(range(u, 0.82, 0.98)), tx: 0, ty: 0, pose: e < 1 ? { ...N, ry: N.ry - Math.PI * (1 - e), lens: 3.1, snap: true } : null,
-          scr: 1, sweep: range(lit, 0.45, 1), cast: range(e, 0.5, 1), lie: 0,
-          cap: RL.cam ? cap(range(w, 0.88, 1)) : cap(range(lit, 0.75, 1)) };
-      }
-      cap1 = RL.cam ? cap(range(w, 0.88, 1)) : cap(range(w, 0, 0.12));
-      beam = { x: bx, a: b > 0 && b < 1 ? Math.pow(Math.sin(Math.PI * b), 0.6) * 0.95 : 0 };
-      done = w >= 1;
-    } else {
-      cam = RL.cam ? ease(range(w, 0, 0.14)) * (1 - ease(range(w, 0.86, 1))) : 0;
-      const s0 = RL.cam ? 0.14 : 0.04, step = RL.cam ? 0.1 : 0.12, dur = RL.cam ? 0.3 : 0.4;
-      for (let i = 1; i < n; i++) {
-        const a = s0 + (i - 1) * step, e = ease2(range(w, a, a + dur)), sd = standing(nat(i), e);
-        st[i] = { op: w > 0 ? 1 : ease(range(u, 0.82, 0.98)), tx: 0, ty: sd.ty, pose: e < 1 ? sd.pose : null,
-          scr: 1, sweep: range(e, 0.45, 1), cast: range(e, 0.3, 1), lie: 1 - e,
-          cap: RL.cam ? cap(range(w, 0.88, 1)) : cap(range(w, a + dur * 0.8, a + dur + 0.08)) };
-      }
-      cap1 = RL.cam ? cap(range(w, 0.88, 1)) : cap(range(w, 0, 0.12));
-      done = w >= 1;
+    const cam = RL.cam ? ease(range(t, 0, 0.4)) * (1 - ease(range(t, 1.95, TB))) : 0;
+    const sc = 1 - cam * (1 - RL.zoom), xv = RL.x[0] + (RL.pinW - RL.tx0 - RL.x[0]) / sc;     // the screen's right edge
+    for (let i = 1; i < n; i++) {
+      const a = 0.25 + (i - 1) * 0.12, d = out3(range(t, a, a + 0.6));
+      const g = 1.15 + (i - 1) * 0.05, e = ease2(range(t, g, g + 0.55));
+      const sd = standing(nat(i), e, RZ0 + RZJ[i] + 0.2 * (1 - d));                  // (it spins into its skew as it slows)
+      const k = range(t, g + 0.3, g + 0.75);
+      st[i] = { op: range(t, a, a + 0.05), tx: (xv - RL.x[i] + RL.w1 * 0.45) * (1 - d), ty: sd.ty, pose: e < 1 ? sd.pose : null,
+        scr: 1, sweep: k, cast: range(e, 0.3, 1), lie: 1 - e,
+        cap: RL.cam ? cap(range(t, 2.0, TB)) : cap(range(t, g + 0.6, g + 0.9)) };
     }
-    return { st, cam, cap1, beam, done };
+    const cap1 = RL.cam ? cap(range(t, 2.0, TB)) : cap(range(t, 0.05, 0.4));
+    return { st, cam, cap1, done: t >= TB };
   }
   // lying face up (the film's camera: tipped back 58 degrees, a near-orthographic lens) -> its own pose; and how far
   // its middle drops so that its bottom edge stays on the paper (it stands up on that edge, as a print does)
@@ -628,7 +611,7 @@ import { VIEW, PICS } from './fx-exploded-data.js';
     if (RL && !reducedMQ.matches) RL.reel.style.overflowX = 'auto';                   // (?fxxstill: the test view, not the reel's own)
   } else if (RL) {
     // the reel waits out of sight until the hand-over (no flash if the page opens down there: the first frame sets it)
-    rs.classList.add('fx-wait', 'fx-hold', `fxr-${AV}`);
+    rs.classList.add('fx-wait', 'fx-hold');
     RL.nat = []; RL.busy = true;
     RL.imgs = RL.phones.map((el) => el.querySelector('img'));
     // each screen's wake (a sweep of the window's light on its glass) and each phone's shadow while it lies on the paper
@@ -638,12 +621,17 @@ import { VIEW, PICS } from './fx-exploded-data.js';
       const gl = el.querySelector('.p3d-glare'); if (!gl) return null;
       const sw = document.createElement('i'); sw.className = 'fxr-wake'; gl.append(sw); return sw;
     });
-    if (AV === 'c') { RL.beam = document.createElement('i'); RL.beam.className = 'fxr-beam'; RL.beam.setAttribute('aria-hidden', 'true'); RL.pin.insertBefore(RL.beam, RL.reel); }
     RL.items.forEach((li, i) => { li.style.zIndex = String(10 - i); if (i) li.style.opacity = '0'; else li.style.visibility = 'hidden'; });
     RL.caps.forEach((c) => { c.style.opacity = '0'; });
   }
   const load = () => { for (const img of sec.querySelectorAll('.fxx-stage img')) if (!img.src || img.dataset.want && !img.src.endsWith(img.dataset.want)) img.src = img.dataset.want || img.dataset.src; };
-  new IntersectionObserver((es) => { if (es[0].isIntersecting && !near) { near = true; load(); } }, { rootMargin: '1600px 0px' }).observe(sec);
+  new IntersectionObserver((es) => {
+    if (!es[0].isIntersecting || near) return;
+    near = true; load();
+    // (the reel's screens, loaded and decoded before they are dealt in: a screen first seen as it slides in or as the
+    // camera pulls back was otherwise drawn a frame or two late, its dark ground showing as a black phone)
+    if (RL?.imgs) for (const img of RL.imgs) if (img) { img.loading = 'eager'; img.decoding = 'sync'; img.decode?.().catch(() => {}); }
+  }, { rootMargin: '1600px 0px' }).observe(sec);
   new IntersectionObserver((es) => { vis = es[0].isIntersecting; if (vis) wake(); }, { rootMargin: '40px 0px' }).observe(sec);
   if (RL) new IntersectionObserver((es) => { rvis = es[0].isIntersecting; if (rvis) wake(); }, { rootMargin: '40px 0px' }).observe(rs);
   // the problem's headline rises as the section comes up (as the page's other headlines do)
@@ -667,7 +655,7 @@ import { VIEW, PICS } from './fx-exploded-data.js';
   });
   if (RL && !still) RL.reel.addEventListener('focusin', () => { if (s - J < E + D - 2 || RL.busy) { tbSnap = true; toS(J + E + D + 2); } });
   (document.fonts?.ready || Promise.resolve()).then(layout);
-  window.__fxx = { get p() { return clamp((sS - J) / E); }, get s() { return sS; }, get E() { return E; }, get D() { return D; }, get H() { return H; },
+  window.__fxx = { get p() { return clamp((sS - J) / E); }, get s() { return sS; }, sm, get settled() { return s === sS; }, get E() { return E; }, get D() { return D; }, get H() { return H; },
     get J() { return J; }, get fl() { return journey ? clamp(sS / J) : 1; }, journey, TOUCH, XF,
     // (js/fx-journey.js) where the shut phone's glass lies while this pin holds (its top at the screen's): its middle
     // on the screen and its width (px), at the camera's start (pushed in on it), the pose the render is seen in
@@ -678,7 +666,7 @@ import { VIEW, PICS } from './fx-exploded-data.js';
         pose: { rx: RX0, ry: RY0, rz: RZ0, ex: 0, ey: 0, lens: LENS0 } };
     },
     get A() { return A; }, get ppu() { return ppu; }, get Z() { return Z; }, get te() { return te; }, get entered() { return entered; },
-    get over() { return over; }, get AV() { return AV; }, get tb() { return tb; }, layout, layers, stats, toS, RL,
+    get over() { return over; }, get tb() { return tb; }, layout, layers, stats, toS, RL,
     // (tests: hold the entrance at a moment, or let it run again from there)
     holdB(t) { tbHold = t; wake(); },
     entry(t, hold = true) { te = t; entered = false; frozen = hold; settle = 0; sec.classList.remove('is-landed', 'is-woke'); wake(); } };
