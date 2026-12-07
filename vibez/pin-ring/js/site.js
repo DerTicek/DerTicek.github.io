@@ -9,6 +9,8 @@
 // Reduced motion: no transitions beyond a short fade (the browser's), nothing rises or lands, videos show posters
 // until they are on screen, then play (they are the content).
 
+import './edge-tint.js';   // Safari's bars (status bar, address bar) take the colour of the page's edges
+
 const Q = new URLSearchParams(location.search);
 const R = document.documentElement;
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
