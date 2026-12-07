@@ -1,0 +1,260 @@
+/* VIBEZ · Paper Studio · home: "Six problems, one app" as an accordion of film strips (fx-problems, 7 Dec 2026)
+
+   The six problems stand on the paper as six prints of their films, side by side. A closed strip is a narrow slice of
+   its film, in the shade, with its number at the top and its name running up its side; the open one widens into the
+   whole upright print (9:16, never cropped), lit, and beside it stand the answer (the house headline, the mint stop
+   landing), one line of copy and "See how →". The paper takes the open film's colour (js/fx-problems.js tints the
+   page's ground through home-story.js, blooming out of the print). Phones and portrait tablets: six 64 px rows, each a
+   slice of its film with its number and name; the open row's slice opens into the print beneath it, the answer beside.
+
+   Desktop: nothing is laid out again while the strips move. Every strip is a box as wide as an open one, placed by a
+   transform (translateX) and cut to its width by a clip (clip-path); its picture is the whole print, slid left by a
+   transform so a closed strip shows the slice of the film it should (--fxf: where the slice sits, 0 left .. 1 right).
+   Switching changes those three by the same curve at once: the strips between the two that trade width slide over, the
+   others stand still, and no box moves in the page's layout (no layout shift, measured; all of it is drawn by the
+   compositor and the clips). Phones: rows that trade height (a tap is the visitor's own input), the list's height a
+   constant so the page below never moves. */
+
+.fxp-sec {
+  --fxp-ink: var(--teal-ink);
+  --fxp-ink2: rgba(11, 63, 68, .84);              /* (contrast: every text here is AA on all six papers, measured) */
+  --fxp-body: rgba(40, 40, 40, .8);
+  --fxp-sh: 96, 76, 56;                           /* the warm shadow (paper.css --sh) */
+  --fxp-ease: cubic-bezier(.3, .72, .1, 1);       /* moves at once, long settle into the new (the bloom runs on the same beat) */
+  --fxp-t: .78s;
+}
+/* on the dark films' paper (night, the shop's teal) the type turns ivory */
+.fxp-sec[data-ink="light"] {
+  --fxp-ink: #F4EEE2;
+  --fxp-ink2: rgba(244, 238, 226, .8);
+  --fxp-body: rgba(244, 238, 226, .9);
+  --fxp-sh: 0, 12, 14;
+}
+/* the section's head (home-story.css's variables, scoped here) turns on its own beat: when the colour reaches it */
+.fxp-sec .hs-intro-head { --hs-q: #2E5558; }    /* (the label a shade deeper than the shell's: AA on the rose papers too) */
+.fxp-sec[data-head="light"] .hs-intro-head {
+  --hs-fg: #F4EEE2; --hs-fg2: rgba(244, 238, 226, .62); --hs-q: rgba(244, 238, 226, .8);
+  --body: rgba(244, 238, 226, .9);
+}
+.fxp-sec .hs-label, .fxp-sec .hs-h2, .fxp-sec .hs-lede { transition: color .5s var(--ease-out); }
+
+/* the paper taking the opened film's colour: a soft disc of it growing out of the print (js adds one per change to
+   the page's ground, under its window light and grain, and scales it: drawn once, never repainted while it grows) */
+.ground > .fxp-bloom {
+  position: absolute; z-index: -1; left: 0; top: 0; width: 512px; height: 512px; margin: -256px 0 0 -256px;
+  border-radius: 50%; pointer-events: none; will-change: transform, opacity; transform: scale(0);
+  background: radial-gradient(closest-side, var(--c) 66%, transparent);
+}
+
+/* ------------------------------------------------------------------------------------------------ the look (all sizes) */
+.fxp { list-style: none; padding: 0; }
+.fxp-s { color: var(--fxp-ink); text-decoration: none; -webkit-tap-highlight-color: transparent; }
+
+/* a print standing on the paper: ivory edge (the Pin Ring's prints, home-story's .print-plate) */
+.fxp-plate { isolation: isolate; }
+.fxp-print {
+  position: absolute; inset: 0; z-index: 2; overflow: hidden; border-radius: var(--fxp-r); background: var(--paper);
+  box-shadow: inset 0 0 0 .5px rgba(var(--fxp-sh), .22);
+}
+.fxp-pic { position: absolute; inset: var(--fxp-edge); overflow: hidden; border-radius: calc(var(--fxp-r) - var(--fxp-edge)); }
+.fxp-pic > img, .fxp-pic > video { position: absolute; left: 0; top: 0; width: 100%; height: 100%; object-fit: cover; }
+.fxp-pic > img { background: #E6DFD0; }
+/* the open print shows its film's first frame (the action starts on it: no jump), cross-fading in as the strip opens;
+   a closed one shows the film's rest (the fuller picture), which is also what is left when the film fades out */
+.fxp-pic > .fxp-first { opacity: 0; transition: opacity .35s var(--ease-out); }
+.fxp-i.is-open .fxp-first { opacity: 1; }
+/* (the film is clear until it has shown a frame: the poster under it is never covered by an empty element) */
+.fxp-pic > video { opacity: 0; background: transparent; transition: opacity .3s var(--ease-out); }
+.fxp-i.is-playing .fxp-pic > video { opacity: 1; }
+/* a closed print stands in the shade (the open one has the window's light); the shade carries the number and name.
+   Its tone is the film's own dark (the night's and the shop's teal; the warm umber of the bone and rose sets), deepest
+   where the number (top) and the name (bottom) sit; the two bone-white films (the table, the moments) need more of it
+   there for the ivory type to stay legible (measured: AA for the number, AA large for the name) */
+.fxp-shade {
+  position: absolute; inset: 0; pointer-events: none; transition: opacity .6s var(--ease-out);
+  background: linear-gradient(to top, rgba(var(--sd), var(--s0)), rgba(var(--sd), var(--s1)) 46%, rgba(var(--sd), .2) 78%, rgba(var(--sd), var(--s2)));
+}
+.fxp-i { --sd: 44, 28, 19; --s0: .66; --s1: .26; --s2: .46; }
+.fxp-i[data-film="night"], .fxp-i[data-film="shop"] { --sd: 3, 22, 25; }
+.fxp-i[data-film="table"], .fxp-i[data-film="moments"] { --s0: .8; --s1: .42; --s2: .72; }
+.fxp-i.is-open .fxp-shade { opacity: 0; }
+.fxp-i:not(.is-open) .fxp-s:hover .fxp-shade { opacity: .8; }
+/* only the open print casts the window's shadow, and only once the strips stand still: it falls on the paper as the
+   print settles (a blurred, blended shadow drawn again on every frame of a switch would cost the motion its frames) */
+.fxp-cast {
+  position: absolute; z-index: 1; left: 12%; right: -12%; bottom: 0; height: 40%; pointer-events: none;
+  background: linear-gradient(to top, rgba(var(--fxp-sh), .34), rgba(var(--fxp-sh), .1) 55%, rgba(var(--fxp-sh), 0) 95%);
+  transform-origin: 50% 100%; transform: skewX(-46deg) scaleY(.9); filter: blur(14px); border-radius: 40% 40% 6px 6px; mix-blend-mode: multiply;
+  display: none;
+}
+.fxp-i.is-open .fxp-cast { display: block; animation: fxpCast .7s var(--ease-out) both; }
+.fxp.is-moving .fxp-cast { display: none; }
+@keyframes fxpCast { from { opacity: 0; } }
+.fxp-contact {
+  position: absolute; z-index: 1; left: 1%; bottom: -8px; height: 16px; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(var(--fxp-sh), .42), rgba(var(--fxp-sh), .16) 55%, rgba(var(--fxp-sh), 0));
+}
+
+/* the strip's label: its number and its name, ivory on the shaded slice */
+.fxp-tab { position: absolute; z-index: 3; left: 0; top: 0; pointer-events: none; color: #F7F3EA; }
+.fxp-n { font: 500 12px/1 var(--mono); letter-spacing: .08em; }
+.fxp-name { font: 500 clamp(20px, 1.75vw, 30px)/1 var(--display); letter-spacing: -.02em; white-space: nowrap; }
+.fxp-name i { font-style: normal; opacity: .62; }
+
+/* the open strip's copy: laid out at its final width, revealed as the strip opens, rising in once it is open */
+.fxp-label { display: block; font: 500 11.5px/1.3 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--fxp-ink2); }
+.fxp-ln { color: var(--fxp-ink); margin-right: .55em; }
+.fxp-ans { display: block; }
+.fxp-h { display: block; font: 500 clamp(28px, 2.55vw, 46px)/1.02 var(--display); letter-spacing: -.033em; color: var(--fxp-ink); text-wrap: balance; }
+.fxp-line { display: block; margin-top: clamp(12px, 1.2vw, 18px); max-width: 24em; font: 400 clamp(15px, 1.08vw, 17px)/1.5 var(--text); color: var(--fxp-body); text-wrap: pretty; }
+.fxp-go {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 44px; margin-top: clamp(8px, .9vw, 14px);
+  font: 500 15px/1.2 var(--text); letter-spacing: -.004em; color: var(--fxp-ink);
+  background: linear-gradient(currentColor, currentColor) 0 calc(50% + .85em) / 100% 1px no-repeat;
+  transition: gap .35s var(--ease-out);
+}
+.fxp-go span { transition: transform .4s var(--ease-out); }
+.fxp-i.is-open .fxp-s:hover .fxp-go { gap: 12px; }
+.fxp-i.is-open .fxp-s:hover .fxp-go span { transform: translateX(2px); }
+.fxp-label, .fxp-h, .fxp-line, .fxp-go { opacity: 0; transform: translateY(14px); transition: opacity .18s var(--ease-out), transform .18s var(--ease-out); }
+.fxp-i.is-open .fxp-label, .fxp-i.is-open .fxp-h, .fxp-i.is-open .fxp-line, .fxp-i.is-open .fxp-go {
+  opacity: 1; transform: none; transition: opacity .6s var(--ease-out), transform .9s cubic-bezier(.16, 1, .3, 1);
+}
+.fxp-i.is-open .fxp-label { transition-delay: .3s; }
+.fxp-i.is-open .fxp-h { transition-delay: .36s; }
+.fxp-i.is-open .fxp-line { transition-delay: .44s; }
+.fxp-i.is-open .fxp-go { transition-delay: .5s; }
+/* the mint stop lands once the answer is up (js adds is-landed as the strip opens) */
+.fxp-h .stop::after { opacity: 0; }
+.fxp-h .stop.is-landed::after { animation: stopLand .62s cubic-bezier(.3, 0, .2, 1) .72s both; }
+
+/* ------------------------------------------------------------------------------------------------ desktop: strips */
+/* (the complement of home-story's flow test below: landscape screens 900 px and wider) */
+@media (min-width: 900px) and (min-aspect-ratio: 4001/5000) {
+  .fxp {
+    --fxp-h: clamp(420px, 64svh, 740px);            /* the strips' height: about 64% of the screen */
+    --fxp-pw: calc(var(--fxp-h) * 9 / 16);          /* the open print: the whole upright film */
+    --fxp-cw: clamp(270px, 25vw, 440px);            /* the copy beside it (its padding included) */
+    --fxp-o: calc(var(--fxp-pw) + var(--fxp-cw));   /* the open strip */
+    --fxp-gap: clamp(8px, .75vw, 14px);
+    --fxp-r: clamp(9px, .9vw, 14px);
+    --fxp-edge: clamp(3px, .28vw, 4px);             /* the print's ivory edge */
+    --fxp-pad: clamp(14px, 1.3vw, 20px);            /* the number's inset, and the label's */
+    position: relative; height: var(--fxp-h); margin: clamp(56px, 8vh, 96px) 0 0;
+    container-type: inline-size;                    /* (cqw below: the list's width) */
+  }
+  .fxp-i {
+    --c: calc((100cqw - var(--fxp-o) - 5 * var(--fxp-gap)) / 5);    /* a closed strip's width */
+    --w: var(--c);                                                  /* this strip's width now */
+    --pw-now: min(var(--w), var(--fxp-pw));                         /* how much of its print shows */
+    --pcut: calc(var(--fxp-pw) - var(--pw-now));                    /* ... and how much is cut off its print's right */
+    --sl: calc(var(--pcut) * var(--fxf, .5));                       /* how far its picture slides left (the slice) */
+    position: absolute; left: 0; top: 0; width: var(--fxp-o); height: 100%;
+    transform: translateX(calc(var(--k, 0) * (var(--c) + var(--fxp-gap)) + var(--after, 0) * (var(--fxp-o) - var(--c))));
+    /* (it shows, and takes the pointer, only over its width; room around it for the focus ring and the shadows) */
+    clip-path: inset(-28px calc(var(--fxp-o) - var(--w) - 10px) -28px -28px);
+    transition: transform var(--fxp-t) var(--fxp-ease), clip-path var(--fxp-t) var(--fxp-ease);
+  }
+  .fxp-i.is-open { --w: var(--fxp-o); }
+  .fxp-i.is-after { --after: 1; }                  /* (a strip after the open one stands an open strip's width on) */
+  .fxp-s { position: absolute; inset: 0; display: block; border-radius: var(--fxp-r); }
+  .fxp-s:focus-visible { outline: none; }
+  .fxp-s:focus-visible::after {
+    content: ''; position: absolute; z-index: 4; left: -6px; top: -6px; bottom: -6px; width: calc(var(--w) + 12px);
+    border: 2px solid var(--fxp-ink); border-radius: calc(var(--fxp-r) + 6px); pointer-events: none;
+    transition: width var(--fxp-t) var(--fxp-ease);
+  }
+  .fxp-plate { position: absolute; left: 0; top: 0; width: var(--fxp-pw); height: 100%; }
+  .fxp-print, .fxp-pic { transition: clip-path var(--fxp-t) var(--fxp-ease); }
+  .fxp-print { clip-path: inset(0 var(--pcut) 0 0 round var(--fxp-r)); }
+  .fxp-pic { clip-path: inset(0 var(--pcut) 0 0 round calc(var(--fxp-r) - var(--fxp-edge))); }
+  .fxp-pic > img, .fxp-pic > video { transform: translateX(calc(-1 * var(--sl))); transition: transform var(--fxp-t) var(--fxp-ease), opacity .3s var(--ease-out); }
+  .fxp-pic > .fxp-first { transition: transform var(--fxp-t) var(--fxp-ease), opacity .35s var(--ease-out); }
+  .fxp-contact { width: calc(var(--pw-now) + 4px); transition: width var(--fxp-t) var(--fxp-ease); }
+  /* the closed strip's label: its number at the top, its name running up the print */
+  .fxp-tab { bottom: 0; width: var(--c); transition: opacity .4s var(--ease-out) .12s; }
+  .fxp-n { position: absolute; left: var(--fxp-pad); top: var(--fxp-pad); }
+  .fxp-name { position: absolute; left: calc(var(--fxp-pad) - 4px); bottom: var(--fxp-pad); writing-mode: vertical-rl; transform: rotate(180deg); text-shadow: 0 1px 14px rgba(5, 22, 25, .3); }
+  .fxp-i.is-open .fxp-tab { opacity: 0; transition-delay: 0s; transition-duration: .2s; }
+  .fxp-copy { position: absolute; left: var(--fxp-pw); top: 0; width: var(--fxp-cw); height: 100%; }
+  .fxp-in {
+    position: absolute; inset: 0; box-sizing: border-box;
+    padding: var(--fxp-pad) 0 2px clamp(26px, 2.8vw, 48px); display: flex; flex-direction: column; justify-content: space-between;
+  }
+  /* the prints are dealt on to the paper as the section comes in, left to right, as the Pin Ring deals its own (js
+     marks the list .fxp-deal while it waits, .is-in once a fifth of it is on screen; nothing hides without the script) */
+  .fxp-deal .fxp-s { opacity: 0; transform: translateY(24px) rotate(1deg); transform-origin: calc(var(--w) / 2) 100%; }
+  .fxp-deal.is-in .fxp-s {
+    opacity: 1; transform: none;
+    transition: opacity .7s var(--ease-out) calc(var(--k) * 75ms), transform 1.1s cubic-bezier(.16, 1, .3, 1) calc(var(--k) * 75ms);
+  }
+}
+
+/* ------------------------------------------------------------------------------------------------ phones: rows */
+/* (the same test as home-story's flow: phones and portrait tablets) */
+@media (max-width: 899px), (max-aspect-ratio: 4/5) {
+  /* (the section is the size container: cqw below is the list's own width, for the list's height and the rows alike) */
+  .fxp-sec { container-type: inline-size; }
+  .fxp {
+    --fxp-row: 64px;
+    --fxp-ppw: 44cqw;                               /* the open print: 44% of the row's width (the section's content box) */
+    --fxp-pph: calc(var(--fxp-ppw) * 16 / 9);
+    --fxp-below: 20px;                              /* paper under the open print */
+    --fxp-r: 10px; --fxp-edge: 3px; --fxp-pad: 16px;
+    display: block; margin: 40px 0 0;
+    /* one row is always open, so the list's height is a constant: given outright, the page below it never moves, not
+       even by the fraction of a pixel two rows trading height can leave for a frame (home-story.js would measure the
+       whole page again for it) */
+    height: calc(6 * var(--fxp-row) + 5 * 8px + var(--fxp-pph) + var(--fxp-below));
+  }
+  .fxp-i { position: relative; height: var(--fxp-row); transition: height var(--fxp-t) var(--fxp-ease); }
+  .fxp-i + .fxp-i { margin-top: 8px; }
+  .fxp-i.is-open { height: calc(var(--fxp-row) + var(--fxp-pph) + var(--fxp-below)); }
+  .fxp-deal .fxp-i { opacity: 0; transform: translateY(26px); }
+  .fxp-deal.is-in .fxp-i { opacity: 1; transform: none; transition: height var(--fxp-t) var(--fxp-ease), opacity .6s var(--ease-out) calc(var(--k) * 60ms), transform 1s cubic-bezier(.16, 1, .3, 1) calc(var(--k) * 60ms); }
+  .fxp-s { position: relative; display: block; height: 100%; border-radius: var(--fxp-r); outline-offset: 3px; }
+  .fxp-s:focus-visible { outline: 2px solid var(--fxp-ink); }
+  /* closed, the print is a band across the row (a slice of its film); open, it stands under the row's name */
+  .fxp-plate {
+    position: absolute; left: 0; top: 0; width: 100%; height: var(--fxp-row);
+    transition: top var(--fxp-t) var(--fxp-ease), width var(--fxp-t) var(--fxp-ease), height var(--fxp-t) var(--fxp-ease);
+  }
+  .fxp-i.is-open .fxp-plate { top: var(--fxp-row); width: var(--fxp-ppw); height: var(--fxp-pph); }
+  .fxp-pic > img, .fxp-pic > video { object-position: 50% var(--fy, 50%); }
+  .fxp-shade { background: linear-gradient(to right, rgba(var(--sd), var(--s0)), rgba(var(--sd), var(--s1)) 60%, rgba(var(--sd), .22)); }
+  .fxp-i { --s0: .7; --s1: .4; }
+  .fxp-i[data-film="table"], .fxp-i[data-film="moments"] { --s0: .84; --s1: .6; }
+  .fxp-cast, .fxp-i.is-open .fxp-cast { display: none; }
+  .fxp-contact { right: -4%; opacity: 0; transition: opacity .5s var(--ease-out); }
+  .fxp-i.is-open .fxp-contact { opacity: 1; }
+  /* the row's number and name: ivory on the slice, ink on the paper once the slice has opened into the print */
+  .fxp-tab {
+    right: 0; height: var(--fxp-row); display: flex; align-items: center; gap: 14px; padding: 0 var(--fxp-pad);
+    transition: color .5s var(--ease-out) .1s;
+  }
+  .fxp-i.is-open .fxp-tab { color: var(--fxp-ink); }
+  .fxp-name { font-size: clamp(21px, 5.9cqw, 30px); }
+  .fxp-i:not(.is-open) .fxp-name { text-shadow: 0 1px 10px rgba(5, 22, 25, .3); }
+  /* the answer stands beside the print */
+  .fxp-copy { position: absolute; top: var(--fxp-row); left: calc(var(--fxp-ppw) + 16px); right: 0; height: var(--fxp-pph); }
+  .fxp-in { display: flex; flex-direction: column; justify-content: flex-end; height: 100%; }
+  .fxp-label { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .fxp-h { font-size: clamp(22px, 6.4cqw, 38px); line-height: 1.04; }
+  .fxp-line { margin-top: 10px; font-size: clamp(14px, 3.9cqw, 16.5px); line-height: 1.45; }
+  .fxp-go { margin-top: 4px; font-size: 14.5px; }
+  .fxp-i.is-open .fxp-h { transition-delay: .3s; }
+  .fxp-i.is-open .fxp-line { transition-delay: .38s; }
+  .fxp-i.is-open .fxp-go { transition-delay: .44s; }
+}
+
+/* ------------------------------------------------------------------------------------------------ reduced motion */
+/* the strips switch at once (no widths, heights, slides or copy moving), posters only (js plays nothing) */
+@media (prefers-reduced-motion: reduce) {
+  .fxp-i, .fxp-s, .fxp-s::after, .fxp-plate, .fxp-print, .fxp-pic, .fxp-pic > img, .fxp-pic > video, .fxp-shade, .fxp-tab, .fxp-contact,
+  .fxp-label, .fxp-h, .fxp-line, .fxp-go, .fxp-i.is-open .fxp-label, .fxp-i.is-open .fxp-h, .fxp-i.is-open .fxp-line, .fxp-i.is-open .fxp-go,
+  .fxp-sec .hs-label, .fxp-sec .hs-h2, .fxp-sec .hs-lede { transition: none !important; }
+  .fxp-label, .fxp-h, .fxp-line, .fxp-go { transform: none; }
+  .fxp-h .stop::after, .fxp-h .stop.is-landed::after { opacity: 1; animation: none; }
+  .fxp-pic > .fxp-first { display: none; }   /* (posters only: the rest, the fuller picture) */
+  .fxp-i.is-open .fxp-cast { animation: none; }
+}

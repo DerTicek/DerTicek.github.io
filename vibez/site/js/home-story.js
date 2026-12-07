@@ -634,7 +634,7 @@ const DRAW = { time, clarity, certainty, connection, loyalty, cashback };
 // ------------------------------------------------------------------------------------------------ the ground
 // every coloured stretch of the page, in order; each takes over the paper as its top comes up through the screen
 const grounds = [
-  { el: document.querySelector('.hs-intro'), c: BONE },
+  { el: document.querySelector('.hs-intro'), c: (window.__fxProblems ||= { room: [...BONE] }).room },   // (fx-problems: the open strip's film colour, eased by js/fx-problems.js)
   ...beats.map((b) => ({ el: b.el, c: b.id === 'time' ? null : b.room || BONE, beat: b })),
   { el: document.querySelector('.hs-how'), c: BONE },
   { el: document.querySelector('.hs-cities'), c: BONE },
