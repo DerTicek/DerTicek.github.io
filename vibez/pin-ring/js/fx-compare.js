@@ -1,10 +1,12 @@
 // VIBEZ · Paper Studio · home · 01 Time / Speed as a before/after (fx-compare, 7 Dec 2026).
 //
 // The beat's question is the film's night: "Hours of searching, app after app." Its answer is the film's next moment:
-// the pin lands and the lights come on. Both are the same room seen by the same camera (the night loop,
-// assets/film/site/app-lead-rest, and the film's own lights-on frame, img/fx-compare/lights-on-*), so a divider between
-// them shows only what changed: the dark, the tiles round him, his head bent over the phone; then the light, the pin on
-// his table, him sitting up.
+// the pin lands and the lights come on. Both are the same room seen by the same camera, and both are films (lead, 7 Dec,
+// Adrian: "reuse the video from The app page where he looks at the individual apps and ... the section where he looks
+// at the pin and nods to the music when you swipe"): the night is the app page's lead loop (assets/film/site/app-lead:
+// he looks up at the plane, the bed and the fork in turn), the light is the film's S05 hold (assets/film/site/
+// lights-nod, tools/fx_compare/nod.py: the pin on his table, he nods along with his eyes on it). So a divider between
+// them shows only what changed: the dark, the tiles round him, the apps; then the light, the pin, the music.
 //
 // The divider is not the print's alone: the page splits with it (night paper left of it with the question and the app
 // tiles of his evening; the lit room's wall right of it with the answer). The scroll draws it in from the right edge
@@ -71,7 +73,7 @@ if (sec && sec.classList.contains('fxc')) {
   const stage = sec.querySelector('.beat-stage');
   const set = sec.querySelector('.beat-set');
   const video = sec.querySelector('.pv-a');
-  const lit = sec.querySelector('.fxc-lit'), litIn = lit.firstElementChild, litImg = lit.querySelector('img');
+  const lit = sec.querySelector('.fxc-lit'), litIn = lit.firstElementChild, litV = lit.querySelector('video');
   const day = sec.querySelector('.fxc-day'), dayIn = day.firstElementChild;
   const dark = sec.querySelector('.fxc-dark'), darkIn = dark.firstElementChild;
   const tilesBox = sec.querySelector('.fxc-tiles'), tilesIn = tilesBox.firstElementChild;
@@ -137,8 +139,6 @@ if (sec && sec.classList.contains('fxc')) {
       t.el.style.width = t.el.style.height = `${t.s.toFixed(1)}px`;
       t.el._tf = null;
     });
-    // the lit frame at the night film's tier (site.js: a print drawn wider than 800 device px gets the 1080 card)
-    if (!navigator.connection?.saveData && G.picW * Math.min(2, devicePixelRatio || 1) > 800 && !litImg.src.includes('-1080')) litImg.src = 'img/fx-compare/lights-on-1080.webp';
     if (!G.ok) { G.ok = true; X = reduced ? G.rest : scrollLineX(b.ps ?? b.p, b.pRaw); }
     xr = NaN; valueNow = -1; askCut = -1;
   }
@@ -218,6 +218,11 @@ if (sec && sec.classList.contains('fxc')) {
   handle.addEventListener('blur', () => { focused = false; });
   if (fine && !reduced) addEventListener('pointermove', (e) => { pmx = (e.clientX / innerWidth) * 2 - 1; pmy = (e.clientY / innerHeight) * 2 - 1; }, { passive: true });
 
+  const run = (v, on) => {
+    if (on) { if (!v.src && v.dataset.src) v.src = enc(v, v.dataset.src); if (v.paused) v.play().catch(() => {}); }
+    else if (!v.paused) v.pause();
+  };
+
   // ---------------------------------------------------------------------------------------------- every frame
   function draw(b, p, t, isFlow) {
     beat = b;
@@ -243,7 +248,7 @@ if (sec && sec.classList.contains('fxc')) {
       tf(dark, `translate3d(${xc - W}px,0,0)`); tf(darkIn, `translate3d(${W - xc}px,0,0)`);
       tf(tilesBox, `translate3d(${xc - W}px,0,0)`); tf(tilesIn, `translate3d(${W - xc}px,0,0)`);
       const dx = clamp(xr - G.litL, 0, G.picW + 8);
-      tf(litIn, `translate3d(${dx}px,0,0)`); tf(litImg, `translate3d(${-dx}px,0,0)`);
+      tf(litIn, `translate3d(${dx}px,0,0)`); tf(litV, `translate3d(${-dx}px,0,0)`);
       tf(front, `translate3d(${off}px,0,0)`); tf(line, `translate3d(${off}px,0,0)`); tf(handle, `translate3d(${off}px,0,0)`);
       // (desktops) the question belongs to the night: the light's last sweep wipes it away at the line
       if (!flow) {
@@ -313,11 +318,12 @@ if (sec && sec.classList.contains('fxc')) {
     if (bar && diff !== bar._fxc) { bar._fxc = diff; bar.classList.toggle('fxc-diff', diff); }
 
     // the night film plays while the night holds more than the resting quarter of the picture (where he sits, the only
-    // thing in it that moves); at rest, and while the light has the whole picture, it holds its frame
+    // thing in it that moves); at rest, and while the light has the whole picture, it holds its frame. The light's film
+    // plays while any of the picture is lit (at rest he sits in the light, nodding)
     if (!reduced) {
-      const show = b.visible && !document.hidden && X > G.picL + G.picW * (REST_AT + 0.06);
-      if (show) { if (!video.src && video.dataset.src) video.src = enc(video, video.dataset.src); if (video.paused) video.play().catch(() => {}); }
-      else if (!video.paused) video.pause();
+      const on = b.visible && !document.hidden;
+      run(video, on && X > G.picL + G.picW * (REST_AT + 0.06));
+      run(litV, on && X < G.picL + G.picW - 4);
     }
   }
 
@@ -326,8 +332,11 @@ if (sec && sec.classList.contains('fxc')) {
     layout: (b, isFlow) => layout(b, isFlow),
     draw,
     // a screen and a half before the beat: the night film starts to load
-    near(d) { if (!reduced && d < innerHeight * 1.6 && !video.src && video.dataset.src) { video.preload = 'auto'; video.src = enc(video, video.dataset.src); } },
-    hide() { if (!video.paused) video.pause(); },
+    near(d) {
+      if (reduced || d >= innerHeight * 1.6) return;
+      for (const v of [video, litV]) if (!v.src && v.dataset.src) { v.preload = 'auto'; v.src = enc(v, v.dataset.src); }
+    },
+    hide() { if (!video.paused) video.pause(); if (!litV.paused) litV.pause(); },
     // the beat's ground (home-story.js paints the page's .ground with it): the night while the night is the page's;
     // the lit wall once the night is painted by this beat's own paper (desktops: from the end of the hold, so the page
     // the stage lets go of is lit; phones: as the band goes up under the bar)
@@ -342,5 +351,5 @@ if (sec && sec.classList.contains('fxc')) {
       return b.pRaw >= 0 && p > CLOCK.desk.REST + 0.04 ? LIT : NIGHT;
     },
   };
-  document.addEventListener('visibilitychange', () => { if (document.hidden && !video.paused) video.pause(); });
+  document.addEventListener('visibilitychange', () => { if (document.hidden) { if (!video.paused) video.pause(); if (!litV.paused) litV.pause(); } });
 }

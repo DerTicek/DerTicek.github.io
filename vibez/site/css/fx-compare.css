@@ -77,7 +77,7 @@
   border-radius: clamp(7px, .85vw, 12.5px); pointer-events: none;
 }
 .fxc-lit > div { position: absolute; inset: 0; overflow: hidden; will-change: transform; transform: translate3d(0, 0, 0); }
-.fxc-lit img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; will-change: transform; background: #D8D0C0; }
+.fxc-lit video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; will-change: transform; background: #D8D0C0; }
 .js .b-time.fxc .fxc-lit > div { transform: translate3d(200vw, 0, 0); }
 .b-time.fxc .beat-set { touch-action: pan-y; cursor: ew-resize; -webkit-user-select: none; user-select: none; }
 .b-time.fxc .beat-set video, .b-time.fxc .beat-set img { -webkit-user-drag: none; user-select: none; }

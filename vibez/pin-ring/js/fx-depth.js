@@ -8,8 +8,8 @@
 // js/fx-depth-data.js). A rest loop is those frames on an eased clock; the depth follows the same clock, frame by frame.
 //
 // How it looks: a calm print. The turn point sits a little behind the subject (it stands slightly proud of its print),
-// the nearest paper moves about 1.5 % of the print's width at most. Desktop: the pointer over a print turns it fully;
-// anywhere else on the page, a third as much. Touch screens: no permission prompts. The print's place on the screen as
+// the nearest paper moves about 2 % of the print's width at most. Desktop: the pointer over a print turns it fully;
+// anywhere else on the page, two fifths as much. Touch screens: no permission prompts. The print's place on the screen as
 // you scroll tilts it up and down (a window you walk past) and it drifts slowly side to side; where the browser already
 // sends the phone's tilt (Android, or an iPhone whose page was already given motion access), the tilt drives it instead
 // of the drift. While a card plays its action (things fly, morph), the depth eases out and the print is the plain video;
@@ -55,7 +55,7 @@ const LOOP = 90;                       // frames in every rest loop (tools/site_
 // the card). The film's long lenses flatten its rooms (a suitcase 12 m away is half a metre deep), and the paper behind
 // is plain: so the amplitude is that of the whole room, and the turn point sits BEHIND the subject's depth, so the
 // subject itself stands a little proud of its print (it moves gently against the eye; the paper behind, with it).
-const AMP = 0.042 * (+MODE > 0 ? +MODE : 1);
+const AMP = 0.055 * (+MODE > 0 ? +MODE : 1);   // (lead, 7 Dec, Adrian: "slightly more visible": was 0.042)
 const BEHIND = 0.12;
 const COVER = 0.45;                    // how much of the edge's travel the overscan hides (the rest clamps on plain paper)
 const DPR_MAX = 2;
@@ -439,8 +439,8 @@ const start = () => {
       if (!pIn) return [0, 0];
       const lx = (px - cx) / (r.width / 2), ly = (py - cy) / (r.height / 2);
       if (Math.abs(lx) <= 1 && Math.abs(ly) <= 1) return [lx, ly];
-      // anywhere else on the page: a third as much, toward the pointer
-      return [clamp1((px - cx) / (vw * 0.5)) * 0.33, clamp1((py - cy) / (vh * 0.5)) * 0.33];
+      // anywhere else on the page: two fifths as much, toward the pointer (lead, 7 Dec: was a third)
+      return [clamp1((px - cx) / (vw * 0.5)) * 0.4, clamp1((py - cy) / (vh * 0.5)) * 0.4];
     }
     // touch: the print's place on the screen (the eye at the screen's middle), and a slow drift or the tilt
     const sy = clamp1((vh / 2 - cy) / (vh * 0.6));
