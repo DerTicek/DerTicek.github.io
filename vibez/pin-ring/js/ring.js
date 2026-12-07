@@ -230,6 +230,7 @@ const rippleVert = /* glsl */`
 export function initRing(opts) {
   const { hero, canvas, stage, caption, index, reduced = false, onLand = () => {}, onFront = () => {}, onRoom = () => {} } = opts;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  canvas.dataset.edge = 'skip';   // (Safari's bars take the paper round the prints, not the prints: edge-tint.js)
   renderer.setClearColor(0x000000, 0);
   // phones: the ring at the screen's own density, up to 3 (at 2 a 3x screen showed the pin's and the prints' edges upscaled,
   // soft beside the type; the canvas now ends at the stage's foot, so 3x costs less than the old full-height 2x did).

@@ -30,6 +30,7 @@
 // cue's age, so a frame can be drawn for any moment (tests: stageCue). Things in the air keep moving out of the
 // picture when their film closes (no new ones start); things standing on the paper sink back into it.
 
+import { EDGES } from './edge-tint.js';   // Safari's bars read these canvases at the page's edges
 import { createFriends } from './friends.js';
 import { createPlane, PLANE_HOLD } from './plane.js';
 import { createStay } from './stay.js';
@@ -58,6 +59,7 @@ export function createProps(hero) {
   const mk = (cls) => {
     const c = document.createElement('canvas');
     c.className = 'stage-props ' + cls; c.setAttribute('aria-hidden', 'true');
+    if (EDGES) c.dataset.edge = '2d';
     hero.appendChild(c);
     return c;
   };
@@ -536,6 +538,7 @@ export function createProps(hero) {
       }
       shows = shows.filter((s) => !s.done);
       sctx.globalAlpha = 1; ctx.globalAlpha = 1;
+      shadeC.vzDrawn = objC.vzDrawn = (objC.vzDrawn | 0) + 1;   // (edge-tint.js reads them once per draw)
       const op = env.fade.toFixed(3);
       if (objC.style.opacity !== op) { objC.style.opacity = op; shadeC.style.opacity = op; }
       show(any);

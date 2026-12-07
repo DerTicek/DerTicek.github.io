@@ -32,6 +32,8 @@
 // film's room), which is how the carpet and the map are drawn (the friends' city is drawn crisp by friends.js).
 // Rendered at most 3/4 of a css pixel, only while a cue is on.
 
+import { EDGES } from './edge-tint.js';   // Safari's bars read these layers at the page's edges (their buffers are kept for them)
+
 const VS = `attribute vec2 aP; void main() { gl_Position = vec4(aP, 0.0, 1.0); }`;
 const FS = `
 precision highp float;
@@ -463,8 +465,9 @@ function layer(hero, mode) {
   const canvas = document.createElement('canvas');
   canvas.className = 'stage-light ' + (mode ? 'is-light' : 'is-shade');
   canvas.setAttribute('aria-hidden', 'true');
-  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'low-power' });
+  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'low-power', preserveDrawingBuffer: EDGES });
   if (!gl) return null;
+  if (EDGES) canvas.dataset.edge = 'gl';
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
   const prog = gl.createProgram();
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
@@ -529,6 +532,7 @@ export function createStageLight(hero) {
         gl.uniform4f(U.uKeyA, st.key[0], st.key[1], st.key[2], st.key[3]); gl.uniform4f(U.uKeyB, st.key[4], st.key[5], st.key[6], st.key[7]);
         gl.uniform2f(U.uKeyK, st.kk[0], st.kk[1]); gl.uniform4fv(U.uCloudSh, st.cloud);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
+        L.canvas.vzDrawn = (L.canvas.vzDrawn | 0) + 1;
       }
     },
   };

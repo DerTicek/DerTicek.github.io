@@ -12,6 +12,8 @@
 // under each pixel comes from the ring's camera (its inverse view-projection), so the bloom lies on the paper the prints
 // stand on. Rendered at about one device pixel per two (it is all soft) and only when something changed.
 
+import { EDGES } from './edge-tint.js';   // Safari's bars read this paper at the page's edges (its buffer is kept for them)
+
 const VS = `attribute vec2 aP; void main() { gl_Position = vec4(aP, 0.0, 1.0); }`;
 const FS = `
 precision highp float;
@@ -95,8 +97,9 @@ export function createRoomLight(ground) {
   const canvas = document.createElement('canvas');
   canvas.className = 'ground-gl';
   canvas.setAttribute('aria-hidden', 'true');
-  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'low-power' });
+  const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'low-power', preserveDrawingBuffer: EDGES });
   if (!gl) return null;
+  if (EDGES) canvas.dataset.edge = 'gl';
   const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
   const prog = gl.createProgram();
   gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
@@ -138,6 +141,7 @@ export function createRoomLight(ground) {
       gl.uniform4fv(U.uFoot, s.foot); gl.uniform4fv(U.uAxes, s.axes); gl.uniform1f(U.uPoolK, s.poolK);
       gl.uniform3fv(U.uC, s.cols);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
+      canvas.vzDrawn = (canvas.vzDrawn | 0) + 1;
     },
   };
 }
