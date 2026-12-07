@@ -1,0 +1,115 @@
+/* VIBEZ · Paper Studio · fx-exploded: one app instead of five (app.html #one-app, js/fx-exploded.js).
+   The site's phone lies on the bone paper, seen from the film's camera a little above (an orthographic view, 40
+   degrees down). The scroll lifts its glass off and five layers of glass come up out of it, each carrying one thing
+   from the film (the plane, the bed, the table, the friends, the coins), each named on the right by a teal hairline
+   (the venue specimen's ink); then the layers sink back in and the glass closes over them: "One app."
+   The phone and the five things are renders (img/fx-exploded/); the glass layers, the app's real home screen, the
+   corner lines and the labels are the page's own (CSS, crisp at any size), drawn in the same projection by the script.
+   Desktops: the copy on the left, the stack and its labels on the right. Phones: the copy on top, the stack on the
+   left, the labels on the right. Reduced motion: the still, labelled, exploded diagram, no pin. */
+
+.fxx { position: relative; margin-top: clamp(90px, 12vh, 160px); --fxx-ink: #0B3F44; }
+.fxx-track { position: relative; height: 380vh; }
+.fxx-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
+
+/* ---------- the copy ---------- */
+.fxx-head {
+  position: absolute; z-index: 3; left: 0; top: 0; bottom: 0; width: min(40%, 560px);
+  display: flex; flex-direction: column; justify-content: center; padding-top: var(--mast-h);
+}
+.fxx-head .label { margin: 0 0 clamp(18px, 3vh, 28px); }
+.fxx-h { position: relative; font: 500 clamp(44px, 5.6vw, 96px)/1 var(--display); letter-spacing: -.04em; color: var(--fg); margin: 0; }
+.fxx-say { display: block; overflow: hidden; padding-bottom: .1em; margin-bottom: -.1em; }
+.fxx-say > span { display: block; transform: translate3d(0, 108%, 0); transition: transform .9s var(--ease-out); }
+.fxx-say-n { position: absolute; left: 0; top: 0; right: 0; }
+.fxx.is-in .fxx-say-n > span, .fxx.is-one .fxx-say-d > span { transform: none; }
+.fxx.is-one .fxx-say-n > span { transform: translate3d(0, -108%, 0); transition-duration: .6s; }
+/* the problem's full stop: a dim dot (no VIBEZ yet), as the lead's "app after app." */
+.fxx-dim { position: relative; display: inline-block; color: transparent; width: .3em; }
+.fxx-dim::after { content: ''; position: absolute; left: .045em; bottom: .085em; width: .165em; height: .165em; border-radius: 50%; background: rgba(11, 63, 68, .22); }
+.fxx-lede { margin-top: clamp(18px, 3vh, 28px); max-width: 22em; opacity: 0; transform: translate3d(0, 12px, 0); transition: opacity .6s, transform .8s var(--ease-out); }
+.fxx.is-one .fxx-lede { opacity: 1; transform: none; transition-delay: .25s; }
+.fxx-cue { display: flex; align-items: center; gap: 14px; margin: clamp(22px, 3.6vh, 34px) 0 0; color: var(--q-ink); text-transform: uppercase; letter-spacing: .1em; font-size: 11px; transition: opacity .5s; }
+.fxx-cue-line { position: relative; width: 96px; height: 1px; background: currentColor; opacity: .45; overflow: hidden; }
+.fxx-cue-line i { position: absolute; inset: 0; background: currentColor; transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }
+.fxx.is-moved .fxx-cue { opacity: 0; }
+.fxx.is-still .fxx-say-n { visibility: hidden; }
+
+/* ---------- the stage: everything is placed by the script, in px, from one origin (the phone's centre) ---------- */
+.fxx-stage { position: absolute; z-index: 1; left: 38%; right: var(--gut); top: calc(var(--mast-h) + 8px); bottom: 24px; pointer-events: none; }
+.fxx-stage > *, .fxx-layer > *, .fxx-sheet > * { position: absolute; left: 0; top: 0; }
+.fxx-stage img { max-width: none; display: block; }
+.fxx-axes { overflow: visible; }
+.fxx-ax { fill: none; stroke: var(--fxx-ink); stroke-opacity: .34; stroke-width: 1; stroke-dasharray: 2 5; vector-effect: non-scaling-stroke; }
+.fxx-layer { will-change: transform; }
+.fxx-thing { will-change: transform; }
+/* a layer of glass: a thin sheet of the phone's own glass, its edge (the sheet's thickness, a little lower) and its face */
+.fxx-edge, .fxx-face { transform-origin: 50% 50%; border-radius: 14.52% / 6.68%; }
+.fxx-edge { background: rgba(11, 63, 68, .16); }
+.fxx-face {
+  background:
+    linear-gradient(128deg, rgba(255, 253, 247, .62) 0%, rgba(255, 253, 247, .2) 34%, rgba(255, 253, 247, .06) 62%, rgba(255, 253, 247, .16) 100%);
+  box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .5), inset 0 0 0 2px rgba(255, 255, 255, .35);
+}
+.fxx-layer .fxx-sheet { opacity: 0; }
+/* the phone's glass, with the app's real home screen on it (the island and the glass's sheen as the site's phones') */
+.fxx-glass .fxx-edge { background: #0A1112; border-radius: 15.24% / 7.19%; }
+.fxx-glass .fxx-face { background: linear-gradient(170deg, #182224 0%, #0B1213 34%, #070C0D 100%); box-shadow: inset 0 0 0 .6px rgba(255, 255, 255, .22); border-radius: 15.24% / 7.19%; overflow: hidden; }
+.fxx-glass .fxx-sheet { opacity: 1; }
+.fxx-face > img { position: absolute; left: 2.322%; top: 1.096%; width: 95.356%; height: 97.808%; object-fit: cover; border-radius: 14.52% / 6.68%; }
+.fxx-island { position: absolute; left: 35.22%; width: 29.57%; top: 2.246%; height: 4.333%; border-radius: 999px; background: radial-gradient(circle at 80.7% 50%, #1D3335 0 4.6%, #0F1B1C 7%, transparent 12%), #030606; }
+.fxx-glare { position: absolute; inset: 0; border-radius: inherit;
+  background: linear-gradient(118deg, rgba(255, 249, 238, 0) 30%, rgba(255, 249, 238, .13) 41%, rgba(255, 249, 238, .04) 50%, rgba(255, 249, 238, 0) 58%, rgba(255, 249, 238, 0) 66%, rgba(255, 249, 238, .06) 71%, rgba(255, 249, 238, 0) 77%); }
+@supports (corner-shape: superellipse(2)) {
+  .fxx-edge, .fxx-face, .fxx-face > img { corner-shape: superellipse(1.433); }
+}
+
+/* ---------- the labels: named on the right, a teal hairline to the layer's corner ---------- */
+.fxx-labels { position: absolute; z-index: 2; left: 0; top: 0; margin: 0; padding: 0; list-style: none; pointer-events: none; }
+.fxx-lab { position: absolute; left: 0; top: 0; width: var(--fxx-lw, 300px); opacity: 0; will-change: transform, opacity; }
+.fxx-lab a { display: block; pointer-events: auto; text-decoration: none; color: inherit; padding: 6px 0 6px 14px; margin: -6px 0 -6px; border-radius: 8px; transform: translateY(-50%); }
+.fxx-lab .fxx-n { display: block; color: var(--q-ink); margin-bottom: 4px; letter-spacing: .08em; }
+.fxx-lab b { display: block; font: 500 clamp(19px, 1.6vw, 24px)/1.05 var(--display); letter-spacing: -.024em; color: var(--teal-ink); }
+.fxx-lab .fxx-l { display: block; margin-top: 5px; font-size: 14px; line-height: 1.4; color: var(--body); max-width: 17em; }
+.fxx-lab.is-off a { pointer-events: none; }
+.fxx-lab a:hover b, .fxx-lab a:focus-visible b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+/* the hairline runs left from the label to the layer, a ring where it lands */
+.fxx-lead { position: absolute; right: 100%; top: 0; height: 1px; width: var(--lw, 60px); background: rgba(11, 63, 68, .5); transform-origin: 100% 50%; }
+.fxx-lead i { position: absolute; left: -3.5px; top: -3.5px; width: 8px; height: 8px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .75); background: var(--ivory); }
+
+/* ---------- phones and upright tablets: the copy on top, the stack below it ---------- */
+@media (max-width: 1000px), (max-aspect-ratio: 1/1) {
+  .fxx-track { height: 340vh; }
+  .fxx-head { bottom: auto; width: auto; right: 0; padding-top: calc(var(--mast-h) + 10px); justify-content: flex-start; }
+  .fxx-head .label { margin-bottom: 10px; }
+  .fxx-h { font-size: clamp(34px, 9.4vw, 64px); }
+  .fxx-lede { display: none; }
+  .fxx-cue { margin-top: 12px; }
+  .fxx-stage { left: var(--gut); top: var(--fxx-top, 190px); bottom: 14px; }
+}
+@media (max-width: 600px) {
+  .fxx-lab b { font-size: 16.5px; }
+  .fxx-lab .fxx-l { font-size: 12.5px; line-height: 1.35; margin-top: 3px; }
+  .fxx-lab .fxx-n { display: inline; font-size: 10.5px; margin: 0 6px 0 0; }
+  .fxx-lab b { display: inline; }
+  .fxx-lab a { padding-left: 10px; }
+}
+
+/* ---------- reduced motion: the still, labelled, exploded diagram (no pin) ---------- */
+@media (prefers-reduced-motion: reduce) {
+  .fxx-say > span, .fxx-lede { transition: none; }
+}
+.fxx.is-still .fxx-track { height: auto; }
+.fxx.is-still .fxx-pin { position: relative; height: max(640px, 100svh); }
+.fxx.is-still .fxx-cue { display: none; }
+
+/* ---------- no script (the page stands as plain HTML after 6 s): the copy and the five, as a list ---------- */
+html:not(.js) .fxx-track { height: auto; }
+html:not(.js) .fxx-pin { position: relative; height: auto; overflow: visible; padding: 0 var(--gut) 48px; }
+html:not(.js) .fxx-head { position: relative; width: auto; padding: 0; }
+html:not(.js) .fxx-say > span { transform: none; }
+html:not(.js) .fxx-say-n, html:not(.js) .fxx-stage, html:not(.js) .fxx-cue, html:not(.js) .fxx-lead { display: none; }
+html:not(.js) .fxx-lede { opacity: 1; transform: none; }
+html:not(.js) .fxx-labels { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 24px; margin-top: 32px; }
+html:not(.js) .fxx-lab { position: relative; opacity: 1; width: auto; }
+html:not(.js) .fxx-lab a { transform: none; padding-left: 0; }

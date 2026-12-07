@@ -15,6 +15,7 @@
 <link rel="stylesheet" href="css/phone3d.css">   <!-- the iPhones: one shared 3D phone (js/phone3d.js) -->
 <link rel="stylesheet" href="css/app-favourites.css">
 <link rel="stylesheet" href="css/app-ai.css">
+<link rel="stylesheet" href="css/fx-exploded.css">
 <meta name="robots" content="noindex, nofollow">
 </head>
 <body class="ap-body" data-mast-tone="dark">
@@ -364,12 +365,49 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
     </div>
   </section>
 
-  <!-- the app, screen by screen -->
+  <!-- fx-exploded (7 Dec): one app instead of five, the film's S02 line told by the scroll. The site's phone lies on the
+       paper; the scroll lifts its glass off and the five things the film needed five apps for come up out of it, each
+       on its own layer of glass, labelled; then it snaps shut on "One app." (js/fx-exploded.js, css/fx-exploded.css,
+       img/fx-exploded/: the phone and the five things rendered from the film's own kit by tools/fx_exploded/) -->
+  <section class="fxx" id="one-app" aria-labelledby="fxx-h">
+    <div class="fxx-track">
+      <div class="fxx-pin">
+        <div class="fxx-head wrap">
+          <p class="label">Inside the app</p>
+          <h2 class="fxx-h" id="fxx-h"><span class="fxx-say fxx-say-n" aria-hidden="true"><span>App after app<span class="fxx-dim">.</span></span></span><span class="fxx-say fxx-say-d"><span>One app<span class="stop">.</span></span></span></h2>
+          <p class="fxx-lede t-body">Your flight, your stay, your table, your friends and your rewards: all in one app.</p>
+          <p class="fxx-cue mono" aria-hidden="true"><span class="fxx-cue-line"><i></i></span><span>Scroll, and it comes apart</span></p>
+        </div>
+        <div class="fxx-stage" aria-hidden="true">
+          <svg class="fxx-axes" width="0" height="0"><path class="fxx-ax"/><path class="fxx-ax"/><path class="fxx-ax"/><path class="fxx-ax"/></svg>
+          <img class="fxx-body" data-src="img/fx-exploded/body.webp" alt="" width="794" height="748" decoding="async">
+          <div class="fxx-layer" data-k="coins"><i class="fxx-sheet"><i class="fxx-edge"></i><i class="fxx-face"></i></i><img class="fxx-thing" data-src="img/fx-exploded/coins.webp" alt="" decoding="async"></div>
+          <div class="fxx-layer" data-k="friends"><i class="fxx-sheet"><i class="fxx-edge"></i><i class="fxx-face"></i></i><img class="fxx-thing" data-src="img/fx-exploded/friends.webp" alt="" decoding="async"></div>
+          <div class="fxx-layer" data-k="table"><i class="fxx-sheet"><i class="fxx-edge"></i><i class="fxx-face"></i></i><img class="fxx-thing" data-src="img/fx-exploded/table.webp" alt="" decoding="async"></div>
+          <div class="fxx-layer" data-k="bed"><i class="fxx-sheet"><i class="fxx-edge"></i><i class="fxx-face"></i></i><img class="fxx-thing" data-src="img/fx-exploded/bed.webp" alt="" decoding="async"></div>
+          <div class="fxx-layer" data-k="plane"><i class="fxx-sheet"><i class="fxx-edge"></i><i class="fxx-face"></i></i><img class="fxx-thing" data-src="img/fx-exploded/plane.webp" alt="" decoding="async"></div>
+          <div class="fxx-layer fxx-glass" data-k="screen"><i class="fxx-sheet"><i class="fxx-edge"></i><i class="fxx-face"><img data-src="../assets/img/app/scr-home.jpg" alt="" width="644" height="1400" decoding="async"><i class="fxx-island"></i><i class="fxx-glare"></i></i></i></div>
+        </div>
+        <ol class="fxx-labels" aria-label="What comes out of the phone: one app, five things">
+          <li class="fxx-lab" data-k="screen"><span class="fxx-lead"><i></i></span><a href="#ap-screens-h"><span class="fxx-n mono">VIBEZ</span><b>The app</b><span class="fxx-l">What’s important, what’s soon.</span></a></li>
+          <li class="fxx-lab" data-k="plane"><span class="fxx-lead"><i></i></span><a href="travel.html"><span class="fxx-n mono">01</span><b>Flights</b><span class="fxx-l">1,700+ airlines.</span></a></li>
+          <li class="fxx-lab" data-k="bed"><span class="fxx-lead"><i></i></span><a href="travel.html"><span class="fxx-n mono">02</span><b>Stays</b><span class="fxx-l">Over 3 million hotels.</span></a></li>
+          <li class="fxx-lab" data-k="table"><span class="fxx-lead"><i></i></span><a href="going-out.html#certainty"><span class="fxx-n mono">03</span><b>Tables</b><span class="fxx-l">Booked in real time.</span></a></li>
+          <li class="fxx-lab" data-k="friends"><span class="fxx-lead"><i></i></span><a href="going-out.html#connection"><span class="fxx-n mono">04</span><b>Friends</b><span class="fxx-l">See who’s out.</span></a></li>
+          <li class="fxx-lab" data-k="coins"><span class="fxx-lead"><i></i></span><a href="rewards.html"><span class="fxx-n mono">05</span><b>Rewards</b><span class="fxx-l">Points and cashback.</span></a></li>
+        </ol>
+        <p class="sr">From the VIBEZ film: the app’s phone lies on the paper. Its glass lifts off, showing the VIBEZ home screen, and five layers come up out of the phone, each carrying one thing from the film: the plane (flights), the bed with its room key (stays), a table with a Reserved card (tables), five friends round a guitar (friends) and a stack of VIBEZ coins (rewards). Then the layers sink back in and the glass closes over them: one app.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- the app, screen by screen (fx-exploded, 7 Dec: its headline's first half, "One app.", now lands as the phone
+       above shuts; the reel keeps "Screen by screen.", and its kicker is "From the app" so "Inside the app" is not said twice) -->
   <section class="ap-screens" aria-labelledby="ap-screens-h">
     <div class="ap-screens-pin">
       <div class="ap-screens-head wrap">
-        <p class="label">Inside the app</p>
-        <h2 class="t-2 ap-rv" id="ap-screens-h">One app<span class="stop">.</span> <span class="lo">Screen by screen.</span></h2>
+        <p class="label">From the app</p>
+        <h2 class="t-2 ap-rv" id="ap-screens-h">Screen by screen<span class="stop">.</span></h2>
       </div>
       <div class="ap-reel" tabindex="0" aria-label="The VIBEZ app's screens (scroll sideways)">
         <ol class="ap-reel-track">
@@ -501,5 +539,6 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
 <script type="module" src="js/app-shop.js"></script>
 <script type="module" src="js/app-ai.js"></script>
 <script type="module" src="js/app-favourites.js"></script>
+<script type="module" src="js/fx-exploded.js"></script>
 </body>
 </html>
