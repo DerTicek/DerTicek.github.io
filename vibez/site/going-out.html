@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/app.css">
 <link rel="stylesheet" href="css/going-out.css">
+<link rel="stylesheet" href="css/fx-accordion.css">
 <meta name="robots" content="noindex, nofollow">
 </head>
 <body class="go-body">
@@ -161,6 +162,60 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
     </div>
   </section>
 
+  <!-- ============================================================ the five kinds of place (fx-accordion, 7 Dec)
+       Five prints of the film side by side, one for each kind of place the app books: restaurants (S10's table),
+       clubs (S12's door), cafes (S14's cup by the compass), events and attractions (the shop's shelves, S21). One is
+       open: hover or focus opens a strip, the first tap opens it, the second follows its link. Only the open print
+       plays. Phones: a stack of rows, tap to open. css/fx-accordion.css, js/fx-accordion.js -->
+  <section class="fxa wrap" id="kinds" aria-labelledby="fxa-h">
+    <div class="fxa-head">
+      <p class="label">Five kinds of place</p>
+      <h2 class="t-2 ap-rv" id="fxa-h">Discover the best of your city<span class="stop">.</span> <span class="lo">With just a tap.</span></h2>
+    </div>
+    <ul class="fxa-list" data-open="0">
+      <li class="fxa-k is-open" style="--fx:.5;--fy:.5">
+        <a class="fxa-a" href="#go-2030" aria-labelledby="fxa-t1 fxa-g1" aria-describedby="fxa-l1 fxa-f1">
+          <span class="fxa-win" aria-hidden="true"><span class="fxa-clip"><span class="fxa-print"><video data-own data-enc muted playsinline preload="none" poster="../assets/film/site/table-act.jpg" data-src="../assets/film/site/table-rest.mp4" data-act="../assets/film/site/table-act.mp4"></video></span></span></span>
+          <span class="fxa-tab" aria-hidden="true"><span class="fxa-n">01</span><span class="fxa-v">Restaurants</span></span>
+          <span class="fxa-copy"><span class="fxa-n" aria-hidden="true">01</span><span class="fxa-t" id="fxa-t1">Restaurants</span><span class="fxa-l" id="fxa-l1">Book a table, catch up with friends, or try something new.</span><span class="fxa-go" id="fxa-g1">Book a table<svg viewBox="0 0 14 9" aria-hidden="true"><path d="M9.5 1l3.5 3.5L9.5 8M13 4.5H1" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+          <span class="sr" id="fxa-f1">From the VIBEZ film: a laid round table, three glasses of rosé raised in a toast, and a card: Reserved, table for 3, 20:30.</span>
+        </a>
+      </li>
+      <li class="fxa-k" style="--fx:.49;--fy:.48">
+        <a class="fxa-a" href="#connection" aria-labelledby="fxa-t2 fxa-g2" aria-describedby="fxa-l2 fxa-f2">
+          <span class="fxa-win" aria-hidden="true"><span class="fxa-clip"><span class="fxa-print"><video data-own data-enc muted playsinline preload="none" poster="../assets/film/site/venues-act.jpg" data-src="../assets/film/site/venues-rest.mp4" data-act="../assets/film/site/venues-act.mp4"></video></span></span></span>
+          <span class="fxa-tab" aria-hidden="true"><span class="fxa-n">02</span><span class="fxa-v">Clubs</span></span>
+          <span class="fxa-copy"><span class="fxa-n" aria-hidden="true">02</span><span class="fxa-t" id="fxa-t2">Clubs</span><span class="fxa-l" id="fxa-l2">Own your night. Reserve the best venues in real time, and see which of your friends are out.</span><span class="fxa-go" id="fxa-g2">See who’s out<svg viewBox="0 0 14 9" aria-hidden="true"><path d="M9.5 1l3.5 3.5L9.5 8M13 4.5H1" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+          <span class="sr" id="fxa-f2">From the VIBEZ film: an arched door with a split-flap clock turning from 19:00 to 19:30, a red carpet marked Reserved, brass posts and a teal rope.</span>
+        </a>
+      </li>
+      <li class="fxa-k" style="--fx:.5;--fy:.6">
+        <a class="fxa-a" href="app.html#clarity" aria-labelledby="fxa-t3 fxa-g3" aria-describedby="fxa-l3 fxa-f3">
+          <span class="fxa-win" aria-hidden="true"><span class="fxa-clip"><span class="fxa-print"><video data-own data-enc muted playsinline preload="none" poster="img/fx-accordion/cafe-act.jpg" data-src="img/fx-accordion/cafe-rest.mp4" data-act="img/fx-accordion/cafe-act.mp4"></video></span></span></span>
+          <span class="fxa-tab" aria-hidden="true"><span class="fxa-n">03</span><span class="fxa-v">Cafes</span></span>
+          <span class="fxa-copy"><span class="fxa-n" aria-hidden="true">03</span><span class="fxa-t" id="fxa-t3">Cafes</span><span class="fxa-l" id="fxa-l3">Discover what’s on near you, with photos, reviews and tips from people who’ve been there.</span><span class="fxa-go" id="fxa-g3">Know where to go<svg viewBox="0 0 14 9" aria-hidden="true"><path d="M9.5 1l3.5 3.5L9.5 8M13 4.5H1" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+          <span class="sr" id="fxa-f3">From the VIBEZ film: a cup of coffee on its saucer in front of a brass compass; the needle, the VIBEZ pin, swings round and points at the cup.</span>
+        </a>
+      </li>
+      <li class="fxa-k" style="--fx:.5;--fy:.42">
+        <a class="fxa-a" href="#go-2100" aria-labelledby="fxa-t4 fxa-g4" aria-describedby="fxa-l4 fxa-f4">
+          <span class="fxa-win" aria-hidden="true"><span class="fxa-clip"><span class="fxa-print"><video data-own data-enc muted playsinline preload="none" poster="img/fx-accordion/events-act.jpg" data-src="img/fx-accordion/events-rest.mp4" data-act="img/fx-accordion/events-act.mp4"></video></span></span></span>
+          <span class="fxa-tab" aria-hidden="true"><span class="fxa-n">04</span><span class="fxa-v">Events</span></span>
+          <span class="fxa-copy"><span class="fxa-n" aria-hidden="true">04</span><span class="fxa-t" id="fxa-t4">Events</span><span class="fxa-l" id="fxa-l4">Join exciting events. Book your tickets in the app and pay securely: your phone is your ticket.</span><span class="fxa-go" id="fxa-g4">Your ticket<svg viewBox="0 0 14 9" aria-hidden="true"><path d="M9.5 1l3.5 3.5L9.5 8M13 4.5H1" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+          <span class="sr" id="fxa-f4">From the VIBEZ film: the Events shelf of the VIBEZ shop, under its teal and ivory awning; the guitar on it rocks to the beat.</span>
+        </a>
+      </li>
+      <li class="fxa-k" style="--fx:.5;--fy:.4">
+        <a class="fxa-a" href="cities.html" aria-labelledby="fxa-t5 fxa-g5" aria-describedby="fxa-l5 fxa-f5">
+          <span class="fxa-win" aria-hidden="true"><span class="fxa-clip"><span class="fxa-print"><video data-own data-enc muted playsinline preload="none" poster="img/fx-accordion/attr-act.jpg" data-src="img/fx-accordion/attr-rest.mp4" data-act="img/fx-accordion/attr-act.mp4"></video></span></span></span>
+          <span class="fxa-tab" aria-hidden="true"><span class="fxa-n">05</span><span class="fxa-v">Attractions</span></span>
+          <span class="fxa-copy"><span class="fxa-n" aria-hidden="true">05</span><span class="fxa-t" id="fxa-t5">Attractions</span><span class="fxa-l" id="fxa-l5">From iconic landmarks to hidden gems: check what’s available in real time and book it in the app.</span><span class="fxa-go" id="fxa-g5">Explore the cities<svg viewBox="0 0 14 9" aria-hidden="true"><path d="M9.5 1l3.5 3.5L9.5 8M13 4.5H1" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+          <span class="sr" id="fxa-f5">From the VIBEZ film: the Attractions shelf of the VIBEZ shop; a small Ferris wheel with teal cabins turns.</span>
+        </a>
+      </li>
+    </ul>
+  </section>
+
   <!-- certainty, hour by hour: the clock keeps the night's time while the film's reservations come round -->
   <section class="go-hours wrap" aria-label="Certainty: reserved, booked, paid">
     <div class="go-hours-grid">
@@ -171,7 +226,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
         </div>
       </aside>
 
-      <article class="go-hour" data-time="20:30">
+      <article class="go-hour" id="go-2030" data-time="20:30">
         <div class="go-hour-copy">
           <p class="go-hour-time mono"><span>20:30</span><span>Book a table</span></p>
           <h2 class="t-2 ap-rv">Find restaurants<span class="stop">.</span> <span class="lo">Book a table.</span></h2>
@@ -186,7 +241,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
         </figure>
       </article>
 
-      <article class="go-hour" data-time="21:00">
+      <article class="go-hour" id="go-2100" data-time="21:00">
         <div class="go-hour-copy">
           <p class="go-hour-time mono"><span>21:00</span><span>The gig</span></p>
           <h2 class="t-2 ap-rv">Your phone is your ticket<span class="stop">.</span></h2>
@@ -419,5 +474,6 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
 <script src="../assets/vendor/lenis.min.js"></script>
 <script type="module" src="js/site.js"></script>
 <script type="module" src="js/going-out.js"></script>
+<script type="module" src="js/fx-accordion.js"></script>
 </body>
 </html>
