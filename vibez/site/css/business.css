@@ -42,6 +42,25 @@
 .bz-clock-l { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; transition: color .4s; }
 .bz-clock-l.is-open { color: var(--teal); }
 .bz-set { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 2; pointer-events: none; }
+/* (lead, 7 Dec, Adrian: "make the video go further to the part where the door fully opens and our POV goes through and
+   nothing is visible except BG" + "make the background color change animation seamlessly with the video bg change")
+   the room's warm light behind the doors: as the camera goes through them and the film turns all warm, the same warm
+   (the film's last frame, measured: 249, 224, 186) spreads out of the print across the paper, on from where the film's
+   doorway stops, soft at its edge; its grain is the paper's. Under the print, the copy, the carpet and the rope line;
+   it fades out towards the section's foot, into the bone page below. js/business.js scales it with the film's clock. */
+.bz-warm {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 26%), transparent); mask-image: linear-gradient(#000 calc(100% - 26%), transparent);
+}
+.bz-warm > i {
+  position: absolute; left: var(--wx, 70%); top: var(--wy, 40%); width: var(--wd, 3000px); height: var(--wd, 3000px);
+  margin: calc(var(--wd, 3000px) / -2) 0 0 calc(var(--wd, 3000px) / -2); border-radius: 50%;
+  background: #F9E0BA;
+  -webkit-mask-image: radial-gradient(closest-side, #000 84%, transparent); mask-image: radial-gradient(closest-side, #000 84%, transparent);
+  transform: scale(0); will-change: transform, opacity; opacity: 1;
+}
+.bz-warm > i::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: url(../img/grain.png) repeat center / 256px 256px; opacity: .32; }   /* (the paper's grain, as .ground has it) */
+.bz-warm.is-off > i { opacity: 0; transition: opacity .5s cubic-bezier(.3, 0, .2, 1); }
 
 /* ---------------------------------------------------------------- 01 · seen from your side */
 .bz-side { padding-top: clamp(120px, 18vh, 220px); }

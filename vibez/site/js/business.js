@@ -7,7 +7,9 @@
 //               The floor is a simple pinhole camera behind the page: a point at depth scale s (1 at the print's
 //               foot) lies at y = horizon + (foot - horizon) s, and its x converges on a vanishing point a little
 //               right of the print, so the carpet runs out towards you and to the left, to the headline's side.
-//               Tap the print to see it again.
+//               Then the camera goes in through the doors and the film turns all warm (it plays to its last frame
+//               now, lead 7 Dec); the same warm spreads out of the print across the page (.bz-warm), on from where the
+//               film's doorway stops. Tap the print to see it again.
 //   01 side     each benefit's print turns round as you read (scroll); its back is the venue's side. Tap to turn.
 //               The backs are the Pin Ring's own (js/backs.js, the hero's deck: the film's world as a deep ground,
 //               its pattern, the double frame, the medallion with the foil pin, the wordmark), painted here at the
@@ -70,10 +72,17 @@ function canvasFit(cv, w, h) {
   ]);
   // the film's beats (the venues cut, 60 fps): its clock flips to 19:10, 19:20, 19:30; the rope opens; the page
   // follows (carpet at 19:30, posts as it passes, ropes after them, the front rope with the film's)
-  // (the cut runs on through the door into its warm light; the page holds it at 2.98 s: the doors open, the warm room
-  // behind them, the rope off)
-  const T = { flips: [[.12, '19:10'], [.36, '19:20'], [.6, '19:30']], carpet: .62, roll: 1.15, open: 2.58, hold: 2.98 };
+  // (the cut runs on through the door into its warm light, and the page now plays it to its last frame, 3.19 s: Adrian,
+  // 7 Dec, "make the video go further to the part where the door fully opens and our POV goes through and nothing is
+  // visible except BG". It held at 2.98 s, the doors open, before.)
+  // warm: the film's doorway fills the picture from 3.06 s (half of it warm at 3.08) and all of it at 3.15 (measured on
+  // tools/venues_web/out/cut); the page's warm grows out from behind the print over that, reaches the print's corners
+  // at 3.15 and goes on across the page, slowing, for 0.9 s more
+  const T = { flips: [[.12, '19:10'], [.36, '19:20'], [.6, '19:30']], carpet: .62, roll: 1.15, open: 2.58, hold: 3.19,
+    warm0: 3.05, warm1: 3.15, warmOn: .9 };
+  const warm = $('.bz-warm', el), warmDot = warm && warm.firstElementChild;
   let c, W, H, F = null, t0 = null, raf = 0, visible = true, pattern = null, posts = [];
+  let WM = null, warmK = 0, warmFade = 0;   // the warm's geometry (layout) and its scale now
 
   // the carpet's weave: a small speckled tile in the film's clay, laid over its colour
   function weave() {
@@ -103,6 +112,19 @@ function canvasFit(cv, w, h) {
     const ss = phone ? [1.12, sMax * .98] : [1.09, lerp(1, sMax, .48), sMax * .97];
     posts = [];
     ss.forEach((s, i) => { posts.push({ s, side: -1, i }, { s, side: 1, i }); });
+    // the warm: from the film's doorway (the camera aims a little below the print's middle), out to the section's
+    // farthest corner; at the print's corners when the film is all warm
+    if (warm) {
+      const ox = pr.left - r.left + pr.width / 2, oy = pr.top - r.top + pr.height * .56;
+      const far = Math.max(...[[0, 0], [W, 0], [0, H], [W, H]].map(([x, y]) => Math.hypot(x - ox, y - oy)));
+      const R = far / .84 + 20;                                   // (the dot is solid to 84 % of its radius)
+      const rc = Math.max(...[[pr.left, pr.top], [pr.right, pr.top], [pr.left, pr.bottom], [pr.right, pr.bottom]]
+        .map(([x, y]) => Math.hypot(x - r.left - ox, y - r.top - oy))) / .84;
+      WM = { R, r0: pr.width * .3 / R, r1: rc / R };
+      warm.style.setProperty('--wx', `${ox.toFixed(1)}px`); warm.style.setProperty('--wy', `${oy.toFixed(1)}px`);
+      warm.style.setProperty('--wd', `${(R * 2).toFixed(0)}px`);
+      warmK = -1;
+    }
     draw();
   }
 
@@ -161,9 +183,31 @@ function canvasFit(cv, w, h) {
     c.restore();
   }
 
+  // the warm's scale at film time t (0: none): out from behind the print while the film's doorway fills it, then on
+  // across the page, slowing (its speed carries on from the first part's)
+  const warmAt = (t) => {
+    if (RM || !WM || t < T.warm0) return 0;
+    if (t < T.warm1) { const u = (t - T.warm0) / (T.warm1 - T.warm0); return lerp(WM.r0, WM.r1, u * u); }
+    return lerp(WM.r1, 1, easeOut(clamp((t - T.warm1) / T.warmOn)));
+  };
+  function drawWarm(t) {
+    if (!warmDot) return false;
+    const k = warmAt(t);
+    if (k > 0) {
+      if (warmFade) { clearTimeout(warmFade); warmFade = 0; warm.classList.remove('is-off'); }
+      if (k !== warmK) { warmK = k; warmDot.style.transform = `scale(${k.toFixed(4)})`; }
+    } else if (warmK > 0 && !warmFade) {
+      // the film again (a tap): the warm fades away where it is, then waits, out of sight, for the doors
+      warm.classList.add('is-off');
+      warmFade = setTimeout(() => { warmFade = 0; if (warmAt(clock()) > 0) return; warmK = 0; warmDot.style.transform = 'scale(0)'; warm.classList.remove('is-off'); }, 520);
+    } else if (warmK < 0) { warmK = 0; warmDot.style.transform = 'scale(0)'; }
+    return t < T.warm1 + T.warmOn + .05;
+  }
+
   function draw() {
     raf = 0; if (!F || !c) return;
     const t = clock();
+    const warming = drawWarm(t);
     c.clearRect(0, 0, W, H);
     const u = clamp((t - T.carpet) / T.roll), e = easeOut(u);
     const zEnd = zOf(F.sMax), zn = zEnd * e, sn = sOfZ(zn);
@@ -207,7 +251,7 @@ function canvasFit(cv, w, h) {
       }
     }
     // ---- the rope line: posts far to near, the ropes along each edge, then the front rope
-    let busy = u < 1;
+    let busy = u < 1 || warming;
     const placed = {};
     const groups = [...new Set(posts.map((p) => p.i))];
     groups.forEach((gi) => {
