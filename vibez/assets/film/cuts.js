@@ -25,7 +25,9 @@ export const cutFormat = (async () => {
   return ext;
 })();
 await Promise.race([cutFormat, new Promise((r) => setTimeout(r, 500))]);
-export const cutSrc = (assets, id) => `${assets}film/cuts/${id}${ext}`;
+// tier 720: the same cut at 720x1280 (cuts/720/, tools/phone_perf/make_phone_cuts.py), for the home ring on phones only,
+// where the open print is at most 760 device px wide (ring.js layout, cutTier); everything else gets the 1080 cuts, as before
+export const cutSrc = (assets, id, tier) => `${assets}film/cuts/${tier === 720 ? '720/' : ''}${id}${ext}`;
 export const atlasSrc = (assets) => `${assets}film/atlas${ext}`;
 // Load a cut ahead of time, for a page that loads a film only when it opens it: a hidden video element downloads it,
 // and the page's own element then plays from the same data (the browser shares it between elements with the same

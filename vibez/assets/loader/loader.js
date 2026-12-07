@@ -70,6 +70,8 @@
   const REDUCED = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const SAVE = !!(navigator.connection && navigator.connection.saveData);
   const SLOW = Math.max(1, parseFloat(Q.get('vzslow')) || 1);   // (for tests: everything n times slower)
+  // a phone (a touch screen whose short side is under 760 css px; proto/d1-paper/js/phone-gate.js decides the same way)
+  const PHONE = matchMedia('(pointer: coarse) and (hover: none)').matches && Math.min(screen.width, screen.height) < 760;
 
   // ---------------------------------------------------------------- the sting's plan (logo-sting/sting/plan.py)
   const SIZE = 1080, FPS = 30;
@@ -176,7 +178,7 @@
     const vv = window.visualViewport;
     vw = vv ? Math.min(vv.width, hw) : hw; vh = vv ? Math.min(vv.height, hh) : hh;
     vx = vv ? clamp(vv.offsetLeft, 0, hw - vw) : 0; vy = vv ? clamp(vv.offsetTop, 0, hh - vh) : 0;
-    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    dpr = Math.min(window.devicePixelRatio || 1, PHONE ? 3 : 2);   // (phones: their own density, so the drawn logo is as crisp as the type)
     S = Math.round(Math.min(vw * 0.94, vh * 0.74, 680));
     X0 = Math.round(vx + (vw - S) / 2); Y0 = Math.round(vy + (vh - S) / 2); k = S / SIZE;
     cv.width = Math.round(hw * dpr); cv.height = Math.round(hh * dpr);

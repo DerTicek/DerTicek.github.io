@@ -13,6 +13,8 @@
 // then the studio's bone. The section heads use the shell's reveal (site.js); the beats' headlines rise word by word
 // on their own clock (here), the stop landing last.
 
+import { scrollTop } from './phone-gate.js';   // the scroll position a frame reads (phones: from the scroll event, no forced layout; elsewhere window.scrollY)
+
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const flowQ = matchMedia('(max-width: 899px), (max-aspect-ratio: 4/5)');
 const root = document.documentElement;
@@ -559,7 +561,7 @@ function ropeLine(el) {
       let u;
       if (reduced) u = 1;
       else if (flow) {
-        const raw = clamp((vh * 0.8 - (eyeDoc - scrollY)) / (vh * 0.42));
+        const raw = clamp((vh * 0.8 - (eyeDoc - scrollTop())) / (vh * 0.42));
         uS = still ? raw : lerp(uS, raw, 0.2); if (Math.abs(uS - raw) < 1e-4) uS = raw;
         u = uS;
       } else u = clamp((p - 0.3) / 0.34);
@@ -665,7 +667,7 @@ const cashback = (() => {
   let lastY = scrollY;
   return {
     draw(p, t, still, dt) {
-      const vy = still ? 0 : (scrollY - lastY) / Math.max(dt, 1 / 120); lastY = scrollY;
+      const sy = scrollTop(), vy = still ? 0 : (sy - lastY) / Math.max(dt, 1 / 120); lastY = sy;
       tags.forEach((g) => {
         const [x, y1, s] = (b.narrow ? NARROW : WIDE)[g.k];
         const u = clamp((p - s) / 0.18), e = outBack(u, 1.2);
@@ -926,7 +928,7 @@ let storyTop = 0, storyH = 1;
 let t0 = performance.now(), last = t0;
 function frame(still = false) {
   const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;
-  const t = (now - t0) / 1000, y = scrollY;
+  const t = (now - t0) / 1000, y = scrollTop();
   // the beats
   let current = -1;
   beats.forEach((b) => {

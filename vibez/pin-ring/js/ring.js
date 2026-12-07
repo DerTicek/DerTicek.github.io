@@ -12,6 +12,7 @@ import { createStageLight, CUE } from './stagelight.js';   // over everything: e
 import { createProps } from './props.js';   // and the films' own things, carried out of the picture on to the page
 import { PIN_D as pinD, MINT_D as mintD, paintBack, paintBackFx } from './backs.js';   // the prints' backs, one per film
 import { Flip, touchTime } from './flip.js';   // how a print stands up and lies down: authored moves with weight
+import { PHONE, scrollTop, scrollLeft } from './phone-gate.js';   // phones: the same picture, cheaper (NOTES.md, "Phone hero performance")
 
 const ASSETS = '../assets/';
 export const CLIPS = [
@@ -230,9 +231,23 @@ export function initRing(opts) {
   const { hero, canvas, stage, caption, index, reduced = false, onLand = () => {}, onFront = () => {}, onRoom = () => {} } = opts;
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   renderer.setClearColor(0x000000, 0);
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+  // phones: the ring at the screen's own density, up to 3 (at 2 a 3x screen showed the pin's and the prints' edges upscaled,
+  // soft beside the type; the canvas now ends at the stage's foot, so 3x costs less than the old full-height 2x did).
+  // Everything else keeps 2. Tests: ?ringdpr=N (phones), ?cuttier=720|1080.
+  const TQ = new URLSearchParams(location.search);
+  const RING_DPR = PHONE ? Math.min(+TQ.get('ringdpr') || window.devicePixelRatio || 1, 3) : Math.min(window.devicePixelRatio || 1, 2);
+  renderer.setPixelRatio(RING_DPR);
+  // the cuts' tier: 720 where the open print is at most ~760 device px wide on the canvas (phones at 2x), else 1080
+  let cutTier;
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(30, 1, 0.1, 80);
+  // phones: the canvas's drawing buffer ends at the stage's foot (cropH, css px from the hero's top); nothing of the ring is
+  // ever drawn below it (measured through whole cycles, standing and lying down: the lowest pixel is the open print's foot,
+  // 2 px above the stage's foot). The canvas element still covers the whole hero (it is the drag and tap surface): its
+  // buffer is drawn at its top, at the same scale (object-fit: contain, object-position: top), and cropCam renders only
+  // the frame's top rows. All the ring's maths (picking, the props, the light, the player) stays on `camera`.
+  const cropCam = new THREE.PerspectiveCamera(30, 1, 0.1, 80);
+  let cropH = 0;
   const target = new THREE.Vector3(0, 0.95, 1.2);
   const ELEV = THREE.MathUtils.degToRad(17.5);
 
@@ -388,7 +403,7 @@ export function initRing(opts) {
 
   // ---------- layout: the ring stands in the stage element; lens shift keeps perspective natural ----------
   // the open print: where it stands, how big it gets, how big the pin on it gets (phones: framed to fill the stage)
-  let W = 1, H = 1, ppu = 100, labelAbs = true, openX = 0, openZ = R + 2.85, openS = 1.4, pinK = 1, stageTop = -Infinity;
+  let W = 1, H = 1, ppu = 100, labelAbs = true, openX = 0, openZ = R + 2.85, openS = 1.4, pinK = 1, stageTop = -Infinity, openW = 0;   // (openW: the open print's width on screen, phones, css px)
   const OPEN_TILT = -0.06;
   // ---------- the room's light (roomlight.js): the paper takes the colour of the film that plays ----------
   // A film's room blooms out across the paper from the print the pin lands on, like pigment on wet paper; the fog the
@@ -443,7 +458,7 @@ export function initRing(opts) {
   // the hero scrolled away: the paper's light fades and the page's own ground (its chapters' colours) shows
   function roomFade() {
     if (!room.light) return 0;
-    const fade = clamp((room.heroTop - window.scrollY + H) / (window.innerHeight * 0.6));
+    const fade = clamp((room.heroTop - scrollTop() + H) / (window.innerHeight * 0.6));   // (phones: from the scroll event; reading it here forced a layout every frame)
     if (room.fade !== fade) { room.fade = fade; room.light.canvas.style.opacity = fade.toFixed(3); }
     return fade;
   }
@@ -474,7 +489,7 @@ export function initRing(opts) {
     SHADOW.setRGB(...[0, 1, 2].map((i) => lerp(SHADOW0[i], mid[i] * 0.36, 0.45)));
     if (!room.light) return;
     // the paper
-    const top = room.heroTop - window.scrollY, left = room.heroLeft - window.scrollX;   // (from layout: reading the DOM here would force a layout)
+    const top = room.heroTop - scrollTop(), left = room.heroLeft - scrollLeft();   // (from layout: reading the DOM here would force a layout)
     if (roomFade() <= 0) return;
     const bl = room.blooms.map((b) => {
       const t = clock - b.t0;
@@ -612,9 +627,14 @@ export function initRing(opts) {
     fitStage();
     W = hero.clientWidth; H = hero.clientHeight;
     const phone = W < 760;
-    labelAbs = getComputedStyle(opts.label).position === 'absolute';
-    renderer.setSize(W, H, false);
+    // (phones: the label is placed beside the open print only where it is shown; it is hidden (home.css), and placing it
+    // read its height back every frame, a forced layout. Desktop places it as before)
+    { const ls = getComputedStyle(opts.label); labelAbs = ls.position === 'absolute' && !(PHONE && ls.display === 'none'); }
     const hr = hero.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+    cropH = PHONE && phone ? Math.min(H, Math.ceil(sr.bottom - hr.top + 12)) : 0;
+    if (cropH >= H) cropH = 0;
+    renderer.setSize(W, cropH || H, false);
+    canvas.style.objectFit = cropH ? 'contain' : ''; canvas.style.objectPosition = cropH ? '50% 0' : '';
     const sx = sr.left - hr.left + sr.width / 2, sy = sr.top - hr.top + sr.height * (phone ? 0.36 : 0.42);
     camera.aspect = W / H;
     const fovR = THREE.MathUtils.degToRad(camera.fov);
@@ -629,11 +649,19 @@ export function initRing(opts) {
     camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
     camera.updateMatrixWorld();
     room.invVP.multiplyMatrices(camera.matrixWorld, camera.projectionMatrixInverse);
+    if (cropH) {   // the same view, its clip-space y stretched so the frame's top cropH rows fill the buffer
+      cropCam.position.copy(camera.position); cropCam.quaternion.copy(camera.quaternion); cropCam.updateMatrixWorld();
+      cropCam.projectionMatrix.copy(camera.projectionMatrix);
+      const k = H / cropH, e = cropCam.projectionMatrix.elements;
+      for (let c = 0; c < 4; c++) e[c * 4 + 1] = k * e[c * 4 + 1] + (1 - k) * e[c * 4 + 3];
+      cropCam.projectionMatrixInverse.copy(cropCam.projectionMatrix).invert();
+    }
     room.heroTop = hr.top + window.scrollY; room.heroLeft = hr.left + window.scrollX; room.camKey++;
     if (lights.light) measureHead();
     stageTop = phone ? sr.top - hr.top : -Infinity;
     if (phone) fitOpen(sr.top - hr.top, sr.bottom - hr.top);
     else { openZ = R + 2.85; openS = 1.4; pinK = 1; }
+    { const q = +TQ.get('cuttier'); cutTier = PHONE && phone && (q ? q === 720 : openW * RING_DPR <= 760) ? 720 : undefined; }
     if (!running) render();
   }
   // phones: the open print comes further forward, until it fills most of the screen's width with its foot near the
@@ -663,7 +691,7 @@ export function initRing(opts) {
       if (room <= want + 0.5) break;
       wT *= want / room;
     }
-    openS = Math.max(1.4, s); openZ = z; pinK = k;
+    openS = Math.max(1.4, s); openZ = z; pinK = k; openW = wT;
   }
 
   // ---------- pose ----------
@@ -888,7 +916,7 @@ export function initRing(opts) {
     pl.pending = null;
     if (pl.id === clip.id) { if (pl.v.readyState >= 1) seekTo(pl.v, clip.in); return; }   // back to its start now, not at play
     pl.id = clip.id; pl.ready = false;
-    pl.v.src = cutSrc(ASSETS, clip.id);   // the best encode for this device
+    pl.v.src = cutSrc(ASSETS, clip.id, cutTier);   // the best encode for this device, in the tier the open print needs (layout)
     if (clip.in) pl.v.currentTime = clip.in;
     const onReady = () => { pl.ready = true; };
     pl.v.addEventListener('canplay', onReady, { once: true });
@@ -952,6 +980,11 @@ export function initRing(opts) {
     label.classList.remove('is-in'); label.classList.add('is-out');
   }
   const idxText = index.querySelector('.idx-text'), idxBar = index.querySelector('.idx-bar i');
+  // (phones: the reel's bar is written only while the reel is on screen or within 160 px of it, so a playing film does not
+  // restyle, repaint and re-layer the page every frame for a bar nobody sees. Portrait phones show the reel's top edge at
+  // the fold, so this counts in landscape, where the reel stands about 200 px under the first screen)
+  let idxSeen = true;
+  if (PHONE && window.IntersectionObserver) new IntersectionObserver((ens) => { idxSeen = ens[ens.length - 1].isIntersecting; }, { rootMargin: '0px 0px 160px 0px' }).observe(index);
   function setIndex(i) {
     idxText.textContent = `${String(i + 1).padStart(2, '0')} / 08 · ${CLIPS[i].title}`;
     idxBar.style.transform = 'scaleX(0)';
@@ -1271,13 +1304,13 @@ export function initRing(opts) {
       r.mat.uniforms.uA.value = r.a * Math.pow(1 - t, 1.6) * smooth(clamp(t * 8));
     });
     // index progress
-    if (shot) idxBar.style.transform = `scaleX(${clamp((clock - shot.start) / shot.hold).toFixed(4)})`;
+    if (shot && idxSeen) idxBar.style.transform = `scaleX(${clamp((clock - shot.start) / shot.hold).toFixed(4)})`;
     placeCaption();
     roomFrame();
     stageFrame(dt);
     render();
   }
-  function render() { renderer.render(scene, camera); }
+  function render() { renderer.render(scene, cropH ? cropCam : camera); }
 
   let held = false;   // the player is open over the page: the show stands still behind it
   function start() {
@@ -1334,7 +1367,7 @@ export function initRing(opts) {
     // where the loader's dot lands: the top of the deck, where the pin drops (viewport px)
     focus() { const [x, y] = toScreen(new THREE.Vector3(0, N * DEPTH * 1.1, 0)); const r = canvas.getBoundingClientRect(); return { x: r.left + x, y: r.top + y }; },
     ready: Promise.all([atlasVideo, reduced ? null : players[0].v].filter(Boolean).map((v) => new Promise((r) => { if (v.readyState >= 3) r(); v.addEventListener('canplay', r, { once: true }); setTimeout(r, 4000); }))),   // the atlas and the first film (for the loader)
-    get state() { return { clock, openS: +openS.toFixed(3), openZ: +openZ.toFixed(3), pinK: +pinK.toFixed(3), pinSize: +pinState.k.toFixed(3), pinYaw: +pinState.yaw.x.toFixed(3), pinScale: [+pinBody.scale.x.toFixed(3), +pinBody.scale.y.toFixed(3)], tilt: [+pinState.tx.x.toFixed(3), +pinState.tz.x.toFixed(3)], ring: ring.x, open: openIdx, pin: pinState.on, folded, introDone }; },
+    get state() { return { clock, openS: +openS.toFixed(3), openZ: +openZ.toFixed(3), pinK: +pinK.toFixed(3), pinSize: +pinState.k.toFixed(3), pinYaw: +pinState.yaw.x.toFixed(3), pinScale: [+pinBody.scale.x.toFixed(3), +pinBody.scale.y.toFixed(3)], tilt: [+pinState.tx.x.toFixed(3), +pinState.tz.x.toFixed(3)], ring: ring.x, open: openIdx, pin: pinState.on, folded, introDone, dpr: RING_DPR, cutTier: cutTier || 1080, cropH }; },
   };
   index.querySelector('.prev')?.addEventListener('click', () => step(-1));
   index.querySelector('.next')?.addEventListener('click', () => step(1));

@@ -216,6 +216,12 @@ const A_SHOW_UP = { el: 79.7, pl: 8.5, rot: 93.7, bend: 115.8, pron: -1.6, wx: 5
 // shoulder leans into the opening, and he leans out of it (metres)
 const REACH_TURN = 12, REACH_LEAN = 0.015, REACH_EL = [15, 30];
 
+// a phone (a touch screen whose short side is under 760 css px; proto/d1-paper/js/phone-gate.js decides the same way)
+const PHONE = matchMedia('(pointer: coarse) and (hover: none)').matches && Math.min(screen.width, screen.height) < 760;
+// (phones: his start-up runs as a few tasks, not one long one, so the hero's frames go on between them. Nothing of him
+// is on screen until it is done, so it is the same start, spread out. NOTES.md, "Phone hero performance")
+const breathe = () => new Promise((r) => setTimeout(r, 0));
+
 export async function createMascot({ canvas, reduced = false, onFirstFrame } = {}) {
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -299,6 +305,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     }
     g.setAttribute('aFlank', new THREE.BufferAttribute(flank, 1));
   }
+  if (PHONE) await breathe();
 
   // (his right arm from the shoulder joint down, without his fingers: skin that hangs on nothing else is skinned by
   // dual quaternions, see DQ_BONES; and how far along his upper arm the skin is, see HINGE)
@@ -341,6 +348,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     for (let i = 0; i < ut.length; i++) uw[i] = f[grp[i]];
     g.setAttribute('aUw', new THREE.BufferAttribute(uw, 1));
   }
+  if (PHONE) await breathe();
   // the upper arm's roll (see HINGE), and the skin's share of it: all of it at the elbow, none at the shoulder; and the
   // forearm's own turn about its length that comes with it (uForeRoll), taken back off the same skin the same way, so
   // where the upper arm's skin takes none of it, it is drawn as it was, its small share of the forearm too; uArmWeb:
@@ -1152,7 +1160,9 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
 
   // ------------------------------------------------------------------ layout
   function layout({ w, h, cx, cy, r }) {
-    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    // (phones, 7 Dec: the screen's own density, up to 3: his canvas is about 130 x 125 css px, and at 2x a 3x screen showed
+    // him upscaled, soft beside the type; everything else keeps 2x. NOTES.md, "Phone hero performance")
+    const dpr = Math.min(window.devicePixelRatio || 1, PHONE ? 3 : 2);
     Object.assign(L, { w, h, cx, cy, r, dpr, pxpm: r / HOLE_R });
     renderer.setPixelRatio(dpr);
     renderer.setSize(w, h, false);
@@ -1170,9 +1180,11 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
   }
 
   // ------------------------------------------------------------------ first state: hidden under the rim
+  if (PHONE) await breathe();   // (his first draw: his maps decoded and uploaded, his shaders built)
   S.rise.snap(RISE_HIDDEN);
   frame(0);
   stillBlinks();
+  if (PHONE) await breathe();   // (the page's layout() draws him again, at his size)
 
   return {
     enter, hover, focus, open, pointer, layout, react,
