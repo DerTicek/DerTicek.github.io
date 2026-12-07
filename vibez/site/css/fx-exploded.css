@@ -126,11 +126,28 @@
 }
 
 /* ---------- the reel below, held under the shut phone (the script owns it: .fx-own) ---------- */
+/* the reel clips (it is pulled or swiped sideways), and its box began exactly at its phones' tops: a phone tilted toward
+   you (lower on the screen, the pointer below it) or turned toward the screen's edge rose up to 10 px above its own box
+   and lost its top. The box now starts higher (headroom), its margin less by as much: the phones stay where they were */
+.ap-screens.fx-own .ap-reel { padding-top: 44px; margin-top: calc(clamp(36px, 5vh, 64px) - 44px); }
 .fxx-proxy { position: absolute; left: 0; top: 0; z-index: 4; visibility: hidden; pointer-events: none; transform-origin: 50% 50%; }
 .fxx-proxy.is-on { visibility: visible; }
 /* lying and turned on the paper the phone is far wider than it stands: its 3D body's canvas is larger */
 .fxx-proxy > .p3d-body { left: -40%; top: -16%; width: 180%; height: 132%; }
 .fxx-proxy > .p3d-cast, .fxx-proxy > .p3d-contact { opacity: var(--fxx-cast, 0); }
+/* the five arriving (js: arrival()): their cast shadow grows as they stand and stays on the paper while they stand
+   up on their bottom edge (--fxr-ty: how far the phone's middle is dropped); a soft shadow under each while it lies;
+   each screen wakes under a sweep of the window's light; (c) the light that runs along the row */
+.ap-screens.fx-own .ap-sc .p3d-cast { opacity: var(--fxr-cast, 1); translate: 0 calc(-1 * var(--fxr-ty, 0px)); }
+.ap-screens.fx-own .ap-sc .p3d-contact { translate: 0 calc(-1 * var(--fxr-ty, 0px)); }
+.fxr-lie { position: absolute; left: 6%; right: -5%; bottom: -1%; height: 55%; border-radius: 16% / 14%; pointer-events: none;
+  background: rgba(var(--sh), .34); filter: blur(7px); opacity: var(--fxr-lie, 0); translate: 0 calc(3px - var(--fxr-ty, 0px)); }
+.fxr-wake { position: absolute; left: -60%; top: -10%; width: 220%; height: 120%; opacity: 0; pointer-events: none;
+  background: linear-gradient(104deg, rgba(255, 249, 238, 0) 38%, rgba(255, 249, 238, .36) 47%, rgba(255, 249, 238, .09) 51%, rgba(255, 249, 238, 0) 56%); }
+.fxr-beam { position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; border-radius: 50%; pointer-events: none; will-change: transform, opacity;
+  background: radial-gradient(closest-side, rgba(255, 253, 246, 1), rgba(255, 250, 238, .78) 40%, rgba(255, 247, 230, .28) 70%, rgba(255, 247, 230, 0)); }
+/* lying turned on the paper (as the first phone lay) a phone is wider than it stands: its 3D body's canvas is larger */
+.ap-screens.fx-own .ap-sc .ap-phone > .p3d-body { left: -40%; width: 180%; }
 .fxr-line { display: block; overflow: hidden; padding-bottom: .1em; margin-bottom: -.1em; }
 .fxr-line > span { display: block; transition: transform .9s var(--ease-out); }
 .ap-screens-head .label { transition: opacity .6s; }

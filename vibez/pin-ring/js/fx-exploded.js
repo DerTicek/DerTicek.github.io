@@ -220,16 +220,27 @@ import { VIEW, PICS } from './fx-exploded-data.js';
     RL.s0 = 0.715 * L / RL.w1;
     RL.kp = Math.max(1, RL.s0);
     Object.assign(RL.proxy.style, { width: `${RL.w1 * RL.kp}px`, height: `${RL.h1 * RL.kp}px` });
-    const a = RL.items[0];
-    RL.deck = RL.items.map((li) => [a.offsetLeft - li.offsetLeft, a.offsetTop - li.offsetTop]);
-    RL.arc = RL.h1 * 0.06;
-    RL.one = innerWidth <= 760;
+    // where the phones are, in the track's own px (the track is their offsetParent: it has will-change: transform)
+    // and the track in the pin's; the camera's origin: the first phone's left, its middle
+    RL.x = RL.items.map((li) => li.offsetLeft);
+    RL.cx = RL.x.map((x) => x + RL.w1 / 2);
+    RL.midY = RL.phones[0].offsetTop + RL.h1 / 2;
+    RL.tx0 = RL.track.offsetLeft; RL.ty0 = RL.track.offsetTop;
+    RL.pinW = RL.pin.clientWidth;
+    const rowW = RL.x[RL.x.length - 1] + RL.w1 - RL.x[0];
+    RL.zoom = Math.min(1, (RL.pinW - 2 * (RL.tx0 + RL.x[0])) / rowW);
+    RL.cam = RL.zoom < 0.8;                                                          // (the row does not fit: phones, tablets)
+    RL.track.style.transformOrigin = `${RL.x[0]}px ${RL.midY}px`;
+    // pulled back, the row is centred in the room under the headline (what of the pin is on the screen)
+    const hd = RL.pin.querySelector('.ap-screens-head'), top = hd.offsetTop + hd.offsetHeight + 12;
+    RL.camY = (top + Math.min(RL.pin.offsetHeight, innerHeight)) / 2 - (RL.ty0 + RL.midY);
     pull();
   }
   // desktops and tablets: the reel is pulled past sideways while its section holds on after the hand-over (as app.js
   // did before this section took it over); phones swipe it
   function pull() {
-    const o = !still && D && innerWidth > 760 ? Math.max(0, RL.track.scrollWidth - RL.reel.clientWidth) : 0;
+    // (the row's own width: not its overflow, which a phone's skewed shadow can stretch)
+    const o = !still && D && innerWidth > 760 ? Math.max(0, RL.track.offsetWidth - RL.reel.clientWidth) : 0;
     if (o === over) return;
     const first = over < 0;
     over = o; rs.style.setProperty('--fxx-over', `${over}px`);
@@ -240,7 +251,11 @@ import { VIEW, PICS } from './fx-exploded-data.js';
   let s = 0, sS = 0, last = 0, raf = 0, vis = false, rvis = false, one = false, apart = false;
   let settle = 0, amp = 0.012;                                                       // the settle: when, how hard
   let te = -1, entered = still, frozen = false;                                      // the entrance: its clock (s), done
-  let wPrev = 0;
+  // the five's arrival (see arrival()): which way, b's clock, their own poses
+  const AV = ['a', 'b', 'c'].includes(q.get('fxarrive')) ? q.get('fxarrive') : 'a';
+  const TB = 2.3, NAT0 = { rx: 0.035, ry: 0.1, rz: 0, ex: 0, ey: 0 };
+  const RZJ = [0, 0.05, -0.04, 0.06, -0.05, 0.03];                                   // (b: each print lies a little askew)
+  let tb = 0, tbSnap = false, tbHold = null;
 
   const stats = { frames: 0, ms: 0, max: 0 };
   function frame(now, force) {
@@ -254,7 +269,7 @@ import { VIEW, PICS } from './fx-exploded-data.js';
     let busy = false;
     if (still) sS = REST * E;
     else {
-      if (Math.abs(s - sS) > 2.5 * Hp) sS = s;                                       // a jump (a link, a reload): no scrub through
+      if (Math.abs(s - sS) > 2.5 * Hp) { sS = s; tbSnap = true; }                    // a jump (a link, a reload): no scrub through
       sS += (s - sS) * (1 - Math.exp(-dt * 11));
       if (Math.abs(s - sS) < 0.3) sS = s; else busy = true;
     }
@@ -265,7 +280,17 @@ import { VIEW, PICS } from './fx-exploded-data.js';
     // (every read of the layout here, before this frame writes anything)
     const handing = RL && D && u > 0 && u < 1 && RL.proxy.__p3d;
     const rects = handing ? [RL.pin.getBoundingClientRect(), pin.getBoundingClientRect(), RL.phones[0].getBoundingClientRect()] : null;
-    const swiped = RL && D && w < 1 && innerWidth <= 760 && RL.reel.scrollLeft > 0;
+    const swiped = RL && D && (w < 1 || RL.busy) && innerWidth <= 760 && RL.reel.scrollLeft > 0;
+    // b plays on time: forwards once the first phone has landed, backwards once it is lifted again
+    if (RL && D && AV === 'b') {
+      const fwd = w > 0.015;
+      if (tbHold !== null) tb = tbHold;
+      else if (tbSnap) tb = fwd ? TB : 0; else tb = clamp(tb + (fwd ? dt : -dt * 1.3), 0, TB);
+      if (tb > 0 && tb < TB) busy = true;
+    }
+    tbSnap = false;
+    // the five's own poses (phone3d's, read now): while they arrive they are driven from lying to exactly these
+    if (RL && D && u > 0.78 && (w < 1 || RL.busy)) for (let i = 1; i < RL.items.length; i++) RL.nat[i] = window.__phone3d?.natural(RL.phones[i]) || NAT0;
 
     // the entrance: once, when the stage is well up the screen; part-way in already (a reload, from below): just there
     if (!entered) {
@@ -405,7 +430,6 @@ import { VIEW, PICS } from './fx-exploded-data.js';
 
   // ---------------------------------------------------------------------------------------------- the reel
   function reel(u, w, phY, rects, swiped) {
-    tog(rs, 'fx-wait', w < 1);                                                       // (it lies over this pin: no pointer)
     const headIn = u >= 0.74;                                                        // (as the phone comes into its place)
     tog(rs, 'fx-hold', !headIn);
     if (RL.stop) { tog(RL.stop, 'is-pending', !headIn); tog(RL.stop, 'is-landed', headIn); }
@@ -415,33 +439,120 @@ import { VIEW, PICS } from './fx-exploded-data.js';
     tog(RL.proxy, 'is-on', handing);
     if (handing && p3) proxy(u, phY, rects);
     if (swiped) RL.reel.scrollLeft = 0;                                              // (phones: the reel at its start until they have all arrived)
-    // the others: dealt out from behind the first, one after another; each rocks once as it lands (forwards only)
-    for (let i = 1; i < RL.items.length; i++) {
-      const li = RL.items[i], [dx, dy] = RL.deck[i];
-      // (phones show the second phone only: it takes its time)
-      const s0 = RL.one ? 0.05 + (i - 1) * 0.12 : 0.03 + (i - 1) * 0.1, f = range(w, s0, s0 + (RL.one ? 0.62 : 0.44)), e = out4(f);
-      if (f >= 1) { set(li, 'transform', ''); set(li, 'opacity', ''); }
-      else {
-        set(li, 'transform', `translate3d(${(dx * (1 - e)).toFixed(2)}px, ${(dy * (1 - e) - RL.arc * Math.sin(Math.PI * e)).toFixed(2)}px, 0) scale(${(0.9 + 0.1 * e).toFixed(4)})`);
-        set(li, 'opacity', range(f, 0, 0.08).toFixed(3));
-      }
-      set(li, 'zIndex', String(10 - i));
-      const c = out3(range(f, 0.7, 1));
-      set(RL.caps[i], 'opacity', c < 1 ? c.toFixed(3) : '');
-      set(RL.caps[i], 'transform', c < 1 ? `translate3d(0, ${((1 - c) * 14).toFixed(2)}px, 0)` : '');
-      if (f >= 1 && li._fxf < 1 && w > wPrev && !reducedMQ.matches) {
-        const ph = RL.phones[i].__p3d;
-        if (ph) { ph.kick = -0.9; window.__phone3d?.wake(); }
-      }
-      li._fxf = f;
-    }
+    const ar = arrival(u, w);
+    RL.busy = !ar.done;
+    tog(rs, 'fx-wait', !ar.done);                                                     // (it lies over this pin: no pointer)
+    for (let i = 1; i < RL.items.length; i++) phone(i, ar.st[i]);
     set(RL.items[0], 'zIndex', '10');
-    const c1 = out3(range(w, 0, 0.16));
-    set(RL.caps[0], 'opacity', c1 < 1 ? c1.toFixed(3) : '');
-    set(RL.caps[0], 'transform', c1 < 1 ? `translate3d(0, ${((1 - c1) * 14).toFixed(2)}px, 0)` : '');
-    wPrev = w;
-    // then (desktops, tablets) the reel is pulled past sideways, one px of scroll a px
-    if (over > 0) set(RL.track, 'transform', `translate3d(${(-clamp(s - E - D, 0, over)).toFixed(2)}px, 0, 0)`);
+    set(RL.caps[0], 'opacity', ar.cap1 < 1 ? ar.cap1.toFixed(3) : '');
+    set(RL.caps[0], 'transform', ar.cap1 < 1 ? `translate3d(0, ${((1 - ar.cap1) * 14).toFixed(2)}px, 0)` : '');
+    // the camera (narrow screens: pulled back to hold the row) and then (desktops, tablets) the reel pulled past
+    // sideways, one px of scroll a px
+    const sc = 1 - ar.cam * (1 - RL.zoom), px = over > 0 ? -clamp(s - E - D, 0, over) : 0, py = ar.cam * RL.camY;
+    set(RL.track, 'transform', sc < 0.99999 || px || Math.abs(py) > 0.01 ? `translate3d(${px.toFixed(2)}px, ${py.toFixed(2)}px, 0) scale(${sc.toFixed(5)})` : '');
+    if (RL.beam) {
+      const bm = ar.beam;
+      if (bm && bm.a > 0.001) {
+        const X = RL.tx0 + RL.x[0] + (bm.x - RL.x[0]) * sc, Y = RL.ty0 + RL.midY + py, Wb = RL.w1 * 2.6 * sc, Hb = RL.h1 * 1.5 * sc;
+        set(RL.beam, 'transform', `translate3d(${(X - Wb / 2).toFixed(2)}px, ${(Y - Hb / 2).toFixed(2)}px, 0)`);
+        set(RL.beam, 'width', `${Wb.toFixed(1)}px`); set(RL.beam, 'height', `${Hb.toFixed(1)}px`);
+        set(RL.beam, 'opacity', bm.a.toFixed(3));
+      } else set(RL.beam, 'opacity', '0');
+    }
+  }
+
+  // ---------------------------------------------------------------------------------------------- the five arrive
+  // three ways, to compare (?fxarrive=a|b|c; a unless asked):
+  //   a  stand up, in a wave (the scroll): they lie face up on the paper in their places, as the first phone lay a
+  //      moment ago (the film's camera); one after another each stands up on its bottom edge, its screen waking
+  //      under a sweep of the window's light, its shadow rising with it
+  //   b  dealt like prints (on time, once the first phone has landed; backwards, in reverse): dealt on to the paper
+  //      from the right like the Pin Ring's prints, sliding flat with a little spin, one after another; then all
+  //      stand up together and wake
+  //   c  turned to the light (the scroll): they stand in their places with their backs to you, like cards dealt face
+  //      down; a pool of the window's light runs along the row from the first phone, and as it reaches each one it
+  //      turns round to face you, its screen catching the light as it comes round
+  // Where the row does not fit (phones, upright tablets) the camera pulls back to hold all six while they arrive
+  // and comes back to the first; their captions rise as it does.
+  function arrival(u, w) {
+    const st = [], cap = (x) => out3(clamp(x)), n = RL.items.length;
+    const nat = (i) => RL.nat[i] || (RL.nat[i] = window.__phone3d?.natural(RL.phones[i]) || NAT0);
+    let cam = 0, cap1 = 1, beam = null, done = true;
+    if (AV === 'b') {
+      const t = tb;
+      cam = RL.cam ? ease(range(t, 0, 0.4)) * (1 - ease(range(t, 1.95, TB))) : 0;
+      const sc = 1 - cam * (1 - RL.zoom), xv = RL.x[0] + (RL.pinW - RL.tx0 - RL.x[0]) / sc;   // the screen's right edge
+      for (let i = 1; i < n; i++) {
+        const a = 0.25 + (i - 1) * 0.12, d = out3(range(t, a, a + 0.6));
+        const g = 1.15 + (i - 1) * 0.05, e = ease2(range(t, g, g + 0.55));
+        const sd = standing(nat(i), e, RZ0 + RZJ[i] + 0.2 * (1 - d));                // (it spins into its skew as it slows)
+        const k = range(t, g + 0.3, g + 0.75);
+        st[i] = { op: range(t, a, a + 0.05), tx: (xv - RL.x[i] + RL.w1 * 0.45) * (1 - d), ty: sd.ty, pose: e < 1 ? sd.pose : null,
+          scr: 1, sweep: k, cast: range(e, 0.3, 1), lie: 1 - e,
+          cap: RL.cam ? cap(range(t, 2.0, TB)) : cap(range(t, g + 0.6, g + 0.9)) };
+      }
+      cap1 = RL.cam ? cap(range(t, 2.0, TB)) : cap(range(t, 0.05, 0.4));
+      done = t >= TB;
+    } else if (AV === 'c') {
+      cam = RL.cam ? ease(range(w, 0, 0.14)) * (1 - ease(range(w, 0.86, 1))) : 0;
+      const b = range(w, RL.cam ? 0.12 : 0.02, RL.cam ? 0.84 : 0.9);
+      const bx = RL.cx[0] + (RL.cx[n - 1] + RL.w1 * 0.7 - RL.cx[0]) * b;
+      for (let i = 1; i < n; i++) {
+        // (its back to you, the light comes, it turns round to face you: through its edge, its screen to the light)
+        const lit = range(bx - RL.cx[i], -0.55 * RL.w1, 0.3 * RL.w1), e = ease(lit), N = nat(i);
+        st[i] = { op: w > 0 ? 1 : ease(range(u, 0.82, 0.98)), tx: 0, ty: 0, pose: e < 1 ? { ...N, ry: N.ry - Math.PI * (1 - e), lens: 3.1, snap: true } : null,
+          scr: 1, sweep: range(lit, 0.45, 1), cast: range(e, 0.5, 1), lie: 0,
+          cap: RL.cam ? cap(range(w, 0.88, 1)) : cap(range(lit, 0.75, 1)) };
+      }
+      cap1 = RL.cam ? cap(range(w, 0.88, 1)) : cap(range(w, 0, 0.12));
+      beam = { x: bx, a: b > 0 && b < 1 ? Math.pow(Math.sin(Math.PI * b), 0.6) * 0.95 : 0 };
+      done = w >= 1;
+    } else {
+      cam = RL.cam ? ease(range(w, 0, 0.14)) * (1 - ease(range(w, 0.86, 1))) : 0;
+      const s0 = RL.cam ? 0.14 : 0.04, step = RL.cam ? 0.1 : 0.12, dur = RL.cam ? 0.3 : 0.4;
+      for (let i = 1; i < n; i++) {
+        const a = s0 + (i - 1) * step, e = ease2(range(w, a, a + dur)), sd = standing(nat(i), e);
+        st[i] = { op: w > 0 ? 1 : ease(range(u, 0.82, 0.98)), tx: 0, ty: sd.ty, pose: e < 1 ? sd.pose : null,
+          scr: 1, sweep: range(e, 0.45, 1), cast: range(e, 0.3, 1), lie: 1 - e,
+          cap: RL.cam ? cap(range(w, 0.88, 1)) : cap(range(w, a + dur * 0.8, a + dur + 0.08)) };
+      }
+      cap1 = RL.cam ? cap(range(w, 0.88, 1)) : cap(range(w, 0, 0.12));
+      done = w >= 1;
+    }
+    return { st, cam, cap1, beam, done };
+  }
+  // lying face up (the film's camera: tipped back 58 degrees, a near-orthographic lens) -> its own pose; and how far
+  // its middle drops so that its bottom edge stays on the paper (it stands up on that edge, as a print does)
+  const lensAt = (e) => 1 / (1 / LENS0 + (1 / 3.1 - 1 / LENS0) * e);
+  const baseY = (rx, lens) => { const h = RL.h1, Pp = lens * h, f = -rx; return (h / 2) * Math.cos(f) * Pp / (Pp - (h / 2) * Math.sin(f)); };
+  function standing(N, e, roll = RZ0) {
+    const pose = { rx: RX0 + (N.rx - RX0) * e, ry: N.ry * e, rz: roll * (1 - e), ex: N.ex * e, ey: N.ey * e, lens: lensAt(e), snap: true };
+    return { pose, ty: baseY(N.rx, 3.1) - baseY(pose.rx, pose.lens) };
+  }
+  // one of the five, this frame: where it is, its pose (driven, or its own again), its screen, its shadows, its caption
+  function phone(i, q_) {
+    const li = RL.items[i], el = RL.phones[i], p = el.__p3d;
+    set(li, 'opacity', q_.op >= 1 ? '' : q_.op.toFixed(3));
+    set(li, 'transform', q_.tx || Math.abs(q_.ty) > 0.01 ? `translate3d(${q_.tx.toFixed(2)}px, ${q_.ty.toFixed(2)}px, 0)` : '');
+    set(li, 'zIndex', String(10 - i));
+    setVar(li, '--fxr-ty', `${q_.ty.toFixed(2)}px`);
+    setVar(li, '--fxr-cast', q_.cast.toFixed(3));
+    setVar(li, '--fxr-lie', q_.lie.toFixed(3));
+    if (p) {
+      if (q_.pose) { p.force = q_.pose; window.__phone3d?.render(el); }
+      else if (p.force) { p.force = null; window.__phone3d?.wake(); }               // (let go at its own pose: it does not move)
+    }
+    if (RL.imgs[i]) set(RL.imgs[i], 'opacity', q_.scr >= 1 ? '' : q_.scr.toFixed(3));
+    const sw = RL.sweeps[i];
+    if (sw) {
+      if (q_.sweep > 0 && q_.sweep < 1) {
+        set(sw, 'opacity', Math.sin(Math.PI * q_.sweep).toFixed(3));
+        set(sw, 'transform', `translate3d(${(-40 + 76 * q_.sweep).toFixed(2)}%, 0, 0)`);
+      } else set(sw, 'opacity', '0');
+    }
+    const c = q_.cap;
+    set(RL.caps[i], 'opacity', c < 1 ? c.toFixed(3) : '');
+    set(RL.caps[i], 'transform', c < 1 ? `translate3d(0, ${((1 - c) * 14).toFixed(2)}px, 0)` : '');
   }
 
   // the 3D phone, from the render's pose to the first phone's: one continuous object
@@ -488,7 +599,17 @@ import { VIEW, PICS } from './fx-exploded-data.js';
     if (RL && !reducedMQ.matches) RL.reel.style.overflowX = 'auto';                   // (?fxxstill: the test view, not the reel's own)
   } else if (RL) {
     // the reel waits out of sight until the hand-over (no flash if the page opens down there: the first frame sets it)
-    rs.classList.add('fx-wait', 'fx-hold');
+    rs.classList.add('fx-wait', 'fx-hold', `fxr-${AV}`);
+    RL.nat = []; RL.busy = true;
+    RL.imgs = RL.phones.map((el) => el.querySelector('img'));
+    // each screen's wake (a sweep of the window's light on its glass) and each phone's shadow while it lies on the paper
+    RL.sweeps = RL.phones.map((el, i) => {
+      if (!i) return null;
+      const lie = document.createElement('span'); lie.className = 'fxr-lie'; lie.setAttribute('aria-hidden', 'true'); el.prepend(lie);
+      const gl = el.querySelector('.p3d-glare'); if (!gl) return null;
+      const sw = document.createElement('i'); sw.className = 'fxr-wake'; gl.append(sw); return sw;
+    });
+    if (AV === 'c') { RL.beam = document.createElement('i'); RL.beam.className = 'fxr-beam'; RL.beam.setAttribute('aria-hidden', 'true'); RL.pin.insertBefore(RL.beam, RL.reel); }
     RL.items.forEach((li, i) => { li.style.zIndex = String(10 - i); if (i) li.style.opacity = '0'; else li.style.visibility = 'hidden'; });
     RL.caps.forEach((c) => { c.style.opacity = '0'; });
   }
@@ -514,11 +635,12 @@ import { VIEW, PICS } from './fx-exploded-data.js';
     if (still || !e.target.closest('.fxx-lab')?.classList.contains('is-off')) return;
     toS(REST * E);
   });
-  if (RL && !still) RL.reel.addEventListener('focusin', () => { if (s < E + D - 2) toS(E + D + 2); });
+  if (RL && !still) RL.reel.addEventListener('focusin', () => { if (s < E + D - 2 || RL.busy) { tbSnap = true; toS(E + D + 2); } });
   (document.fonts?.ready || Promise.resolve()).then(layout);
   window.__fxx = { get p() { return clamp(sS / E); }, get s() { return sS; }, get E() { return E; }, get D() { return D; }, get H() { return H; },
     get A() { return A; }, get ppu() { return ppu; }, get Z() { return Z; }, get te() { return te; }, get entered() { return entered; },
-    get over() { return over; }, layout, layers, stats, toS, RL,
+    get over() { return over; }, get AV() { return AV; }, get tb() { return tb; }, layout, layers, stats, toS, RL,
     // (tests: hold the entrance at a moment, or let it run again from there)
+    holdB(t) { tbHold = t; wake(); },
     entry(t, hold = true) { te = t; entered = false; frozen = hold; settle = 0; sec.classList.remove('is-landed', 'is-woke'); wake(); } };
 })();

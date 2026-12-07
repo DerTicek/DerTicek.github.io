@@ -21,7 +21,7 @@
 // Off screen nothing runs; the loop parks when every phone has settled; reduced motion: the rest pose, still.
 // Hooks: window.__phones (the list), ?nophone3d keeps the CSS phones.
 // (fx-exploded, 7 Dec) A page may drive one phone itself: el.__p3d.force = { rx, ry, rz, ex, ey, snap, lens } then
-// window.__phone3d.wake() (or .render(el): drawn at once, in the caller's frame). rz is a roll about the phone's own axis (three.js Euler YXZ, as rx and ry); snap: true
+// window.__phone3d.wake() (or .render(el): drawn at once, in the caller's frame); .natural(el) reads its undriven pose. rz is a roll about the phone's own axis (three.js Euler YXZ, as rx and ry); snap: true
 // skips the spring (the pose is exactly the one given, this frame); lens: the camera distance in phone heights
 // (default 3.1; a large one is near orthographic). Every phone that is not driven this way behaves exactly as before
 // (no roll, the same spring, the same lens, the same transform strings).
@@ -283,7 +283,9 @@ function init() {
   window.__phone3d = { phones, stats, get studio() { return studio; }, hold(i, f) { const p = phones[i]; p.force = f && { rx: REST.rx, ry: REST.ry, ex: 0, ey: 0, ...f }; wake(); },
     wake() { for (const p of phones) p.box = null; wake(); },
     // (fx-exploded) a driven phone drawn now, inside the caller's own frame: its pose, face and body all this frame
-    render(el) { const p = el?.__p3d; if (!p?.force) return; pose(p, true); apply(p); if (p.near) draw(p); } };
+    render(el) { const p = el?.__p3d; if (!p?.force) return; pose(p, true); apply(p); if (p.near) draw(p); },
+    // (fx-exploded) the pose a driven phone would have if nobody drove it (read only): let go at exactly it, it does not move
+    natural(el) { const p = el?.__p3d; if (!p) return null; const f = p.force; p.force = null; const t = target(p); p.force = f; return t; } };
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
