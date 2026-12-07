@@ -30,9 +30,8 @@ function init(sec) {
   let open = Math.max(0, items.findIndex((li) => li.classList.contains('is-open')));
   let onScreen = false, hoverT = 0, onScreenOf = () => {};
 
-  // Two links go to this page's own hours (20:30 the table, 21:00 the gig), which have no ids of their own: they get
-  // them here. (For the lead, at the merge: id="go-2030" and id="go-2100" on the two .go-hour articles would do the
-  // same without script.)
+  // Two links go to this page's own hours (20:30 the table, 21:00 the gig): ids go-2030 and go-2100, in the page since
+  // the merge; given here too if a copy of the page lacks them.
   [['20:30', 'go-2030'], ['21:00', 'go-2100']].forEach(([t, id]) => {
     const el = document.querySelector(`.go-hour[data-time="${t}"]`);
     if (el && !el.id) el.id = id;
