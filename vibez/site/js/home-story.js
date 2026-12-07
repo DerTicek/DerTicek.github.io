@@ -43,11 +43,6 @@ const lum = (c) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
 const BONE = rgb('#ECE6D9');
 const NIGHT = rgb('#001A1F');                   // the night shots' sky (sofa, window, lightson's first frames)
 const INK = rgb('#0B3F44'), IVORY = rgb('#F2ECE0');
-// the lightson shot's wall, frame by frame (img/home/lightson-scrub.mp4, top band): night, the pin lands, the lights snap on
-const LIGHTSON = '001a1f,001a1f,001a1f,001a1f,001a1f,001a1f,001a1f,001a1f,00191f,00191f,00191f,00191f,00191f,00191f,00191f,00191f,00191f,00191f,00191f,00191f,011a20,022125,012426,00191f,00191f,00191f,001a1f,001a20,001b21,001d22,022126,022528,04282b,143234,85877e,c2bdaf,cdc7b7,d2caba'
-  .split(',').map((h) => rgb('#' + h));
-const SCRUB_FRAMES = 105, SCRUB_FPS = 30;
-
 let flow = flowQ.matches, vw = innerWidth, vh = innerHeight;
 
 // ------------------------------------------------------------------------------------------------ headlines
@@ -105,7 +100,7 @@ beats.forEach((b) => splitWords(b.h));
 const B = Object.fromEntries(beats.map((b) => [b.id, b]));
 
 // the states a beat goes through as p grows (on desktops; in the flow they follow the elements themselves)
-const STATES = { time: [0.02, 0.535, 0.585], clarity: [0.02, 0.2, 0.3], certainty: [0.02, 0.2, 0.3], connection: [0.02, 0.2, 0.3], loyalty: [0.02, 0.2, 0.3], cashback: [0.02, 0.2, 0.3] };
+const STATES = { time: [0.02, 0.44, 0.5], clarity: [0.02, 0.2, 0.3], certainty: [0.02, 0.2, 0.3], connection: [0.02, 0.2, 0.3], loyalty: [0.02, 0.2, 0.3], cashback: [0.02, 0.2, 0.3] };
 function setState(b, ask, answer, facts) {
   b.el.classList.toggle('is-ask', ask);
   b.el.classList.toggle('is-answer', answer);
@@ -113,74 +108,18 @@ function setState(b, ask, answer, facts) {
   setWords(b.h, answer);
 }
 
-// ---------- 01 Time / Speed: the tiles of his evening light up one after another, then gather into the print; the
-// print turns to the lightson shot, scrubbed: the pin lands, the lights come on, and the page with them
+// ---------- 01 Time / Speed: a before/after across the page (fx-compare, 7 Dec 2026). js/fx-compare.js draws the beat:
+// the night of app after app left of a divider, the lights on with the pin right of it, the divider drawn across by the
+// scroll until the visitor takes its handle. This hands it the beat's progress and asks it for the beat's ground.
 const time = (() => {
   const b = B.time; if (!b) return null;
-  const tiles = [...b.el.querySelectorAll('.tile')];
-  const pa = b.el.querySelector('.pv-a'), pb = b.el.querySelector('.pv-b');
-  // where each tile floats (in the print's width/height), its tilt; a narrow screen pulls them in
-  const WIDE = [[-0.52, 0.04, -9], [1.12, -0.02, 8], [1.2, 0.42, -6], [-0.6, 0.5, 7], [-0.38, 0.84, -5]];
-  const NARROW = [[-0.3, -0.04, -9], [1.02, -0.08, 8], [1.06, 0.4, -6], [-0.34, 0.46, 7], [-0.24, 0.82, -5]];
-  const LIGHT0 = 0.05, STEP = 0.05, G0 = 0.3, G1 = 0.42, S0 = 0.38, S1 = 0.84;
-  let scrubSrc = null, shownF = -1, wantF = 0, loading = false;
-  function loadScrub() {
-    if (loading || reduced) return; loading = true;
-    const url = pb.dataset.scrub;
-    // the whole file in memory, so a seek never waits on the network
-    // (preload: WebKit keeps a preload="none" element empty, whatever its source)
-    pb.preload = 'auto';
-    fetch(url).then((r) => r.blob()).then((blob) => { scrubSrc = URL.createObjectURL(blob.type ? blob : new Blob([blob], { type: 'video/mp4' })); pb.src = scrubSrc; pb.load(); })
-      .catch(() => { pb.src = url; pb.load(); });
-    pb.addEventListener('loadeddata', () => { pb.pause(); seek(true); }, { once: true });
-  }
-  function seek(force) {
-    if (pb.readyState < 1 || (pb.seeking && !force)) return;
-    if (wantF === shownF && !force) return;
-    shownF = wantF; pb.currentTime = (wantF + 0.5) / SCRUB_FPS;
-  }
-  pb.addEventListener('seeked', () => seek(false));
+  const fx = () => window.VZ?.fxCompare;
   return {
-    near(d) { if (d < vh * 1.6) loadScrub(); },
-    // the ground this beat asks for, at p
-    colour(p) {
-      if (reduced) return BONE;
-      const f = clamp((p - S0) / (S1 - S0)) * (SCRUB_FRAMES - 1);
-      if (f <= 0) return NIGHT;
-      const i = Math.min(LIGHTSON.length - 1, Math.floor(f)), j = Math.min(LIGHTSON.length - 1, i + 1);
-      const film = mixc(LIGHTSON[i], LIGHTSON[j], f - Math.floor(f));
-      return mixc(film, BONE, smooth(clamp((f - 37) / 42)));   // once lit, the room brightens to the studio's paper
-    },
-    draw(p, t) {
-      const narrow = b.narrow;
-      tiles.forEach((el, k) => {
-        const [x0, y0, r0] = (narrow ? NARROW : WIDE)[k];
-        const lit = Math.floor((p - LIGHT0) / STEP);
-        const on = lit === k, seen = p > LIGHT0 + k * STEP;
-        const g = inCubic(clamp((p - G0 - k * 0.012) / (G1 - G0)));
-        const bob = reduced ? 0 : Math.sin(t * 1.1 + k * 1.9) * 0.012 * (1 - g);
-        const x = lerp(x0, 0.5 - 0.115, g), y = lerp(y0 + bob, 0.44, g);
-        setv(el, '--x', `${(x * b.W).toFixed(1)}px`);
-        setv(el, '--y', `${(y * b.H).toFixed(1)}px`);
-        setv(el, '--r', `${lerp(r0, 0, g).toFixed(2)}deg`);
-        setv(el, '--s', (lerp(on ? 1.1 : 1, 0.3, g)).toFixed(3));
-        setv(el, '--o', (1 - smooth(clamp((g - 0.55) / 0.45))).toFixed(3));
-        setv(el, '--dim', on ? '0' : seen ? '.32' : '.55');
-        setv(el, '--dot', seen ? '1' : '0');
-      });
-      // the scrubbed shot once it can show its frames; until then (slow network) the loop, then its lit poster from the
-      // film's own lights-on frame, so the picture and the page never disagree about the lights
-      const f = clamp((p - S0) / (S1 - S0)) * (SCRUB_FRAMES - 1);
-      const lights = reduced || (p > S0 && (pb.readyState >= 2 || f >= 34));
-      b.el.classList.toggle('is-lights', lights);
-      if (!reduced) {
-        if (lights) { if (!pa.paused) pa.pause(); }
-        else if (b.visible && pa.paused) { if (!pa.src) pa.src = enc(pa, pa.dataset.src); pa.play().catch(() => {}); }
-        wantF = Math.round(clamp((p - S0) / (S1 - S0)) * (SCRUB_FRAMES - 1));
-        seek(false);
-      }
-    },
-    hide() { if (!pa.paused) pa.pause(); },
+    layout() { fx()?.layout(b, flow); },
+    near(d) { fx()?.near(d); },
+    colour(p) { return fx()?.colour(b, p, flow) || NIGHT; },
+    draw(p, t) { fx()?.draw(b, p, t, flow); },
+    hide() { fx()?.hide(); },
   };
 })();
 
