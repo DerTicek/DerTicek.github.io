@@ -3,6 +3,12 @@
 // per picture: its size, where the world's origin falls in it (ox, oy, px), the thing's height (units).
 export const VIEW = {"ppu": 639.649, "elev": 32.0, "yaw": -16.0, "small": 0.6};
 export const PICS = {
+ "body-soft": {
+  "w": 1054,
+  "h": 956,
+  "ox": 527.1,
+  "oy": 500.52
+ },
  "body": {
   "w": 764,
   "h": 602,

@@ -20,6 +20,11 @@
 //   drop      the four steps on the home page: as a screen drops into place it rocks once on its base
 // Off screen nothing runs; the loop parks when every phone has settled; reduced motion: the rest pose, still.
 // Hooks: window.__phones (the list), ?nophone3d keeps the CSS phones.
+// (fx-exploded, 7 Dec) A page may drive one phone itself: el.__p3d.force = { rx, ry, rz, ex, ey, snap, lens } then
+// window.__phone3d.wake() (or .render(el): drawn at once, in the caller's frame). rz is a roll about the phone's own axis (three.js Euler YXZ, as rx and ry); snap: true
+// skips the spring (the pose is exactly the one given, this frame); lens: the camera distance in phone heights
+// (default 3.1; a large one is near orthographic). Every phone that is not driven this way behaves exactly as before
+// (no roll, the same spring, the same lens, the same transform strings).
 
 const ASPECT = 0.715 / 1.486;                                   // G.W / G.H in phone3d-gl.js
 const REST = { rx: 0.035, ry: 0.1 };                            // a hair from above, the lit left band just showing
@@ -42,7 +47,7 @@ let px = null, py = null;                                       // the pointer (
 function mount(el, mode) {
   if (el.__p3d) return;
   const p = { el, mode, vis: false, near: false, live: false, w: 0, h: 0, cw: 0, ch: 0, dw: 0, dh: 0, P: 0,
-    x: { rx: REST.rx, ry: REST.ry, ex: 0, ey: 0 }, v: { rx: 0, ry: 0, ex: 0, ey: 0 }, drawn: null, kick: 0 };
+    x: { rx: REST.rx, ry: REST.ry, rz: 0, ex: 0, ey: 0 }, v: { rx: 0, ry: 0, rz: 0, ex: 0, ey: 0 }, drawn: null, kick: 0 };
   el.__p3d = p;
   el.classList.add('p3d');
   el.dataset.p3d = mode;
@@ -79,14 +84,15 @@ function measure(p, dw, dh) {
   if (DW * DH > cap) { const s = Math.sqrt(cap / (DW * DH)); DW = Math.round(DW * s); DH = Math.round(DH * s); }
   if (DW !== p.dw || DH !== p.dh) { p.dw = p.cv.width = DW; p.dh = p.cv.height = DH; p.drawn = null; }
   p.P = Math.round(h * 3.1);                                    // a long lens: the face barely foreshortens
-  p.el.style.setProperty('--p3d-p', `${p.P}px`);
+  p.Pshown = lensP(p);
+  p.el.style.setProperty('--p3d-p', `${p.Pshown}px`);
   p.el.style.setProperty('--p3d-w', `${w}px`);
 }
 
 // the pose each phone is heading for, from where it is on the screen, the pointer and its place
 function target(p) {
-  if (p.force) return { ...p.force };
-  const t = { rx: REST.rx, ry: REST.ry, ex: 0, ey: 0 };
+  if (p.force) return { rz: 0, ...p.force };
+  const t = { rx: REST.rx, ry: REST.ry, rz: 0, ex: 0, ey: 0 };
   if (reducedMQ.matches) return t;
   const r = where(p);
   if (!r.width) return t;
@@ -126,8 +132,9 @@ function where(p) {
 const OM = 2 * Math.PI * 1.15, ZE = 0.86;
 function pose(p, snap, dt = 0) {
   const t = target(p);
+  if (p.force?.snap) snap = true;                               // a driven phone: exactly the pose it was given
   let moving = false;
-  for (const a of ['rx', 'ry', 'ex', 'ey']) {
+  for (const a of ['rx', 'ry', 'rz', 'ex', 'ey']) {
     if (snap) { p.x[a] = t[a]; p.v[a] = 0; continue; }
     const acc = OM * OM * (t[a] - p.x[a]) - 2 * ZE * OM * p.v[a];
     p.v[a] += acc * dt; p.x[a] += p.v[a] * dt;
@@ -139,8 +146,11 @@ function pose(p, snap, dt = 0) {
 
 // the face (CSS 3D) and the glass's sheen follow the pose; the body is drawn with the same numbers
 function apply(p) {
-  const { rx, ry, ex, ey } = p.x;
-  const tf = `rotateY(${ry.toFixed(5)}rad) rotateX(${(-rx).toFixed(5)}rad)`;
+  const { rx, ry, rz, ex, ey } = p.x;
+  // (a roll only where a page drives one: CSS turns about z the other way round from three.js)
+  const tf = `rotateY(${ry.toFixed(5)}rad) rotateX(${(-rx).toFixed(5)}rad)` + (rz ? ` rotateZ(${(-rz).toFixed(5)}rad)` : '');
+  const P = lensP(p);
+  if (P && P !== p.Pshown) { p.Pshown = P; p.el.style.setProperty('--p3d-p', `${P}px`); }
   p.face.style.transform = tf;
   if (!p.live) p.shell.style.transform = tf;
   // the sheen is the key light's reflection: it slides across the glass twice as fast as the glass turns
@@ -148,16 +158,19 @@ function apply(p) {
   p.sheen.style.transform = `translate3d(${(sx * 38).toFixed(2)}%, ${(sy * 30).toFixed(2)}%, 0)`;
 }
 
+// the camera distance (px): a long lens (3.1 phone heights), or a driven phone's own
+function lensP(p) { return p.force?.lens ? Math.round(p.h * p.force.lens) : p.P; }
+
 function draw(p) {
   if (!studio || studio.lost) return;
   if (!p.dw) measure(p);                                        // released far away, or never sized: size it now
   if (!p.dw) return;
-  const d = p.drawn, x = p.x;
-  if (d && Math.abs(d.rx - x.rx) + Math.abs(d.ry - x.ry) + Math.abs(d.ex - x.ex) + Math.abs(d.ey - x.ey) < 1.5e-5) return;
+  const d = p.drawn, x = p.x, P = lensP(p);
+  if (d && d.P === P && Math.abs(d.rx - x.rx) + Math.abs(d.ry - x.ry) + Math.abs(d.rz - x.rz) + Math.abs(d.ex - x.ex) + Math.abs(d.ey - x.ey) < 1.5e-5) return;
   if (!p.ctx) p.ctx = p.cv.getContext('2d');
   stats.draws++;
-  studio.draw({ ctx: p.ctx, w: p.dw, h: p.dh, cw: p.cw, ch: p.ch, ew: p.w, P: p.P, rx: x.rx, ry: x.ry, ex: x.ex, ey: x.ey });
-  p.drawn = { ...x };
+  studio.draw({ ctx: p.ctx, w: p.dw, h: p.dh, cw: p.cw, ch: p.ch, ew: p.w, P, rx: x.rx, ry: x.ry, rz: x.rz, ex: x.ex, ey: x.ey });
+  p.drawn = { ...x, P };
   if (!p.live) {
     p.live = true;
     requestAnimationFrame(() => p.el.classList.add('is-live'));
@@ -267,7 +280,10 @@ function init() {
   reducedMQ.addEventListener?.('change', () => { for (const p of phones) { pose(p, true); apply(p); p.drawn = null; draw(p); } });
   window.__phones = phones;
   // test hook: __phone3d.hold(i, {rx, ry, ex, ey}) holds phone i in a pose (null lets it go)
-  window.__phone3d = { phones, stats, get studio() { return studio; }, hold(i, f) { const p = phones[i]; p.force = f && { rx: REST.rx, ry: REST.ry, ex: 0, ey: 0, ...f }; wake(); } };
+  window.__phone3d = { phones, stats, get studio() { return studio; }, hold(i, f) { const p = phones[i]; p.force = f && { rx: REST.rx, ry: REST.ry, ex: 0, ey: 0, ...f }; wake(); },
+    wake() { for (const p of phones) p.box = null; wake(); },
+    // (fx-exploded) a driven phone drawn now, inside the caller's own frame: its pose, face and body all this frame
+    render(el) { const p = el?.__p3d; if (!p?.force) return; pose(p, true); apply(p); if (p.near) draw(p); } };
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });

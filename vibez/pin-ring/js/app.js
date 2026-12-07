@@ -294,6 +294,7 @@ inView($$('.ap-shelves'));
   const sec = $('.ap-screens'); if (!sec) return;
   const track = $('.ap-reel-track', sec), reel = $('.ap-reel', sec);
   if (reduced) return;
+  if (sec.classList.contains('fx-own')) return;            // (js/fx-exploded.js holds this reel and pulls it itself)
   let st = null;
   const build = () => {
     st?.kill(); st = null;

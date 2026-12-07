@@ -379,14 +379,18 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
           <p class="fxx-cue mono" aria-hidden="true"><span class="fxx-cue-line"><i></i></span><span>Scroll, and it comes apart</span></p>
         </div>
         <div class="fxx-stage" aria-hidden="true">
+          <i class="fxx-light"></i>
+          <img class="fxx-soft" data-src="img/fx-exploded/body-soft.webp" alt="" decoding="async">
+          <img class="fxx-sh" data-src="img/fx-exploded/body-sh.webp" alt="" decoding="async">
+          <i class="fxx-ring"></i><i class="fxx-ring"></i>
           <svg class="fxx-axes" width="0" height="0"><path class="fxx-ax"/><path class="fxx-ax"/><path class="fxx-ax"/><path class="fxx-ax"/></svg>
-          <img class="fxx-body" data-src="img/fx-exploded/body.webp" alt="" width="794" height="748" decoding="async">
+          <img class="fxx-body" data-src="img/fx-exploded/body.webp" alt="" decoding="async">
           <div class="fxx-layer" data-k="coins"><i class="fxx-sheet"><i class="fxx-edge"></i><i class="fxx-face"></i></i><img class="fxx-thing" data-src="img/fx-exploded/coins.webp" alt="" decoding="async"></div>
           <div class="fxx-layer" data-k="friends"><i class="fxx-sheet"><i class="fxx-edge"></i><i class="fxx-face"></i></i><img class="fxx-thing" data-src="img/fx-exploded/friends.webp" alt="" decoding="async"></div>
           <div class="fxx-layer" data-k="table"><i class="fxx-sheet"><i class="fxx-edge"></i><i class="fxx-face"></i></i><img class="fxx-thing" data-src="img/fx-exploded/table.webp" alt="" decoding="async"></div>
           <div class="fxx-layer" data-k="bed"><i class="fxx-sheet"><i class="fxx-edge"></i><i class="fxx-face"></i></i><img class="fxx-thing" data-src="img/fx-exploded/bed.webp" alt="" decoding="async"></div>
           <div class="fxx-layer" data-k="plane"><i class="fxx-sheet"><i class="fxx-edge"></i><i class="fxx-face"></i></i><img class="fxx-thing" data-src="img/fx-exploded/plane.webp" alt="" decoding="async"></div>
-          <div class="fxx-layer fxx-glass" data-k="screen"><i class="fxx-sheet"><i class="fxx-edge"></i><i class="fxx-face"><img data-src="../assets/img/app/scr-home.jpg" alt="" width="644" height="1400" decoding="async"><i class="fxx-island"></i><i class="fxx-glare"></i></i></i></div>
+          <div class="fxx-layer fxx-glass" data-k="screen"><i class="fxx-sheet"><i class="fxx-edge"></i><i class="fxx-face"><img data-src="../assets/img/app/scr-home.jpg" alt="" width="644" height="1400" decoding="async"><i class="fxx-island"></i><i class="fxx-glare"></i><i class="fxx-wake"></i></i></i></div>
         </div>
         <ol class="fxx-labels" aria-label="What comes out of the phone: one app, five things">
           <li class="fxx-lab" data-k="screen"><span class="fxx-lead"><i></i></span><a href="#ap-screens-h"><span class="fxx-n mono">VIBEZ</span><b>The app</b><span class="fxx-l">What’s important, what’s soon.</span></a></li>
@@ -402,12 +406,14 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
   </section>
 
   <!-- the app, screen by screen (fx-exploded, 7 Dec: its headline's first half, "One app.", now lands as the phone
-       above shuts; the reel keeps "Screen by screen.", and its kicker is "From the app" so "Inside the app" is not said twice) -->
-  <section class="ap-screens" aria-labelledby="ap-screens-h">
+       above shuts; the reel keeps "Screen by screen.", and its kicker is "From the app" so "Inside the app" is not said twice.
+       Round two: .fx-own, js/fx-exploded.js holds this section under the shut phone, the phone stands up and becomes
+       the reel's first phone (.fxx-proxy carries it across), then the other five are dealt out of it; app.js leaves it) -->
+  <section class="ap-screens fx-own" aria-labelledby="ap-screens-h">
     <div class="ap-screens-pin">
       <div class="ap-screens-head wrap">
         <p class="label">From the app</p>
-        <h2 class="t-2 ap-rv" id="ap-screens-h">Screen by screen<span class="stop">.</span></h2>
+        <h2 class="t-2 fxr-h" id="ap-screens-h"><span class="fxr-line"><span>Screen by screen<span class="stop">.</span></span></span></h2>
       </div>
       <div class="ap-reel" tabindex="0" aria-label="The VIBEZ app's screens (scroll sideways)">
         <ol class="ap-reel-track">
@@ -419,6 +425,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
           <li class="ap-sc"><div class="ap-phone"><img src="../assets/img/app/scr-profile.jpg" alt="Profile: followers, following and posts, with a feed of photos" width="644" height="1400" loading="lazy" decoding="async"></div><p><span class="mono">06</span><b>Profile</b>Your feed, photos, videos and trips.</p></li>
         </ol>
       </div>
+      <div class="fxx-proxy" data-phone3d="stand" aria-hidden="true"><img src="../assets/img/app/scr-home.jpg" alt="" width="644" height="1400" loading="lazy" decoding="async"></div>
     </div>
   </section>
 

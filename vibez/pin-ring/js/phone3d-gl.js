@@ -164,7 +164,7 @@ export function createStudio({ onLost } = {}) {
     cam.position.set(0, 0, dist);
     cam.near = dist * 0.5; cam.far = dist * 2;
     cam.updateProjectionMatrix();
-    phone.rotation.set(v.rx, v.ry, 0);
+    phone.rotation.set(v.rx, v.ry, v.rz || 0);                    // (rz: a roll, only where a page drives a phone)
     scene.environmentRotation.set(v.ey || 0, v.ex || 0, 0);
     renderer.render(scene, cam);
     v.ctx.clearRect(0, 0, v.w, v.h);
