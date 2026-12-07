@@ -543,6 +543,8 @@ const films = (() => {
   encReady.then(() => { watch(); seen.forEach((r, v) => io.observe(v)); posters(); });
   return { watch: (root) => encReady.then(() => { const before = new Set(seen.keys()); watch(root); seen.forEach((r, v) => { if (!before.has(v)) io.observe(v); }); posters(root); }), act: actCard, enc, hd, swap: swapFilm, warm: warmFilm, ready: encReady };
 })();
+// fx-depth (7 Dec): every film print moves in 3D with the eye, from the film's own depth (js/fx-depth.js)
+if (!reduced && !embed) import('./fx-depth.js').catch(() => {});
 
 // ------------------------------------------------------------------------------------------------ reveal motion
 const onEnter = (els, fn, { margin = '0px 0px -12% 0px', threshold = 0 } = {}) => {
