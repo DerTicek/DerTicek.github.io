@@ -148,7 +148,7 @@ main[data-page="home"] {
 
 /* a beat: it holds still (sticky) while its film plays and its things come out */
 .beat { position: relative; height: 230vh; }
-.beat.b-time { height: 330vh; }
+.beat.b-time { height: 380vh; }   /* (lead, 7 Dec) +50vh: before letting go, the light sweeps the night off the page (js/fx-compare.js OUT) */
 .beat-stage {
   position: sticky; top: 0; height: 100svh; min-height: 600px; overflow: clip;
   display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center;

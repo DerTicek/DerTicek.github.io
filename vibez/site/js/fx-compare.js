@@ -9,7 +9,10 @@
 // The divider is not the print's alone: the page splits with it (night paper left of it with the question and the app
 // tiles of his evening; the lit room's wall right of it with the answer). The scroll draws it in from the right edge
 // (the lamp's side of the room) across the answer's column and the print, and rests it a quarter into the print, where
-// the night keeps only the plane and the calendar of the film's own tiles. Whoever takes the handle (the film's pin on a
+// the night keeps only the plane and the calendar of the film's own tiles. Before the stage lets go, the light finishes
+// the job (lead, 7 Dec: "this section's exit is horrible": the night used to leave as a dark block with a smeared foot
+// and the tiles hanging off it): the divider sweeps on to the page's left edge and wipes away the night, its tiles and
+// the question with it, so the stage leaves lit, the print showing only the lights on. Whoever takes the handle (the film's pin on a
 // plaster disc) owns it from then on: drag it, click or tap-drag the print, or use the arrow keys, Home and End; the
 // scroll takes it back only when you scroll up out of the beat's second half. Most phone visitors never touch it, and
 // the story reads without them: night, the light comes across, the answer.
@@ -41,8 +44,11 @@ const LIT = rgb('#D4CCBB');     // the lights-on frame's wall at the print's top
 //   IN: the divider comes in at the right edge · AT: it reaches the print's right edge (the answer's column is lit by
 //   then: home-story.js's STATES.time answers at 0.44) · REST: it comes to rest a quarter into the print
 //   GRAB: from here the handle can be taken (before it, the divider is the scroll's: the story is still being told)
-const CLOCK = { desk: { IN: 0.27, AT: 0.44, REST: 0.86, GRAB: 0.42, L0: 0.04, LSTEP: 0.034 },
-  flow: { IN: 0.4, AT: 0.55, REST: 0.86, GRAB: 0.5, L0: 0.1, LSTEP: 0.055 } };
+//   OUT0 -> OUT1: the light finishes the job, the divider sweeps to the page's left edge (desktops: still pinned, the
+//   beat is 380vh for it, css/home-story.css, so the clock before it is the old one scaled by 230/280; phones: on the raw
+//   p, unclamped, as the band goes up to the bar)
+const CLOCK = { desk: { IN: 0.222, AT: 0.361, REST: 0.706, GRAB: 0.345, L0: 0.033, LSTEP: 0.028, OUT0: 0.8, OUT1: 0.97 },
+  flow: { IN: 0.4, AT: 0.55, REST: 0.86, GRAB: 0.5, L0: 0.1, LSTEP: 0.055, OUT0: 0.96, OUT1: 1.22 } };
 const REST_AT = 0.25;           // where the divider rests, across the picture (left of it: the film's plane and calendar)
 const HANDLE_Y = 0.5;           // the handle's height on the print
 
@@ -78,10 +84,10 @@ if (sec && sec.classList.contains('fxc')) {
   const tiles = [...sec.querySelectorAll('.fxc-tile')].map((el) => ({ el, ...TILES[el.dataset.t], soft: el.classList.contains('is-soft') }));
 
   // geometry, in viewport x (every layer that moves starts at the viewport's left edge) and the stage's y
-  const G = { ok: false, vw: 1, picL: 0, picW: 1, picT: 0, picH: 1, litL: 0, lo: 0, hi: 1, rest: 0, enter: 0, bandT: 0, bandDoc: 0 };
+  const G = { ok: false, vw: 1, picL: 0, picW: 1, picT: 0, picH: 1, litL: 0, lo: 0, hi: 1, rest: 0, enter: 0, exit: 0, askR: 0, askW: 0, bandT: 0, bandDoc: 0 };
   let flow = false, X = 0, xr = NaN, ux = 0, grabbed = false, dragging = false, easing = false, focused = false;
   let ready = false, helloDone = false, dark_ = null, last = performance.now(), lastX = 0, ang = 0, mx = 0, my = 0, pmx = 0, pmy = 0;
-  let pend = null, dragOff = 0, valueNow = -1;
+  let pend = null, dragOff = 0, valueNow = -1, askCut = -1;
   const enc = (v, url) => (window.VZ?.films?.enc ? window.VZ.films.enc(v, url) : url);
 
   function layout(b, isFlow) {
@@ -108,10 +114,12 @@ if (sec && sec.classList.contains('fxc')) {
       // the divider never crosses the copy: from the question's column to the answer's
       const qr = ask.getBoundingClientRect(), ar = ans.getBoundingClientRect();
       G.lo = Math.max(qr.right + 16, G.picL - 90); G.hi = Math.min(ar.left - 6, G.picL + G.picW + 90);
+      G.askR = qr.right; G.askW = qr.width;
       setv(sec, '--fxc-lab-y', `${Math.max(70, G.picT - 30).toFixed(1)}px`);
     }
     G.rest = G.picL + G.picW * REST_AT;
     G.enter = vw + 40;
+    G.exit = -(Math.min(vw * 0.18, 220) + 70);   // (off the left edge with the light's warm wash and the handle)
     setv(sec, '--fxc-hy', `${(G.picT + G.picH * HANDLE_Y).toFixed(1)}px`);
     // the lit paper: the wall's colour down the picture's height, the lamp's warmth where the print's lamp stands
     const top = G.picT - G.bandT;
@@ -132,18 +140,24 @@ if (sec && sec.classList.contains('fxc')) {
     // the lit frame at the night film's tier (site.js: a print drawn wider than 800 device px gets the 1080 card)
     if (!navigator.connection?.saveData && G.picW * Math.min(2, devicePixelRatio || 1) > 800 && !litImg.src.includes('-1080')) litImg.src = 'img/fx-compare/lights-on-1080.webp';
     if (!G.ok) { G.ok = true; X = reduced ? G.rest : scrollLineX(b.ps ?? b.p, b.pRaw); }
-    xr = NaN; valueNow = -1;
+    xr = NaN; valueNow = -1; askCut = -1;
   }
 
   // where the scroll puts the divider
-  function scrollLineX(p) {
+  // how far the light has finished the job (0 at rest, 1 once the night is gone off the page's left edge)
+  function outE(p, pr) {
+    if (reduced) return 0;
+    const C = flow ? CLOCK.flow : CLOCK.desk, q = flow ? pr : p;
+    return inOut(clamp((q - C.OUT0) / (C.OUT1 - C.OUT0)));
+  }
+  function scrollLineX(p, pr) {
     if (reduced) return G.rest;
     const C = flow ? CLOCK.flow : CLOCK.desk;
     const R = G.picL + G.picW + (flow ? 2 : 10);
     if (p <= C.IN) return G.enter;
     if (p < C.AT) return lerp(G.enter, R, inOut((p - C.IN) / (C.AT - C.IN)));
     if (p < C.REST) return lerp(R, G.rest, inOut((p - C.AT) / (C.REST - C.AT)));
-    return G.rest;
+    return lerp(G.rest, G.exit, outE(p, pr));
   }
   const clampX = (x) => clamp(x, G.lo, G.hi);
 
@@ -214,8 +228,8 @@ if (sec && sec.classList.contains('fxc')) {
 
     // whose the divider is: the scroll's, until the handle is taken; scrolling back up out of the hand-over returns it
     if (grabbed && !dragging && !focused && !reduced && pr < C.GRAB - 0.06) { grabbed = false; easing = true; }
-    const xs = scrollLineX(p);
-    const target = grabbed ? ux : xs;
+    const xs = scrollLineX(p, pr);
+    const target = grabbed ? lerp(ux, xs, outE(p, pr)) : xs;   // (the light's last sweep takes the divider even from the hand)
     if (dragging) X = lerp(X, target, Math.min(1, dt * 30));
     else if (grabbed || easing) { X = lerp(X, target, Math.min(1, dt * 11)); if (Math.abs(target - X) < 0.25) { X = target; easing = false; } }
     else X = target;
@@ -224,13 +238,18 @@ if (sec && sec.classList.contains('fxc')) {
     const dpr = devicePixelRatio || 1, nx = Math.round(X * dpr) / dpr;
     if (nx !== xr) {
       xr = nx;
-      const W = G.vw, xc = Math.min(xr, W), off = xr >= W ? 2 * W : xr;   // (off the screen: the line and its light wait out of sight)
+      const W = G.vw, xc = clamp(xr, 0, W), off = xr >= W ? 2 * W : xr;   // (off the screen: the line and its light wait out of sight)
       tf(day, `translate3d(${xc}px,0,0)`); tf(dayIn, `translate3d(${-xc}px,0,0)`);
       tf(dark, `translate3d(${xc - W}px,0,0)`); tf(darkIn, `translate3d(${W - xc}px,0,0)`);
       tf(tilesBox, `translate3d(${xc - W}px,0,0)`); tf(tilesIn, `translate3d(${W - xc}px,0,0)`);
       const dx = clamp(xr - G.litL, 0, G.picW + 8);
       tf(litIn, `translate3d(${dx}px,0,0)`); tf(litImg, `translate3d(${-dx}px,0,0)`);
       tf(front, `translate3d(${off}px,0,0)`); tf(line, `translate3d(${off}px,0,0)`); tf(handle, `translate3d(${off}px,0,0)`);
+      // (desktops) the question belongs to the night: the light's last sweep wipes it away at the line
+      if (!flow) {
+        const cut = Math.round(clamp(G.askR - xr, 0, G.askW + 120));
+        if (cut !== askCut) { askCut = cut; ask.style.clipPath = cut > 0 ? `inset(-60px ${cut}px -60px -60px)` : ''; }
+      }
       // the slider's value: where the divider stands across the picture (0 at its left edge: all lit; 100: all night)
       const v = Math.round(clamp((xr - G.picL) / G.picW) * 100);
       if (v !== valueNow) {
@@ -283,7 +302,7 @@ if (sec && sec.classList.contains('fxc')) {
     // the night paper is painted only once the page's ground has gone to the lit colour (until then the ground is it)
     // (desktops: only from just before the ground turns, p 0.9, and while the stage lets go; until then the ground is
     // the night, and a full-screen paper less to composite every frame)
-    const wantDark = flow ? G.bandDoc - scrollTop() < 140 : reduced || pr > 1 || (pr >= 0 && p > 0.86);
+    const wantDark = flow ? G.bandDoc - scrollTop() < 140 : reduced || pr > 1 || (pr >= 0 && p > CLOCK.desk.REST);
     if (wantDark !== dark_) { dark_ = wantDark; sec.classList.toggle('is-dark', wantDark); }
 
     // the story bar's names over the split page (desktops, where the bar has no paper of its own): while the stage is
@@ -320,7 +339,7 @@ if (sec && sec.classList.contains('fxc')) {
       }
       // (reduced motion, desktops: the story stands at its end, its night painted from the start)
       if (reduced) return LIT;
-      return b.pRaw >= 0 && p > 0.9 ? LIT : NIGHT;
+      return b.pRaw >= 0 && p > CLOCK.desk.REST + 0.04 ? LIT : NIGHT;
     },
   };
   document.addEventListener('visibilitychange', () => { if (document.hidden && !video.paused) video.pause(); });

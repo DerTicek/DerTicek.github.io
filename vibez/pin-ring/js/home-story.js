@@ -100,7 +100,7 @@ beats.forEach((b) => splitWords(b.h));
 const B = Object.fromEntries(beats.map((b) => [b.id, b]));
 
 // the states a beat goes through as p grows (on desktops; in the flow they follow the elements themselves)
-const STATES = { time: [0.02, 0.44, 0.5], clarity: [0.02, 0.2, 0.3], certainty: [0.02, 0.2, 0.3], connection: [0.02, 0.2, 0.3], loyalty: [0.02, 0.2, 0.3], cashback: [0.02, 0.2, 0.3] };
+const STATES = { time: [0.016, 0.361, 0.411], clarity: [0.02, 0.2, 0.3], certainty: [0.02, 0.2, 0.3], connection: [0.02, 0.2, 0.3], loyalty: [0.02, 0.2, 0.3], cashback: [0.02, 0.2, 0.3] };
 function setState(b, ask, answer, facts) {
   b.el.classList.toggle('is-ask', ask);
   b.el.classList.toggle('is-answer', answer);
