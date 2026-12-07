@@ -16,6 +16,7 @@
 <link rel="stylesheet" href="css/app-favourites.css">
 <link rel="stylesheet" href="css/app-ai.css">
 <link rel="stylesheet" href="css/fx-exploded.css">
+<link rel="stylesheet" href="css/fx-journey.css">
 <meta name="robots" content="noindex, nofollow">
 </head>
 <body class="ap-body" data-mast-tone="dark">
@@ -219,10 +220,10 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
   </section>
   <!-- /layout:explore -->
 
-  <!-- feature 02 · real-time availability and booking -->
+  <!-- feature 01 (was 02 before 7 Dec round four) · real-time availability and booking -->
   <section class="ap-feat ap-book wrap" aria-labelledby="ap-f02-h">
     <div class="ap-feat-head">
-      <p class="ap-fno mono"><span>Feature 02</span><span class="ap-fno-p">Time / Speed</span></p>
+      <p class="ap-fno mono"><span>Feature 01</span><span class="ap-fno-p">Time / Speed</span></p>
       <h2 class="t-2 ap-rv" id="ap-f02-h">Book it in the app<span class="stop">.</span> <span class="lo">In real time.</span></h2>
       <p class="t-body ap-feat-text">Check real-time availability for restaurants, events and attractions, and book directly in the app. Planning gets simpler, and you need no other reservation platform.</p>
       <p class="ap-links"><a class="link" href="going-out.html">Going out <svg class="arr" viewBox="0 0 14 9" aria-hidden="true"><path d="M9.5 1l3.5 3.5L9.5 8M13 4.5H1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="link" href="travel.html">Travel <svg class="arr" viewBox="0 0 14 9" aria-hidden="true"><path d="M9.5 1l3.5 3.5L9.5 8M13 4.5H1" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
@@ -245,10 +246,10 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
     </div>
   </section>
 
-  <!-- feature 04 · works with Google Maps and Uber: from planning to arriving -->
+  <!-- feature 02 (was 04) · works with Google Maps and Uber: from planning to arriving -->
   <section class="ap-feat ap-route wrap" aria-labelledby="ap-f04-h">
     <div class="ap-feat-head">
-      <p class="ap-fno mono"><span>Feature 04</span><span class="ap-fno-p">Time / Speed</span></p>
+      <p class="ap-fno mono"><span>Feature 02</span><span class="ap-fno-p">Time / Speed</span></p>
       <h2 class="t-2 ap-rv" id="ap-f04-h">From planning to arriving<span class="stop">.</span></h2>
       <p class="t-body ap-feat-text">VIBEZ works with the travel and navigation apps you already use, Google Maps and Uber, so the step from planning to being there is a short one.</p>
     </div>
@@ -277,10 +278,10 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
     </div>
   </section>
 
-  <!-- feature 01 · detailed information and reviews: the app's own venue screen, labelled -->
+  <!-- feature 03 (was 01) · detailed information and reviews: the app's own venue screen, labelled -->
   <section class="ap-feat ap-info wrap" aria-labelledby="ap-f01-h">
     <div class="ap-feat-head">
-      <p class="ap-fno mono"><span>Feature 01</span><span class="ap-fno-p">Clarity</span></p>
+      <p class="ap-fno mono"><span>Feature 03</span><span class="ap-fno-p">Clarity</span></p>
       <h2 class="t-2 ap-rv" id="ap-f01-h">Detailed information and reviews<span class="stop">.</span></h2>
       <p class="t-body ap-feat-text">Every place has its descriptions, high-quality photos, reviews and ratings, so you can decide where to go and what to do before you leave home.</p>
     </div>
@@ -295,73 +296,6 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
         <li class="ap-note" data-n="3" data-side="l"><span class="mono">03</span><b>Detailed descriptions</b><span>What it is, where it is, how far.</span></li>
         <li class="ap-note" data-n="4" data-side="r"><span class="mono">04</span><b>Reviews and experiences</b><span>Photos, videos and posts from the place and its guests.</span></li>
       </ol>
-    </div>
-  </section>
-
-  <!-- feature 03 · personalised recommendations, and the AI behind them: the film's S14 compass world carried out on to the
-       paper (its brass compass and pin needle, its rings, its places, through its own camera), told by the scroll in step
-       with the list: the needle picks, places come to you, a trip prints itself (js/app-ai.js, tools/app_ai/) -->
-  <section class="ap-feat ap-ai" aria-labelledby="ap-f03-h">
-    <div class="ap-ai-pin">
-      <div class="ap-ai-in wrap">
-        <div class="ap-feat-head ap-ai-head">
-          <p class="ap-fno mono"><span>Feature 03</span><span class="ap-fno-p">Clarity</span></p>
-          <h2 class="t-2 ap-rv" id="ap-f03-h">Recommendations made for you<span class="stop">.</span></h2>
-          <p class="t-body ap-feat-text">VIBEZ learns from what you like and recommends new places and experiences that match your interests.</p>
-        </div>
-        <div class="ap-ai-play">
-          <div class="ap-ai-sticky">
-            <div class="ap-ai-stage" aria-hidden="true"><canvas></canvas></div>
-            <ol class="ap-ai-list">
-              <li class="ap-ai-item is-on" data-i="0"><span class="mono">AI recommendations</span><b>Intelligent travel suggestions</b><p>Personalised picks for destinations, hotels and activities, so you find the right ones faster.</p></li>
-              <li class="ap-ai-item" data-i="1"><span class="mono">Smart detection</span><b>Dynamic experience discovery</b><p>As you browse, relevant venues and trending spots come to you, so you always have the best local options.</p></li>
-              <li class="ap-ai-item" data-i="2"><span class="mono">Tailored itineraries</span><b>Trips that fit your life</b><p>From flights to local nightlife, planning and suggestions shaped to the way you live.</p></li>
-            </ol>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
-
-  <!-- feature 05 · favourites and lists: the film's S11 map on the paper; the tips land on it, pinned where they were
-       written, and the list fills (js/app-favourites.js, css/app-favourites.css; the favs agent, 6 Dec) -->
-  <section class="ap-favs" id="favourites" aria-labelledby="ap-f05-h">
-    <div class="ap-favs-head">
-      <p class="ap-fno mono"><span>Feature 05</span><span class="ap-fno-p">Clarity</span></p>
-      <h2 class="t-2 ap-rv" id="ap-f05-h">Find new favourites<span class="stop">.</span> <span class="lo">Keep them close.</span></h2>
-      <p class="t-body ap-feat-text">Make your own profile, save your favourite places and make lists by genre or city, so the places you love are a tap away. With tips from people who’ve been there.</p>
-    </div>
-    <div class="ap-favs-track">
-      <div class="ap-favs-pin">
-        <canvas class="ap-favs-gl" aria-hidden="true"></canvas>
-        <div class="plate ap-favs-flat" aria-hidden="true"><div class="print"><img src="../assets/film/posters/favourites.jpg" alt="" width="1080" height="1920" loading="lazy" decoding="async"></div><span class="cast"></span><span class="contact"></span></div>
-        <p class="sr">From the VIBEZ film: a fold-out paper map of Dubai falls open on the table and six VIBEZ pins drop on to it. Postcards with tips from Ines and Theo arrive one by one, each pinned to the map where it was written, and saved to the list.</p>
-        <div class="ap-favs-ui wrap">
-          <div class="ap-favs-col">
-            <div class="ap-favs-list">
-              <div class="ap-favs-lhead">
-                <p class="ap-favs-title mono"><span class="yr">Your </span>favourites <span aria-hidden="true">·</span> Dubai</p>
-                <p class="ap-favs-count mono" aria-live="polite"><b class="ap-favs-n">0</b> of 6 saved</p>
-              </div>
-              <div class="ap-favs-tabs" role="group" aria-label="Your lists">
-                <button type="button" class="ap-favs-tab" data-list="all" aria-pressed="true" disabled>All <i>0</i></button>
-                <button type="button" class="ap-favs-tab" data-list="stays" aria-pressed="false" disabled>Stays <i>0</i></button>
-                <button type="button" class="ap-favs-tab" data-list="sights" aria-pressed="false" disabled>Sights <i>0</i></button>
-                <button type="button" class="ap-favs-tab" data-list="exp" aria-pressed="false" disabled>Experiences <i>0</i></button>
-              </div>
-              <ol class="ap-favs-slots" aria-label="Saved places">
-              <li class="ap-favs-slot" data-id="royal" data-list="stays"><button type="button" disabled><span class="th"><img src="img/app/favs/thumb-royal.webp" alt="" width="128" height="128" loading="lazy" decoding="async"></span><span class="tx"><b>Atlantis The Royal</b><span class="tg">Stays<span class="st" aria-hidden="true">★★★★★</span></span></span><span class="av"><img src="img/app/favs/av-ines.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><span class="sr">. Stays. Ines’s tip: “What a great day at the sea!” Five stars.</span></button></li>
-              <li class="ap-favs-slot" data-id="desert" data-list="exp"><button type="button" disabled><span class="th"><img src="img/app/favs/thumb-desert.webp" alt="" width="128" height="128" loading="lazy" decoding="async"></span><span class="tx"><b>Al Lahbab desert</b><span class="tg">Experiences<span class="st" aria-hidden="true">★★★★★</span></span></span><span class="av"><img src="img/app/favs/av-theo.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><span class="sr">. Experiences. Theo’s tip: “Great experience at the Dubai desert!” Five stars.</span></button></li>
-              <li class="ap-favs-slot" data-id="arab" data-list="sights"><button type="button" disabled><span class="th"><img src="img/app/favs/thumb-arab.webp" alt="" width="128" height="128" loading="lazy" decoding="async"></span><span class="tx"><b>Burj Al Arab</b><span class="tg">Sights<span class="st" aria-hidden="true">★★★★★</span></span></span><span class="av"><img src="img/app/favs/av-theo.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><span class="sr">. Sights. Theo’s tip: “Sunset by the sea. Unreal!” Five stars.</span></button></li>
-              <li class="ap-favs-slot" data-id="motf" data-list="sights"><button type="button" disabled><span class="th"><img src="img/app/favs/thumb-motf.webp" alt="" width="128" height="128" loading="lazy" decoding="async"></span><span class="tx"><b>Museum of the Future</b><span class="tg">Sights<span class="st" aria-hidden="true">★★★★★</span></span></span><span class="av"><img src="img/app/favs/av-ines.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><span class="sr">. Sights. Ines’s tip: “Go early, no queue at all!” Five stars.</span></button></li>
-              <li class="ap-favs-slot" data-id="perle" data-list="exp"><button type="button" disabled><span class="th"><img src="img/app/favs/thumb-perle.webp" alt="" width="128" height="128" loading="lazy" decoding="async"></span><span class="tx"><b>La Perle</b><span class="tg">Experiences<span class="st" aria-hidden="true">★★★★★</span></span></span><span class="av"><img src="img/app/favs/av-theo.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><span class="sr">. Experiences. Theo’s tip: “Best show in town!” Five stars.</span></button></li>
-              <li class="ap-favs-slot" data-id="rove" data-list="stays"><button type="button" disabled><span class="th"><img src="img/app/favs/thumb-rove.webp" alt="" width="128" height="128" loading="lazy" decoding="async"></span><span class="tx"><b>Rove at the Park</b><span class="tg">Stays<span class="st" aria-hidden="true">★★★★★</span></span></span><span class="av"><img src="img/app/favs/av-ines.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><span class="sr">. Stays. Ines’s tip: “Comfy rooms, great pool!” Five stars.</span></button></li>
-              </ol>
-            </div>
-          </div>
-        </div>
-        <p class="ap-favs-hint mono" aria-hidden="true"><span class="fine">Pick a card to read it again</span><span class="touch">Tap a card to read it</span></p>
-      </div>
     </div>
   </section>
 
@@ -429,6 +363,73 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
     </div>
   </section>
 
+  <!-- feature 04 (was 03) · personalised recommendations, and the AI behind them: the film's S14 compass world carried out on to the
+       paper (its brass compass and pin needle, its rings, its places, through its own camera), told by the scroll in step
+       with the list: the needle picks, places come to you, a trip prints itself (js/app-ai.js, tools/app_ai/) -->
+  <section class="ap-feat ap-ai" aria-labelledby="ap-f03-h">
+    <div class="ap-ai-pin">
+      <div class="ap-ai-in wrap">
+        <div class="ap-feat-head ap-ai-head">
+          <p class="ap-fno mono"><span>Feature 04</span><span class="ap-fno-p">Clarity</span></p>
+          <h2 class="t-2 ap-rv" id="ap-f03-h">Recommendations made for you<span class="stop">.</span></h2>
+          <p class="t-body ap-feat-text">VIBEZ learns from what you like and recommends new places and experiences that match your interests.</p>
+        </div>
+        <div class="ap-ai-play">
+          <div class="ap-ai-sticky">
+            <div class="ap-ai-stage" aria-hidden="true"><canvas></canvas></div>
+            <ol class="ap-ai-list">
+              <li class="ap-ai-item is-on" data-i="0"><span class="mono">AI recommendations</span><b>Intelligent travel suggestions</b><p>Personalised picks for destinations, hotels and activities, so you find the right ones faster.</p></li>
+              <li class="ap-ai-item" data-i="1"><span class="mono">Smart detection</span><b>Dynamic experience discovery</b><p>As you browse, relevant venues and trending spots come to you, so you always have the best local options.</p></li>
+              <li class="ap-ai-item" data-i="2"><span class="mono">Tailored itineraries</span><b>Trips that fit your life</b><p>From flights to local nightlife, planning and suggestions shaped to the way you live.</p></li>
+            </ol>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- feature 05 · favourites and lists: the film's S11 map on the paper; the tips land on it, pinned where they were
+       written, and the list fills (js/app-favourites.js, css/app-favourites.css; the favs agent, 6 Dec) -->
+  <section class="ap-favs" id="favourites" aria-labelledby="ap-f05-h">
+    <div class="ap-favs-head">
+      <p class="ap-fno mono"><span>Feature 05</span><span class="ap-fno-p">Clarity</span></p>
+      <h2 class="t-2 ap-rv" id="ap-f05-h">Find new favourites<span class="stop">.</span> <span class="lo">Keep them close.</span></h2>
+      <p class="t-body ap-feat-text">Make your own profile, save your favourite places and make lists by genre or city, so the places you love are a tap away. With tips from people who’ve been there.</p>
+    </div>
+    <div class="ap-favs-track">
+      <div class="ap-favs-pin">
+        <canvas class="ap-favs-gl" aria-hidden="true"></canvas>
+        <div class="plate ap-favs-flat" aria-hidden="true"><div class="print"><img src="../assets/film/posters/favourites.jpg" alt="" width="1080" height="1920" loading="lazy" decoding="async"></div><span class="cast"></span><span class="contact"></span></div>
+        <p class="sr">From the VIBEZ film: a fold-out paper map of Dubai falls open on the table and six VIBEZ pins drop on to it. Postcards with tips from Ines and Theo arrive one by one, each pinned to the map where it was written, and saved to the list.</p>
+        <div class="ap-favs-ui wrap">
+          <div class="ap-favs-col">
+            <div class="ap-favs-list">
+              <div class="ap-favs-lhead">
+                <p class="ap-favs-title mono"><span class="yr">Your </span>favourites <span aria-hidden="true">·</span> Dubai</p>
+                <p class="ap-favs-count mono" aria-live="polite"><b class="ap-favs-n">0</b> of 6 saved</p>
+              </div>
+              <div class="ap-favs-tabs" role="group" aria-label="Your lists">
+                <button type="button" class="ap-favs-tab" data-list="all" aria-pressed="true" disabled>All <i>0</i></button>
+                <button type="button" class="ap-favs-tab" data-list="stays" aria-pressed="false" disabled>Stays <i>0</i></button>
+                <button type="button" class="ap-favs-tab" data-list="sights" aria-pressed="false" disabled>Sights <i>0</i></button>
+                <button type="button" class="ap-favs-tab" data-list="exp" aria-pressed="false" disabled>Experiences <i>0</i></button>
+              </div>
+              <ol class="ap-favs-slots" aria-label="Saved places">
+              <li class="ap-favs-slot" data-id="royal" data-list="stays"><button type="button" disabled><span class="th"><img src="img/app/favs/thumb-royal.webp" alt="" width="128" height="128" loading="lazy" decoding="async"></span><span class="tx"><b>Atlantis The Royal</b><span class="tg">Stays<span class="st" aria-hidden="true">★★★★★</span></span></span><span class="av"><img src="img/app/favs/av-ines.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><span class="sr">. Stays. Ines’s tip: “What a great day at the sea!” Five stars.</span></button></li>
+              <li class="ap-favs-slot" data-id="desert" data-list="exp"><button type="button" disabled><span class="th"><img src="img/app/favs/thumb-desert.webp" alt="" width="128" height="128" loading="lazy" decoding="async"></span><span class="tx"><b>Al Lahbab desert</b><span class="tg">Experiences<span class="st" aria-hidden="true">★★★★★</span></span></span><span class="av"><img src="img/app/favs/av-theo.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><span class="sr">. Experiences. Theo’s tip: “Great experience at the Dubai desert!” Five stars.</span></button></li>
+              <li class="ap-favs-slot" data-id="arab" data-list="sights"><button type="button" disabled><span class="th"><img src="img/app/favs/thumb-arab.webp" alt="" width="128" height="128" loading="lazy" decoding="async"></span><span class="tx"><b>Burj Al Arab</b><span class="tg">Sights<span class="st" aria-hidden="true">★★★★★</span></span></span><span class="av"><img src="img/app/favs/av-theo.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><span class="sr">. Sights. Theo’s tip: “Sunset by the sea. Unreal!” Five stars.</span></button></li>
+              <li class="ap-favs-slot" data-id="motf" data-list="sights"><button type="button" disabled><span class="th"><img src="img/app/favs/thumb-motf.webp" alt="" width="128" height="128" loading="lazy" decoding="async"></span><span class="tx"><b>Museum of the Future</b><span class="tg">Sights<span class="st" aria-hidden="true">★★★★★</span></span></span><span class="av"><img src="img/app/favs/av-ines.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><span class="sr">. Sights. Ines’s tip: “Go early, no queue at all!” Five stars.</span></button></li>
+              <li class="ap-favs-slot" data-id="perle" data-list="exp"><button type="button" disabled><span class="th"><img src="img/app/favs/thumb-perle.webp" alt="" width="128" height="128" loading="lazy" decoding="async"></span><span class="tx"><b>La Perle</b><span class="tg">Experiences<span class="st" aria-hidden="true">★★★★★</span></span></span><span class="av"><img src="img/app/favs/av-theo.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><span class="sr">. Experiences. Theo’s tip: “Best show in town!” Five stars.</span></button></li>
+              <li class="ap-favs-slot" data-id="rove" data-list="stays"><button type="button" disabled><span class="th"><img src="img/app/favs/thumb-rove.webp" alt="" width="128" height="128" loading="lazy" decoding="async"></span><span class="tx"><b>Rove at the Park</b><span class="tg">Stays<span class="st" aria-hidden="true">★★★★★</span></span></span><span class="av"><img src="img/app/favs/av-ines.webp" alt="" width="64" height="64" loading="lazy" decoding="async"></span><span class="sr">. Stays. Ines’s tip: “Comfy rooms, great pool!” Five stars.</span></button></li>
+              </ol>
+            </div>
+          </div>
+        </div>
+        <p class="ap-favs-hint mono" aria-hidden="true"><span class="fine">Pick a card to read it again</span><span class="touch">Tap a card to read it</span></p>
+      </div>
+    </div>
+  </section>
+
   <!-- next -->
   <section class="ap-next wrap" aria-label="Next page">
     <a class="ap-nextbig" href="going-out.html">
@@ -438,6 +439,24 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
       <span class="ap-nextbig-print print-xs"><img src="../assets/film/posters/venues.jpg" alt="" width="540" height="960" loading="lazy"></span>
     </a>
   </section>
+  <!-- fx-journey (7 Dec, round four): the phone in "From planning to arriving", in "Detailed information and reviews" and
+       in "App after app. / One app." is ONE phone. It stands in the route's place; as the page moves on it stays on the
+       screen in the left-hand lane while the chapter and the next headline pass beside it, its screen waking from the map to
+       the venue; the venue's section holds while it steps into its place and its marks and notes draw in; then it carries
+       on, its screen waking to home, and comes down on to the paper of #one-app, where it lies down and becomes the
+       exploded phone (and, after that, the reel's first phone). This rail is where it rides: the script places it on the
+       page (from the route's phone to #one-app); the ride sticks on the screen; nothing here is read out (each section
+       keeps its own phone and its screen's description). js/fx-journey.js, css/fx-journey.css. -->
+  <div class="fxt-rail" aria-hidden="true">
+    <div class="fxt-ride">
+      <div class="fxt-phone" data-phone3d="stand">
+        <img class="fxt-scr" data-k="map" src="../assets/img/app/scr-map.jpg" alt="" width="643" height="1400" loading="lazy" decoding="async">
+        <img class="fxt-scr" data-k="venue" src="../assets/img/app/scr-venue.jpg" alt="" width="645" height="1400" loading="lazy" decoding="async">
+        <img class="fxt-scr" data-k="home" src="../assets/img/app/scr-home.jpg" alt="" width="644" height="1400" loading="lazy" decoding="async">
+        <i class="ap-mark" style="--x:1.0441;--y:.292" data-n="1"></i><i class="ap-mark" style="--x:-.0441;--y:.408" data-n="2"></i><i class="ap-mark" style="--x:-.0441;--y:.487" data-n="3"></i><i class="ap-mark" style="--x:1.0441;--y:.734" data-n="4"></i>
+      </div>
+    </div>
+  </div>
 </main>
 
 <!-- site:footer -->
@@ -541,6 +560,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
 <script src="../assets/vendor/SplitText.min.js"></script>
 <script src="../assets/vendor/lenis.min.js"></script>
 <script type="module" src="js/phone3d.js"></script>
+<script type="module" src="js/fx-journey.js"></script>   <!-- (before the page scripts: it decides the layout they measure) -->
 <script type="module" src="js/site.js"></script>
 <script type="module" src="js/app.js"></script>
 <script type="module" src="js/app-shop.js"></script>

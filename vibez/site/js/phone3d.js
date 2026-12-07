@@ -25,6 +25,9 @@
 // skips the spring (the pose is exactly the one given, this frame); lens: the camera distance in phone heights
 // (default 3.1; a large one is near orthographic). Every phone that is not driven this way behaves exactly as before
 // (no roll, the same spring, the same lens, the same transform strings).
+// (fx-journey, 7 Dec round four) A page may also park a phone: window.__phone3d.park(el) stops drawing it and gives its
+// canvas back (its element, screen and marks stay where they are: the page shows another phone in its place); park(el,
+// false) lets it go again. A phone nobody parks is drawn exactly as before.
 
 const ASPECT = 0.715 / 1.486;                                   // G.W / G.H in phone3d-gl.js
 const REST = { rx: 0.035, ry: 0.1 };                            // a hair from above, the lit left band just showing
@@ -71,6 +74,7 @@ function mount(el, mode) {
 
 // sizes: the element's layout box (transforms aside), the canvas's CSS and device size, the CSS perspective
 function measure(p, dw, dh) {
+  if (p.parked) return;                                         // (a parked phone keeps no canvas)
   const w = p.el.offsetWidth, h = p.el.offsetHeight;
   if (!w || !h) return;
   p.w = w; p.h = h;
@@ -162,7 +166,7 @@ function apply(p) {
 function lensP(p) { return p.force?.lens ? Math.round(p.h * p.force.lens) : p.P; }
 
 function draw(p) {
-  if (!studio || studio.lost) return;
+  if (!studio || studio.lost || p.parked) return;
   if (!p.dw) measure(p);                                        // released far away, or never sized: size it now
   if (!p.dw) return;
   const d = p.drawn, x = p.x, P = lensP(p);
@@ -190,7 +194,7 @@ function tick(now) {
     studio.fit(W, H);
   }
   for (const p of phones) {
-    if (!p.vis) continue;
+    if (!p.vis || p.parked) continue;
     if (p.kick) { p.v.rx += p.kick; p.kick = 0; }
     const m = pose(p, reducedMQ.matches, dt);
     apply(p);
@@ -285,7 +289,9 @@ function init() {
     // (fx-exploded) a driven phone drawn now, inside the caller's own frame: its pose, face and body all this frame
     render(el) { const p = el?.__p3d; if (!p?.force) return; pose(p, true); apply(p); if (p.near) draw(p); },
     // (fx-exploded) the pose a driven phone would have if nobody drove it (read only): let go at exactly it, it does not move
-    natural(el) { const p = el?.__p3d; if (!p) return null; const f = p.force; p.force = null; const t = target(p); p.force = f; return t; } };
+    natural(el) { const p = el?.__p3d; if (!p) return null; const f = p.force; p.force = null; const t = target(p); p.force = f; return t; },
+    // (fx-journey) park a phone (not drawn, canvas given back) or let it go again
+    park(el, on = true) { const p = el?.__p3d; if (!p) return; p.parked = !!on; if (on) release(p); else { p.box = null; p.drawn = null; wake(); } } };
 }
 
 if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });

@@ -1,0 +1,108 @@
+/* VIBEZ · Paper Studio · fx-journey: ONE phone travels the app page (app.html, js/fx-journey.js; 7 Dec, round four).
+   The phone in "From planning to arriving", the one in "Detailed information and reviews" and the one that comes apart
+   in "App after app. / One app." are the same phone. It stands in the route's place; as the page moves on it stays on
+   the screen in a lane of its own on the left, and the chapter ("02 · Know where to go, and what to do.") and the next
+   headline pass beside it (never under it), its screen waking from the map to the venue; the venue's section holds while
+   the phone steps into its place there (desktops: to the middle, growing) and its marks, hairlines and notes draw in;
+   then it carries on, its screen waking to home, comes down on to the paper of #one-app and lies down: there it is the
+   exploded phone (js/fx-exploded.js), and after that the reel's first phone.
+   It is drawn only where it can be all of that: script, motion and WebGL. Otherwise (and with no script) everything
+   here is off and each section shows its own phone exactly as before.
+   html.fxt-on (set by the script before the page's other scripts measure anything): the lane layout, the venue's hold. */
+
+/* the ride: a rail on the page (the script places it, from the route's phone to #one-app) and in it a sticky ride; the
+   phone in the ride is placed by the script in the ride's own px (on the page, then on the screen) */
+.fxt-rail { display: none; }
+html.fxt-on .fxt-rail {
+  display: block; position: absolute; left: 0; width: 100%; top: var(--fxt-top, 0px); height: var(--fxt-h, 0px);
+  z-index: 6; pointer-events: none;
+  overflow-x: clip;   /* lead, 7 Dec: the phone's cast shadow must not widen the page on phones (it reached 421 px at 390) */
+}
+.fxt-ride { position: sticky; top: var(--fxt-t, 0px); height: 0; }
+.fxt-phone { position: absolute; left: 0; top: 0; width: var(--fxt-w, 200px); transform-origin: 0 0; will-change: transform, opacity; }   /* (its proportions: css/phone3d.css) */
+/* lying turned on the paper (the landing) the phone is wider than it stands: its 3D body's canvas is wider */
+.fxt-phone > .p3d-body { left: -30%; top: -5%; width: 160%; height: 110%; }
+.fxt-phone > .p3d-cast, .fxt-phone > .p3d-contact { opacity: var(--fxt-cast, 1); }
+.fxt-phone .p3d-face { pointer-events: none; }
+/* its three screens, one over another (map, venue, home); the next one is uncovered behind a sweep of the window's light */
+.fxt-phone .fxt-scr[data-k="venue"], .fxt-phone .fxt-scr[data-k="home"] { clip-path: inset(0 100% 0 0); }
+.fxt-wake { position: absolute; left: -60%; top: -10%; width: 220%; height: 120%; opacity: 0; pointer-events: none;
+  background: linear-gradient(104deg, rgba(255, 249, 238, 0) 38%, rgba(255, 249, 238, .38) 47%, rgba(255, 249, 238, .1) 51%, rgba(255, 249, 238, 0) 56%); }
+html.fxt-on .fxt-phone .ap-mark { transition: none; }
+
+/* each section's own phone stays where it was (its place, its screen's description for screen readers) but is not shown:
+   the travelling phone is drawn there instead */
+html.fxt-on .ap-route-phone, html.fxt-on .ap-info-phone { opacity: 0; }
+
+/* the lane: the route's phone stands at the left of its section; from there to the venue's section nothing is set in
+   that column, so the phone can stay on the screen while the words pass beside it */
+html.fxt-on .ap-act-in {
+  border-top-color: transparent;
+  background: linear-gradient(var(--rule), var(--rule)) right top / calc(75% - var(--col-gap) * .25) 1px no-repeat;
+}
+@media (min-width: 1101px) {
+  html.fxt-on .ap-act-no { grid-column: 4 / span 4; }
+  html.fxt-on .ap-act-copy { grid-column: 8 / span 5; }
+  html.fxt-on .ap-info .ap-feat-head { grid-column: 4 / span 6; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  html.fxt-on .ap-act-no, html.fxt-on .ap-act-copy { grid-column: 4 / -1; }
+  html.fxt-on .ap-act-no { margin-bottom: 18px; }
+  html.fxt-on .ap-info .ap-feat-head { grid-column: 4 / -1; }
+  /* (the tablet grid gave the venue's phone columns 4-9 and its notes 1-4 and 9-12: a column shared, the notes set over
+     the phone's edges. The phone gets the middle four, each side a column of room for the hairlines) */
+  html.fxt-on .ap-info-phone { grid-column: 5 / span 4; }
+  html.fxt-on .ap-note[data-side="l"] { grid-column: 1 / span 3; }
+  html.fxt-on .ap-note[data-side="r"] { grid-column: 10 / span 3; }
+  /* (their heights were % margins, which a grid item takes of its own column's width: in three columns 02 and 03 met.
+     Here they are set by the phone's height, --fxt-ph from the script) */
+  html.fxt-on .ap-note[data-n="1"] { margin-top: calc(var(--fxt-ph, 460px) * .1); }
+  html.fxt-on .ap-note[data-n="2"] { margin-top: calc(var(--fxt-ph, 460px) * .15); }
+  html.fxt-on .ap-note[data-n="3"] { margin-top: calc(var(--fxt-ph, 460px) * .47); }
+  html.fxt-on .ap-note[data-n="4"] { margin-top: calc(var(--fxt-ph, 460px) * .53); }
+}
+
+/* (every mode, tablets) the route's line used to start at 14% of the stage, under the phone's right side where the phone
+   is held at its smallest (150 px): the first stop ("01 Plan") was set over the phone. It now starts just past the phone */
+@media (min-width: 761px) and (max-width: 1100px) {
+  .ap-route-stage { --rp-l: calc(clamp(150px, 13.5vw, 230px) + 14px); --rp-w: calc(99% - var(--rp-l)); }
+  .ap-route-path { left: var(--rp-l); width: var(--rp-w); right: auto; }
+  .ap-stop.s1 { left: calc(var(--rp-l) + var(--rp-w) * .02); }
+  .ap-stop.s2 { left: calc(var(--rp-l) + var(--rp-w) * .36); }
+  .ap-stop.s3 { left: calc(var(--rp-l) + var(--rp-w) * .69); }
+  .ap-stop.s4 { left: calc(var(--rp-l) + var(--rp-w) * .98); }
+}
+
+/* the venue's section holds (sticky) while the phone steps into its place and its marks and notes draw in; the spacer is
+   the hold's length. Its phone is kept within the screen's height (the hold shows all of it) */
+:root { --fxt-pinlen: 110svh; }
+html.fxt-on .ap-info-stage { position: sticky; top: var(--fxt-pin, 100px); }
+html.fxt-on .fxt-spacer { grid-column: 1 / -1; height: var(--fxt-pinlen); }
+@media (min-width: 761px) {
+  html.fxt-on .ap-info-phone { width: min(100%, 320px, calc((100svh - 190px) * .46)); }
+}
+/* its marks, hairlines and notes are drawn by the scroll (js), not by a one-off reveal */
+html.fxt-on .ap-info-stage .ap-note { transition: none; }
+html.fxt-on .ap-leaders path, html.fxt-on .ap-leaders circle { transition: none; }
+
+/* phones: the lane is the route's own left column (38%); the chapter and the venue's headline are set in the right one,
+   and the venue's phone stands in the left one too, its four notes beside it */
+@media (max-width: 760px) {
+  :root { --fxt-pinlen: 80svh; }
+  html.fxt-on .ap-act-in, html.fxt-on .ap-info .ap-feat-head { padding-left: calc(38% + 22px); }
+  html.fxt-on .ap-act-in { background-size: calc(62% - 22px) 1px; }
+  html.fxt-on .ap-act-no { font-size: 104px; }
+  html.fxt-on .ap-act-h, html.fxt-on .ap-info .t-2 { font-size: clamp(26px, 7.6vw, 34px); }
+  html.fxt-on .ap-fno { flex-wrap: wrap; row-gap: 6px; }
+  html.fxt-on .ap-info-stage { display: grid; grid-template-columns: 38% minmax(0, 1fr); column-gap: 22px; align-items: center; margin-top: 36px; }
+  html.fxt-on .ap-info-phone { grid-column: 1; grid-row: 1; width: 100%; margin: 0; }
+  html.fxt-on .ap-notes { grid-column: 2; grid-row: 1; grid-template-columns: minmax(0, 1fr); gap: 14px; margin: 0; }
+  html.fxt-on .ap-note b { font-size: 16px; }
+  html.fxt-on .ap-note > span:last-child { font-size: 13px; line-height: 1.4; }
+}
+
+/* #one-app: the phone comes down on to its paper from the page above (no drop of its own); its copy waits until the
+   phone has landed (the phone comes down through where the copy is) */
+html.fxt-on { --fxx-j: 60svh; }
+@media (max-width: 1000px), (max-aspect-ratio: 1/1) { html.fxt-on { --fxx-j: 50svh; } }
+html.fxt-on .fxx:not(.is-in) .fxx-head .label { opacity: 0; }

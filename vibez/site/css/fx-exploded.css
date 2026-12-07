@@ -18,7 +18,7 @@
 @media (max-width: 1000px), (max-aspect-ratio: 1/1) { :root { --fxx-e: 210svh; --fxx-d: 150svh; } }
 
 .fxx { position: relative; margin-top: clamp(90px, 12vh, 160px); --fxx-ink: #0B3F44; }
-.fxx-track { position: relative; height: calc(100svh + var(--fxx-e) + var(--fxx-d)); }
+.fxx-track { position: relative; height: calc(100svh + var(--fxx-j, 0px) + var(--fxx-e) + var(--fxx-d)); }   /* (J: css/fx-journey.css, the landing) */
 .fxx-pin { position: sticky; top: 0; height: 100vh; height: 100svh; overflow: hidden; }
 
 /* ---------- the copy ---------- */

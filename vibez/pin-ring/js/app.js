@@ -243,6 +243,7 @@ inView($$('.ap-shelves'));
 // =====================================================================================================================
 (function info() {
   const st = $('.ap-info-stage'); if (!st) return;
+  if (document.documentElement.classList.contains('fxt-on')) return;   // (js/fx-journey.js: the travelling phone docks here and draws these)
   const svg = $('.ap-leaders', st), phoneEl = $('.ap-info-phone', st);
   const marks = $$('.ap-mark', st), notes = $$('.ap-note', st);
   marks.forEach((m, i) => m.style.setProperty('--d', `${0.15 + i * 0.12}s`));
