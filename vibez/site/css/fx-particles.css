@@ -1,0 +1,121 @@
+/* VIBEZ · Paper Studio · fx-particles (7 Dec 2026): the whole supply as one coin of the film's grains, on
+   token-tokenomics.html's "The allocations" (.tk-read), beside the table. js/fx-particles.js draws the grains (WebGL);
+   this file lays the figure out. The layout is here, not in the script: the coin, its three parts and the cloud are
+   boxes (.fxp-whole, .fxp-slot) measured in the stage's width (cqw), and the script reads where they stand.
+
+   The parts are exact: each published share is a coin whose AREA is that share of the whole coin's (diameter =
+   the whole's x sqrt(share): 10% -> 0.3162, 25% -> 0.5), and the cloud of the unpublished 55% takes the room a 55%
+   coin would (x 0.7416), loose. Without WebGL (or script) the same boxes show the film's coin (img/token/coin-face)
+   and a loose dotted disc, with the same labels. */
+
+.fxp-track { margin-top: clamp(56px, 7vw, 100px); }
+.tk-read-body.fxp-body { margin-top: 0; align-items: center; }
+.fxp { grid-column: 1 / span 6; margin: 0; position: relative; }
+
+/* the stage: everything inside is placed in units of its width (1cqw = 1% of it) */
+.fxp-stage {
+  --ar: 1.08;                          /* height / width */
+  --R: 32;                             /* the whole coin's radius, cqw */
+  --wx: 50; --wy: 36;                  /* its centre */
+  --cx: 50; --cy: 33;                  /* the cloud's centre */
+  --base: 92;                          /* the line the three coins stand on */
+  position: relative; container-type: inline-size;
+  width: min(100%, calc((100svh - 190px) / var(--ar))); aspect-ratio: 1 / var(--ar);
+  margin: 0 auto;
+  touch-action: pan-y;
+}
+/* the grains' canvas runs past the stage a little: a grain pushed or in flight is never cut at the box */
+.fxp-cv { position: absolute; left: -8%; top: -6%; width: 116%; height: 112%; pointer-events: none; }
+
+.fxp-whole {
+  position: absolute; width: calc(var(--R) * 2cqw); aspect-ratio: 1;
+  left: calc((var(--wx) - var(--R)) * 1cqw); top: calc((var(--wy) - var(--R)) * 1cqw);
+  pointer-events: none;
+}
+.fxp-whole-cap {
+  position: absolute; left: 50%; top: calc(100% + 26px); transform: translateX(-50%); white-space: nowrap;
+  color: var(--lab); font-size: 12px; letter-spacing: .06em;
+}
+.fxp-eq { margin: 0 .35em; }
+.fxp:not(.is-gl) .fxp-whole { display: none; }
+
+.fxp-parts { list-style: none; margin: 0; padding: 0; }
+.fxp-slot {
+  position: absolute;
+  width: calc(var(--d) * 1cqw); height: calc(var(--d) * 1cqw); left: calc((var(--x) - var(--d) / 2) * 1cqw);
+  top: calc((var(--base) - var(--d)) * 1cqw);
+}
+.fxp-slot[data-k="staking"]   { --d: 20.24; --x: 15.88; }
+.fxp-slot[data-k="liquidity"] { --d: 20.24; --x: 44.12; }
+.fxp-slot[data-k="rewards"]   { --d: 32;    --x: 78.24; }
+.fxp-slot.is-cloud { --d: 47.46; width: calc(var(--d) * 1cqw); height: calc(var(--d) * 1cqw); left: calc((var(--cx) - var(--d) / 2) * 1cqw); top: calc((var(--cy) - var(--d) / 2) * 1cqw); }
+
+.fxp-disc { display: block; width: 100%; height: 100%; object-fit: contain; }
+.fxp-slot.is-cloud .fxp-disc {
+  width: 100%; height: 100%; border-radius: 50%;
+  background: radial-gradient(circle, rgba(199, 126, 105, .62) 0 1.1px, transparent 1.7px) 0 0 / 7px 7px;
+  -webkit-mask: radial-gradient(closest-side, #000 55%, transparent); mask: radial-gradient(closest-side, #000 55%, transparent);
+  opacity: .7;
+}
+.fxp.is-gl .fxp-disc { visibility: hidden; }
+
+/* the labels: under each coin, the cloud's beside it */
+.fxp-lab {
+  position: absolute; left: 50%; top: calc(100% + 16px); width: max(100%, 24cqw); transform: translateX(-50%);
+  display: flex; flex-direction: column; align-items: center; gap: 5px; text-align: center;
+  transition: opacity .35s;
+}
+.fxp-lab .pct { font-size: clamp(17px, 1.5vw, 22px); line-height: 1; letter-spacing: -.01em; color: var(--fg); }
+.fxp-lab .nm { font: 500 14.5px/1.2 var(--display); letter-spacing: -.01em; color: var(--fg); max-width: 13ch; }
+.fxp-slot.is-cloud .fxp-lab {
+  left: calc(100% + 3cqw); top: 50%; transform: translateY(-50%); width: 22cqw; align-items: flex-start; text-align: left;
+}
+.fxp-slot.is-cloud .fxp-lab .pct, .fxp-slot.is-cloud .fxp-lab .nm { color: var(--fg-2); }
+
+.fxp-rule {
+  position: absolute; left: 0; right: 0; top: calc(var(--base) * 1cqw); height: 1px; background: var(--rule);
+  transform-origin: 0 50%;
+}
+
+/* while the grains load, the picture and the words wait (4 s: then the picture stands, if the grains never came) */
+.js .fxp:not(.is-gl) .fxp-disc, .js .fxp:not(.is-gl) .fxp-lab, .js .fxp:not(.is-gl) .fxp-rule { animation: fxpWait .5s 4s both; }
+@keyframes fxpWait { from { opacity: 0; } to { opacity: 1; } }
+
+/* with the grains: the script sets --on (0..1) as each part arrives */
+.fxp.is-gl .fxp-lab { opacity: var(--on, 0); }
+.fxp.is-gl .fxp-rule { transform: scaleX(var(--on, 0)); }
+.fxp.is-gl .fxp-whole-cap { opacity: var(--on, 1); }
+/* a row of the table picked (hover, or a tap on the row): the other parts step back */
+.fxp.is-pick.is-settled .fxp-slot:not(.is-on) .fxp-lab, .fxp.is-pick:not(.is-gl) .fxp-slot:not(.is-on) .fxp-lab { opacity: calc(var(--on, 1) * .35); }
+
+/* big screens: the chart and the table hold still while the coin splits (75% of a screen of scroll), then go on */
+@media (min-width: 1101px) and (min-height: 700px) {
+  .js .fxp-track::after { content: ''; display: block; height: 75vh; }   /* (content, not padding: a sticky box can't travel into its parent's padding) */
+  .js .fxp-body { position: sticky; top: var(--fxp-top, 110px); }
+}
+
+@media (max-width: 1100px) {
+  .fxp { grid-column: 1 / span 12; width: 100%; max-width: 640px; }
+  .tk-read-body.fxp-body { align-items: start; }
+  .fxp-stage { width: 100%; }
+}
+
+/* phones: a bigger coin, the cloud to the left of its label, a taller stage for the labels' two lines */
+@media (max-width: 760px) {
+  .fxp-stage { --ar: 1.25; --R: 36; --wx: 50; --wy: 40; --cx: 40; --cy: 36; --base: 107; }
+  .fxp-slot[data-k="staking"]   { --d: 22.77; --x: 11.39; }
+  .fxp-slot[data-k="liquidity"] { --d: 22.77; --x: 43.4; }
+  .fxp-slot[data-k="rewards"]   { --d: 36;    --x: 82; }
+  .fxp-slot.is-cloud { --d: 53.4; }
+  .fxp-slot.is-cloud .fxp-lab { left: calc(100% + 4cqw); width: 26cqw; }
+  .fxp-lab { top: calc(100% + 12px); gap: 4px; width: max(100%, 30cqw); }
+  .fxp-lab .pct { font-size: 17px; }
+  .fxp-lab .nm { font-size: 12.5px; max-width: 12ch; }
+  .fxp-whole-cap { font-size: 11px; top: calc(100% + 18px); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fxp-lab { transition: none; }
+  .js .fxp-track::after { display: none; }          /* nothing splits, so nothing to hold the page still for */
+  .js .fxp-body { position: relative; top: auto; }
+}

@@ -14,6 +14,7 @@
 <link rel="stylesheet" href="css/paper.css">
 <link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/token-pages.css">
+<link rel="stylesheet" href="css/fx-particles.css">
 <meta name="robots" content="noindex, nofollow">
 </head>
 <body class="tp tone-rose" data-ground="rose">
@@ -147,17 +148,28 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
     </figure>
   </section>
 
-  <!-- the allocations, to be read: a tray of a hundred coins, row by row, and the table -->
+  <!-- the allocations, to be read: the whole supply as one coin, made of the film's coin's own grains, that splits as
+       published as you scroll (fx-particles: js/fx-particles.js, css/fx-particles.css), and the table -->
   <section class="tk-read tone-bone wrap" data-ground="bone" aria-labelledby="tk-read-title">
     <div class="grid tk-read-head">
       <p class="label tk-read-label">The allocations</p>
-      <h2 class="tp-h2 reveal" id="tk-read-title">45% published<span class="stop">.</span> <span class="lo">Ten coins to a row.</span></h2>
+      <h2 class="tp-h2 reveal" id="tk-read-title">45% published<span class="stop">.</span> <span class="lo">One coin for the whole supply.</span></h2>
     </div>
-    <div class="grid tk-read-body">
-      <figure class="tk-tray" aria-hidden="true">
-        <canvas class="coin-layer is-shade tk-tray-cv"></canvas>
-        <canvas class="coin-layer tk-tray-cv"></canvas>
-        <figcaption class="mono tk-tray-cap">100 coins · 1% each</figcaption>
+    <div class="fxp-track">
+    <div class="grid tk-read-body fxp-body">
+      <figure class="fxp" aria-labelledby="fxp-cap">
+        <div class="fxp-stage">
+          <canvas class="fxp-cv" aria-hidden="true"></canvas>
+          <div class="fxp-whole" aria-hidden="true"><span class="fxp-whole-cap mono">One coin <span class="fxp-eq">=</span> 5<span class="cm">,</span>000<span class="cm">,</span>000<span class="cm">,</span>000 VIBEZ</span></div>
+          <span class="fxp-rule" aria-hidden="true"></span>
+          <ol class="fxp-parts" aria-hidden="true">
+            <li class="fxp-slot" data-k="staking"><img class="fxp-disc" src="img/token/coin-face.webp" alt="" width="188" height="194" decoding="async"><span class="fxp-lab"><span class="pct mono">10%</span><span class="nm">Staking pool</span></span></li>
+            <li class="fxp-slot" data-k="liquidity"><img class="fxp-disc" src="img/token/coin-face.webp" alt="" width="188" height="194" decoding="async"><span class="fxp-lab"><span class="pct mono">10%</span><span class="nm">Liquidity and reserve</span></span></li>
+            <li class="fxp-slot" data-k="rewards"><img class="fxp-disc" src="img/token/coin-face.webp" alt="" width="188" height="194" decoding="async"><span class="fxp-lab"><span class="pct mono">25%</span><span class="nm">Rewards and airdrops</span></span></li>
+            <li class="fxp-slot is-cloud" data-k="tbp"><span class="fxp-disc"></span><span class="fxp-lab"><span class="pct mono">55%</span><span class="nm">To be published</span></span></li>
+          </ol>
+        </div>
+        <figcaption id="fxp-cap" class="sr">One coin stands for the whole supply of 5,000,000,000 VIBEZ tokens. It splits as published: three smaller coins, each as large as its share, for the staking pool (10%), liquidity and reserve (10%) and rewards and airdrops (25%), and a loose cloud for the 55% that VIBEZ has not yet published.</figcaption>
       </figure>
       <div class="tk-table-wrap">
         <table class="tk-table">
@@ -178,6 +190,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
         <p class="tk-note">Token counts are the published shares of the total supply. This page will show the remaining 55% when VIBEZ publishes it.</p>
         <p class="tk-note"><a class="link" href="vault.html#tokenomics">Read the Tokenomics paper <svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
       </div>
+    </div>
     </div>
   </section>
 
@@ -299,5 +312,6 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
 <script src="../assets/vendor/SplitText.min.js"></script>
 <script type="module" src="js/site.js"></script>
 <script type="module" src="js/token-tokenomics.js"></script>
+<script type="module" src="js/fx-particles.js"></script>
 </body>
 </html>

@@ -163,13 +163,14 @@ addEventListener('resize', () => {
     if (!im) return;
     layout(); plan = makePlan();
     draw(t0 === null ? -1 : (performance.now() - t0) / 1000);
-    tray.layout(); tray.draw();
+    if (tray) { tray.layout(); tray.draw(); }
   });
 });
 
 // ------------------------------------------------------------------------------------------------ the tray: 100 coins
 const tray = (() => {
   const box = document.querySelector('.tk-tray');
+  if (!box) return null;                         // (fx-particles, 7 Dec: the coin of grains, js/fx-particles.js, took the tray's place)
   const [tsCv, tcCv] = box.querySelectorAll('.tk-tray-cv');
   const ts = fitCanvas(tsCv), tc = fitCanvas(tcCv);
   const table = document.querySelector('.tk-table');
@@ -227,7 +228,7 @@ const tray = (() => {
   });
   return o;
 })();
-loadCoins().then(() => {
+if (tray) loadCoins().then(() => {
   tray.layout(); tray.draw();
   ScrollTrigger.create({ trigger: '.tk-tray', start: 'top 85%', once: true, onEnter: () => (reduced ? tray.draw() : tray.start()) });
 });
