@@ -48,7 +48,12 @@
 .mast-id { display: flex; align-items: center; flex: none; }
 
 /* the wordmark: drawn inline (partials/_wordmark.html) so it takes the room's ink, and its pin can move */
-.mast .brand { position: relative; display: block; width: 98px; flex: none; line-height: 0; transition: width .5s var(--ease-out); }
+/* (lead, 8 Dec; Adrian: "the layout seems off with the city separator line being weirdly positioned") the bar's middle
+   line runs through the wordmark's letters, not through the whole mark: centred as a box, the logo put the pin's arc
+   above the letters into the count, so the cities, their rule, the links and the menu all sat level with the letters'
+   top edge. The letters' band (v i e z: 126.5 .. 242.2 of the logo's 245 units) is centred 61.85 units below the box's
+   centre, 10.95 % of the logo's width: the logo rises by that, and the cities' rule is that band's height. */
+.mast .brand { --bw: 98px; position: relative; top: calc(var(--bw) * -.1095); display: block; width: var(--bw); flex: none; line-height: 0; transition: width .5s var(--ease-out), top .5s var(--ease-out); }
 .mast .brand:focus-visible { border-radius: 8px; outline-offset: 6px; }
 .mast .brand svg { display: block; width: 100%; height: auto; overflow: visible; }
 .mast .brand .wm-ink { fill: var(--m-wm); transition: fill .45s var(--ease-out); }
@@ -155,7 +160,7 @@
   transition: transform .46s cubic-bezier(.55, 0, .8, .25), background-color .45s, color .45s var(--ease-out), box-shadow .45s;
 }
 .mast.is-pinned.is-shown { transform: none; transition: transform .95s var(--land), background-color .45s, color .45s var(--ease-out), box-shadow .45s; }
-.mast.is-pinned .brand { width: 82px; }
+.mast.is-pinned .brand { --bw: 82px; top: calc(var(--bw) * -.055); }   /* (in the pill, half the rise: the arc keeps clear of its top edge) */
 .mast.is-pinned .mast-where { display: none; }
 .mast.is-pinned .mast-cta { height: 38px; }
 .mast.no-tr, .mast.no-tr .brand { transition: none !important; }
@@ -181,12 +186,12 @@
 }
 @media (max-width: 760px) {
   .mast { gap: 10px; }
-  .mast .brand { width: 82px; }
+  .mast .brand { --bw: 82px; }
   .mast-where { margin-left: 14px; padding: 1px 0 0 14px; font-size: 12px; line-height: 16px; }
   .mast-where .sep { margin: 0 .38em; }
   .mast-cta { display: none; }
   .mast-menu { margin-left: auto; margin-right: -8px; }
-  .mast.is-pinned .brand { width: 72px; }
+  .mast.is-pinned .brand { --bw: 72px; }
   .mast.is-pinned .mast-menu { margin-right: -10px; }
 }
 @media (max-width: 380px) { .mast-where { display: none; } }
