@@ -5,7 +5,10 @@
 // headline is printed on that paper, so it is reprinted as the colour's front passes under it. Letter by letter, in
 // the order the front reaches them (on desktop from the lede's right end up to the headline's top left, about a
 // third of a second), each old letter lifts off the wet paper, blurring and washing into the new room's ink, and the
-// new one soaks up through it, sharp, in the room's ink, which dries to the type's own colour. The mint full stop is
+// new one soaks up through it, sharp, in the room's ink, which dries to the type's own colour. The wave starts as the
+// print opens, with the film (8 Dec, Adrian: "when the phone screen goes to the next feature, the title comes later. So
+// if the title can change with the change of the screen is better"): it used to wait for the front to reach the copy,
+// about a second after the print opened, and finished a second after that. The mint full stop is
 // the pin's dot: as the front reaches it, it hops from the old first line's end to the new one's and lands with the
 // pin's squash. The scroll drains the room back to bare paper, and the brand's headline comes back on the same wave.
 //
@@ -29,6 +32,7 @@ export const HEADS = {
 const STRETCH = 1.45;   // the wave across the copy, a little slower than the paper's front (it rushes into the distance)
 const LEAD = 0.08;      // s the old letter starts lifting before the front (the wet halo runs ahead of it)
 const SOAK = 0.07;      // s after the front the new one starts to soak up
+const SYNC = 0.12;      // s after the print starts to open the first letter is reached (the rest follow in the front's order)
 const ease = { out: 'cubic-bezier(.16, 1, .3, 1)', lift: 'cubic-bezier(.55, 0, .8, .35)', io: 'cubic-bezier(.65, 0, .35, 1)' };
 const hash = (x, y) => { const s = Math.sin(x * 12.9898 + y * 78.233) * 43758.5453; return s - Math.floor(s); };
 
@@ -142,7 +146,11 @@ export function createHeadline({ hero, reduced = false }) {
       if (k > 0.02 && d1 > d0) pts.forEach((g) => { g.ta += k * (g.sd - d0) / (d1 - d0); });
       pts.forEach((g) => all.push(g.ta));
     });
-    const t0 = Math.min(...all);
+    // the copy changes with the screen: the whole wave is moved forward so it starts as the print opens (the order and
+    // the spread stay the front's)
+    const shift = Math.max(0, Math.min(...all) - SYNC);
+    if (shift) parts.forEach((p) => [...p.a.g, ...p.b.g, p.a.stop, p.b.stop].forEach((g) => { if (g) g.ta -= shift; }));
+    const t0 = Math.min(...all) - shift;
     const when = (t) => { const s = t0 + (t - t0) * STRETCH; return late ? Math.max(s - late, (s - t0) * 0.6) : s; };
     const start = Math.max(0, when(t0) - LEAD - 0.12);   // the layer takes over just before the first letter moves
     const state = { to: id, anims: [], layers: [], done: false };
