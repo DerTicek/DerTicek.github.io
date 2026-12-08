@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="css/paper.css">
 <link rel="stylesheet" href="css/site.css">
 <link rel="stylesheet" href="css/business.css">
+<link rel="stylesheet" href="css/fx-accordion.css">
 <meta name="robots" content="noindex, nofollow">
 </head>
 <body class="bz-body">
@@ -256,13 +257,52 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
       <h2 class="sh-title reveal" id="bz-who-h">Our partners<span class="stop">.</span> <span class="lo">Five kinds of place.</span></h2>
       <p class="sh-text" data-reveal="fade">VIBEZ works with restaurants, clubs, events and attractions to deliver top experiences, while helping venues boost visibility, engagement and growth.</p>
     </header>
-    <ol class="bz-kinds">
-      <li><span class="bz-k-n mono">01</span><span class="bz-k-t">Restaurants</span><span class="bz-k-l">Find restaurants. Book a table.</span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-table.jpg" alt="" width="120" height="213" loading="lazy"></span></li>
-      <li><span class="bz-k-n mono">02</span><span class="bz-k-t">Clubs</span><span class="bz-k-l">Reserve the best venues in real time.</span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-venues.jpg" alt="" width="120" height="213" loading="lazy"></span></li>
-      <li><span class="bz-k-n mono">03</span><span class="bz-k-t">Cafes</span><span class="bz-k-l">Things to do near you.</span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-nearby.jpg" alt="" width="120" height="213" loading="lazy"></span></li>
-      <li><span class="bz-k-n mono">04</span><span class="bz-k-t">Events</span><span class="bz-k-l">Your phone is your ticket.</span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-ticket.jpg" alt="" width="120" height="213" loading="lazy"></span></li>
-      <li><span class="bz-k-n mono">05</span><span class="bz-k-t">Attractions</span><span class="bz-k-l">Find new favourites.</span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-favourites.jpg" alt="" width="120" height="213" loading="lazy"></span></li>
-    </ol>
+    <!-- the five kinds of place: going-out's accordion (css/fx-accordion.css, js/fx-accordion.js), same prints, this
+         page's lines; hover or tap opens a print, the open one plays -->
+    <div class="fxa bz-fxa">
+      <ul class="fxa-list" data-open="0">
+        <li class="fxa-k is-open" style="--fx:.5;--fy:.5">
+          <a class="fxa-a" href="going-out.html#go-2030" aria-labelledby="fxa-t1 fxa-g1" aria-describedby="fxa-l1 fxa-f1">
+            <span class="fxa-win" aria-hidden="true"><span class="fxa-clip"><span class="fxa-print"><video data-own data-enc muted playsinline preload="none" poster="../assets/film/site/table-act.jpg" data-src="../assets/film/site/table-rest.mp4" data-act="../assets/film/site/table-act.mp4"></video></span></span></span>
+            <span class="fxa-tab" aria-hidden="true"><span class="fxa-n">01</span><span class="fxa-v">Restaurants</span></span>
+            <span class="fxa-copy"><span class="fxa-n" aria-hidden="true">01</span><span class="fxa-t" id="fxa-t1">Restaurants</span><span class="fxa-l" id="fxa-l1">Find restaurants. Book a table.</span><span class="fxa-go" id="fxa-g1">Book a table<svg viewBox="0 0 14 9" aria-hidden="true"><path d="M9.5 1l3.5 3.5L9.5 8M13 4.5H1" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+            <span class="sr" id="fxa-f1">From the VIBEZ film: a laid round table, three glasses of rosé raised in a toast, and a card: Reserved, table for 3, 20:30.</span>
+          </a>
+        </li>
+        <li class="fxa-k" style="--fx:.49;--fy:.48">
+          <a class="fxa-a" href="going-out.html#connection" aria-labelledby="fxa-t2 fxa-g2" aria-describedby="fxa-l2 fxa-f2">
+            <span class="fxa-win" aria-hidden="true"><span class="fxa-clip"><span class="fxa-print"><video data-own data-enc muted playsinline preload="none" poster="../assets/film/site/venues-act.jpg" data-src="../assets/film/site/venues-rest.mp4" data-act="../assets/film/site/venues-act.mp4"></video></span></span></span>
+            <span class="fxa-tab" aria-hidden="true"><span class="fxa-n">02</span><span class="fxa-v">Clubs</span></span>
+            <span class="fxa-copy"><span class="fxa-n" aria-hidden="true">02</span><span class="fxa-t" id="fxa-t2">Clubs</span><span class="fxa-l" id="fxa-l2">Reserve the best venues in real time.</span><span class="fxa-go" id="fxa-g2">See who’s out<svg viewBox="0 0 14 9" aria-hidden="true"><path d="M9.5 1l3.5 3.5L9.5 8M13 4.5H1" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+            <span class="sr" id="fxa-f2">From the VIBEZ film: an arched door with a split-flap clock turning from 19:00 to 19:30, a red carpet marked Reserved, brass posts and a teal rope.</span>
+          </a>
+        </li>
+        <li class="fxa-k" style="--fx:.5;--fy:.6">
+          <a class="fxa-a" href="app.html#clarity" aria-labelledby="fxa-t3 fxa-g3" aria-describedby="fxa-l3 fxa-f3">
+            <span class="fxa-win" aria-hidden="true"><span class="fxa-clip"><span class="fxa-print"><video data-own data-enc muted playsinline preload="none" poster="img/fx-accordion/cafe-act.jpg" data-src="img/fx-accordion/cafe-rest.mp4" data-act="img/fx-accordion/cafe-act.mp4"></video></span></span></span>
+            <span class="fxa-tab" aria-hidden="true"><span class="fxa-n">03</span><span class="fxa-v">Cafes</span></span>
+            <span class="fxa-copy"><span class="fxa-n" aria-hidden="true">03</span><span class="fxa-t" id="fxa-t3">Cafes</span><span class="fxa-l" id="fxa-l3">Things to do near you.</span><span class="fxa-go" id="fxa-g3">Know where to go<svg viewBox="0 0 14 9" aria-hidden="true"><path d="M9.5 1l3.5 3.5L9.5 8M13 4.5H1" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+            <span class="sr" id="fxa-f3">From the VIBEZ film: a cup of coffee on its saucer in front of a brass compass; the needle, the VIBEZ pin, swings round and points at the cup.</span>
+          </a>
+        </li>
+        <li class="fxa-k" style="--fx:.5;--fy:.6">
+          <a class="fxa-a" href="going-out.html#go-2100" aria-labelledby="fxa-t4 fxa-g4" aria-describedby="fxa-l4 fxa-f4">
+            <span class="fxa-win" aria-hidden="true"><span class="fxa-clip"><span class="fxa-print"><video data-own data-enc muted playsinline preload="none" poster="img/fx-accordion/guitar-act.jpg" data-src="img/fx-accordion/guitar-rest.mp4" data-act="img/fx-accordion/guitar-act.mp4"></video></span></span></span>
+            <span class="fxa-tab" aria-hidden="true"><span class="fxa-n">04</span><span class="fxa-v">Events</span></span>
+            <span class="fxa-copy"><span class="fxa-n" aria-hidden="true">04</span><span class="fxa-t" id="fxa-t4">Events</span><span class="fxa-l" id="fxa-l4">Your phone is your ticket.</span><span class="fxa-go" id="fxa-g4">Your ticket<svg viewBox="0 0 14 9" aria-hidden="true"><path d="M9.5 1l3.5 3.5L9.5 8M13 4.5H1" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+            <span class="sr" id="fxa-f4">From the VIBEZ film: an acoustic guitar on a round ivory base, leaning on a brass prop on the bone paper; it rocks from side to side on the beat.</span>
+          </a>
+        </li>
+        <li class="fxa-k" style="--fx:.5;--fy:.56">
+          <a class="fxa-a" href="cities.html" aria-labelledby="fxa-t5 fxa-g5" aria-describedby="fxa-l5 fxa-f5">
+            <span class="fxa-win" aria-hidden="true"><span class="fxa-clip"><span class="fxa-print"><video data-own data-enc muted playsinline preload="none" poster="img/fx-accordion/wheel-act.jpg" data-src="img/fx-accordion/wheel-rest.mp4" data-act="img/fx-accordion/wheel-act.mp4"></video></span></span></span>
+            <span class="fxa-tab" aria-hidden="true"><span class="fxa-n">05</span><span class="fxa-v">Attractions</span></span>
+            <span class="fxa-copy"><span class="fxa-n" aria-hidden="true">05</span><span class="fxa-t" id="fxa-t5">Attractions</span><span class="fxa-l" id="fxa-l5">Find new favourites.</span><span class="fxa-go" id="fxa-g5">Explore the cities<svg viewBox="0 0 14 9" aria-hidden="true"><path d="M9.5 1l3.5 3.5L9.5 8M13 4.5H1" fill="none" stroke="currentColor" stroke-width="1.1" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span>
+            <span class="sr" id="fxa-f5">From the VIBEZ film: a small ivory Ferris wheel with teal cabins on a round base on the bone paper; it starts to turn, its cabins swinging.</span>
+          </a>
+        </li>
+      </ul>
+    </div>
     <div class="bz-where">
       <p class="mono bz-where-k">Live in</p>
       <ul class="bz-where-list">
@@ -413,5 +453,6 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
 <script src="../assets/vendor/ScrollTrigger.min.js"></script>
 <script type="module" src="js/site.js"></script>
 <script type="module" src="js/business.js"></script>
+<script type="module" src="js/fx-accordion.js"></script>
 </body>
 </html>

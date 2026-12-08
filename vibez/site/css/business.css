@@ -172,19 +172,9 @@
 
 /* ---------------------------------------------------------------- 02 · who we work with */
 .bz-who { padding-top: clamp(120px, 16vh, 200px); }
-.bz-kinds { list-style: none; margin: clamp(48px, 7vh, 80px) 0 0; padding: 0; border-bottom: 1px solid var(--rule); counter-reset: k; }
-.bz-kinds li {
-  position: relative; display: grid; grid-template-columns: 2.6em minmax(0, 1fr) minmax(0, 18em) 40px; align-items: center; column-gap: var(--col-gap);
-  padding: clamp(18px, 2.4vh, 26px) 0; border-top: 1px solid var(--rule);
-}
-.bz-k-n { color: var(--q-ink); }
-.bz-k-t { font: 500 clamp(34px, 4.4vw, 72px)/1 var(--display); letter-spacing: -.036em; color: var(--teal-ink); transition: transform .6s var(--ease-out), color .4s; }
-.bz-k-l { color: var(--body); font-size: 15.5px; }
-.bz-kinds .print-xs { width: 34px; justify-self: end; transform: translateY(6px) rotate(4deg); opacity: 0; transition: transform .6s cubic-bezier(.2, 1.4, .4, 1), opacity .4s; }
-.bz-kinds li:hover .print-xs { opacity: 1; transform: none; }
-.bz-kinds li:hover .bz-k-t { transform: translateX(10px); }
-.js .bz-kinds .print-xs.is-in { opacity: 1; transform: none; }
-.bz-where { display: flex; align-items: baseline; gap: 14px 28px; flex-wrap: wrap; margin-top: 30px; }
+/* the five kinds: going-out's accordion (css/fx-accordion.css), set in this section instead of under its own head */
+.bz-who .fxa { padding-top: 0; margin-top: clamp(48px, 7vh, 80px); }
+.bz-where { display: flex; align-items: baseline; gap: 14px 28px; flex-wrap: wrap; margin-top: clamp(40px, 6vh, 64px); }
 .bz-where-k { margin: 0; color: var(--q-ink); }
 .bz-where-list { display: flex; gap: 10px 30px; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; flex: 1; }
 .bz-where-list li { display: flex; align-items: baseline; gap: 10px; }
@@ -264,10 +254,7 @@
   .bz-resv { width: 64%; }
 
   .bz-who { padding-top: 120px; }
-  .bz-kinds li { grid-template-columns: 2em minmax(0, 1fr) 30px; row-gap: 6px; }
-  .bz-k-t { font-size: 36px; }
-  .bz-k-l { grid-column: 2 / span 2; grid-row: 2; font-size: 14.5px; }
-  .bz-kinds .print-xs { grid-column: 3; grid-row: 1; width: 26px; opacity: 1; transform: none; }
+  .bz-who .fxa { margin-top: 36px; }
   .bz-where { flex-direction: column; gap: 12px; }
   .bz-where-list { flex-direction: column; gap: 8px; }
 
