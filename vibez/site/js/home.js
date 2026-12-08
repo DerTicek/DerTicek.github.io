@@ -83,6 +83,32 @@ try {
 reelSegs.forEach((b, k) => b.addEventListener('click', () => ring?.bringToFront(k)));
 // the hint goes once the ring has been turned by hand
 hero.querySelector('.hero-gl').addEventListener('pointerdown', () => hero.querySelector('.idx-hint')?.classList.add('is-done'), { once: true });
+// (lead, 8 Dec; Adrian: "the drag to turn in hero should be centered below the highlighted video card and should be on
+// top (the clouds on the plane video are overlapping it)") the hint stands centred under the open print, over the films'
+// things (props.js draws them on the hero at z 25, over the whole ring index): it moves out of the index to the hero
+// itself, on a paper chip so it reads over a cloud or a table. It follows the open print (a resize, the layout); while
+// no print is open (the intro, a turn) it stays where it was.
+{
+  const hint = hero.querySelector('.idx-hint');
+  if (hint && ring?.openRect) {
+    hero.appendChild(hint); hint.classList.add('is-free');
+    let key = '';
+    const place = () => {
+      if (hint.classList.contains('is-done')) return false;
+      const r = ring.openRect();
+      if (r) {
+        const h = hero.getBoundingClientRect(), left = r.left ?? r.x, top = r.top ?? r.y;
+        const x = Math.round(left + r.width / 2 - h.left), y = Math.round(top + r.height - h.top + 26);
+        const k = `${x},${y}`;
+        if (k !== key) { key = k; hint.style.setProperty('--hx', `${x}px`); hint.style.setProperty('--hy', `${y}px`); }
+        hint.classList.add('is-placed');
+      }
+      return true;
+    };
+    const tick = setInterval(() => { if (!place()) clearInterval(tick); }, 200);
+    addEventListener('resize', () => { key = ''; place(); });
+  }
+}
 // "Watch the film": the whole launch film from its start, in the player, growing out of its print (the film's first
 // frame, so the print *is* the film as it opens and lands back) (assets/js/player.js)
 const watch = document.getElementById('watch');
