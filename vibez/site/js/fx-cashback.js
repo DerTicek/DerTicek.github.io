@@ -255,7 +255,10 @@ const start = () => {
       if (p.c._fl !== fl) { p.c._fl = fl; p.c.style.filter = fl; }
     });
     // the picture: the video's frames come by themselves (watch); with none on show, its poster
-    if (alpha > 0.002) {
+    // (fx-beats, 8 Dec: while the travelling card stands for this print, the echo is drawn from the card)
+    const fxb = alpha > 0.002 && window.VZ?.fxBeats?.echo?.(v);
+    if (fxb) { if (drawn !== fxb.key) copyFrom(fxb.canvas, fxb.key); }
+    else if (alpha > 0.002) {
       if (!reduced && !v.paused) watch();
       if (!hasFrame || reduced || v.readyState < 2) posterNow();
       else if (v.paused && (drawn !== 'v' || v.currentTime !== lastT)) { lastT = v.currentTime; if (!copyFrom(v, 'v')) posterNow(); }

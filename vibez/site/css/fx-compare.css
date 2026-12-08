@@ -78,6 +78,10 @@
 }
 .fxc-lit > div { position: absolute; inset: 0; overflow: hidden; will-change: transform; transform: translate3d(0, 0, 0); }
 .fxc-lit video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; will-change: transform; background: #D8D0C0; }
+/* (fx-beats, 8 Dec: .print-plate .print video, the generic print's rule, won over the line above and set the lit video
+   4 px inside its frame: the night film showed as a dark rim round the lit picture, and the lit picture was 8 px smaller
+   than the night one, so the two did not line up at the divider) */
+.b-time .print-plate .fxc-lit video { inset: 0; width: 100%; height: 100%; border-radius: 0; }
 .js .b-time.fxc .fxc-lit > div { transform: translate3d(200vw, 0, 0); }
 .b-time.fxc .beat-set { touch-action: pan-y; cursor: ew-resize; -webkit-user-select: none; user-select: none; }
 .b-time.fxc .beat-set video, .b-time.fxc .beat-set img { -webkit-user-drag: none; user-select: none; }

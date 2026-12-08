@@ -859,8 +859,14 @@ function measure() {
   grounds.forEach((g) => { g.top = g.el.getBoundingClientRect().top + y; });
   storyTop = story ? story.getBoundingClientRect().top + y : 0; storyH = story?.offsetHeight || 1;
   how?.layout(); strip?.layout(); join?.layout();
+  fxBeats()?.layout(beats);   // (fx-beats: the one card that travels the six; it measures the prints and the copy here)
   frame(true);
 }
+// fx-beats (js/fx-beats.js, 8 Dec 2026): ONE card travels from beat to beat. It is told when the beats are measured and
+// runs with each frame; a beat's film waits while its print is under the card (holds)
+const fxBeats = () => window.VZ?.fxBeats;
+window.VZ = window.VZ || {};
+window.VZ.homeStoryRemeasure = () => { if (storyTop) fxBeats()?.layout(beats); };
 let storyTop = 0, storyH = 1;
 
 // ------------------------------------------------------------------------------------------------ every frame
@@ -908,6 +914,7 @@ function frame(still = false) {
     setBar(current);
     // (under the masthead when it comes back down: css, site.js's --mast-y)
   }
+  fxBeats()?.frame(beats);
   films(y);
   how?.draw(y); strip?.draw(y); join?.draw(y);
   paintInk(paintGround(y));
@@ -960,7 +967,8 @@ function films(y) {
     const ahead = y + vh * 2.2 > b.top && y < b.top + b.height + vh;
     if (ahead && !v.src && v.dataset.src) { v.preload = 'auto'; if (b.card) b.card.toAct(); else v.src = enc(v, v.dataset.src); }
     if (!ahead && b.card && v.dataset.phase === 'rest') { v.pause(); v.removeAttribute('src'); v.load(); delete v.dataset.phase; v.poster = v.dataset.act.replace(/\.mp4$/, '.jpg'); }
-    const on = b.visible && !document.hidden && !(b.card && v.dataset.phase === 'act' && v.paused && !v._half);
+    // (fx-beats: the card is over this print, flying to or from it: its film waits, on the frame the card took)
+    const on = b.visible && !document.hidden && !(b.card && v.dataset.phase === 'act' && v.paused && !v._half) && !fxBeats()?.holds(b);
     if (on && v.paused && v.src && !(v.ended && v.dataset.phase === 'rest')) v.play().catch(() => {});   // (ended and waiting for its rest: site.js swaps it in)
     else if (!on && !v.paused) v.pause();
   });

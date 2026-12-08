@@ -321,7 +321,7 @@ if (sec && sec.classList.contains('fxc')) {
     // thing in it that moves); at rest, and while the light has the whole picture, it holds its frame. The light's film
     // plays while any of the picture is lit (at rest he sits in the light, nodding)
     if (!reduced) {
-      const on = b.visible && !document.hidden;
+      const on = b.visible && !document.hidden && !window.VZ?.fxBeats?.holds(b);   // (fx-beats: the card is over the print)
       run(video, on && X > G.picL + G.picW * (REST_AT + 0.06));
       run(litV, on && X < G.picL + G.picW - 4);
     }

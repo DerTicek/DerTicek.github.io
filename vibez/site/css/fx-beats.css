@@ -1,0 +1,60 @@
+/* VIBEZ · Paper Studio · home · fx-beats: ONE card travels the six problems (js/fx-beats.js; 8 Dec 2026).
+   The card is the prints' own look (the ivory edge, the corners, the cast and the contact on the paper), so at rest it is
+   the print it stands for. Desktop: a fixed layer laid inside the arriving beat's set (over its print, under its things);
+   phones: a layer on the arriving print's set. html.fxb-on: script, motion, ?fxbeat=a|b (not off). */
+
+.fxb { position: fixed; left: 0; top: 0; width: 100%; height: 100%; z-index: 2; pointer-events: none; visibility: hidden;
+  perspective: 1700px; perspective-origin: 50% 50%; }
+.beat-set > .fxb.fxb-desk { position: fixed; }   /* (home-story.css places a set's things absolute: .beat-set > :not(.print-plate)) */
+.beat-set > .fxb.fxb-flow { position: absolute; perspective: 1100px; }
+.fxb-card, .fxb-shade, .fxb-lift { position: absolute; left: 0; top: 0; transform-origin: 50% 50%; will-change: transform; }
+.fxb-card { transform-style: preserve-3d; }
+/* the print: its ivory edge and its fine line, as .print-plate .print (no overflow clip: it would flatten the flaps) */
+.fxb-print { position: absolute; inset: 0; transform-style: preserve-3d; background: var(--paper);
+  box-shadow: 0 0 0 .5px rgba(var(--sh), .18), 0 1px 1px rgba(var(--sh), .12); }
+.fxb-print canvas, .fxb-print i, .fxb-flap, .fxb-face, .fxb-side { position: absolute; display: block; }
+.fxb-pic { background: #E6DFD0; }
+/* its shadows on the paper: standing, the print's own cast and contact (as .print-plate .cast and .contact,
+   css/home-story.css); lifted, a soft one behind it */
+.fxb-shade { z-index: 0; isolation: isolate; }
+.fxb-shade .cast {
+  position: absolute; z-index: 1; left: 12%; right: -14%; bottom: 0; height: 44%; pointer-events: none;
+  background: linear-gradient(to top, rgba(var(--sh), .34), rgba(var(--sh), .1) 55%, rgba(var(--sh), 0) 95%);
+  transform-origin: 50% 100%; transform: skewX(-46deg) scaleY(.9); filter: blur(14px); border-radius: 40% 40% 6px 6px; mix-blend-mode: multiply;
+}
+.fxb-shade .contact {
+  position: absolute; z-index: 1; left: 1%; right: -4%; bottom: -8px; height: 16px; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(var(--sh), .5), rgba(var(--sh), 0)); filter: blur(1.5px); mix-blend-mode: multiply;
+}
+.fxb-lift { z-index: 0; opacity: 0; background: rgba(var(--sh), .26); filter: blur(22px); }
+
+/* a: the board. Each row's upper half is a flap hinged at the row's middle (its foot), 1 px in front of the board; its
+   back carries the next picture's lower half */
+.fxb-flap { transform-origin: 50% 100%; transform-style: preserve-3d; }
+.fxb-face { inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; transform-style: flat; }
+.fxb-face.fxb-back { transform: rotateX(180deg); }
+.fxb-face canvas { left: 0; top: 0; }
+.fxb-dim { inset: 0; background: #000; opacity: 0; pointer-events: none; }
+.fxb-face .fxb-dim { border-radius: inherit; }
+.fxb-low { background: linear-gradient(rgba(20, 14, 6, 1), rgba(20, 14, 6, .55)); opacity: 0; }
+.fxb-seams { pointer-events: none; opacity: 0; }
+
+/* b: a card with two sides; the back is the deck's (js/backs.js: drawn turned half round, so turned back here) */
+.fxb-side { inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden; }
+.fxb-side.fxb-rear { transform: rotateY(180deg); background: #0B4448; }
+.fxb-art { left: 0; top: 0; width: 100%; height: 100%; transform: rotate(180deg); }
+.fxb-side .fxb-dim { border-radius: inherit; }
+
+/* the print under the card (it stands for it): not drawn; its things stay */
+.print-plate.fxb-gone { visibility: hidden; }
+
+/* desktops: the leaving beat is drawn over the arriving one (its things stay in front of the card as their page goes up),
+   01's papers under 02 (the card in 02's set flies over them). The story bar (z 6) stays over all. */
+html.fxb-on:not(.fxb-flowing) .b-time .beat-stage { z-index: 1; }
+html.fxb-on:not(.fxb-flowing) .b-clarity .beat-stage { z-index: 5; }
+html.fxb-on:not(.fxb-flowing) .b-certainty .beat-stage { z-index: 4; }
+html.fxb-on:not(.fxb-flowing) .b-connection .beat-stage { z-index: 3; }
+html.fxb-on:not(.fxb-flowing) .b-loyalty .beat-stage { z-index: 2; }
+html.fxb-on:not(.fxb-flowing) .b-cashback .beat-stage { z-index: 1; }
+
+@media (prefers-reduced-motion: reduce) { .fxb { display: none; } }
