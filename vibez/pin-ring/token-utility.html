@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#C77E69">
 <link rel="icon" href="../assets/brand/pin-teal.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/RedHatDisplay-VF.ttf" as="font" type="font/ttf" crossorigin>
-<link rel="preload" href="img/token-pages/coin-tumble.webp" as="image">
+<link rel="preload" href="img/token/matcap-rosegold.webp" as="image">
 <link rel="stylesheet" href="../assets/fonts/fonts.css">
 <link rel="stylesheet" href="css/paper.css">
 <link rel="stylesheet" href="css/site.css">
@@ -114,7 +114,8 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
 
 <main id="main" data-page="token-utility">
 
-  <!-- the loop: four prints stand round a ring on the rose paper, the VIBEZ pin at its centre; the coin goes round -->
+  <!-- the token rolls: the film's rose-gold coin stands on the rose paper with the four uses raised round its rim; a
+       quarter turn rolls it from one use to the next, and the use's film plays in its field (js/token-utility.js) -->
   <section class="ut tone-rose wrap" aria-labelledby="ut-title">
     <header class="tp-head ut-head">
       <p class="tp-kicker tp-fade"><span class="label">VIBEZ Token</span><span class="bar" aria-hidden="true"></span><span class="n">01 / 04 · Utility</span></p>
@@ -122,38 +123,40 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
         <span class="line"><span>Real utility</span></span>
         <span class="line"><span>from day one<span class="stop">.</span></span></span>
       </h1>
-      <p class="tp-lede tp-fade">Every interaction has value. The VIBEZ Token connects clubs, restaurants, cafes, events and travel in one ecosystem: it works in four places, and each one leads to the next.</p>
-      <ol class="ut-index tp-fade" aria-label="The four uses">
-        <li><a href="#ut-rewards"><span class="mono">01</span>Rewards</a></li>
-        <li><a href="#ut-app"><span class="mono">02</span>App</a></li>
-        <li><a href="#ut-ai"><span class="mono">03</span>AI</a></li>
-        <li><a href="#ut-travel"><span class="mono">04</span>Book travel</a></li>
-      </ol>
+      <p class="tp-lede tp-fade">Every interaction has value. The VIBEZ Token connects clubs, restaurants, cafes, events and travel in one ecosystem.</p>
+      <nav class="ut-uses tp-fade" aria-label="The four uses">
+        <p class="label">One token, four uses</p>
+        <ol class="ut-index">
+          <li><a href="#ut-rewards"><span class="mono">01</span>Rewards</a></li>
+          <li><a href="#ut-app"><span class="mono">02</span>App</a></li>
+          <li><a href="#ut-ai"><span class="mono">03</span>AI</a></li>
+          <li><a href="#ut-travel"><span class="mono">04</span>Book travel</a></li>
+        </ol>
+      </nav>
     </header>
 
     <div class="ut-stage-wrap">
-      <div class="ut-stage">
-        <svg class="ut-ring" aria-hidden="true"><ellipse class="ut-ring-a"/><ellipse class="ut-ring-b"/><path class="ut-trail"/></svg>
-        <canvas class="coin-layer is-shade ut-shade" aria-hidden="true"></canvas>
-        <figure class="ut-st" data-st="0">
-          <div class="plate on-rose"><div class="print"><video poster="../assets/film/site/points-rest.jpg" data-src="../assets/film/site/points-rest.mp4" data-enc data-own muted loop playsinline preload="none" aria-label="Rose-gold coin stacks and a tag: Cashback £102, +£10"></video></div><span class="cast"></span><span class="contact"></span></div>
-          <figcaption class="mono"><span>01</span> Rewards</figcaption>
-        </figure>
-        <figure class="ut-st" data-st="1">
-          <div class="plate on-rose"><div class="print"><video poster="../assets/film/site/shop-rest.jpg" data-src="../assets/film/site/shop-rest.mp4" data-enc data-own muted loop playsinline preload="none" aria-label="The VIBEZ shop: shelves of cubbies for venues, events, attractions, planning, ticketing, connections, loyalty, reservations and much more"></video></div><span class="cast"></span><span class="contact"></span></div>
-          <figcaption class="mono"><span>02</span> App</figcaption>
-        </figure>
-        <figure class="ut-st" data-st="2">
-          <div class="plate on-rose"><div class="print"><video poster="../assets/film/site/nearby-rest.jpg" data-src="../assets/film/site/nearby-rest.mp4" data-enc data-own muted loop playsinline preload="none" aria-label="A brass compass with the VIBEZ pin as its needle; a guitar, a palm and a coffee around it"></video></div><span class="cast"></span><span class="contact"></span></div>
-          <figcaption class="mono"><span>03</span> AI</figcaption>
-        </figure>
-        <figure class="ut-st" data-st="3">
-          <div class="plate on-rose"><div class="print"><video poster="../assets/film/site/flight-rest.jpg" data-src="../assets/film/site/flight-rest.mp4" data-enc data-own muted loop playsinline preload="none" aria-label="A plane over clouds and a boarding pass, LHR to DXB"></video></div><span class="cast"></span><span class="contact"></span></div>
-          <figcaption class="mono"><span>04</span> Book travel</figcaption>
-        </figure>
-        <canvas class="ut-pin" aria-hidden="true"></canvas>
-        <canvas class="coin-layer ut-coin" aria-hidden="true"></canvas>
+      <p class="sr">The VIBEZ coin stands on the paper with the four uses raised round its rim. As you read, it rolls a quarter turn to each use, which comes up to the top, and that use's film plays inside the coin: Rewards, coin stacks and a cashback tag; App, the VIBEZ shop; AI, a brass compass with the VIBEZ pin as its needle; Book travel, a plane over the clouds and a boarding pass.</p>
+      <div class="ut-stage" aria-hidden="true">
+        <canvas class="ut-gl"></canvas>
+        <div class="ut-marks">
+          <i class="ut-track"></i>
+          <a class="ut-mark" href="#ut-rewards" tabindex="-1" data-st="0"><i></i><span class="mono"><b>01</b>Rewards</span></a>
+          <a class="ut-mark" href="#ut-app" tabindex="-1" data-st="1"><i></i><span class="mono"><b>02</b>App</span></a>
+          <a class="ut-mark" href="#ut-ai" tabindex="-1" data-st="2"><i></i><span class="mono"><b>03</b>AI</span></a>
+          <a class="ut-mark" href="#ut-travel" tabindex="-1" data-st="3"><i></i><span class="mono"><b>04</b>Book travel</span></a>
+          <a class="ut-mark" href="#ut-rewards" tabindex="-1" data-st="4"><i></i><span class="mono"><b>01</b>Rewards</span></a>
+        </div>
+        <!-- without WebGL (or script): the four films, round, as the coin would show them -->
+        <ol class="ut-still">
+          <li data-st="0"><img src="../assets/film/site/points-rest.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span class="mono">01 Rewards</span></li>
+          <li data-st="1"><img src="../assets/film/site/shop-rest.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span class="mono">02 App</span></li>
+          <li data-st="2"><img src="../assets/film/site/nearby-rest.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span class="mono">03 AI</span></li>
+          <li data-st="3"><img src="../assets/film/site/flight-rest.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span class="mono">04 Book travel</span></li>
+        </ol>
       </div>
+      <script>/* WebGL2 or the stills, decided before the first paint (so nothing jumps when the script arrives) */
+        (function () { var s = document.currentScript.previousElementSibling; if ('WebGL2RenderingContext' in window && !/[?&]utgl=0/.test(location.search)) s.classList.add('is-gl'); })();</script>
     </div>
 
     <div class="ut-chapters">

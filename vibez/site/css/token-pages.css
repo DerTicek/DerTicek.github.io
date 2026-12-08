@@ -198,48 +198,71 @@ body.tp.is-paper .tone-rose { --fg: #34180F; --fg-2: rgba(52, 24, 16, .62); --in
 .tk-measure span { position: absolute; right: 0; bottom: 6px; white-space: nowrap; color: var(--ink-2); font-size: 11.5px; }
 
 /* =====================================================================================================================
-   token-utility.html: the loop. Four prints stand round a ring on the rose paper with the VIBEZ pin at its centre; the
-   coin hops from station to station as the chapters pass (the stage stays while they scroll)
+   token-utility.html: the token rolls. The film's rose-gold coin stands on the rose paper with the four uses raised round
+   its rim; each chapter rolls it a quarter turn along the paper, the next use rolls up to the top and its film plays in
+   the coin's field (js/token-utility.js, one WebGL2 canvas). The stage stays while the chapters scroll beside it.
    ================================================================================================================== */
 .ut { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); }
-.ut-head { grid-column: 1 / span 6; grid-row: 1; min-height: 100svh; padding-bottom: 12vh; box-sizing: border-box; }
-.ut-stage-wrap { grid-column: 7 / span 6; grid-row: 1 / span 2; position: relative; margin-right: calc(-1 * var(--gut)); }
-.ut-stage { position: sticky; top: 0; height: 100svh; max-height: 1100px; }
+.ut-head {
+  grid-column: 1 / span 5; grid-row: 1; min-height: 100svh; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: flex-start;
+  /* the row of uses stands low in the first screen; the coin is placed so the paper's line under it meets this row */
+  padding-bottom: clamp(96px, 21svh, 230px);
+}
+.ut-stage-wrap { grid-column: 6 / span 7; grid-row: 1 / span 2; position: relative; margin-right: calc(-1 * var(--gut)); }
+.ut-stage { position: sticky; top: 0; height: 100svh; max-height: 1100px; min-height: 560px; }
 .ut-chapters { grid-column: 1 / span 5; grid-row: 2; }
 
-.ut-index { list-style: none; margin: clamp(34px, 4vw, 52px) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 26px; }
-.ut-index a { display: inline-flex; align-items: baseline; gap: 8px; padding: 10px 0; text-decoration: none; color: var(--ink-2); font: 500 15px/1 var(--text); border-bottom: 1px solid transparent; transition: border-color .3s; }
-.ut-index a .mono { color: var(--lab); font-size: 11.5px; }
-.ut-index a:hover, .ut-index a.is-on { border-bottom-color: currentColor; }
-
-.ut-ring { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; }
-.ut-ring ellipse { fill: none; }
-.ut-ring .ut-ring-a { stroke: rgba(0, 121, 129, .5); stroke-width: 1.2; }
-.ut-ring .ut-ring-b { stroke: rgba(0, 121, 129, .22); stroke-width: 1; }
-.ut-trail { fill: none; stroke: var(--teal-ink); stroke-width: 1.6; stroke-linecap: round; opacity: .55; }
-.ut-shade { z-index: 1; }
-.ut-coin { z-index: 30; }
-.ut-pin { position: absolute; z-index: 20; pointer-events: none; }
-.ut-st { position: absolute; left: 0; top: 0; margin: 0; transform-origin: 50% 100%; will-change: transform; }
-.ut-st .plate { width: 100%; }
-/* (the audit, 6 Dec) the stations get their size and place from token-utility.js; until then each was its film's full
-   720 px poster, piled in the stage's corner: on a real connection the page opened with one huge print across its
-   right half, which then jumped into the loop (a layout shift of 0.23). They wait unseen and come up in light. */
-.js .ut-stage:not(.is-laid) .ut-st, .js .ut-stage:not(.is-laid) .ut-pin { visibility: hidden; }
-.js .ut-st { animation: utIn .7s var(--ease-out) both; }
-@keyframes utIn { from { opacity: 0; } }
-html:not(.js) .ut-st { position: relative; display: inline-block; width: 22%; margin-right: 2%; }
-@media (prefers-reduced-motion: reduce) { .js .ut-st { animation: none; } }
-.ut-st .print { transition: filter .6s var(--ease-out); }
-.ut-st:not(.is-on) .print { filter: saturate(.82) brightness(.96); }
-.ut-st figcaption {
-  position: absolute; left: 50%; bottom: calc(100% + 12px); transform: translateX(-50%); white-space: nowrap;
-  color: var(--lab); transition: color .4s; font-size: 11.5px;
+.ut-uses { margin-top: auto; padding-top: 40px; }
+.ut-uses .label { margin: 0 0 14px; }
+.ut-index { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 28px; }
+.ut-index a {
+  display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 0 8px; text-decoration: none; color: var(--ink-2);
+  font: 500 clamp(17px, 1.3vw, 20px)/1 var(--display); letter-spacing: -.015em; position: relative;
 }
-.ut-st figcaption span { opacity: .7; margin-right: 2px; }
-.ut-st.is-on figcaption { color: var(--ink-2); }
-.ut-st.is-on figcaption::after { content: ''; position: absolute; left: 0; right: 0; bottom: -5px; height: 1px; background: currentColor; }
-.ut-st .paper-ripple { border-radius: 50%; }
+.ut-index a .mono { color: var(--lab); font-size: 11px; letter-spacing: .04em; font-family: var(--mono); font-weight: 500; }
+.ut-index a::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: 0 50%; transition: transform .5s var(--ease-out); }
+.ut-index a:hover::after, .ut-index a.is-on::after { transform: scaleX(1); }
+
+/* the stage */
+.ut-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.js .ut-stage.is-gl .ut-gl { opacity: 0; transition: opacity .6s var(--ease-out); }
+.js .ut-stage.is-gl.is-ready .ut-gl { opacity: 1; }
+.ut-track {
+  position: absolute; left: 0; top: 78%; width: 100%; height: 0; border-top: 1px dashed var(--pencil); opacity: .55; pointer-events: none;
+  transform-origin: 0 0;
+}
+.ut-marks {
+  position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+  /* the paper's marks fade out towards the stage's edges (the left one meets the text column) */
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 16%, #000 90%, transparent 100%);
+}
+.ut-stage.is-gl .ut-gl { cursor: default; }
+.ut-stage.is-gl.is-over .ut-gl { cursor: pointer; }
+.ut-mark {
+  position: absolute; left: 0; top: 0; width: 0; height: 0; text-decoration: none; color: var(--lab); pointer-events: auto;
+  transition: color .4s;
+}
+.ut-mark i { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; }
+.ut-mark i::before, .ut-mark i::after { content: ''; position: absolute; background: var(--pencil); }
+.ut-mark i::before { left: 0; right: 0; top: 50%; height: 1px; transform: rotate(45deg); }
+.ut-mark i::after { left: 0; right: 0; top: 50%; height: 1px; transform: rotate(-45deg); }
+.ut-mark span { position: absolute; left: 0; top: 16px; transform: translateX(-50%); white-space: nowrap; font-size: 11.5px; letter-spacing: .02em; padding: 4px 6px; }
+.ut-mark b { font-weight: 500; opacity: .7; margin-right: 6px; }
+.ut-mark.is-on, .ut-mark:hover { color: var(--ink-2); }
+.ut-mark.is-on i::before, .ut-mark.is-on i::after { background: currentColor; }
+.js .ut-stage:not(.is-gl) .ut-marks, .js .ut-stage:not(.is-gl) .ut-track { display: none; }
+html:not(.js) .ut-marks, html:not(.js) .ut-track, html:not(.js) .ut-gl { display: none; }
+
+/* without WebGL or script: the four films as round stills, the one being read the largest */
+.ut-still { display: none; }
+html:not(.js) .ut-still, .js .ut-stage:not(.is-gl) .ut-still {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; list-style: none; margin: 0; padding: 18vh 8% 0;
+}
+.ut-still li { display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--lab); font-size: 11.5px; transition: opacity .4s; }
+.ut-still img { width: min(100%, 220px); height: auto; aspect-ratio: 1; object-fit: cover; object-position: 50% 52%; border-radius: 50%; box-shadow: 0 0 0 10px #D99A80, 0 0 0 11px rgba(92, 38, 24, .18), 14px 18px 30px -12px rgba(92, 38, 24, .5); }
+.js .ut-stage:not(.is-gl) .ut-still li:not(.is-on) { opacity: .55; }
 
 .ut-ch { padding: 16vh 0 14vh; min-height: 100svh; box-sizing: border-box; }
 .ut-ch:first-child { padding-top: 4vh; }
@@ -275,33 +298,30 @@ html:not(.js) .ut-st { position: relative; display: inline-block; width: 22%; ma
   .ut-sum-label { grid-column: 1 / span 12; }
   .ut-loop { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 30px; }
 }
+/* tablets and phones: the coin rides at the top of the screen (under the masthead) while the chapters pass under it */
 @media (max-width: 900px) {
   .ut { display: block; }
-  .ut-head { min-height: 0; padding-bottom: 8px; }
-  .ut-stage-wrap { position: sticky; top: var(--mast-y, 0px); transition: top .5s var(--ease-out); z-index: 5; height: min(52svh, 520px); margin: 18px calc(-1 * var(--gut)) 0; }
+  .ut-head { min-height: 0; padding-bottom: 6px; }
+  .ut-uses { margin-top: 30px; padding-top: 0; }
+  .ut-stage-wrap { position: sticky; top: var(--mast-y, 0px); transition: top .5s var(--ease-out); z-index: 5; height: clamp(240px, 40svh, 420px); margin: 14px calc(-1 * var(--gut)) 0; }
   .ut-stage-wrap::before {
-    content: ''; position: absolute; inset: 0 0 -28px; background: var(--rose);
-    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent);
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent);
+    content: ''; position: absolute; inset: 0 0 -30px; background: var(--rose); pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 46px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 46px), transparent);
   }
-  .ut-stage { position: relative; height: 100%; }
-  .ut-ch { min-height: 0; padding: 80px 0 40px; max-width: 620px; }
-  .ut-ch:first-child { padding-top: 48px; }
+  .ut-stage { position: relative; height: 100%; min-height: 0; }
+  html:not(.js) .ut-stage-wrap, .js .ut-stage-wrap:has(.ut-stage:not(.is-gl)) { position: relative; height: auto; }
+  html:not(.js) .ut-still, .js .ut-stage:not(.is-gl) .ut-still { padding: 16px var(--gut) 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .ut-still img { box-shadow: 0 0 0 5px #D99A80, 0 0 0 6px rgba(92, 38, 24, .18), 6px 9px 16px -8px rgba(92, 38, 24, .5); }
+  .ut-ch { min-height: 0; padding: 72px 0 40px; max-width: 620px; }
+  .ut-ch:first-child { padding-top: 40px; }
 }
 @media (max-width: 760px) {
-  .ut { display: block; }
-  .ut-head { min-height: 0; padding-bottom: 8px; }
-  .ut-index { display: none; }
-  .ut-stage-wrap { position: sticky; top: var(--mast-y, 0px); z-index: 5; height: min(46svh, 340px); margin: 18px calc(-1 * var(--gut)) 0; }
-  .ut-stage-wrap::before {
-    content: ''; position: absolute; inset: 0 0 -28px; background: var(--rose);
-    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent);
-    mask-image: linear-gradient(to bottom, #000 calc(100% - 44px), transparent);
-  }
-  .ut-stage { position: relative; height: 100%; }
-  .ut-st figcaption { bottom: calc(100% + 7px); font-size: 10px; }
-  .ut-ch { min-height: 0; padding: 70px 0 40px; }
-  .ut-ch:first-child { padding-top: 40px; }
+  .ut-marks { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%); }
+  .ut-index { gap: 2px 20px; }
+  .ut-index a { font-size: 16px; }
+  .ut-mark span { font-size: 10px; top: 12px; }
+  .ut-mark i { transform: scale(.8); }
   .ut-items p:not(.label) { font-size: 15.5px; }
   .ut-loop { grid-template-columns: 1fr; }
 }
