@@ -31,6 +31,8 @@ const force = /[?&]edges(&|=|$)/.test(location.search);
 const touchWebKit = CSS.supports('-webkit-touch-callout', 'none');
 const macSafari = /Macintosh/.test(ua) && /Safari\//.test(ua) && !/Chrome|Chromium|Edg\/|OPR\/|Firefox/.test(ua);
 const on = (force || touchWebKit || macSafari) && !/[?&]embed(&|=|$)/.test(location.search);
+// WebKit's own blending (the soft-light below): every browser on iOS, and Safari (or any WebKit) on the Mac
+const webkit = touchWebKit || (/AppleWebKit\//.test(ua) && !/Chrome\/|Chromium|Edg\/|OPR\/|Firefox/.test(ua));
 // For the WebGL layers the bars should see (roomlight.js, stagelight.js): keep the drawing buffer
 // (preserveDrawingBuffer: EDGES), mark the canvas data-edge="gl", and count each draw in canvas.vzDrawn.
 export const EDGES = on;
@@ -50,8 +52,13 @@ const parse = memo((s) => {
 });
 
 // ---------------------------------------------------------------------------------------------- blending
-const softLight = (b, s) => (s <= 0.5 ? b - (1 - 2 * s) * b * (1 - b)
-  : b + (2 * s - 1) * ((b <= 0.25 ? ((16 * b - 12) * b + 4) * b : Math.sqrt(b)) - b));
+// soft-light: WebKit (iOS 26.5, measured in the simulator over 5 grounds x 3 sources x 2 covers, plain and composited
+// layers alike, 8 Dec) paints (1 - 2s)b² + 2sb, within half a level everywhere; the spec's formula, which Chrome
+// follows, is the same for a dark source but darker for a light one (up to 19 levels): with it the bars came out a few
+// levels darker than the paper under the window light. (multiply and colour dodge: WebKit follows the spec.)
+const softLight = webkit ? (b, s) => (1 - 2 * s) * b * b + 2 * s * b
+  : (b, s) => (s <= 0.5 ? b - (1 - 2 * s) * b * (1 - b)
+    : b + (2 * s - 1) * ((b <= 0.25 ? ((16 * b - 12) * b + 4) * b : Math.sqrt(b)) - b));
 const hardLight = (b, s) => (s <= 0.5 ? b * 2 * s : b + (2 * s - 1) - b * (2 * s - 1));
 const BLEND = {
   multiply: (b, s) => b * s,
@@ -183,6 +190,7 @@ function gradientAt(g, w, h, x, y) {
 // paper.css: .ground::before is two radial gradients under mix-blend-mode: soft-light (a pale pool of window light
 // from the upper left, a shadow tone low on the right); ::after the grain at .32 (its mean: 2 % cover of a warm grey).
 const GRAIN = { a: 0.32 * 0.0196, c: [161.5 / 255, 152.5 / 255, 141.4 / 255] };
+const GRAIN_COVER = 0.0196;   // (the grain's mean cover at full opacity: a ::before or ::after laid with it, the menu sheet's paper)
 // Under them the room light's paper where it is drawn (roomlight.js: a WebGL canvas in the sheet, faded out as the hero
 // scrolls away), over the sheet's own colour.
 function litGround(ground, x, y) {
@@ -337,7 +345,9 @@ function pseudoAt(el, s, which, x, y, op, out) {
   if (left == null || top == null || !(w > 0) || !(h > 0)) return;
   const r = { left, top, width: w, height: h, right: left + w, bottom: top + h };
   if (!inBox(r, x, y) || w < innerWidth * WIDE) return;
-  paintOf(p, r, x, y, op * +p.opacity, BLEND[p.mixBlendMode] ? p.mixBlendMode : 'normal', out);
+  const mode = BLEND[p.mixBlendMode] ? p.mixBlendMode : 'normal';
+  if (/grain\.png/.test(p.backgroundImage)) out.push({ c: GRAIN.c, a: GRAIN_COVER * op * +p.opacity, mode });
+  paintOf(p, r, x, y, op * +p.opacity, mode, out);
 }
 // an element's paint at the point, top first: ::after, its picture, ::before, its backgrounds. Only what spans most of
 // the screen's width counts: the bars follow the page's ground (a section, a sheet, the menu, a full-width film), not a
@@ -397,12 +407,23 @@ function pinnedNow() {
 }
 const zOf = (el) => parseInt(styleOf(el).zIndex, 10) || 0;
 const isPinned = (el) => /^(fixed|sticky)$/.test(styleOf(el).position);
+// the z-index a thing found under the point is painted at among the pinned layers: that of the outermost positioned box
+// with a z-index it is in, itself included (the menu: the masthead at z 75 and the sheet's paper, in the fixed sheet at
+// z 70, are over the veil at 69, which was put on top of them and turned the bars grey); none for the page's flow
+const pinZ = (el) => {
+  let z = null;
+  for (let e = el; e && e !== document.body && e !== R; e = e.parentElement) {
+    const s = styleOf(e);
+    if (s.position !== 'static' && s.zIndex !== 'auto') z = parseInt(s.zIndex, 10) || 0;
+  }
+  return z;
+};
 
 // A place on the edge: what was found under the middle of the edge (top first) that covers it, plus the pinned things
 // over it. (Only boxes that span most of the width paint into the bars, and those all cross the middle: one hit test
 // per edge, not one per place, the dear part of a look.)
 function colourAt(x, y, hits, dbg) {
-  const stack = hits.filter((el) => inBox(rectOf(el), x, y)).map((el) => ({ el, z: isPinned(el) ? zOf(el) : null }));   // top first
+  const stack = hits.filter((el) => inBox(rectOf(el), x, y)).map((el) => ({ el, z: pinZ(el) }));   // top first
   for (const el of pinnedNow()) {
     if (stack.some((e) => e.el === el) || !inBox(rectOf(el), x, y)) continue;
     const z = zOf(el);

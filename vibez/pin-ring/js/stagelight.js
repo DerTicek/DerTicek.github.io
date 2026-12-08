@@ -494,23 +494,28 @@ export function createStageLight(hero) {
   const light = layer(hero, 1);
   if (!light) { shade.canvas.remove(); return null; }
   const layers = [shade, light];
-  let w = 0, h = 0, scale = 1, cw = 1, ch = 1, shown = false;
+  // (8 Dec) A new size clears both layers, and the shade cleared is black multiplied over the hero: the last frame is
+  // drawn again at once, before this frame is painted, as the room light's paper is (roomlight.js)
+  let w = 0, h = 0, scale = 1, cw = 1, ch = 1, shown = false, prev = null, api = null;
   const resize = () => {
     cw = hero.clientWidth; ch = hero.clientHeight;
     const k = Math.min((window.devicePixelRatio || 1) * 0.5, cw < 760 ? 0.9 : 0.75);   // it is all soft: at most 3/4 of a css pixel
     const nw = Math.max(1, Math.round(cw * k)), nh = Math.max(1, Math.round(ch * k));
-    if (nw !== w || nh !== h) { w = nw; h = nh; layers.forEach((L) => { L.canvas.width = w; L.canvas.height = h; }); }
+    const grew = nw !== w || nh !== h;
+    if (grew) { w = nw; h = nh; layers.forEach((L) => { L.canvas.width = w; L.canvas.height = h; }); }
     scale = w / Math.max(1, cw);
+    if (grew && shown && prev && api) api.render(prev);
   };
   new ResizeObserver(resize).observe(hero);
   resize();
   const show = (on) => { if (on === shown) return; shown = on; layers.forEach((L) => { L.canvas.style.visibility = on ? 'visible' : 'hidden'; }); };
   show(false);
-  return {
+  return api = {
     // s: { time, invVP, a: [id, k, age], b: [id, k, age], roomA: [3], roomB: [3], foot, axes, quad: [8], qk, film: [3], head: [3], print: [4], left, fade,
     //      stay: { key: [8] css quad, kk: [strength, softness], cloud: [x, z, r, strength] } (stay.js) }
     render(s) {
       const on = (s.a[1] > 0.001 || s.b[1] > 0.001) && s.fade > 0.001;
+      prev = s;
       show(on);
       if (!on) return;
       const op = s.fade.toFixed(3);

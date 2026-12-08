@@ -613,15 +613,21 @@ export function initRing(opts) {
   }
 
   // phones: the stage runs to the foot of the first screen (the smallest visible height, with the browser's bars
-  // showing), so the print that comes forward is seen whole without scrolling
+  // showing), so the print that comes forward is seen whole without scrolling, and the reel under it (its count and
+  // arrows) is on the first screen too, REEL_GAP clear of its foot. (8 Dec: the reel was just under it, behind Safari's
+  // bottom bar, which also covers the screen's last 4 px: iOS 26.5 simulator. home.css took the room from above the
+  // headline.)
   const svh = document.createElement('div');
   svh.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none';
   document.body.appendChild(svh);
+  const REEL_GAP = 10;
   function fitStage() {
     if (hero.clientWidth >= 760) { if (stage.style.height) stage.style.height = ''; return; }
     const vis = svh.offsetHeight || window.innerHeight;
     const top = stage.getBoundingClientRect().top + window.scrollY;
-    const h = Math.round(clamp(vis - top - 10, 340, 640));
+    const is = index && getComputedStyle(index);
+    const under = is && is.position !== 'absolute' && is.display !== 'none' ? index.offsetHeight + (parseFloat(is.marginTop) || 0) + REEL_GAP : 10;
+    const h = Math.round(clamp(vis - top - under, 340, 640));
     if (Math.abs(stage.offsetHeight - h) > 1) stage.style.height = h + 'px';
   }
   function layout() {

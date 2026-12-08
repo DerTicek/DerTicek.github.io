@@ -275,7 +275,8 @@ h1.hl-v:not(.is-on) { visibility: visible; opacity: 0; user-select: none; }   /*
 /* ---------- phone ---------- */
 @media (max-width: 760px) {
   .hero { height: auto; min-height: 0; max-height: none; }
-  .hero-in { display: flex; flex-direction: column; padding-top: 84px; padding-bottom: 0; }
+  /* (8 Dec) the headline 16 px nearer the masthead, so the reel fits on the first screen above Safari's bottom bar */
+  .hero-in { display: flex; flex-direction: column; padding-top: 68px; padding-bottom: 0; }
   .hero-copy { display: contents; }
   .hl { order: 2; }
   .h1 { font-size: clamp(38px, 11.4vw, 60px); line-height: .95; }

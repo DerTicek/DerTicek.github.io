@@ -114,16 +114,34 @@ export function createRoomLight(ground) {
   ground.prepend(canvas);
   ground.classList.add('has-gl');
 
-  let scale = 1, w = 0, h = 0, last = '';
+  // (8 Dec) A new size clears the canvas, and an opaque WebGL canvas cleared is black. The sheet is fixed to the
+  // viewport, so on a phone it changes height every time Safari's bars grow or shrink, which is at the start of every
+  // scroll: the paper was repainted only by the ring's next frame, after the black one had been shown (iOS 26.5
+  // simulator: the whole page black for a few frames on every swipe). It is repainted at once, in the same frame.
+  let scale = 1, w = 0, h = 0, last = '', prev = null;
   const resize = () => {
     scale = Math.min(window.devicePixelRatio || 1, 2) * 0.55;
     const cw = ground.clientWidth, ch = ground.clientHeight;
     const nw = Math.max(1, Math.round(cw * scale)), nh = Math.max(1, Math.round(ch * scale));
     if (nw !== w || nh !== h) { w = canvas.width = nw; h = canvas.height = nh; last = ''; }
     scale = w / Math.max(1, cw);
+    if (!last && prev) draw(prev);   // (the last frame again, at the new size, before this frame is painted)
   };
   new ResizeObserver(resize).observe(ground);
   resize();
+
+  function draw(s) {
+    gl.viewport(0, 0, w, h);
+    gl.uniform2f(U.uRes, w, h); gl.uniform1f(U.uScale, scale);
+    gl.uniform4fv(U.uHero, s.hero); gl.uniformMatrix4fv(U.uInvVP, false, s.invVP);
+    gl.uniform3fv(U.uBase, s.base);
+    gl.uniform3fv(U.uB1, s.b1); gl.uniform4fv(U.uF1, s.f1); gl.uniform2fv(U.uS1, s.s1);
+    gl.uniform3fv(U.uB2, s.b2); gl.uniform4fv(U.uF2, s.f2); gl.uniform2fv(U.uS2, s.s2);
+    gl.uniform4fv(U.uFoot, s.foot); gl.uniform4fv(U.uAxes, s.axes); gl.uniform1f(U.uPoolK, s.poolK);
+    gl.uniform3fv(U.uC, s.cols);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    canvas.vzDrawn = (canvas.vzDrawn | 0) + 1;
+  }
 
   return {
     canvas,
@@ -131,17 +149,8 @@ export function createRoomLight(ground) {
     render(s) {
       const key = JSON.stringify([s.hero, s.base, s.f1, s.f2, s.b1, s.b2, s.foot, s.poolK, s.cols && s.poolK ? Array.from(s.cols) : 0, s.camKey]);
       if (key === last) return;   // nothing moved: the last frame stands
-      last = key;
-      gl.viewport(0, 0, w, h);
-      gl.uniform2f(U.uRes, w, h); gl.uniform1f(U.uScale, scale);
-      gl.uniform4fv(U.uHero, s.hero); gl.uniformMatrix4fv(U.uInvVP, false, s.invVP);
-      gl.uniform3fv(U.uBase, s.base);
-      gl.uniform3fv(U.uB1, s.b1); gl.uniform4fv(U.uF1, s.f1); gl.uniform2fv(U.uS1, s.s1);
-      gl.uniform3fv(U.uB2, s.b2); gl.uniform4fv(U.uF2, s.f2); gl.uniform2fv(U.uS2, s.s2);
-      gl.uniform4fv(U.uFoot, s.foot); gl.uniform4fv(U.uAxes, s.axes); gl.uniform1f(U.uPoolK, s.poolK);
-      gl.uniform3fv(U.uC, s.cols);
-      gl.drawArrays(gl.TRIANGLES, 0, 3);
-      canvas.vzDrawn = (canvas.vzDrawn | 0) + 1;
+      last = key; prev = s;
+      draw(s);
     },
   };
 }
