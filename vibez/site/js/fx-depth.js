@@ -50,6 +50,10 @@ const IMG = new URL('../img/fx-depth/', import.meta.url).href;
 const OFF = '.hero, #p-time, #problems, .ap-screens, .go-lead, #kinds, .tk-lead, .tk-read, [data-fx-depth="off"]';   // #kinds (lead, 7 Dec): going-out's accordion clips its prints; the direct (Safari) canvases would not be clipped
 // a film card's file: .../film/site/[hd/]<id>-act|rest[.av1|.hevc].mp4|jpg
 const CARD = /\/film\/site\/(?:hd\/)?([a-z]+(?:-[a-z]+)*?)-(act|rest)(?:\.av1|\.hevc)?\.(?:mp4|jpg)(?:[?#]|$)/;
+// (fx-rewards, 8 Dec) a page's own film, one that plays a cut of its own once and holds its last frame (rewards' lead:
+// the Pin Ring's points cut), names its depth card with data-fxd="<id>": its poster is the cut's first frame (<id>-act),
+// the cut plays as an action (no depth) and the frame it ends on is <id>-rest
+const ownCard = (v) => (v.dataset.fxd && DATA[v.dataset.fxd] ? v.dataset.fxd : null);
 const LOOP = 90;                       // frames in every rest loop (tools/site_cuts/site_cuts.py LOOP), 30 fps
 // The eye's full offset moves a point by (d - turn) * AMP of the picture's width (d: its disparity, 0 far .. 1 near over
 // the card). The film's long lenses flatten its rooms (a suitcase 12 m away is half a metre deep), and the paper behind
@@ -304,6 +308,7 @@ const start = () => {
   const ro = new ResizeObserver((ens) => ens.forEach((en) => { const P = prints.get(en.target); if (P) { P.boxDirty = true; kick(); } }));
 
   const cardOf = (v) => {
+    if (ownCard(v)) return ownCard(v);
     for (const u of [v.dataset.src, v.currentSrc, v.getAttribute('src'), v.getAttribute('poster')]) {
       const m = u && CARD.exec(u);
       if (m && DATA[m[1]]) return m[1];
@@ -313,7 +318,7 @@ const start = () => {
   const add = (v) => {
     if (!(v instanceof HTMLVideoElement) || prints.has(v) || v.dataset.scrub !== undefined || v.closest(OFF)) return;
     const id = cardOf(v); if (!id) return;
-    const P = { v, id, card: DATA[id], near: false, shown: false, boxDirty: true, X: null, c: null, ctx: null,
+    const P = { v, id, card: DATA[id], own: !!ownCard(v), near: false, shown: false, boxDirty: true, X: null, c: null, ctx: null,
       amp: 0, ex: 0, ey: 0, phase: Math.random() * 6.28, mediaTime: -1, rvfc: 0, lastDraw: '', lastDrawT: 0 };
     if (!DIRECT) {
       P.c = newCanvas();
@@ -379,7 +384,7 @@ const start = () => {
   // action under way (no depth: the print is the plain video)
   const state = (P) => {
     const v = P.v, cur = v.currentSrc || v.getAttribute('src') || '';
-    const m = cur && CARD.exec(cur);
+    const m = cur && (P.own ? [cur, P.id, 'act'] : CARD.exec(cur));
     // (a film not played since it was given its file shows its poster: the same picture as its first frame, and one
     // a browser can always hand to WebGL. Nor is a frame read before the browser has said it put one of this file on
     // screen: WebKit answers "bad image data")
@@ -399,7 +404,7 @@ const start = () => {
     }
     // the poster: an action's first frame or the rest's (a held blob: the rest's first frame, site.js swapFilm)
     const p = v.getAttribute('poster') || '';
-    const pm = CARD.exec(p);
+    const pm = p && (P.own ? [p, P.id, 'act'] : CARD.exec(p));
     if (pm) return { col: p, dep: stillUrl(P.id, pm[2] === 'act' && P.card.act ? 'act' : 'rest') };
     if (p.startsWith('blob:')) return { col: p, dep: stillUrl(P.id, 'rest') };
     return null;
