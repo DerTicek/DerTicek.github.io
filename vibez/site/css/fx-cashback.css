@@ -1,19 +1,3 @@
-/* fx-cashback (7 Dec 2026): 06 Cashback's film, out of focus behind its print (js/fx-cashback.js).
-   .fxcb is the page's width (clipped: nothing reaches past the screen's sides) behind the whole plate; each plane's
-   mask (.fxcb-m) lies round the print and fades into the paper on every side (two ramps, multiplied: soft corners, never
-   a rectangle); its canvas is the film's frame, zoomed, blurred and toned by the script, under the paper's own grain.
-   With no script there is none. */
-.fxcb { position: absolute; z-index: 0; overflow: clip; pointer-events: none; contain: layout style; }
-.fxcb-m {
-  position: absolute; visibility: hidden; opacity: 0; overflow: clip;
-  --ramp-l: transparent, rgba(0, 0, 0, .06) calc(var(--fl) * .3), rgba(0, 0, 0, .3) calc(var(--fl) * .55), rgba(0, 0, 0, .72) calc(var(--fl) * .8), #000 var(--fl);
-  --ramp-r: #000 calc(100% - var(--fr)), rgba(0, 0, 0, .72) calc(100% - var(--fr) * .8), rgba(0, 0, 0, .3) calc(100% - var(--fr) * .55), rgba(0, 0, 0, .06) calc(100% - var(--fr) * .3), transparent;
-  --ramp-t: transparent, rgba(0, 0, 0, .06) calc(var(--ft) * .3), rgba(0, 0, 0, .3) calc(var(--ft) * .55), rgba(0, 0, 0, .72) calc(var(--ft) * .8), #000 var(--ft);
-  --ramp-b: #000 calc(100% - var(--fb)), rgba(0, 0, 0, .72) calc(100% - var(--fb) * .8), rgba(0, 0, 0, .3) calc(100% - var(--fb) * .55), rgba(0, 0, 0, .06) calc(100% - var(--fb) * .3), transparent;
-  -webkit-mask-image: linear-gradient(to right, var(--ramp-l), var(--ramp-r)), linear-gradient(to bottom, var(--ramp-t), var(--ramp-b));
-  mask-image: linear-gradient(to right, var(--ramp-l), var(--ramp-r)), linear-gradient(to bottom, var(--ramp-t), var(--ramp-b));
-  -webkit-mask-composite: source-in; mask-composite: intersect;
-}
-.fxcb-c { position: absolute; left: 0; top: 0; display: block; will-change: transform; }
-/* the paper's grain (paper.css .ground::after) over the copy, so the paper reads as paper through it too */
-.fxcb-m::after { content: ''; position: absolute; inset: 0; background: url(../img/grain.png) repeat; background-size: 256px 256px; opacity: .32; }
+/* fx-cashback (7 Dec 2026): 06 Cashback's film, out of focus behind its print. Since 8 Dec it is one use of fx-echo
+   (js/fx-echo.js, css/fx-echo.css, which the script loads itself); this sheet stays only so index.html's <link> keeps
+   working. */

@@ -328,6 +328,7 @@ const start = () => {
       P.X = shared;
     }
     prints.set(v, P);
+    v.__fxd = P;                                       // (fx-echo reads the eye, phone drift included)
     stats.prints = prints.size;
     io.observe(v); ro.observe(v);
     ['play', 'playing', 'pause', 'seeked', 'ended', 'emptied', 'loadeddata'].forEach((t) => v.addEventListener(t, () => {

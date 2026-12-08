@@ -1,0 +1,20 @@
+/* fx-echo (8 Dec 2026): a film print's own world, out of focus behind it (js/fx-echo.js; first made for 06 Cashback).
+   .fxe is the page's width (clipped: nothing reaches past the screen's sides), under the print in its host's stacking
+   context (z-index -1: over the host's background, under its content); each plane's mask (.fxe-m) lies round the print
+   and fades into the paper on every side (two ramps, multiplied: soft corners, never a rectangle); its canvas is the
+   film's frame, zoomed, blurred and toned by the script, under the paper's own grain. With no script there is none.
+   The script loads this sheet itself (pages need no <link>). */
+.fxe { position: absolute; z-index: -1; overflow: clip; pointer-events: none; contain: layout style; }
+.fxe-m {
+  position: absolute; visibility: hidden; opacity: 0; overflow: clip;
+  --ramp-l: transparent, rgba(0, 0, 0, .06) calc(var(--fl) * .3), rgba(0, 0, 0, .3) calc(var(--fl) * .55), rgba(0, 0, 0, .72) calc(var(--fl) * .8), #000 var(--fl);
+  --ramp-r: #000 calc(100% - var(--fr)), rgba(0, 0, 0, .72) calc(100% - var(--fr) * .8), rgba(0, 0, 0, .3) calc(100% - var(--fr) * .55), rgba(0, 0, 0, .06) calc(100% - var(--fr) * .3), transparent;
+  --ramp-t: transparent, rgba(0, 0, 0, .06) calc(var(--ft) * .3), rgba(0, 0, 0, .3) calc(var(--ft) * .55), rgba(0, 0, 0, .72) calc(var(--ft) * .8), #000 var(--ft);
+  --ramp-b: #000 calc(100% - var(--fb)), rgba(0, 0, 0, .72) calc(100% - var(--fb) * .8), rgba(0, 0, 0, .3) calc(100% - var(--fb) * .55), rgba(0, 0, 0, .06) calc(100% - var(--fb) * .3), transparent;
+  -webkit-mask-image: linear-gradient(to right, var(--ramp-l), var(--ramp-r)), linear-gradient(to bottom, var(--ramp-t), var(--ramp-b));
+  mask-image: linear-gradient(to right, var(--ramp-l), var(--ramp-r)), linear-gradient(to bottom, var(--ramp-t), var(--ramp-b));
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+.fxe-c { position: absolute; left: 0; top: 0; display: block; will-change: transform; }
+/* the paper's grain (paper.css .ground::after) over the copy, so the paper reads as paper through it too */
+.fxe-m::after { content: ''; position: absolute; inset: 0; background: url(../img/grain.png) repeat; background-size: 256px 256px; opacity: .32; }

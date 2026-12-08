@@ -545,6 +545,9 @@ const films = (() => {
 })();
 // fx-depth (7 Dec): every film print moves in 3D with the eye, from the film's own depth (js/fx-depth.js)
 if (!reduced && !embed) import('./fx-depth.js').catch(() => {});
+// fx-echo (8 Dec): a print's film out of focus behind it (js/fx-echo.js): prints marked data-fx-echo, and ?fxecho=1's
+// shortlist (the home page's Cashback loads it itself, js/fx-cashback.js)
+if (!embed && (/[?&]fxecho=1(&|$)/.test(location.search) || document.querySelector('[data-fx-echo]'))) import('./fx-echo.js').catch(() => {});
 
 // ------------------------------------------------------------------------------------------------ reveal motion
 const onEnter = (els, fn, { margin = '0px 0px -12% 0px', threshold = 0 } = {}) => {
