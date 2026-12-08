@@ -85,7 +85,17 @@ const RISE_HIDDEN = -0.95;
 // Raised, as in the wave and on the phone, those same triangles are the underside of the arm going into the armpit, and
 // without them the arm would narrow at the rim (round five's pinch), so they stay.
 const ARM_SKIN = 0.8, OUT_FROM = 0.3, WINDOW_Z = -0.04;
-const SLEEVE = [0.11, 0.09], SLEEVE_SKIN = 0.2, SLEEVE_R = [0.18, 0.3], FLANK = [0.6, 0.1], FLANK_EL = [40, 55];
+// SLEEVE_PIT: raised as in the wave (above FLANK_EL, below PIT_EL), the sleeve's underside, the side toward his chest,
+// is this thick at the shoulder instead of SLEEVE[0], easing back to it round toward the top of the arm. Round at 11 cm
+// there, the sleeve's end reached a centimetre or two below the arm's own underside into the armpit's fold and let out
+// a tooth of it that hung down past the arm and ended in a straight cut, its dark side showing (tenth pass, 8 Dec, the
+// wave: "near his armpit the sweater is weirdly cut off"; at the launcher's size a few pixels, big in the reel). At
+// 9.5 cm the fold's fill still keeps the arm its full width into the rim and ends on the arm's underside (path.py:
+// the wave's dip 5 %), and the top of his shoulder keeps the 11 cm round that passes over the rim in one curve.
+// The phone's offer, the arm upright beside his head (80 degrees), needs the whole round into the stretched armpit
+// (trimmed, it narrowed 18 % at the rim), so the trim goes as the arm rises past PIT_EL (degrees: all of it below the
+// first, none above the second).
+const SLEEVE = [0.11, 0.09], SLEEVE_SKIN = 0.2, SLEEVE_R = [0.18, 0.3], FLANK = [0.6, 0.1], FLANK_EL = [40, 55], SLEEVE_PIT = 0.095, PIT_EL = [68, 76];
 const HOLD_R = [0.16, 0.18, 0.14], UP_EASE = 0.05, DOWN_EL = 20;
 // CLEAN: what is left of the arm at the rim is cleaned, every frame it is out, after the crop: anything drawn there
 // thinner than five pixels of the screen is taken away (a grey opening of the frame's coverage by a square five pixels
@@ -410,7 +420,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
   // as his chest does, its underside running on into the circle at its full width. (The arm's share of the skin and
   // the sleeve are read as they fall between the vertices, so the arm's edge at the armpit is a smooth outline, not
   // the mesh's triangles.)
-  const crop = { uHole: { value: new THREE.Vector3(0, 0, 1) }, uCut: { value: 0 }, uCropOn: { value: 1 }, uWin: { value: new THREE.Vector4(0, 0, 1, WINDOW_Z) }, uOut: { value: 0 }, uUp: { value: 0 }, uSA: { value: V3() }, uSB: { value: V3() }, uSl: { value: V3(SLEEVE[0], SLEEVE[1], SLEEVE_SKIN) }, uFl: { value: 1 } };
+  const crop = { uHole: { value: new THREE.Vector3(0, 0, 1) }, uCut: { value: 0 }, uCropOn: { value: 1 }, uWin: { value: new THREE.Vector4(0, 0, 1, WINDOW_Z) }, uOut: { value: 0 }, uUp: { value: 0 }, uSA: { value: V3() }, uSB: { value: V3() }, uSl: { value: V3(SLEEVE[0], SLEEVE[1], SLEEVE_SKIN) }, uFl: { value: 1 }, uPit: { value: new THREE.Vector4(0, -1, 0, SLEEVE[0]) } };
   // dual quaternion skinning for what aDq marks (see DQ_BONES); the rest of him as three skins him
   const withDQ = (sh) => {
     Object.assign(sh.uniforms, armU);
@@ -500,7 +510,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
           .replace('#include <project_vertex>', '#include <project_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vWz = vWp.z;');
       }
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nuniform vec3 uHole;\nuniform float uCut;\nuniform float uCropOn;\nuniform vec4 uWin;\nuniform float uOut;\nuniform float uUp;\nuniform vec3 uSA;\nuniform vec3 uSB;\nuniform vec3 uSl;\nuniform float uFl;\n${man ? 'varying float vFree;\nvarying float vArm;\nvarying float vFore;\nvarying float vFlank;\nvarying float vWz;\nvarying vec3 vWp;' : ''}`)
+        .replace('#include <common>', `#include <common>\nuniform vec3 uHole;\nuniform float uCut;\nuniform float uCropOn;\nuniform vec4 uWin;\nuniform float uOut;\nuniform float uUp;\nuniform vec3 uSA;\nuniform vec3 uSB;\nuniform vec3 uSl;\nuniform float uFl;\nuniform vec4 uPit;\n${man ? 'varying float vFree;\nvarying float vArm;\nvarying float vFore;\nvarying float vFlank;\nvarying float vWz;\nvarying vec3 vWp;' : ''}`)
         .replace(anchor, `${anchor}
           if (uCropOn > 0.5) {
             float dC = length(gl_FragCoord.xy - uHole.xy);
@@ -508,9 +518,11 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
             float up = clamp(gl_FragCoord.y - uCut + 0.5, 0.0, 1.0) * step(0.5, ${freeExpr});
             float a = max(inC, up);
             ${man ? `a = max(a, step(${ARM_SKIN.toFixed(3)}, vArm) * step(uWin.w, dot(vWp, uWin.xyz)) * (vFore > 0.5 ? uOut : uUp));
-            vec3 sab = uSB - uSA; float st = dot(vWp - uSA, sab) / max(dot(sab, sab), 1e-6);
-            float sd = length(vWp - uSA - sab * clamp(st, 0.0, 1.0));
-            a = max(a, uUp * step(uSl.z, vArm) * step(vFlank, 1.0 - uFl) * step(sd, mix(uSl.x, uSl.y, clamp(st, 0.0, 1.0))));` : ''}
+            vec3 sab = uSB - uSA; float st = dot(vWp - uSA, sab) / max(dot(sab, sab), 1e-6), sc = clamp(st, 0.0, 1.0);
+            vec3 so = vWp - uSA - sab * sc; float sd = length(so);
+            float sr = mix(uSl.x, uSl.y, sc), su = smoothstep(0.0, 0.6, dot(so, uPit.xyz) / max(sd, 1e-6));
+            sr = mix(sr, min(sr, mix(uPit.w, uSl.y, sc)), su);
+            a = max(a, uUp * step(uSl.z, vArm) * step(vFlank, 1.0 - uFl) * step(sd, sr));` : ''}
             if (a <= 0.0) discard;
             ${apply}
           }`);
@@ -604,7 +616,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
   // faces, in his chest's frame (his left is +X, up +Y, toward you +Z). Worked out for his right arm; his left is its
   // mirror image.
   const ARMO = { u: V3(), f: V3(), fingers: V3(), palm: V3() };
-  const _ab = V3(), _am = V3(), _ag = V3(), _at = V3(), _aS = V3(), _aE = V3(), _aW = V3(), _au = V3();
+  const _ab = V3(), _am = V3(), _ag = V3(), _at = V3(), _aS = V3(), _aE = V3(), _aW = V3(), _au = V3(), _aD = V3();
   const _cq = new THREE.Quaternion(), _cI = new THREE.Quaternion(), _hq = new THREE.Quaternion();
   function armDirs(P, mirror, o) {
     const e = P.el * D2R, p = P.pl * D2R, se = Math.sin(e), ce = Math.cos(e), sp = Math.sin(p), cp = Math.cos(p);
@@ -804,6 +816,12 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     crop.uSl.value.set(SLEEVE[0] * k, SLEEVE[1] * k, SLEEVE_SKIN);
     // not his flank while the arm is low (see FLANK_EL)
     crop.uFl.value = 1 - smooth((G.el.x - FLANK_EL[0]) / (FLANK_EL[1] - FLANK_EL[0]));
+    // the sleeve's underside, raised (see SLEEVE_PIT): the way from the upper arm's bone toward his chest
+    _ab.subVectors(crop.uSB.value, crop.uSA.value).normalize();
+    rig.b.Spine2.getWorldPosition(_aD).sub(crop.uSA.value);
+    _aD.addScaledVector(_ab, -_aD.dot(_ab)).normalize();
+    const pit = (1 - crop.uFl.value) * (1 - smooth((G.el.x - PIT_EL[0]) / (PIT_EL[1] - PIT_EL[0])));
+    crop.uPit.value.set(_aD.x, _aD.y, _aD.z, THREE.MathUtils.lerp(SLEEVE[0], SLEEVE_PIT, pit) * k);
     armU.uArmWeb.value = crop.uFl.value;
     // where his hand is, as you see it, for the clean-up at the rim (see CLEAN): the wrist and the middle fingertip
     ['', 'Thumb3', 'Index3', 'Middle3', 'Ring3', 'Pinky3'].forEach((f, i) => cleanMat.uniforms.uHand.value[i].set(...seen(rig.b[`RightHand${f}`].getWorldPosition(_au))));
