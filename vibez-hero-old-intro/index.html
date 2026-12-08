@@ -3283,11 +3283,24 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
 <script type="module" src="js/fx-beats.js"></script>   <!-- the six problems: ONE card travels from beat to beat, rebuilt as it goes; ?fxbeat=a|b|off -->
 <script>/* the hero alone: no link goes anywhere (tools/hero_alone/make.py) */
 (function () {
-  var kill = function (root) { (root.querySelectorAll ? root : document).querySelectorAll('a[href]').forEach(function (a) { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); }); if (root.matches && root.matches('a[href]')) { root.removeAttribute('href'); } };
+  var VAULT = "/vibez-hero-old-intro/vault/", PAGE = 'home', self = location.pathname + location.search;
+  // the links that still go somewhere: the Vault (--vault), and on the Vault itself its in-page links and the papers
+  var alive = function (h) {
+    if (h === null) return false;
+    if (VAULT && h.indexOf(VAULT) === 0) return true;
+    return PAGE === 'vault' && (h.indexOf(self + '#') === 0 || /^docs\/pdf\/[\w.-]+\.pdf$/.test(h));
+  };
+  var fix = function (a) {
+    var h0 = a.getAttribute('href'); if (h0 === null) return;
+    var m = VAULT && /^vault\.html(#.*)?$/.exec(h0), h = m ? VAULT + (m[1] || '') : (PAGE === 'vault' && h0.charAt(0) === '#' ? self + h0 : h0);
+    if (!alive(h)) { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); }
+    else if (h !== h0) a.setAttribute('href', h);
+  };
+  var kill = function (root) { if (root.matches && root.matches('a[href]')) fix(root); (root.querySelectorAll ? root : document).querySelectorAll('a[href]').forEach(fix); };
   kill(document);
-  new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) kill(n); }); if (m.type === 'attributes' && m.target.tagName === 'A' && m.target.hasAttribute('href')) m.target.removeAttribute('href'); }); })
+  new MutationObserver(function (ms) { ms.forEach(function (m) { m.addedNodes.forEach(function (n) { if (n.nodeType === 1) kill(n); }); if (m.type === 'attributes' && m.target.tagName === 'A') fix(m.target); }); })
     .observe(document.documentElement, { childList: true, subtree: true, attributes: true, attributeFilter: ['href'] });
-  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a'); if (a) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
+  document.addEventListener('click', function (e) { var a = e.target.closest && e.target.closest('a'); if (a && !alive(a.getAttribute('href'))) { e.preventDefault(); e.stopImmediatePropagation(); } }, true);
 })();
 </script>
 </body>

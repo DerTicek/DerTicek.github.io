@@ -1119,7 +1119,13 @@ body.vt-body {
   .vt-lead { padding-top: calc(var(--mast-h) + 26px); padding-bottom: 72px; }
   .vt-lead h1 { max-width: none; }
   .vt-act .btn { flex: 1 1 auto; justify-content: center; }
-  .vs-stack { width: min(96%, 440px); }
+  
+  .vt-lead { row-gap: 0; }
+  .vt-copy { display: contents; }
+  .vt-still { order: 1; margin-top: 22px; }
+  .vt-lede, .vt-act, .vt-note { order: 2; }
+  .vt-lede { margin-top: 60px; }
+  .vs-stack { width: min(90%, 420px, max(250px, calc((100svh - 290px) * 1.04))); left: 3.4%; }
   .vt-desk { padding-top: 56px; padding-bottom: 96px; }
   .vt-head { margin-bottom: 40px; }
   
