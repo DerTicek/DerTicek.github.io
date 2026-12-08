@@ -2,6 +2,9 @@
 //
 //   <div id="vz-loader"></div><script src="../../assets/loader/loader.js"></script>     first thing in <body>
 //
+// The old intro, back on the site (Adrian, 8 Dec: "I choose the old intro animation - let's put that to the main
+// website"): the loader from before "Intro, the merge" (6 Dec). The merged one is kept in tools/hero_alone/new-intro/.
+//
 // What it does, in the order seen:
 //   enter  the page's own ground; a mint dot appears where the seal will be and the teal paper opens out of it as a
 //          round window with a mint rim, over the whole screen.
@@ -31,7 +34,10 @@
   'use strict';
   const Q = new URLSearchParams(location.search);
   const host = document.getElementById('vz-loader');
-  const here = document.currentScript ? new URL('.', document.currentScript.src).href : '';
+  // (the folder of the sting's files: the script's own, or data-src when the page carries it inline,
+  // tools/inline_first_paint.py; against the page's <base> when it has one, as a src would be)
+  const cs = document.currentScript;
+  const here = cs ? new URL('.', new URL(cs.getAttribute('src') || cs.dataset.src || '', document.baseURI)).href : '';
   let opened = false, openGo;
   const go = new Promise((r) => { openGo = r; });
   const release = () => { if (!opened) { opened = true; openGo(); } quiet(); };
@@ -199,10 +205,24 @@
     vid.src = here + (apple ? 'sting-hevc.mp4' : 'sting.webm');
     host.appendChild(vid);
     vid.addEventListener('error', () => { vidFailed = true; });
-    vid.playbackRate = vid.defaultPlaybackRate = 1 / SLOW;
+    try { vid.playbackRate = vid.defaultPlaybackRate = 1 / SLOW; } catch (e) {}   // (?vzslow only: Chrome stops at 1/16)
     vid.addEventListener('ended', () => { if (!swapAt) swapAt = performance.now() / 1000 / SLOW; });
   }
-  let vidFailed = !vid, vidPlayed = false;
+  let vidFailed = !vid, vidPlayed = false, playTr = Infinity;
+  // iPhone Safari loads only a video's size and length until it is told to play: it ignores preload (measured in the
+  // iOS 26.5 simulator: readyState 1 and the network idle for as long as the loader waited, even from localhost), so on
+  // phones the 3D part never had a frame when the paper came in and the intro fell back to the logo alone (Adrian, 8 Dec:
+  // "one section of the intro is cut off in phone but visible on desktop"). Where the browser stops loading it short,
+  // it plays hidden for a moment and goes back to its first frame; from then on it loads through.
+  let primed = false, noAuto = false;
+  function prime() {
+    primed = true;
+    vid.addEventListener('playing', () => { if (!vidPlayed) { vid.pause(); try { vid.currentTime = 0; } catch (e) {} } }, { once: true });
+    const p = vid.play();
+    if (p && p.catch) p.catch(() => { if (!vidPlayed) noAuto = true; });   // no autoplay (iOS Low Power Mode): the logo alone
+  }
+  const vReady = () => vid && !vidFailed && (vid.readyState >= 4 || (vid.readyState >= 3 && bufferedTo(vid) >= T_SWAP - 0.05));
+  const V_WAIT = 2.5;            // the 3D not ready when the paper is in: wait for it at the seal this long, then the logo alone
 
   // ---------------------------------------------------------------- state
   const T_BOOT = performance.now() / 1000 / SLOW;
@@ -323,33 +343,38 @@
       if (u >= 1) finish();
       return;
     }
+    if (vid && !primed && !vidPlayed && !vidFailed && vid.readyState < 3 && vid.networkState === 1) prime();   // (1: idle)
     if (phase === 'wait') {
       if (REDUCED) {
         if (!t0) { t0 = t; drawStill(); }
         if ((ready() && t - t0 > 0.5) || t - T_BOOT > CAP) { fadeAt = t; release(); }
         return;
       }
-      const vOk = vid && !vidFailed && (vid.readyState >= 4 || (vid.readyState >= 3 && bufferedTo(vid) >= T_SWAP - 0.05));
+      const vOk = vReady();
       const booted = (registered && performance.now() - regAt > 50 && smoothRun >= 6) || t - T_BOOT > 1.0;
-      if (booted && (vOk || t - T_BOOT > 1.2 || vidFailed)) {
-        if (!vOk && (vidFailed || !vid || vid.readyState < 2)) plain = true;   // not even a frame yet: the logo alone
+      if (booted && (vOk || t - T_BOOT > 1.2 || vidFailed || noAuto)) {
+        // no 3D, or none that will play: the logo alone (still loading: the paper comes in and its dot waits at the seal)
+        if (!vOk && (vidFailed || !vid || noAuto)) plain = true;
         phase = 'enter'; t0 = t;
         if (plain && vid) vid.style.display = 'none';
         if (plain) typeT0 = t0 + 0.5 - CUE.dot;
       } else return;
     }
     const tr = t - t0;
-    // the 3D part: play it once the paper has started to come in
-    if (!plain && !vidPlayed && tr >= T_PLAY) {
-      vidPlayed = true; vid.style.opacity = '1';
-      const p = vid.play();
-      if (p && p.catch) p.catch(() => { if (!swapAt) { plain = true; vid.style.display = 'none'; typeT0 = t - CUE.dot + 0.05; } });
+    // the 3D part: play it once the paper has started to come in and the video has loaded through (until then its
+    // dot waits at the seal; after V_WAIT, or with no autoplay, the logo writes itself out alone)
+    if (!plain && !vidPlayed && tr >= T_PLAY && phase !== 'leave') {
+      if (vReady()) {
+        vidPlayed = true; playTr = tr; vid.style.opacity = '1';
+        const p = vid.play();
+        if (p && p.catch) p.catch(() => { if (!swapAt) { plain = true; vid.style.display = 'none'; typeT0 = t - CUE.dot + 0.05; } });
+      } else if (noAuto || vidFailed || tr > T_PLAY + V_WAIT) { plain = true; vid.style.display = 'none'; typeT0 = t - CUE.dot + 0.05; dirty = true; }
     }
     if (!plain && vidPlayed && !swapAt) {
       // a stall or no autoplay (iOS Low Power Mode): give up on the 3D after a while and write the logo out alone
-      if (tr > 1.6 && vid.currentTime === 0) { plain = true; vid.style.display = 'none'; typeT0 = t - CUE.dot + 0.05; }
+      if (tr - playTr > 1.44 && vid.currentTime === 0) { plain = true; vid.style.display = 'none'; typeT0 = t - CUE.dot + 0.05; }
       else if (vid.ended || vid.currentTime >= T_SWAP - 0.004) swapAt = t;
-      else if (tr > T_PLAY + T_SWAP + 3) swapAt = t;
+      else if (tr > playTr + T_SWAP + 3) swapAt = t;
     }
     if (swapAt && typeT0 === null) { typeT0 = swapAt - T_SWAP; vid.style.display = 'none'; }
     if (skipAt && (phase === 'logo')) beginSkip(t);   // (not while the paper is still coming in)
@@ -383,7 +408,8 @@
   }
 
   function draw(t, tr, tw) {
-    const moving = phase !== 'logo' || (tw >= 0 && tw < T_DONE + 0.05) || pulse(t) !== 1 || popAt || dirty;
+    const holding = !plain && phase === 'logo' && typeT0 === null && tr - playTr < 0.3;   // the seal's dot, waiting or going
+    const moving = phase !== 'logo' || (tw >= 0 && tw < T_DONE + 0.05) || pulse(t) !== 1 || popAt || dirty || holding;
     if (!moving) return;
     dirty = false;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
@@ -414,12 +440,16 @@
       // the mint dot it opens from: pops in, swells as the window opens, and (with the 3D) gives way to the seal
       const pop = BACK17(clamp(tr / 0.16));
       const sw = 1 + 0.35 * Math.sin(Math.PI * clamp((tr - ENTER_TA) / 0.16));
-      const gone = plain ? 0 : smooth((tr - T_PLAY - 0.1) / 0.12);
+      const gone = plain ? 0 : smooth((tr - playTr - 0.1) / 0.12);
       const r = DOT_R * k * pop * sw * (1 - gone);
       if (r > 0.2) { ctx.fillStyle = MINT; disc(at[0], at[1], r); }
       if (!plain) return;   // with the 3D the logo comes later
     } else {
       ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.drawImage(paper, 0, 0); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      if (holding) {   // the 3D still loading: its dot waits at the seal with the seal's little pulse, and goes as it starts
+        const r = DOT_R * k * (1 - smooth((tr - playTr - 0.1) / 0.12)) * holdPulse(tr);
+        if (r > 0.2) { const at = toScr(SEAL); ctx.fillStyle = MINT; disc(at[0], at[1], r); }
+      }
     }
 
     // ---- the logo: written out, holding, or folding back into its dot
@@ -476,6 +506,12 @@
         if (to >= 0.64) finish();
       }
     }
+  }
+  function holdPulse(tr) {   // waiting on the 3D: the same pulse, from 0.4 s after the paper is in
+    const since = tr - 0.9;
+    if (since < 0) return 1;
+    const p = (since % 1.4) / 0.38;
+    return p < 1 ? 1 + 0.18 * Math.sin(Math.PI * p) * (1 - p * 0.35) : 1;
   }
   function pulse(t) {   // waiting on the page: the dot gives the seal's little pulse, every 1.4 s
     if (phase !== 'logo' || typeT0 === null) return 1;
