@@ -17,6 +17,9 @@
 <link rel="stylesheet" href="css/helper.css">
 <link rel="stylesheet" href="css/home-story.css">
 <link rel="stylesheet" href="css/phone3d.css">   <!-- the iPhones: one shared 3D phone (js/phone3d.js) -->
+<link rel="stylesheet" href="css/fx-compare.css">   <!-- 01 Time / Speed: the before/after divider (fx-compare) -->
+<link rel="stylesheet" href="css/fx-problems.css">   <!-- fx-problems: the six problems as an accordion of film strips -->
+<link rel="stylesheet" href="css/fx-cashback.css">   <!-- 06 Cashback: the film's things out of focus behind its print (fx-cashback) -->
 <link rel="modulepreload" href="../assets/vendor/three.module.min.js">
 <!-- ?hero (index.html?hero): the hero alone, then a screen of empty paper to scroll into; for showing the hero by itself -->
 <script>document.documentElement.classList.add('hero-only')</script>
@@ -192,9 +195,11 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
           </div>
           <span class="idx-text sr">01 / 08 · Book your flight</span>
         </div>
-        <span class="idx-hint" aria-hidden="true">Drag to turn</span>
       </div>
     </div>
+    <!-- (lead, 8 Dec) on the hero itself, so it stands over the films' things (props.js, z 25): plain text in one place,
+         under the open print, on the reel's line -->
+    <span class="idx-hint" aria-hidden="true">Drag to turn</span>
   </section>
 
   <!-- ======================================================================================================
@@ -205,19 +210,90 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
        ====================================================================================================== -->
 
   <!-- 01 · The six problems: the index of the story -->
-  <section class="hs-intro wrap" id="problems" aria-labelledby="hs-intro-h">
+  <section class="hs-intro wrap fxp-sec" id="problems" aria-labelledby="hs-intro-h">
     <div class="hs-intro-head">
       <p class="hs-label">Six problems, one app</p>
       <h2 class="hs-h2 reveal" id="hs-intro-h">Everyone has their own problem<span class="stop">.</span></h2>
       <p class="hs-lede">Too many apps to manage your social and travel plans? Whatever yours is, VIBEZ answers it in one app. Find yours.</p>
     </div>
-    <ol class="hs-index">
-      <li><a href="#p-time"><span class="ix-n">01</span><span class="ix-name">Time <i>/</i> Speed</span><span class="ix-ans">It can be easier and faster</span></a></li>
-      <li><a href="#p-clarity"><span class="ix-n">02</span><span class="ix-name">Clarity</span><span class="ix-ans">Find new favourites</span></a></li>
-      <li><a href="#p-certainty"><span class="ix-n">03</span><span class="ix-name">Certainty</span><span class="ix-ans">Reserve in real time</span></a></li>
-      <li><a href="#p-connection"><span class="ix-n">04</span><span class="ix-name">Connection</span><span class="ix-ans">See who’s out</span></a></li>
-      <li><a href="#p-loyalty"><span class="ix-n">05</span><span class="ix-name">Loyalty</span><span class="ix-ans">Grow your status</span></a></li>
-      <li><a href="#p-cashback"><span class="ix-n">06</span><span class="ix-name">Cashback</span><span class="ix-ans">Earn points and cashback</span></a></li>
+    <!-- fx-problems (7 Dec): the six problems as an image accordion of film strips (css/fx-problems.css, js/fx-problems.js).
+         Each strip is a print of the problem's OTHER film (the story below plays its first one): night, shop, table,
+         moments; Loyalty and Cashback share points and spend with the story. Closed: a slice of the film, its number and
+         name; open: the whole print standing on the paper, the answer beside it; the paper takes the open film's colour
+         (data-room). Hover or focus opens a strip, a click on an open one goes to its beat; on touch, the first tap opens. -->
+    <ol class="fxp" aria-label="The six problems and their answers">
+      <li class="fxp-i is-open" data-film="night" data-room="#0A2C31" data-ink="light" style="--k: 0; --fxf: 0.86; --fy: 90%">
+        <a class="fxp-s" href="#p-time">
+          <span class="fxp-plate" aria-hidden="true"><span class="fxp-print"><span class="fxp-pic"><img class="fxp-poster" src="img/fx-problems/night-rest.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><img class="fxp-first" src="img/fx-problems/night-act.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><video class="fxp-v" muted playsinline preload="none" data-own data-src="img/fx-problems/night-rest.mp4" data-act="img/fx-problems/night-act.mp4" data-enc></video><span class="fxp-shade"></span></span></span><span class="fxp-cast"></span><span class="fxp-contact"></span></span>
+          <span class="fxp-tab" aria-hidden="true"><span class="fxp-n">01</span><span class="fxp-name">Time <i>/</i> Speed</span></span>
+          <span class="fxp-copy"><span class="fxp-in">
+            <span class="fxp-label"><span class="fxp-ln">01</span> Time / Speed</span>
+            <span class="fxp-ans"><span class="fxp-h">It can be easier and faster<span class="stop">.</span></span>
+            <span class="fxp-line">One app for flights, stays, tables and tickets.</span>
+            <span class="fxp-go">See how <span aria-hidden="true">→</span></span></span>
+          </span></span>
+        </a>
+      </li>
+      <li class="fxp-i is-after" data-film="shop" data-room="#055E63" data-ink="light" style="--k: 1; --fxf: 0.50; --fy: 46%">
+        <a class="fxp-s" href="#p-clarity">
+          <span class="fxp-plate" aria-hidden="true"><span class="fxp-print"><span class="fxp-pic"><img class="fxp-poster" src="../assets/film/site/shop-rest.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><img class="fxp-first" src="../assets/film/site/shop-act.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><video class="fxp-v" muted playsinline preload="none" data-own data-src="../assets/film/site/shop-rest.mp4" data-act="../assets/film/site/shop-act.mp4" data-enc></video><span class="fxp-shade"></span></span></span><span class="fxp-cast"></span><span class="fxp-contact"></span></span>
+          <span class="fxp-tab" aria-hidden="true"><span class="fxp-n">02</span><span class="fxp-name">Clarity</span></span>
+          <span class="fxp-copy"><span class="fxp-in">
+            <span class="fxp-label"><span class="fxp-ln">02</span> Clarity</span>
+            <span class="fxp-ans"><span class="fxp-h">Find new favourites<span class="stop">.</span></span>
+            <span class="fxp-line">Photos, reviews, ratings and tips from people who’ve been there.</span>
+            <span class="fxp-go">See how <span aria-hidden="true">→</span></span></span>
+          </span></span>
+        </a>
+      </li>
+      <li class="fxp-i is-after" data-film="table" data-room="#F1DCD3" data-ink="dark" style="--k: 2; --fxf: 0.50; --fy: 30%">
+        <a class="fxp-s" href="#p-certainty">
+          <span class="fxp-plate" aria-hidden="true"><span class="fxp-print"><span class="fxp-pic"><img class="fxp-poster" src="../assets/film/site/table-rest.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><img class="fxp-first" src="../assets/film/site/table-act.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><video class="fxp-v" muted playsinline preload="none" data-own data-src="../assets/film/site/table-rest.mp4" data-act="../assets/film/site/table-act.mp4" data-enc></video><span class="fxp-shade"></span></span></span><span class="fxp-cast"></span><span class="fxp-contact"></span></span>
+          <span class="fxp-tab" aria-hidden="true"><span class="fxp-n">03</span><span class="fxp-name">Certainty</span></span>
+          <span class="fxp-copy"><span class="fxp-in">
+            <span class="fxp-label"><span class="fxp-ln">03</span> Certainty</span>
+            <span class="fxp-ans"><span class="fxp-h">Reserve in real time<span class="stop">.</span></span>
+            <span class="fxp-line">Real-time availability. Reserved, paid, and your phone is your ticket.</span>
+            <span class="fxp-go">See how <span aria-hidden="true">→</span></span></span>
+          </span></span>
+        </a>
+      </li>
+      <li class="fxp-i is-after" data-film="moments" data-room="#D3E3DE" data-ink="dark" style="--k: 3; --fxf: 0.46; --fy: 30%">
+        <a class="fxp-s" href="#p-connection">
+          <span class="fxp-plate" aria-hidden="true"><span class="fxp-print"><span class="fxp-pic"><img class="fxp-poster" src="../assets/film/site/moments-rest.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><img class="fxp-first" src="../assets/film/site/moments-act.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><video class="fxp-v" muted playsinline preload="none" data-own data-src="../assets/film/site/moments-rest.mp4" data-act="../assets/film/site/moments-act.mp4" data-enc></video><span class="fxp-shade"></span></span></span><span class="fxp-cast"></span><span class="fxp-contact"></span></span>
+          <span class="fxp-tab" aria-hidden="true"><span class="fxp-n">04</span><span class="fxp-name">Connection</span></span>
+          <span class="fxp-copy"><span class="fxp-in">
+            <span class="fxp-label"><span class="fxp-ln">04</span> Connection</span>
+            <span class="fxp-ans"><span class="fxp-h">See who’s out<span class="stop">.</span></span>
+            <span class="fxp-line">Invite friends in one click and share the moments you love.</span>
+            <span class="fxp-go">See how <span aria-hidden="true">→</span></span></span>
+          </span></span>
+        </a>
+      </li>
+      <li class="fxp-i is-after" data-film="spend" data-room="#EBCBBC" data-ink="dark" style="--k: 4; --fxf: 0.28; --fy: 60%">
+        <a class="fxp-s" href="#p-loyalty">
+          <span class="fxp-plate" aria-hidden="true"><span class="fxp-print"><span class="fxp-pic"><img class="fxp-poster" src="../assets/film/site/spend-rest.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><img class="fxp-first" src="../assets/film/site/spend-act.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><video class="fxp-v" muted playsinline preload="none" data-own data-src="../assets/film/site/spend-rest.mp4" data-act="../assets/film/site/spend-act.mp4" data-enc></video><span class="fxp-shade"></span></span></span><span class="fxp-cast"></span><span class="fxp-contact"></span></span>
+          <span class="fxp-tab" aria-hidden="true"><span class="fxp-n">05</span><span class="fxp-name">Loyalty</span></span>
+          <span class="fxp-copy"><span class="fxp-in">
+            <span class="fxp-label"><span class="fxp-ln">05</span> Loyalty</span>
+            <span class="fxp-ans"><span class="fxp-h">Grow your status<span class="stop">.</span></span>
+            <span class="fxp-line">Points on every visit, and more at every tier.</span>
+            <span class="fxp-go">See how <span aria-hidden="true">→</span></span></span>
+          </span></span>
+        </a>
+      </li>
+      <li class="fxp-i is-after" data-film="points" data-room="#E5BBA9" data-ink="dark" style="--k: 5; --fxf: 0.66; --fy: 72%">
+        <a class="fxp-s" href="#p-cashback">
+          <span class="fxp-plate" aria-hidden="true"><span class="fxp-print"><span class="fxp-pic"><img class="fxp-poster" src="../assets/film/site/points-rest.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><img class="fxp-first" src="../assets/film/site/points-act.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><video class="fxp-v" muted playsinline preload="none" data-own data-src="../assets/film/site/points-rest.mp4" data-act="../assets/film/site/points-act.mp4" data-enc></video><span class="fxp-shade"></span></span></span><span class="fxp-cast"></span><span class="fxp-contact"></span></span>
+          <span class="fxp-tab" aria-hidden="true"><span class="fxp-n">06</span><span class="fxp-name">Cashback</span></span>
+          <span class="fxp-copy"><span class="fxp-in">
+            <span class="fxp-label"><span class="fxp-ln">06</span> Cashback</span>
+            <span class="fxp-ans"><span class="fxp-h">Earn points and cashback<span class="stop">.</span></span>
+            <span class="fxp-line">Spend them on free drinks, meals and more.</span>
+            <span class="fxp-go">See how <span aria-hidden="true">→</span></span></span>
+          </span></span>
+        </a>
+      </li>
     </ol>
   </section>
 
@@ -237,14 +313,47 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
       <span class="sb-line" aria-hidden="true"><i></i></span>
     </nav>
 
-    <!-- 01 Time / Speed: night, the man on his sofa, app after app; the pin lands and the lights come on -->
-    <section class="beat b-time is-right" id="p-time" data-beat="time" aria-labelledby="p-time-h">
+    <!-- 01 Time / Speed: a before/after across the page (fx-compare, 7 Dec 2026; js/fx-compare.js, css/fx-compare.css).
+         Left of the divider the night: the man on his sofa, app after app (the night loop), the app tiles of his evening
+         round the print, the question. Right of it the same room with the lights on and the pin on his table, the answer.
+         (Lead, 7 Dec, Adrian's pick: the night is the app page's lead loop, he looks at the plane, the bed and the fork in
+         turn; the light is the film's S05 hold, he nods to the music with his eyes on the pin: tools/fx_compare/nod.py.
+         Both are the film's camera.) The scroll draws the divider across the page until you take
+         its handle, the pin. -->
+    <section class="beat b-time is-right fxc" id="p-time" data-beat="time" aria-labelledby="p-time-h">
       <div class="beat-stage">
-        <div class="beat-copy">
+        <div class="fxc-day" aria-hidden="true"><i></i></div>
+        <div class="fxc-after" aria-hidden="true"></div>
+        <div class="fxc-dark" aria-hidden="true"><i></i></div>
+        <div class="fxc-front" aria-hidden="true"></div>
+        <div class="beat-copy fxc-ask">
           <p class="beat-name"><span class="bn-n">01</span><span class="bn-t">Time / Speed</span></p>
           <div class="chat chat-film">
-            <p class="bubble"><span class="sr">He says: </span>Hours of searching, app after app.</p>
+            <p class="bubble"><span class="sr">He says: </span>Hours of searching,<br class="fxc-br"> app after app.</p>
           </div>
+        </div>
+        <div class="beat-set">
+          <div class="print-plate">
+            <div class="print">
+              <video data-own class="pv pv-a" muted loop playsinline preload="none" poster="../assets/film/site/app-lead.jpg" data-src="../assets/film/site/app-lead.mp4" data-enc aria-label="Before: at night, the man on his sofa looks up from his phone at one app after another round him"></video>
+              <div class="fxc-lit"><div><video data-own class="pv-b" muted loop playsinline preload="none" poster="../assets/film/site/lights-nod.jpg" data-src="../assets/film/site/lights-nod.mp4" data-enc aria-label="After: the same room with the lights on, the VIBEZ pin on his table, and he nods along to the music"></video></div></div>
+            </div>
+            <span class="cast"></span><span class="contact"></span>
+          </div>
+        </div>
+        <div class="fxc-tiles" aria-hidden="true"><div>
+          <span class="fxc-tile" data-t="plane"><img src="img/fx-compare/t-plane.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b></b></span>
+          <span class="fxc-tile" data-t="bed"><img src="img/fx-compare/t-bed.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b></b></span>
+          <span class="fxc-tile" data-t="fork"><img src="img/fx-compare/t-fork.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b></b></span>
+          <span class="fxc-tile" data-t="chat"><img src="img/fx-compare/t-chat.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b></b></span>
+          <span class="fxc-tile" data-t="ticket"><img src="img/fx-compare/t-ticket.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b></b></span>
+          <span class="fxc-tile" data-t="coffee"><img src="img/fx-compare/t-coffee.webp" alt="" width="256" height="256" loading="lazy" decoding="async"><b></b></span>
+          <span class="fxc-tile is-soft" data-t="music"><img src="img/fx-compare/t-music.webp" alt="" width="128" height="128" loading="lazy" decoding="async"></span>
+          <span class="fxc-tile is-soft" data-t="cal"><img src="img/fx-compare/t-cal.webp" alt="" width="128" height="128" loading="lazy" decoding="async"></span>
+        </div></div>
+        <div class="fxc-line" aria-hidden="true"><span class="fxc-lab fxc-lab-n">App after app</span><span class="fxc-lab fxc-lab-d">One app</span></div>
+        <div class="fxc-handle" role="slider" tabindex="0" aria-label="Before and after: night, and the lights on" aria-orientation="horizontal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="25" aria-valuetext="Night on the left quarter of the picture, the lights on across the rest"><span class="fxc-pin"><img src="img/fx-compare/pin.webp" alt="" width="500" height="130" loading="lazy" decoding="async"></span></div>
+        <div class="beat-copy fxc-ans">
           <h2 class="beat-h" id="p-time-h"><span class="sr">VIBEZ: </span>It can be easier and faster<span class="stop">.</span></h2>
           <ul class="beat-facts">
             <li>One app for flights, stays, tables and tickets. All in one place.</li>
@@ -252,22 +361,6 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
             <li>Google Maps and Uber built in, from planning to arriving.</li>
           </ul>
           <p class="beat-next"><a class="hs-link" href="app.html">The app <span aria-hidden="true">→</span></a><a class="hs-link" href="travel.html">Travel <span aria-hidden="true">→</span></a></p>
-        </div>
-        <div class="beat-set" aria-hidden="true">
-          <div class="tiles">
-            <span class="tile t-plane"><svg viewBox="0 0 24 24"><path d="M2.6 12.2l3.2-.5L4.2 8h1.5l3 3.3 3.4-.5L8.6 3.8h2l5 6.7 3.5-.5c1.7-.2 2.9.6 2.9 1.5s-1.2 1.7-2.9 1.5l-3.5-.5-5 6.7h-2l3.1-7-3.4-.5-3 3.3H4.2l1.6-3.7-3.2-.6z"/></svg></span>
-            <span class="tile t-fork"><svg viewBox="0 0 24 24"><path d="M6.6 3h1.2v5.6h.9V3h1.2v5.6h.9V3H12v6.3c0 1-.7 1.9-1.7 2.1V21H8.5v-9.6c-1-.2-1.9-1.1-1.9-2.1zM17.4 3v18h-1.8v-7.6h-2.2V9.2c0-3 1.4-5.3 4-6.2z"/></svg></span>
-            <span class="tile t-bed"><svg viewBox="0 0 24 24"><path d="M2.8 6.5h1.8V13h16.6V18h-1.8v-1.8H4.6V18H2.8zM6.2 10.3a1.9 1.9 0 1 1 3.8 0 1.9 1.9 0 0 1-3.8 0zM11.2 8.4h6.6c1.6 0 2.8 1.2 2.8 2.8v.8h-9.4z"/></svg></span>
-            <span class="tile t-cal"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M7.3 2.8h1.8v1.8h5.8V2.8h1.8v1.8h1.9c1.2 0 2.1.9 2.1 2.1v12.1c0 1.2-.9 2.1-2.1 2.1H5.4c-1.2 0-2.1-.9-2.1-2.1V6.7c0-1.2.9-2.1 2.1-2.1h1.9zM5.1 9.6v9.1c0 .2.1.3.3.3h13.2c.2 0 .3-.1.3-.3V9.6zM7 11.6h3.4V15H7z"/></svg></span>
-            <span class="tile t-chat"><svg viewBox="0 0 24 24"><path fill-rule="evenodd" d="M5.3 4h13.4C20 4 21 5 21 6.3v8.4c0 1.3-1 2.3-2.3 2.3h-7.4l-4.6 3.6V17H5.3C4 17 3 16 3 14.7V6.3C3 5 4 4 5.3 4zm2.6 6.5a1.3 1.3 0 1 0 0-.02zm4.1 0a1.3 1.3 0 1 0 0-.02zm4.1 0a1.3 1.3 0 1 0 0-.02z"/></svg></span>
-          </div>
-          <div class="print-plate">
-            <div class="print">
-              <video data-own class="pv pv-a" muted loop playsinline preload="none" poster="../assets/film/site/app-lead-rest.jpg" data-src="../assets/film/site/app-lead-rest.mp4" data-enc></video>
-              <video data-own class="pv pv-b" muted playsinline preload="none" poster="../assets/film/posters/lightson.jpg" data-scrub="img/home/lightson-scrub.mp4"></video>
-            </div>
-            <span class="cast"></span><span class="contact"></span>
-          </div>
         </div>
       </div>
     </section>
@@ -621,6 +714,9 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
 <script type="module" src="js/site.js"></script>
 <script type="module" src="js/home.js"></script>
 <script type="module" src="js/home-story.js"></script>
+<script type="module" src="js/fx-compare.js"></script>   <!-- 01 Time / Speed: the before/after divider -->
+<script type="module" src="js/fx-problems.js"></script>   <!-- fx-problems: the six problems as an accordion of film strips -->
+<script type="module" src="js/fx-cashback.js"></script>   <!-- 06 Cashback: the film's things out of focus behind its print; ?fxcb=a|b|c|off -->
 <script>/* the hero alone: no link goes anywhere (tools/hero_alone/make.py) */
 (function () {
   var kill = function (root) { (root.querySelectorAll ? root : document).querySelectorAll('a[href]').forEach(function (a) { a.removeAttribute('href'); a.setAttribute('aria-disabled', 'true'); }); if (root.matches && root.matches('a[href]')) { root.removeAttribute('href'); } };

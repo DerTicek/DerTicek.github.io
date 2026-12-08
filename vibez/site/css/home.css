@@ -157,17 +157,10 @@ h1.hl-v:not(.is-on) { visibility: visible; opacity: 0; user-select: none; }   /*
 .idx-buttons button:active svg { transform: scale(.88); transition-duration: .12s; }
 .idx-hint { grid-column: 7 / span 6; justify-self: center; font-size: 12.5px; line-height: 36px; color: var(--fg-2); transition: opacity .8s; }
 .idx-hint.is-done { opacity: 0; }
-/* (lead, 8 Dec) on the hero itself (js/home.js), centred under the open print and over the films' things (z 25): a
-   paper chip, so it reads over a cloud, a table or the room's light */
-.hero > .idx-hint.is-free {
-  position: absolute; left: var(--hx, 70%); top: var(--hy, 86%); z-index: 26; transform: translateX(-50%);
-  padding: 0 13px; line-height: 28px; border-radius: 999px; white-space: nowrap; pointer-events: none;
-  background: color-mix(in srgb, #FBF8F2 72%, transparent); -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 6px 16px -8px rgba(40, 32, 22, .28);
-  color: var(--fg-2); opacity: 0; transition: opacity .6s var(--ease-out);
-}
-.hero > .idx-hint.is-free.is-placed { opacity: 1; }
-.hero > .idx-hint.is-free.is-done { opacity: 0; }
+/* (lead, 8 Dec; Adrian: "just keep it in one place ... nothing fancy and dont make it a pill just text") a child of the
+   hero, over the films' things (props.js draws them at z 25); centred under the open print (its middle stands at 70.9 %
+   of the hero's width at every desktop size, measured 1120 .. 2560) on the reel's line */
+.hero > .idx-hint { position: absolute; left: 70.9%; bottom: 30px; z-index: 26; transform: translateX(-50%); white-space: nowrap; pointer-events: none; }
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ---------- chapters ---------- */
