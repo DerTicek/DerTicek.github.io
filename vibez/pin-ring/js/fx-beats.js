@@ -22,15 +22,19 @@
 // Desktops (the beats hold, sticky): the card rides in a fixed layer laid inside the ARRIVING beat's set, under that
 // set's things (the rope, the tags) and over its print; the leaving beat's stage is drawn over the arriving one
 // (css: html.fxb-on), so the leaving beat's things (the postcards, the ticket, the towers) stay in front of the card as
-// their page goes up past it. Its path is solved at layout time so it never crosses the copy of either beat (the leaving
-// copy goes up, the arriving copy comes up from below; between them the card waits in the gutter, turning to fit it if it
-// must). It reaches the next print's place a little before that stage is pinned (S1); from there the real print is shown
-// and held on the screen until its stage pins, so its film can start (a story-bar jump lands 76 px short of the pin).
+// their page goes up past it, and both beats' copy is drawn over it. It crosses in one move, eased in and out, lifting
+// off the paper, banking into the move and tucking back a little at its fastest, where it passes behind the copy
+// (round two, 8 Dec: "one fluid smooth motion"; the first version waited in the gutter between the two columns). It
+// stands as the next print from a little before that stage is pinned; then the real print is shown, held on the screen
+// until its stage pins, so its film can start (a story-bar jump lands 76 px short of the pin).
 // Phones and tablets in portrait (the beats run in the flow): the card cannot cross the copy, which is the column's whole
 // width, so it travels down the stack the way the page does: the next print comes up from the bottom of the screen still
 // showing the film you just left, lifted off its paper, and is rebuilt (or turned over) into its own film as it rises to
-// the middle, where it lands and its film starts. Scrolling back up plays all of it backwards: everything is a function
-// of the scroll.
+// the middle, where it lands and its film starts.
+// The card's clock (round two: "the transition is not seamless... 1 frame apart"): it follows the scroll, but moves at
+// most a small step each drawn frame, so a long frame or a fling cannot make it skip the end of a flight; it catches up
+// over the next frames, and lands only when its own clock gets there. Its first and last stretch are the print at rest,
+// so the switch between card and print is not seen. Scrolling back up plays all of it backwards.
 //
 // Films: the card's two pictures are taken off the two prints as the card takes over (the film on show: a video frame,
 // or fx-depth's 3D picture of it where the browser can read it back, or the poster), so the card decodes nothing in
@@ -74,6 +78,7 @@ const CARD = { time: null, clarity: 'favourites', certainty: 'venues', connectio
 const BACK = { time: 'flight', clarity: 'favourites', certainty: 'venues', connection: 'friends', loyalty: 'points', cashback: 'ticket' };
 
 const stats = { mode: MODE, frames: 0, ms: 0, msMax: 0, takes: 0, phase: '', s: 0, h: -1 };
+const log = (k, v) => { const a = (stats[k] = stats[k] || []); a.push(v); if (a.length > 12) a.shift(); };
 
 if (!reduced && MODE !== 'off' && !Q.has('embed') && CSS.supports('transform-style', 'preserve-3d')) start();
 
@@ -88,24 +93,9 @@ function start() {
     if (b._fx) return b._fx;
     const plate = b.set.querySelector('.print-plate');
     const video = b.id === 'time' ? b.set.querySelector('.pv-b') : plate.querySelector('video');
-    b._fx = { b, plate, video, id: b.id, card: CARD[b.id], copyEls: copyEls(b), hidden: false, dark: false, shift: '' };
+    b._fx = { b, plate, video, id: b.id, card: CARD[b.id], hidden: false, dark: false, shift: '' };
     return b._fx;
   };
-  function copyEls(b) {
-    const box = b.id === 'time' ? b.el.querySelector('.fxc-ans') : b.el.querySelector('.beat-copy');
-    return box ? [...box.querySelectorAll(':scope > .beat-name, :scope > .chat, :scope > .beat-h, :scope > .beat-facts, :scope > .beat-next, :scope > .beat-risk')] : [];
-  }
-  // where the copy's ink is (the headline's words are wrapped and may be risen or not: their outer spans hold still)
-  function inkRect(e) {
-    const r = e.getBoundingClientRect();
-    if (e.classList.contains('beat-facts')) return r;
-    let L = Infinity, Rr = -Infinity;
-    const parts = e.classList.contains('chat') ? e.querySelectorAll('.bubble, .peg') : e.querySelectorAll('.w');
-    if (parts.length) parts.forEach((p) => { const q = p.getBoundingClientRect(); if (q.width) { L = Math.min(L, q.left); Rr = Math.max(Rr, q.right); } });
-    else { const rg = document.createRange(); rg.selectNodeContents(e); const q = rg.getBoundingClientRect(); if (q.width) { L = q.left; Rr = q.right; } }
-    if (!(Rr > L)) return r;
-    return { left: Math.max(r.left - 60, L), right: Math.min(r.right + 60, Rr), top: r.top, bottom: r.bottom };
-  }
 
   // ------------------------------------------------------------------------------------------------ the card
   // One card, re-made at each layout (its size is the prints'). Desktop: inside a fixed layer (the screen); phones: in a
@@ -121,6 +111,9 @@ function start() {
   let C = null;   // the card's parts and geometry
 
   function buildCard(W, H, look) {
+    // (made again only if its size or look changed: a page re-measured as it loads keeps its card, faces and all)
+    const key = `${W.toFixed(2)}|${H.toFixed(2)}|${look.pad}|${look.rOut}|${look.rIn}|${flow}`;
+    if (C && C.key === key) return;
     printEl.innerHTML = '';
     const dpr = Math.min(2, devicePixelRatio || 1);
     const pad = look.pad, iw = W - 2 * pad, ih = H - 2 * pad;
@@ -133,7 +126,7 @@ function start() {
       Object.assign(c.style, { left: `${x}px`, top: `${y}px`, width: `${w}px`, height: `${h}px` });
       return c;
     };
-    const card = { W, H, pad, iw, ih, dpr, look, kind: MODE, key: '' };
+    const card = { W, H, pad, iw, ih, dpr, look, kind: MODE, key };
     if (MODE === 'a') {
       const N = flow ? ROWS.flow : ROWS.desk, rh = ih / N;
       card.N = N; card.rh = rh;
@@ -231,11 +224,11 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
     const t = el('canvas'); t.width = t.height = 2; t.getContext('2d').fillRect(0, 0, 2, 2);
     try { X.gl.texImage2D(X.gl.TEXTURE_2D, 0, X.gl.RGBA, X.gl.RGBA, X.gl.UNSIGNED_BYTE, t); X.gl.drawArrays(X.gl.TRIANGLES, 0, 3); const g = el('canvas'); g.width = g.height = 2; g.getContext('2d').drawImage(X.c, 0, 0); } catch (e) { /* */ }
   }, { timeout: 3000 });
+  // (drawn into the card at once, from where it is: no copy is made, so a take-over allocates nothing. A full-size copy a
+  // grab, 8 MB each, was dropped at once and cost a garbage collection mid-flight, 50 ms with the CPU slowed 4x)
   function frameOf(v, zoom) {
     const t0 = performance.now();
     const w = v.videoWidth, h = v.videoHeight;
-    const c = el('canvas'); c.width = w; c.height = h;
-    const g = c.getContext('2d');
     const X = CHROMIUM && glx();
     if (X) {
       try {
@@ -244,29 +237,24 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
         gl.viewport(0, 0, w, h);
         gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
-        g.drawImage(X.c, 0, 0);
         stats.grabMs = performance.now() - t0;
-        return { src: c, w, h, zoom };
+        return { src: X.c, w, h, zoom, how: 'frame' };
       } catch (e) { /* (as it is) */ }
     }
-    g.drawImage(v, 0, 0, w, h);
-    return { src: c, w, h, zoom };
+    return { src: v, w, h, zoom, how: 'frame' };
   }
   function picOf(fb, live) {
     const v = fb.video;
     if (!v) return null;
     const fxd = v.parentElement?.querySelector('canvas.fxd');
     const fxdOn = !!(fxd && fxd.style.visibility === 'visible' && fxd.width > 2 && live);
-    if (fxdOn && /^shared/.test(fxdPath())) {
-      const c = el('canvas'); c.width = fxd.width; c.height = fxd.height;
-      try { c.getContext('2d').drawImage(fxd, 0, 0); return { src: c, w: c.width, h: c.height, fit: 'fill', zoom: 1 }; } catch (e) { /* (fall through) */ }
-    }
+    if (fxdOn && /^shared/.test(fxdPath())) return { src: fxd, w: fxd.width, h: fxd.height, fit: 'fill', zoom: 1, how: 'fxd' };
     const fresh = !v.played?.length && v.currentTime < 0.04;
     if (v.readyState >= 2 && v.videoWidth && !fresh) return frameOf(v, fxdOn ? depthZoom(fb.card) : 1);
     const url = v.getAttribute('poster');
     if (!url) return null;
     const p = poster(url);
-    if (p.ok) return { src: p.img, w: p.img.naturalWidth, h: p.img.naturalHeight, zoom: 1 };
+    if (p.ok) return { src: p.img, w: p.img.naturalWidth, h: p.img.naturalHeight, zoom: 1, how: 'poster' };
     return { pending: p.p, src: null };
   }
   // draw part of a picture (fractions fy0..fy1 of its height, the whole width) into a canvas (object-fit: cover)
@@ -285,40 +273,37 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
     }
     const y0 = sy + sh * fy0, h0 = sh * (fy1 - fy0);
     if (flip) { ctx.translate(0, H); ctx.scale(1, -1); }
+    ctx.imageSmoothingQuality = 'high';   // (the film is shown scaled with a good filter; the card's copy must match it)
     try { ctx.drawImage(pic.src, sx, y0, sw, h0, 0, 0, W, H); } catch (e) { ctx.fillStyle = '#E6DFD0'; ctx.fillRect(0, 0, W, H); }
     ctx.restore();
   }
-  // the card's two pictures, a (the upper beat's print) and b (the lower's)
-  let picA = null, picB = null, faceKey = '';
-  function paintFaces() {
-    if (!C) return;
-    const g = (c) => c.getContext('2d');
-    drawPart(g(C.picA), picA, 0, 1);
-    drawPart(g(C.picB), picB, 0, 1);
-    // (a: the board's rows are copied from the two pictures a few a frame, all at once if the flaps are wanted sooner)
-    if (C.kind === 'a') C.todo = C.N;
-    else {
-      // (b: the next beat's back, painted at idle beforehand: js/backs.js takes tens of ms)
-      const bk = curH?.b;
-      if (bk && C.artKey !== bk.id) { C.artKey = bk.id; C.art.getContext('2d').drawImage(backArt(bk), 0, 0, C.art.width, C.art.height); }
-    }
-    echoKey = '';
-  }
-  function paintRows(n) {
-    if (!C || C.kind !== 'a' || !(C.todo > 0)) return;
+  // the card's two pictures, a (the upper beat's print) and b (the lower's). The face the card shows as it takes over
+  // is painted at once; the other face, the board's rows (a) or the back (b) a frame or two later, two at a time, so the
+  // take-over frame stays light. Whatever needs them sooner (the board starting, the card turning, the echo) paints the
+  // rest at once.
+  let faceKey = '';
+  function paintRow(i) {
     const N = C.N, mx = C.mix.getContext('2d'), Wc = C.mix.width, Hc = C.mix.height;
-    while (C.todo > 0 && n-- > 0) {
-      const i = N - C.todo--;
-      const a0 = Math.round((i / N) * Hc), am = Math.round(((i + 0.5) / N) * Hc), a1 = Math.round(((i + 1) / N) * Hc);
-      // the board: the next picture above the hinge, the last one below
-      mx.clearRect(0, a0, Wc, a1 - a0);
-      mx.drawImage(C.picB, 0, a0, Wc, am - a0, 0, a0, Wc, am - a0);
-      mx.drawImage(C.picA, 0, am, Wc, a1 - am, 0, am, Wc, a1 - am);
-      // the flap: the last picture's upper half on its face, the next one's lower half (upside down) on its back
-      const f = C.flaps[i], fw = f.frc.width, fh = f.frc.height;
-      const fg = f.frc.getContext('2d'); fg.clearRect(0, 0, fw, fh); fg.drawImage(C.picA, 0, a0, Wc, am - a0, 0, 0, fw, fh);
-      const bg = f.bkc.getContext('2d'); bg.save(); bg.clearRect(0, 0, fw, fh); bg.translate(0, fh); bg.scale(1, -1); bg.drawImage(C.picB, 0, am, Wc, a1 - am, 0, 0, fw, fh); bg.restore();
-    }
+    const a0 = Math.round((i / N) * Hc), am = Math.round(((i + 0.5) / N) * Hc), a1 = Math.round(((i + 1) / N) * Hc);
+    // the board: the next picture above the hinge, the last one below
+    mx.clearRect(0, a0, Wc, a1 - a0);
+    mx.drawImage(C.picB, 0, a0, Wc, am - a0, 0, a0, Wc, am - a0);
+    mx.drawImage(C.picA, 0, am, Wc, a1 - am, 0, am, Wc, a1 - am);
+    // the flap: the last picture's upper half on its face, the next one's lower half (upside down) on its back
+    const f = C.flaps[i], fw = f.frc.width, fh = f.frc.height;
+    const fg = f.frc.getContext('2d'); fg.clearRect(0, 0, fw, fh); fg.drawImage(C.picA, 0, a0, Wc, am - a0, 0, 0, fw, fh);
+    const bg = f.bkc.getContext('2d'); bg.save(); bg.clearRect(0, 0, fw, fh); bg.translate(0, fh); bg.scale(1, -1); bg.drawImage(C.picB, 0, am, Wc, a1 - am, 0, 0, fw, fh); bg.restore();
+  }
+  function paintLater(n) {
+    if (!C?.later) return;
+    while (C.later.length && n-- > 0) C.later.shift()();
+    C.todo = C.later.length;
+  }
+  let draining = false;
+  function drain() {
+    if (draining) return;
+    draining = true;
+    requestAnimationFrame(function f() { paintLater(2); if (C?.todo > 0) requestAnimationFrame(f); else draining = false; });
   }
   const backs = new Map();
   function backArt(bk) {
@@ -338,19 +323,34 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
     idle(step, { timeout: 2000 });
   }
   function takeFaces(fa, fb, liveA, liveB) {
+    if (!C) return;
     const t0 = performance.now();
-    picA = picOf(fa, liveA); picB = picOf(fb, liveB);
     stats.takes++;
-    const pend = [picA, picB].filter((p) => p && p.pending);
     const tok = (faceKey = `${fa.id}|${fb.id}|${stats.takes}`);
-    paintFaces();
+    const face = (side) => {
+      if (faceKey !== tok || !C) return;
+      const t1 = performance.now();
+      const p = side === 'a' ? picOf(fa, liveA) : picOf(fb, liveB);
+      const t2 = performance.now();
+      drawPart((side === 'a' ? C.picA : C.picB).getContext('2d'), p, 0, 1);
+      // (tests: the last faces, [side, from what, ms to get it, ms to paint it])
+      log('faces', [side, p?.how || '', +(t2 - t1).toFixed(1), +(performance.now() - t2).toFixed(1)]);
+      echoKey = '';
+      // (a poster still loading: drawn again when it is in, and the board with it)
+      if (p?.pending) p.pending.then(() => { if (faceKey !== tok || !C) return; face(side); rows(); C.th = null; dirty = true; update(true); });
+    };
+    const rows = () => {
+      if (C.kind === 'a') for (let i = 0; i < C.N; i++) C.later.push(() => { if (faceKey === tok) paintRow(i); });
+      C.todo = C.later.length; drain();
+    };
+    C.first = liveB ? 'b' : 'a';
+    C.later = [];
+    face(C.first);
+    C.later.push(() => face(C.first === 'a' ? 'b' : 'a'));
+    // (b: the arriving beat's back, painted at idle beforehand: js/backs.js takes tens of ms)
+    if (C.kind === 'b') C.later.push(() => { if (C.artKey !== fb.id) { C.artKey = fb.id; C.art.getContext('2d').drawImage(backArt(fb.b), 0, 0, C.art.width, C.art.height); } });
+    rows();
     stats.takeMs = Math.max(stats.takeMs || 0, performance.now() - t0);
-    if (pend.length) Promise.all(pend.map((p) => p.pending)).then(() => {
-      if (faceKey !== tok) return;
-      if (picA?.pending) picA = picOf(fa, false);
-      if (picB?.pending) picB = picOf(fb, false);
-      paintFaces(); C && (C.th = null); dirty = true; update(true);
-    });
   }
 
   // ------------------------------------------------------------------------------------------------ the card's pose
@@ -359,7 +359,7 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
     if (C.kind !== 'a') return;
     const N = C.N, span = 0.42, step = (1 - span) / (N - 1);
     const rest = r <= 0 ? 'a' : r >= 1 ? 'b' : 'mix';
-    if (rest === 'mix' && C.todo > 0) paintRows(C.N);
+    if (C.todo > 0 && rest !== C.first) paintLater(99);
     if (C.rest !== rest) {
       C.rest = rest;
       // ('' inherits: hidden with the layer. An explicit 'visible' would show through a hidden layer)
@@ -388,6 +388,7 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
     if (C.kind !== 'b') return;
     const d = ((deg % 360) + 360) % 360;
     const showB = Math.abs(deg) >= 180;
+    if (C.todo > 0 && d > 20 && d < 340) paintLater(99);
     if (C.showB !== showB) { C.showB = showB; C.picA.style.visibility = showB ? 'hidden' : ''; C.picB.style.visibility = showB ? '' : 'hidden'; }
     const c = Math.cos(d * DEG);
     C.frontDim.style.opacity = (0.36 * (1 - Math.abs(c))).toFixed(3);
@@ -395,184 +396,78 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
   }
 
   // ------------------------------------------------------------------------------------------------ desktop: layout
-  // H[k]: the hand-over from beat k to k+1: where each print stands when its stage is pinned (screen px), each beat's
-  // copy (relative to its stage), the scroll range, and the path solved to keep clear of the copy
-  let H = [];
+  // H[i]: the hand-over from one beat to the next: where each print stands when its stage is pinned (screen px), the
+  // scroll range. PG[j]: beat j's stage: the scroll range it is pinned in, and how far it may be off its pinned place
+  // with its print still held inside it (the stage clips what is outside it)
+  let H = [], PG = [], fxAll = [];
   function deskLayout() {
     H = [];
-    const fx = beats.map(beatOf);
-    // (measured where they rest: no shift, no hold)
-    fx.forEach((f) => { if (f.shift) { f.plate.style.transform = ''; f.shift = ''; } });
-    const geo = fx.map((f) => {
+    const fx = fxAll;
+    // (the sets and stages are measured, which a print's hold does not move: nothing is written before the reads, so
+    // measuring costs no extra layout of the page)
+    PG = fx.map((f) => {
       const st = f.b.stage, sr = st.getBoundingClientRect(), pr = f.b.set.getBoundingClientRect();
-      const copy = f.copyEls.map(inkRect).filter((r) => r.right > r.left && r.bottom > r.top)
-        .map((r) => ({ l: r.left, r: r.right, t: r.top - sr.top, b: r.bottom - sr.top }));
       const cs = getComputedStyle(f.plate.querySelector('.print') || f.plate);
       const vs = getComputedStyle(f.plate.querySelector('video') || f.plate);
       const sh = getComputedStyle(f.b.set).getPropertyValue('--sh').trim() || '96, 76, 56';
-      return { P: { x: pr.left, y: pr.top - sr.top, w: pr.width, h: pr.height }, copy, stageH: st.offsetHeight,
-        look: { pad: parseFloat(cs.paddingTop) || 4, rOut: cs.borderTopLeftRadius, rIn: vs.borderTopLeftRadius }, sh: sh.split(',').map(Number) };
+      const stageH = st.offsetHeight, P = { x: pr.left, y: pr.top - sr.top, w: pr.width, h: pr.height };
+      return { P, stageH, look: { pad: parseFloat(cs.paddingTop) || 4, rOut: cs.borderTopLeftRadius, rIn: vs.borderTopLeftRadius },
+        sh: sh.split(',').map(Number), pin0: f.b.top, pin1: f.b.top + f.b.height - stageH, m0: P.y, m1: stageH - P.y - P.h };
     });
     for (let k = 0; k < fx.length - 1; k++) {
-      const a = fx[k], b = fx[k + 1], ga = geo[k], gb = geo[k + 1];
-      const y0 = a.b.top + a.b.height - ga.stageH, y1 = b.b.top, D = y1 - y0;
+      const a = fx[k], b = fx[k + 1], ga = PG[k], gb = PG[k + 1];
+      const y0 = ga.pin1, y1 = gb.pin0, D = y1 - y0;
       if (!(D > 50)) continue;
-      const h = { k, a, b, ga, gb, y0, y1, D, dir: Math.sign(gb.P.x - ga.P.x) || -1 };
-      h.path = solve(h);
-      H.push(h);
+      H.push({ i: H.length, k, a, b, ga, gb, y0, y1, D, dir: Math.sign(gb.P.x - ga.P.x) || -1,
+        reach: clamp(Math.abs((gb.P.x + gb.P.w / 2) - (ga.P.x + ga.P.w / 2)) / 600) });
     }
-    const g0 = geo[1] || geo[0];
+    const g0 = PG[1] || PG[0];
     if (g0) buildCard(g0.P.w, g0.P.h, g0.look);
   }
-  // The path, solved once per layout on a grid of the flight (0..S1, NS steps). The leaving beat's copy goes up through
-  // one column and the arriving beat's comes up through the other, so for a stretch both columns are beside the card at
-  // once and it must pass between them, in the gutter, which is narrower than a print (1440 x 900: 283 px for 334). So:
-  //   1. at each step, the gutter between the copy lines level with the card's outline on the screen (20 px clear of
-  //      every line);
-  //   2. where the gutter is narrower than the card, the card turns side-on just enough to fit it, for as long as it must
-  //      (a: it banks, rotateY; b: its turn over passes edge-on there, 270 deg, slowly);
-  //   3. its x: an eased curve from one print's place to the other's, clamped into the corridor and smoothed inside it.
-  // The bank, the sway and the lift are on the same clock, so the card moves as one thing; scrolling back is the same.
-  const NS = 200, M = 20;
-  const liftAt = (s) => smooth(clamp(s / 0.13)) * smooth(clamp((S1 - s) / 0.12));
-  // the card's outline on the screen at a pose: its corners through the layer's perspective (css/fx-beats.css, 1700 px
-  // about the screen's middle). A banked card's near edge stands taller than the card (at 55 deg, 9 % taller), so the
-  // corridor is found with this, not with the card's flat size. (The transform is drawDesk's: rotateZ, rotateY, scale.)
-  const PERSP = 1700;
-  function outline(cx, cy, w, hgt, sc, ry, rz) {
-    const ox = vw / 2, oy = vh / 2, cr = Math.cos(ry * DEG), sr = Math.sin(ry * DEG), cz = Math.cos(rz * DEG), sz = Math.sin(rz * DEG);
-    let l = 1e9, r = -1e9, t = 1e9, b = -1e9;
-    for (let c = 0; c < 4; c++) {
-      const px = (c & 1 ? 0.5 : -0.5) * w * sc, py = (c & 2 ? 0.5 : -0.5) * hgt * sc;
-      const x1 = px * cr, z1 = -px * sr, x2 = x1 * cz - py * sz, y2 = x1 * sz + py * cz, k = PERSP / (PERSP - z1);
-      const X = ox + (cx + x2 - ox) * k, Y = oy + (cy + y2 - oy) * k;
-      if (X < l) l = X; if (X > r) r = X; if (Y < t) t = Y; if (Y > b) b = Y;
-    }
-    return { l, r, t, b };
-  }
-  function solve(h) {
-    const A = h.ga.P, B = h.gb.P, W = Math.max(A.w, B.w), Hc = Math.max(A.h, B.h);
-    const xA = A.x + A.w / 2, xB = B.x + B.w / 2, yA = A.y + A.h / 2, yB = B.y + B.h / 2, dir = h.dir;
-    const mid = vw / 2, N1 = NS + 1;
-    const S = new Float32Array(N1), Ls = new Float32Array(N1), sc = new Float32Array(N1);
-    const sA = 0.05, uOf = (s) => clamp((s - sA) / (S1 - 0.02 - sA));
-    for (let i = 0; i <= NS; i++) { S[i] = (i / NS) * S1; Ls[i] = liftAt(S[i]); sc[i] = 1 + LIFT.scale * Ls[i]; }
-    const x = new Float32Array(N1), ry = new Float32Array(N1), wf = new Float32Array(N1).fill(1);
-    const lo = new Float32Array(N1), hi = new Float32Array(N1), need = new Float32Array(N1);
-    const cLo = new Float32Array(N1), cHi = new Float32Array(N1);
-    for (let i = 0; i <= NS; i++) x[i] = lerp(xA, xB, smoother(uOf(S[i])));
-    // the pose at step i as poseAt() draws it (its height follows its x; its sway eases off as it banks)
-    const outlineAt = (i, cx = x[i]) => {
-      const g = clamp((cx - xA) / ((xB - xA) || 1)), cy = lerp(yA, yB, g) - LIFT.y * Ls[i];
-      const rz = -dir * 2.2 * Math.sin(Math.PI * uOf(S[i])) * (1 - 0.6 * (1 - wf[i]));
-      return outline(cx, cy, W, Hc, sc[i], ry[i], rz);
-    };
-    const lines = [[h.ga.copy, -1], [h.gb.copy, 1]];
-    const offOf = (side, s) => (side < 0 ? -s * h.D : (1 - s) * h.D);
-    let n0 = -1, n1 = -1, wmin = 1;
-    // (solved again with the last pass's pose until it settles: how far it must bank depends on the corridor, and the
-    // corridor on how tall its banked outline stands)
-    for (let pass = 0; pass < 4; pass++) {
-      // 1. at each step, the gutter between the copy lines level with the card's outline (M px clear of every line)
-      for (let i = 0; i <= NS; i++) {
-        const e = outlineAt(i);
-        let l = -1e6, r = 1e6;
-        lines.forEach(([cs, side]) => { const off = offOf(side, S[i]); cs.forEach((c) => {
-          if (c.b + off + M <= e.t || c.t + off - M >= e.b) return;
-          if ((c.l + c.r) / 2 < mid) l = Math.max(l, c.r + M); else r = Math.min(r, c.l - M);
-        }); });
-        lo[i] = l; hi[i] = r;
-      }
-      // 2. the narrowing it needs, step by step, and the stretch where it needs any
-      n0 = -1; n1 = -1; wmin = 1;
-      for (let i = 0; i <= NS; i++) {
-        need[i] = lo[i] > -1e5 && hi[i] < 1e5 ? clamp((hi[i] - lo[i]) / (W * sc[i]), 0.02, 1) : 1;
-        if (need[i] < 0.999) { if (n0 < 0) n0 = i; n1 = i; wmin = Math.min(wmin, need[i]); }
-      }
-      const RAMP = Math.round(0.07 * NS / S1);
-      const plate = (i) => (n0 < 0 ? 0 : i < n0 ? smooth(clamp(1 - (n0 - i) / RAMP)) : i > n1 ? smooth(clamp(1 - (i - n1) / RAMP)) : 1);
-      if (MODE === 'a') {
-        const phiN = Math.acos(clamp(wmin * 0.97, 0.05, 1)) / DEG;
-        for (let i = 0; i <= NS; i++) {
-          const base = 9 * Math.sin(Math.PI * uOf(S[i]));
-          const deg = Math.max(base, phiN * plate(i));
-          ry[i] = dir * deg; wf[i] = Math.cos(deg * DEG);
-        }
-      } else {
-        // b: the turn, keyed: face up at the start; face down (its back to you, full width) early, while there is room
-        // beside it; edge-on (270) through the narrow stretch, slowly; face up (360) a little before it lands
-        const d = n0 < 0 ? 0 : 0.92 * Math.asin(clamp(wmin, 0, 1)) / DEG;
-        let K;
-        if (n0 < 0) K = [[0.05, 0], [0.4, 180], [0.78, 360]];
-        else {
-          const a0 = S[n0], a1 = S[n1], back = clamp(a0 - 0.2, 0.2, a0 - 0.08), end = Math.min(S1 - 0.04, a1 + 0.2);
-          K = [[Math.min(0.05, back - 0.12), 0], [back, 180], [a0, 270 - d], [a1, 270 + d], [end, 360]];
-        }
-        for (let i = 0; i <= NS; i++) {
-          const deg = keyed(K, S[i]);
-          ry[i] = dir * deg; wf[i] = Math.max(0.03, Math.abs(Math.cos(deg * DEG)));
-        }
-      }
-      // 3. x: eased, clamped into the corridor, smoothed inside it (the ends fixed: it leaves and lands at rest). The
-      // card's two sides are taken from its outline at this bank (the near side reaches further than the far side).
-      for (let i = 0; i <= NS; i++) {
-        const e = outlineAt(i);
-        cLo[i] = lo[i] + (x[i] - e.l) + 3; cHi[i] = hi[i] - (e.r - x[i]) - 3;
-        if (cLo[i] > cHi[i]) cLo[i] = cHi[i] = (lo[i] + hi[i]) / 2 + ((x[i] - e.l) - (e.r - x[i])) / 2;   // (no room: the gutter's middle)
-      }
-      for (let i = 0; i <= NS; i++) x[i] = lerp(xA, xB, smoother(uOf(S[i])));
-      const fit = () => { for (let i = 1; i < NS; i++) x[i] = clamp(x[i], cLo[i], cHi[i]); x[0] = xA; x[NS] = xB; };
-      fit();
-      for (let it = 0; it < 220; it++) {
-        for (let i = 1; i < NS; i++) x[i] = (x[i - 1] + 2 * x[i] + x[i + 1]) / 4;
-        fit();
-      }
-      // (never back the way it came, where the corridor allows: b's width changes as it turns, so its corridor may)
-      for (let i = 1; i < NS; i++) if ((x[i] - x[i - 1]) * dir < 0) x[i] = clamp(x[i - 1], cLo[i], cHi[i]);
-    }
-    // the overlap left: the card's outline as drawn against every copy line (px of width, summed over the steps; 0 when
-    // the card clears every line)
-    let over = 0;
-    for (let i = 1; i < NS; i++) {
-      const e = outlineAt(i);
-      lines.forEach(([cs, side]) => { const off = offOf(side, S[i]); cs.forEach((c) => {
-        if (c.b + off <= e.t || c.t + off >= e.b) return;
-        const ox = Math.min(e.r, c.r) - Math.max(e.l, c.l); if (ox > 0) over += ox;
-      }); });
-    }
-    return { S, x, ry, wf, sc, sA, over: Math.round(over), turn: Math.round(Math.acos(clamp(wmin, 0, 1)) / DEG), narrow: n0 < 0 ? null : [+S[n0].toFixed(3), +S[n1].toFixed(3)] };
-  }
-  // a keyed curve (s, value): a monotone cubic through the keys (it never overshoots one), at rest at the first and
-  // the last
-  function keyed(K, s) {
-    const n = K.length;
-    if (s <= K[0][0]) return K[0][1];
-    if (s >= K[n - 1][0]) return K[n - 1][1];
-    const dl = [], m = [];
-    for (let i = 0; i < n - 1; i++) dl[i] = (K[i + 1][1] - K[i][1]) / Math.max(1e-6, K[i + 1][0] - K[i][0]);
-    for (let i = 0; i < n; i++) {
-      if (i === 0 || i === n - 1) { m[i] = 0; continue; }
-      if (dl[i - 1] * dl[i] <= 0) { m[i] = 0; continue; }
-      const w1 = 2 * (K[i + 1][0] - K[i][0]) + (K[i][0] - K[i - 1][0]), w2 = (K[i + 1][0] - K[i][0]) + 2 * (K[i][0] - K[i - 1][0]);
-      m[i] = (w1 + w2) / (w1 / dl[i - 1] + w2 / dl[i]);
-    }
-    let i = 1; while (s > K[i][0]) i++;
-    const [s0, v0] = K[i - 1], [s1, v1] = K[i], h = Math.max(1e-6, s1 - s0), t = (s - s0) / h, t2 = t * t, t3 = t2 * t;
-    return (2 * t3 - 3 * t2 + 1) * v0 + (t3 - 2 * t2 + t) * h * m[i - 1] + (-2 * t3 + 3 * t2) * v1 + (t3 - t2) * h * m[i];
-  }
-  function poseAt(h, s) {
-    const P = h.path, A = h.ga.P, B = h.gb.P;
-    const f = clamp(s / S1) * NS, i = Math.min(NS - 1, Math.floor(f)), t = f - i;
-    const cx = lerp(P.x[i], P.x[i + 1], t), ry = lerp(P.ry[i], P.ry[i + 1], t), wf = lerp(P.wf[i], P.wf[i + 1], t);
-    const L = liftAt(s), g = clamp((cx - (A.x + A.w / 2)) / ((B.x + B.w / 2) - (A.x + A.w / 2) || 1));
-    const cy = lerp(A.y + A.h / 2, B.y + B.h / 2, g) - LIFT.y * L;
-    const u = clamp((s - P.sA) / (S1 - 0.02 - P.sA));
-    const rz = -h.dir * 2.2 * Math.sin(Math.PI * u) * (1 - 0.6 * (1 - wf));
-    return { u, g, L, cx, cy, w: lerp(A.w, B.w, g), h: lerp(A.h, B.h, g), sc: 1 + LIFT.scale * L, ry, rz, wf };
+  // the story's clock at a scroll: i + s in hand-over i (s 0..1), the whole number i while a beat's stage is pinned
+  function storyAt(y) {
+    for (let i = 0; i < H.length; i++) { const q = H[i]; if (y <= q.y0) return i; if (y < q.y1) return i + (y - q.y0) / q.D; }
+    return H.length;
   }
 
+  // ------------------------------------------------------------------------------------------------ desktop: the flight
+  // One move across, s SA..SE: eased in and out (smootherstep: one hump of speed, no stop on the way). It lifts off the
+  // paper as it starts and is set down as it ends; with its speed it banks into the move, sways a little and tucks back
+  // a little (smaller), so at its fastest, where it passes behind the copy (the copy stays on top), it is furthest from
+  // the page. From SE to S1 it stands where the next print stands, exactly as that print, so the switch to the print is
+  // never seen, however fast the card's clock goes; from 0 to SA it is the print it leaves, the same way (a card's clock
+  // moves at most STEP_MAX a frame, less than either rest).
+  const SA = 0.1, SE = S1 - 0.1;
+  const BANK = 24, SWAY = 2.2, TUCK = 0.08;
+  function poseAt(h, s) {
+    const A = h.ga.P, B = h.gb.P, u = clamp((s - SA) / (SE - SA)), e = smoother(u);
+    const v = 16 * u * u * (1 - u) * (1 - u);                             // its speed, 0..1..0
+    const L = smooth(clamp(u / 0.2)) * smooth(clamp((1 - u) / 0.2));     // off the paper
+    const ry = MODE === 'b' ? h.dir * 360 * inOut3(clamp((u - 0.05) / 0.85)) : h.dir * BANK * h.reach * v;
+    return { u, e, L,
+      cx: lerp(A.x + A.w / 2, B.x + B.w / 2, e), cy: lerp(A.y + A.h / 2, B.y + B.h / 2, e) - LIFT.y * L,
+      sc: (1 + LIFT.scale * L) * (1 - TUCK * h.reach * v), ry, rz: -h.dir * SWAY * h.reach * v,
+      wf: Math.max(0.03, Math.abs(Math.cos(ry * DEG))) };
+  }
+
+  // ------------------------------------------------------------------------------------------------ the card's clock
+  // The card has its own clock. It follows the scroll's, but at most RATE a second (faster when it is far behind: a
+  // fifth of the gap a frame) and never more than STEP_MAX at once, however long a frame was or however often it asks:
+  // a long frame, a fling or a trackpad's burst never makes it skip part of a flight. It catches up over the next
+  // frames (rAF drives it while it lags), and it lands, the real print is shown, only once its own clock has got there.
+  const RATE = 3.2, STEP_MAX = 0.1;
+  let fT = -1;
+  function follow(cur, to) {
+    const now = performance.now(), dt = fT < 0 ? 1 : Math.min(1, (now - fT) / 1000), gap = Math.abs(to - cur);
+    fT = now;
+    const can = Math.min(STEP_MAX, Math.max(RATE, 12 * gap) * dt);
+    return clamp(to, cur - can, cur + can);
+  }
+  let chasing = false;
+  function chase() { if (chasing) return; chasing = true; requestAnimationFrame(() => { chasing = false; update(true); }); }
+
   // ------------------------------------------------------------------------------------------------ desktop: a frame
-  let curH = null, phase = '', lastS = 0, prevY = null;
+  let curH = null, phase = '', Gc = null, onPrint = null, live = '';
   const setShift = (f, v) => { if (f.shift !== v) { f.shift = v; f.plate.style.transform = v; } };
   // (a print under the card: not drawn; its beat is told: .fxb-moving on the section, and the 'fxbeats:card' event)
   const setHidden = (f, on) => {
@@ -580,7 +475,9 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
     f.hidden = on; f.plate.classList.toggle('fxb-gone', on); f.b.el.classList.toggle('fxb-moving', on);
     document.dispatchEvent(new CustomEvent('fxbeats:card', { detail: cardOf(f.id) }));
   };
-  // (the print the card will land on: its video out of the layout while it flies, so fx-depth's depth on it starts at 0)
+  // (a print the card did not take off from: its video out of the layout while the card stands for it, so fx-depth's
+  // depth on it is at 0 when it is shown again, as the card's picture of it is. The one it took off from keeps its depth,
+  // as the card's picture of it has.)
   const setDark = (f, on) => {
     if (f.dark === on || !f.video) return;
     f.dark = on;
@@ -596,70 +493,79 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
     }
   }
   function deskFrame(y) {
-    // the hand-over this scroll is in (at most one)
-    let h = null, s = 0;
-    for (const q of H) { const t = (y - q.y0) / q.D; if (t > 0 && t < 1) { h = q; s = t; break; } }
-    const was = curH, wasPhase = phase;
-    // whatever is not this hand-over's: as the page has it
-    for (const q of H) if (q !== h) [q.a, q.b].forEach((f) => { if (!h || (f !== h.a && f !== h.b)) { setHidden(f, false); setDark(f, false); setShift(f, ''); } });
-    if (!h) {
-      if (curH) { curH = null; phase = ''; layer.style.visibility = 'hidden'; }
-      stats.phase = ''; stats.h = -1;
-      return;
+    if (!H.length) return;
+    const G = storyAt(y);
+    // (only a jump the page did not scroll through, a load or a resize, puts it there at once: a fling or a long frame
+    // can move the page two beats in a frame, and the card still goes through them)
+    Gc = Gc === null || Math.abs(G - Gc) > 2.5 ? G : follow(Gc, G);
+    if (Gc !== G) chase();
+    const i = Math.min(H.length - 1, Math.floor(Gc)), s = Gc - i, h = H[i];
+    const flying = s > 0 && s < S1;
+    // not flying: the print the card's clock is on (its stage pinned, or not yet, or no longer: then it is held where
+    // its stage pins, if it can be held inside its stage; if not, the card stands for it there, at rest)
+    const R = flying ? null : s >= S1 ? h.b : h.a;
+    let hold = '', card = flying;
+    // (the card's clock caught up and on a whole beat: the print is simply where the page has it, pinned or not, as
+    // before the first hand-over and after the last)
+    const settled = Gc === G && (s === 0 || s >= 1);
+    if (R && !settled) {
+      const g = PG[R.j], off = y < g.pin0 ? g.pin0 - y : y > g.pin1 ? g.pin1 - y : 0;
+      if (off <= g.m0 + 0.5 && -off <= g.m1 + 0.5) hold = Math.abs(off) > 0.01 ? `translate3d(0, ${(-off).toFixed(2)}px, 0)` : '';
+      else card = true;
     }
-    curH = h; stats.h = h.k; stats.s = s; stats.phase = s < S1 ? 'fly' : 'landed';
-    if (s < S1) {
-      phase = 'fly';
+    for (const f of fxAll) if (f !== h.a && f !== h.b) { setHidden(f, false); setDark(f, false); setShift(f, ''); }
+    stats.G = G; stats.Gc = Gc; stats.h = i; stats.s = s;
+    if (card) {
       host(h);
-      if (was !== h || wasPhase !== 'fly') {
-        // the card takes over: from the print it leaves (live: as it is drawn now) and the one it goes to
-        const fromA = was === h ? wasPhase !== 'b' : lastS < 0.5 && prevY !== null && prevY <= h.y0 + 2;
-        const fromB = was === h ? wasPhase === 'b' : prevY !== null && prevY >= h.y0 + S1 * h.D - 2 && prevY < h.y1 + h.D;
-        takeFaces(h.a, h.b, fromA && !fromB, fromB);
+      if (curH !== h || phase !== 'fly') {
+        // the card takes over: from the print it leaves (live: as it is drawn now) and the print it goes to
+        live = onPrint === h.a ? 'a' : onPrint === h.b ? 'b' : '';
+        takeFaces(h.a, h.b, live === 'a', live === 'b');
         layer.style.visibility = 'visible';
         C.th = null; C.rest = null; C.showB = null;
       }
+      curH = h; phase = 'fly'; onPrint = null; stats.phase = flying ? 'fly' : 'rest';
       setHidden(h.a, true); setHidden(h.b, true);
-      setDark(h.a, false); setDark(h.b, true);
+      setDark(h.a, live !== 'a'); setDark(h.b, live !== 'b');
       setShift(h.a, ''); setShift(h.b, '');
-      drawDesk(h, s);
+      drawDesk(h, flying ? s : s >= S1 ? SE : 0);
     } else {
-      // landed: the real print, held where the card landed until its stage pins
-      phase = 'b';
-      layer.style.visibility = 'hidden';
-      setHidden(h.a, false); setDark(h.a, false); setShift(h.a, '');
-      setHidden(h.b, false); setDark(h.b, false);
-      setShift(h.b, `translate3d(0, ${(-(1 - s) * h.D).toFixed(2)}px, 0)`);
+      // on a print: the real print (held where its stage pins while its stage is not there)
+      if (phase === 'fly') layer.style.visibility = 'hidden';
+      curH = h; phase = 'on'; onPrint = R; stats.phase = 'on';
+      const O = R === h.a ? h.b : h.a;
+      setHidden(O, false); setDark(O, false); setShift(O, '');
+      setHidden(R, false); setDark(R, false); setShift(R, hold);
     }
-    lastS = s;
   }
   let lastPose = '';
   function drawDesk(h, s) {
     const q = poseAt(h, s);
-    const x = q.cx - C.W / 2, y = q.cy - C.H / 2;
+    // (at rest it stands on whole device pixels, as the print is drawn: a fraction of a pixel softens the picture)
+    const dp = devicePixelRatio || 1, snap = (v) => (q.u <= 0 || q.u >= 1 ? Math.round(v * dp) / dp : v);
+    const x = snap(q.cx - C.W / 2), y = snap(q.cy - C.H / 2);
     const tf = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotateZ(${q.rz.toFixed(3)}deg) rotateY(${q.ry.toFixed(3)}deg) scale(${q.sc.toFixed(4)})`;
     if (tf !== lastPose) { lastPose = tf; cardEl.style.transform = tf; }
     // its shadows: on the paper as it stands (the print's own), lifted behind it as it flies
     const L = q.L;
     shade.style.transform = `translate3d(${x.toFixed(2)}px, ${(y + LIFT.y * L).toFixed(2)}px, 0) scaleX(${q.wf.toFixed(3)})`;
     shade.style.opacity = (1 - smooth(clamp(L * 1.6))).toFixed(3);
-    lift.style.transform = `translate3d(${(x + 26 * L).toFixed(2)}px, ${(y + LIFT.y * L + 34 * L).toFixed(2)}px, 0) rotateZ(${q.rz.toFixed(3)}deg) scale(${(q.wf * (1 + 0.03 * L)).toFixed(4)}, ${(1 + 0.03 * L).toFixed(4)})`;
+    lift.style.transform = `translate3d(${(x + 26 * L).toFixed(2)}px, ${(y + LIFT.y * L + 34 * L).toFixed(2)}px, 0) rotateZ(${q.rz.toFixed(3)}deg) scale(${(q.wf * q.sc * (1 + 0.03 * L)).toFixed(4)}, ${(q.sc * (1 + 0.03 * L)).toFixed(4)})`;
     lift.style.opacity = (0.95 * smooth(clamp(L * 1.3))).toFixed(3);
     // the shadows' colour: from the leaving room's to the arriving one's
-    const sh = h.ga.sh.map((v, i) => Math.round(lerp(v, h.gb.sh[i], q.g)));
-    const shs = sh.join(', ');
+    const shs = h.ga.sh.map((v, i) => Math.round(lerp(v, h.gb.sh[i], q.e))).join(', ');
     if (layer._sh !== shs) { layer._sh = shs; layer.style.setProperty('--sh', shs); }
-    if (C.kind === 'a') setBoard(clamp((s - 0.1) / (S1 - 0.18 - 0.1)));
+    if (C.kind === 'a') setBoard(clamp((q.u - 0.1) / 0.7));
     else setTurn(q.ry);
   }
 
   // ------------------------------------------------------------------------------------------------ phones: the flow
   // per print (02..06): u from its place on the screen: 0 as its top comes up past the screen's foot, 1 as its middle
   // reaches 58% of the screen (it has landed)
-  let flowCur = null;
+  let flowCur = null, uc = 0;
   function flowLayout() {
-    const f0 = beats.map(beatOf);
-    f0.forEach((f) => { if (f.shift) { f.plate.style.transform = ''; f.shift = ''; } });
+    const f0 = fxAll;
+    f0.forEach((f) => { f.sh = getComputedStyle(f.b.set).getPropertyValue('--sh').trim(); });
     const p = f0[1] || f0[0];
     if (!p) return;
     const pr = p.b.set.getBoundingClientRect();
@@ -668,18 +574,25 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
     buildCard(pr.width, pr.height, { pad: parseFloat(cs.paddingTop) || 3, rOut: cs.borderTopLeftRadius, rIn: vs.borderTopLeftRadius });
   }
   function flowFrame(y) {
-    const fx = beats.map(beatOf);
+    const fx = fxAll;
     let best = null;
     for (let k = 1; k < fx.length; k++) {
       const f = fx[k], b = f.b, top = b.setTop - y, Hh = b.H;
-      const u = (vh - top) / (vh * 0.42 + Hh / 2);
-      f.u = u;
-      if (u > 0 && u < 1 && (!best || Math.abs(top + Hh / 2 - vh / 2) < Math.abs(best.b.setTop - y + best.b.H / 2 - vh / 2))) best = f;
+      f.u = (vh - top) / (vh * 0.42 + Hh / 2);
+      if (f.u > 0 && f.u < 1 && (!best || Math.abs(top + Hh / 2 - vh / 2) < Math.abs(best.b.setTop - y + best.b.H / 2 - vh / 2))) best = f;
+    }
+    // (the card stays on its print until its own clock is through, whatever the scroll did meanwhile; but if the next
+    // print comes up meanwhile, the card goes to it at once, so it is never seen as itself first: the print the card
+    // leaves is above the screen by then, or nearly)
+    if (flowCur && uc > 0 && uc < 1 && Math.abs(flowCur.u - uc) < 1.5 && (!best || best === flowCur)) best = flowCur;
+    else if (flowCur && best && best !== flowCur && uc > 0 && uc < 1) {
+      log('drops', [+uc.toFixed(3), Math.round(flowCur.b.setTop - y + flowCur.b.H)]);   // (tests: its clock, px of it still on screen)
     }
     fx.forEach((f) => { if (f !== best) { setHidden(f, false); setDark(f, false); } });
+    const done = () => fx.forEach((f) => { f._lastU = f.u; });
     if (!best) {
       if (flowCur) { flowCur = null; layer.style.visibility = 'hidden'; }
-      stats.phase = ''; return;
+      stats.phase = ''; done(); return;
     }
     const k = fx.indexOf(best), prev = fx[k - 1];
     if (flowCur !== best) {
@@ -687,27 +600,40 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
       flowCur = best;
       if (layer.parentElement !== best.b.set) { layer.className = 'fxb fxb-flow'; best.plate.after(layer); }
       curH = { a: prev, b: best };
-      takeFaces(prev, best, false, wasU >= 1);
+      // (from below: from the start of its clock; from where it had landed: from the end, live)
+      live = wasU >= 1 ? 'b' : '';
+      uc = wasU >= 1 ? 1 : wasU <= 0 ? 0 : clamp(best.u); fT = -1;
+      takeFaces(prev, best, false, live === 'b');
       layer.style.visibility = 'visible';
       C.th = null; C.rest = null; C.showB = null;
-      layer.style.setProperty('--sh', getComputedStyle(best.b.set).getPropertyValue('--sh').trim());
+      layer.style.setProperty('--sh', best.sh || '96, 76, 56');
     }
-    best._lastU = best.u;
-    stats.phase = 'flow'; stats.s = best.u; stats.h = k;
-    setHidden(best, true); setDark(best, true);
-    const u = clamp(best.u), L = 1 - smooth(clamp((u - 0.15) / 0.85));
+    const to = clamp(best.u);
+    uc = follow(uc, to);
+    if (uc !== to) chase();
+    done();
+    stats.phase = 'flow'; stats.s = uc; stats.u = best.u; stats.h = k;
+    if (uc >= 1 || uc <= 0) {
+      // landed (or gone below the screen): the print itself
+      layer.style.visibility = 'hidden'; flowCur = null;
+      setHidden(best, false); setDark(best, false);
+      stats.phase = uc >= 1 ? 'on' : '';
+      return;
+    }
+    layer.style.visibility = 'visible';
+    setHidden(best, true); setDark(best, live !== 'b');
+    // (it comes up showing the film you left, long enough to be seen as that card, then is rebuilt or turns over; from
+    // 0.85 it stands as the print itself, and lands at 1, where the beat's own film starts)
+    const u = uc, L = 1 - smooth(clamp((u - 0.15) / 0.7));
     const sc = 1 + 0.03 * L, rz = -1.4 * L;
-    let ry = 0;
-    // (it comes up showing the film you left, long enough to be seen as that card, then is rebuilt or turns over before
-    // it lands; the beat's own film starts once it has landed)
-    if (C.kind === 'b') ry = 360 * inOut3(clamp((u - 0.3) / 0.62));
+    const ry = C.kind === 'b' ? 360 * inOut3(clamp((u - 0.28) / 0.54)) : 0;
     cardEl.style.transform = `translate3d(0, ${(-10 * L).toFixed(2)}px, 0) rotateZ(${rz.toFixed(3)}deg) rotateY(${ry.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
     const wf = C.kind === 'b' ? Math.max(0.03, Math.abs(Math.cos(ry * DEG))) : 1;
     shade.style.transform = `scaleX(${wf.toFixed(3)})`;
     shade.style.opacity = (1 - smooth(clamp(L * 1.6))).toFixed(3);
     lift.style.transform = `translate3d(${(16 * L).toFixed(2)}px, ${(14 * L).toFixed(2)}px, 0) rotateZ(${rz.toFixed(3)}deg) scale(${wf.toFixed(3)}, 1)`;
     lift.style.opacity = (0.9 * smooth(clamp(L * 1.3))).toFixed(3);
-    if (C.kind === 'a') setBoard(clamp((u - 0.32) / 0.6));
+    if (C.kind === 'a') setBoard(clamp((u - 0.3) / 0.52));
     else setTurn(ry);
   }
 
@@ -723,6 +649,7 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
     let key;
     if (C.kind === 'a') key = `a${C.rest}|${C.flaps.map((x) => (x.th < 45 ? 0 : x.th < 135 ? 1 : 2)).join('')}|${faceKey}`;
     else key = `b${C.showB ? 1 : 0}|${Math.round(((Math.abs(stats.turn || 0)) % 360) / 90)}|${faceKey}`;
+    if (C.todo > 0) paintLater(99);
     if (key !== echoKey) {
       echoKey = key;
       const g = echoC.getContext('2d'), W = echoC.width, Hh = echoC.height;
@@ -749,21 +676,32 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
     dirty = false;
     if (!laid) layout();
     if (flow) flowFrame(y); else deskFrame(y);
-    if (C?.todo > 0) { paintRows(3); if (C.todo > 0) requestAnimationFrame(() => paintRows(C?.todo || 0)); }
-    prevY = lastY = y;
+    lastY = y;
     const ms = performance.now() - t0;
     stats.frames++; stats.ms += ms; if (ms > stats.msMax) stats.msMax = ms;
+    // (tests: set window.__fxbTrace = [] to have every update recorded: time, scroll, the scroll's clock, the card's)
+    if (window.__fxbTrace) window.__fxbTrace.push([+t0.toFixed(1), Math.round(y), +(flow ? stats.u ?? 0 : stats.G ?? 0).toFixed(4), +(flow ? uc : Gc ?? 0).toFixed(4), stats.phase, stats.h, +ms.toFixed(2)]);
   }
   function layout() {
+    const t0 = performance.now();
+    const wasFlow = flow, nH = H.length, card0 = C;
     flow = flowQ.matches; vw = innerWidth; vh = innerHeight;
     laid = true;
-    // (re-laid: every print as the page has it, then measured)
-    beats.forEach((b) => { const f = beatOf(b); setHidden(f, false); setDark(f, false); setShift(f, ''); });
-    curH = null; flowCur = null; phase = ''; layer.style.visibility = 'hidden';
+    fxAll = beats.map(beatOf); fxAll.forEach((f, j) => { f.j = j; });
     R.classList.toggle('fxb-flowing', flow);
     if (flow) { H = []; flowLayout(); } else deskLayout();
+    if (flow !== wasFlow || C !== card0 || (!flow && H.length !== nH)) {
+      // (a new card, or a new order of things: from the page as it is)
+      fxAll.forEach((f) => { setHidden(f, false); setDark(f, false); setShift(f, ''); });
+      curH = null; flowCur = null; phase = ''; layer.style.visibility = 'hidden';
+      Gc = null; onPrint = null; live = ''; uc = 0; fT = -1;
+    } else if (curH && !flow) {
+      // (re-measured as the page loads: the same card in the same hand-over, on the same clock)
+      curH = H.find((h) => h.k === curH.k) || null;
+    }
     prepaintBacks();
     dirty = true;
+    stats.layoutMs = Math.max(stats.layoutMs || 0, +(performance.now() - t0).toFixed(1)); stats.layouts = (stats.layouts || 0) + 1;
   }
   // the card on screen for a beat (for other effects that follow a beat's print, e.g. an echo behind it):
   //   { beat: 'clarity', state: 'settled' | 'moving', el, video, picture }
