@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>The Vault · The VIBEZ Token</title>
-<meta name="description" content="The VIBEZ Token’s papers in one place: the whitepaper, tokenomics, litepaper, smart-contract audit, token terms and risk disclosure, roadmap and press kit. Read them here or download the PDFs.">
+<meta name="description" content="The VIBEZ Token’s papers in one place: the whitepaper, tokenomics, litepaper, smart-contract audit, token terms and risk disclosure, roadmap and press kit. Read them here as live documents: real text, and figures that build as you read and answer when you point at them.">
 <meta name="theme-color" content="#C77E69">
 <link rel="icon" href="../assets/brand/pin-teal.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/RedHatDisplay-VF.ttf" as="font" type="font/ttf" crossorigin>
@@ -952,13 +952,12 @@ body.vt-body {
     var(--d) var(--d) 0 var(--e2), calc(var(--d) + .6px) calc(var(--d) + .6px) 0 rgba(var(--sh), .35);
 }
 .vt-p2, .vt-front { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 3px; }
-.vt-p2 { object-fit: cover; filter: brightness(.97); }
+.vt-p2 { filter: brightness(.97); }
 .vt-front {
   display: block; overflow: hidden; transform-origin: 0 50%; backface-visibility: hidden;
   transition: transform .8s var(--land), box-shadow .8s var(--ease-out);
   box-shadow: 0 0 0 .5px rgba(var(--sh), .18);
 }
-.vt-p1 { display: block; width: 100%; height: 100%; object-fit: cover; }
 
 .vt-sheen {
   position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; opacity: .55;
@@ -1046,11 +1045,8 @@ body.vt-body {
 .vt-read::after { content: '→'; margin-left: 8px; transition: transform .5s var(--ease-out); }
 .vt-read:hover, .vt-doc.is-hover .vt-read { transform: translateY(-2px); box-shadow: 0 10px 18px -8px rgba(var(--sh), .7); }
 .vt-read:hover::after, .vt-doc.is-hover .vt-read::after { transform: translateX(3px); }
-.vt-get { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; font: 500 14px/1 var(--text); color: var(--ink-2); text-decoration: none; }
-.vt-get .z { font: 400 12px/1 var(--mono); opacity: .8; }
-.vt-get svg { width: 10px; height: 12px; transition: transform .5s var(--land); }
-.vt-get:hover svg { transform: translateY(2px); }
-.vt-get:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+
+.vt-live { font: 400 12px/1.4 var(--mono); letter-spacing: .02em; color: var(--lab); max-width: 17em; }
 
 
 .vt-reg { padding-bottom: clamp(100px, 14vh, 180px); }
@@ -1074,12 +1070,11 @@ body.vt-body {
 .vt-table thead th { font: 500 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--lab); padding-top: 0; padding-bottom: 14px; }
 .vt-table .r { text-align: right; }
 .vt-table td:last-child, .vt-table th:last-child { padding-right: 0; }
-.vt-table .mono { font-size: 13px; color: var(--body); }
+.vt-table .mono { font-size: 13px; color: var(--body); white-space: nowrap; }
 .vt-table .vr-n { color: var(--lab); width: 4em; }
 .vt-table tbody th a { font: 500 18px/1.25 var(--display); letter-spacing: -.012em; color: var(--fg); text-decoration: none; }
 .vt-table tbody th a:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
 .vt-table tbody th .vt-tag { --c: var(--teal-ink); color: var(--teal-ink); box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .35); margin-left: 10px; height: 20px; font-size: 9px; }
-.vt-table .vt-get { color: var(--teal); min-height: 32px; }
 .vt-table tbody tr { transition: background-color .4s; }
 .vt-table tbody tr:hover { background: rgba(0, 121, 129, .04); }
 .vt-risk { margin: clamp(28px, 3vw, 44px) 0 0; font: 400 12.5px/1.55 var(--mono); color: var(--lab); max-width: 60em; position: relative; }
@@ -1143,25 +1138,24 @@ body.vt-body {
   .vt-facts span + span::before { margin-right: 14px; margin-left: -14px; transform: translate(-5.5px, -3px); }
   .vt-acts { gap: 4px 14px; margin-top: 12px; }
   .vt-read { height: 40px; padding: 0 14px; font-size: 13.5px; }
-  .vt-get { min-height: 44px; font-size: 13.5px; }
+  .vt-live { font-size: 11.5px; }
   .vt-reg { padding-bottom: 96px; }
   .vt-sheet { border-radius: 16px; margin: 0 -6px; }
   
   .vt-table thead { display: none; }
   .vt-table, .vt-table tbody { display: block; }
-  .vt-table tr { display: grid; grid-template-columns: 2.2em max-content max-content minmax(0, 1fr) auto; column-gap: 12px; row-gap: 5px; padding: 16px 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
+  .vt-table tr { display: grid; grid-template-columns: 2.2em max-content max-content minmax(0, 1fr); column-gap: 12px; row-gap: 5px; padding: 16px 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
   .vt-table th, .vt-table td { padding: 0; border: 0; }
   .vt-table td.mono.vr-n { grid-column: 1; grid-row: 1; font-size: 11.5px; }
-  .vt-table tbody th { grid-column: 2 / span 3; grid-row: 1; }
+  .vt-table tbody th { grid-column: 2 / -1; grid-row: 1; }
   .vt-table tbody th a { font-size: 17px; }
   .vt-table tbody th .vt-tag { display: none; }
-  .vt-table .vr-ty, .vt-table td:nth-child(6) { display: none; }
+  .vt-table .vr-ty, .vt-table .vr-s { display: none; }
   .vt-table td.mono { grid-row: 2; font-size: 11.5px; color: var(--lab); }
-  .vt-table td:nth-child(4) { grid-column: 2; }
-  .vt-table td:nth-child(4)::before { content: 'v'; }
-  .vt-table td:nth-child(5) { grid-column: 3; }
-  .vt-table td:nth-child(7) { grid-column: 4; text-align: left; }
-  .vt-table td:last-child { grid-column: 5; grid-row: 1 / span 2; align-self: center; }
+  .vt-table td.vr-v { grid-column: 2; }
+  .vt-table td.vr-v::before { content: 'v'; }
+  .vt-table td.vr-d { grid-column: 3; }
+  .vt-table td.vr-m { grid-column: 4; text-align: left; }
   .vt-next .nx-line { grid-column: 1 / -1; }
 }
 
@@ -1169,18 +1163,18 @@ body.vt-body {
 html.vr-lock, html.vr-lock body { overflow: hidden; }
 .vr {
   position: fixed; inset: 0; z-index: 90; display: grid; color: #F7F3EB;
-  grid-template-columns: 128px minmax(0, 1fr); grid-template-rows: 72px minmax(0, 1fr);
-  grid-template-areas: 'bar bar' 'rail pages';
+  grid-template-columns: 272px minmax(0, 1fr); grid-template-rows: 66px minmax(0, 1fr);
+  grid-template-areas: 'bar bar' 'toc doc';
   --vr-ink: #F7F3EB; --vr-q: rgba(247, 243, 235, .62); --vr-line: rgba(247, 243, 235, .16);
 }
 .vr[hidden] { display: none; }
 
 .vr-veil {
   position: absolute; inset: 0; z-index: 0;
-  background: radial-gradient(70% 60% at 50% 34%, #0E4A50 0%, #073337 45%, #03222600 100%), #032226;
+  background: radial-gradient(70% 60% at 56% 34%, #0E4A50 0%, #073337 45%, #03222600 100%), #032226;
 }
 .vr-veil::after { content: ''; position: absolute; inset: 0; background: url(img/grain.png) 0 0 / 256px 256px; opacity: .1; mix-blend-mode: soft-light; }
-.vr-bar, .vr-rail, .vr-scroll { position: relative; z-index: 1; }
+.vr-bar, .vr-toc, .vr-scroll { position: relative; z-index: 1; }
 
 .vr-bar { grid-area: bar; display: flex; align-items: center; gap: 20px; padding: 0 20px 0 28px; border-bottom: 1px solid var(--vr-line); }
 .vr-id { display: flex; align-items: baseline; gap: 14px; min-width: 0; flex: 1; }
@@ -1188,71 +1182,51 @@ html.vr-lock, html.vr-lock body { overflow: hidden; }
 .vr-title { margin: 0; font: 500 20px/1.1 var(--display); letter-spacing: -.02em; color: var(--vr-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
 .vr-tag { color: var(--vr-ink); box-shadow: inset 0 0 0 1px rgba(247, 243, 235, .4); transform: translateY(-2px); }
 .vr-tools { display: flex; align-items: center; gap: 10px; flex: none; }
-.vr-count { margin: 0 8px 0 0; color: var(--vr-q); font-size: 13px; letter-spacing: .04em; }
-.vr-count #vr-pg { color: var(--vr-ink); }
-.vr-zoom { display: flex; align-items: center; gap: 2px; padding: 3px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--vr-line); }
-.vr-btn {
-  display: inline-grid; place-items: center; min-width: 38px; height: 38px; padding: 0; border: 0; border-radius: 999px; background: transparent;
-  color: var(--vr-ink); cursor: pointer; transition: background-color .3s;
-}
-.vr-btn svg { width: 14px; height: 14px; }
-.vr-btn:hover { background: rgba(247, 243, 235, .1); }
-.vr-btn:disabled { opacity: .35; cursor: default; background: transparent; }
-.vr-zv { min-width: 58px; font-size: 12.5px; }
-.vr-dl {
-  display: inline-flex; align-items: center; gap: 10px; height: 44px; padding: 0 18px; border-radius: 999px; text-decoration: none;
-  background: var(--vr-ink); color: var(--teal-ink); font: 500 14.5px/1 var(--text); transition: transform .5s var(--land), background-color .3s;
-}
-.vr-dl:hover { background: #fff; transform: translateY(-1px); }
-.vr-dl svg { width: 10px; height: 12px; }
-.vr-dl-z { font-size: 12px; opacity: .7; }
+.vr-where { display: none; }
 .vr-x { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; cursor: pointer; color: var(--vr-ink); background: rgba(247, 243, 235, .08); box-shadow: inset 0 0 0 1px var(--vr-line); transition: background-color .3s, transform .5s var(--land); }
 .vr-x:hover { background: rgba(247, 243, 235, .16); transform: rotate(90deg); }
 .vr-x svg { width: 14px; height: 14px; }
+
+.vr-prog { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; pointer-events: none; }
+.vr-prog i { display: block; height: 100%; background: var(--vr-ink); opacity: .72; transform-origin: 0 50%; transform: scaleX(0); }
 .vr :focus-visible { outline: 2px solid var(--vr-ink); outline-offset: 2px; }
 .vr .vr-scroll:focus, .vr .vr-scroll:focus-visible { outline: none; }
 
 
-.vr-rail { grid-area: rail; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 22px 0 40px; border-right: 1px solid var(--vr-line); }
-.vr-rail::-webkit-scrollbar { display: none; }
-.vr-rail ol { list-style: none; margin: 0; padding: 0; display: grid; gap: 18px; justify-items: center; }
-.vr-rail button { display: grid; justify-items: center; gap: 7px; padding: 0; border: 0; background: none; color: var(--vr-q); cursor: pointer; font: 400 11px/1 var(--mono); }
-.vr-rail img { width: 66px; height: auto; border-radius: 2px; opacity: .55; box-shadow: 0 4px 10px -4px rgba(0, 0, 0, .5); transition: opacity .3s, box-shadow .3s, transform .5s var(--land); background: #E9E3D7; }
-.vr-rail button:hover img { opacity: .85; transform: translateY(-2px); }
-.vr-rail button[aria-current="true"] { color: var(--vr-ink); }
-.vr-rail button[aria-current="true"] img { opacity: 1; box-shadow: 0 0 0 2px var(--vr-ink), 0 6px 14px -4px rgba(0, 0, 0, .6); }
-
-
-.vr-scroll { grid-area: pages; overflow: auto; overscroll-behavior: contain; outline: none; scrollbar-color: rgba(247, 243, 235, .25) transparent; }
-.vr-pages { display: flex; flex-direction: column; align-items: safe center; gap: 28px; padding: 36px 40px 120px; min-width: min-content; }
-.vr-page { flex: none; width: var(--pw, 820px); margin: 0; }
-.vr-sheet {
-  position: relative; width: 100%; aspect-ratio: 1 / var(--r, 1.414); background: #F2ECE0; border-radius: 2px; overflow: hidden;
-  box-shadow: 0 1px 2px rgba(0, 0, 0, .25), 0 24px 60px -18px rgba(0, 0, 0, .65);
+.vr-toc { grid-area: toc; display: flex; flex-direction: column; min-height: 0; padding: 32px 0 0 28px; border-right: 1px solid var(--vr-line); }
+.vr-toc-k { margin: 0 0 14px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--vr-q); }
+.vr-toc-in { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 0 18px 40px 0; }
+.vr-toc-in::-webkit-scrollbar { display: none; }
+.vr-toc ol { position: relative; list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--vr-line); }
+.vr-toc a {
+  display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 4px; padding: 9px 10px 9px 14px; border-radius: 0 8px 8px 0;
+  color: var(--vr-q); text-decoration: none; font: 400 14.5px/1.35 var(--text); transition: color .3s, background-color .3s;
 }
-.vr-sheet img { position: absolute; inset: 0; width: 100%; height: 100%; display: block; opacity: 0; transition: opacity .35s; user-select: none; -webkit-user-drag: none; }
-.vr-sheet img.is-in { opacity: 1; }
-.vr.is-zoomed .vr-scroll { cursor: grab; }
-.vr.is-grab .vr-scroll { cursor: grabbing; }
-.vr-page.is-hold { visibility: hidden; }
+.vr-toc a .n { padding-top: 2px; font-size: 11px; letter-spacing: .04em; }
+.vr-toc a:hover { color: var(--vr-ink); background: rgba(247, 243, 235, .06); }
+.vr-toc a.is-read { color: rgba(247, 243, 235, .8); }
+.vr-toc a[aria-current="true"] { color: var(--vr-ink); }
+.vr-toc-mark { position: absolute; left: -.5px; top: 0; z-index: 1; width: 2px; height: 0; background: var(--vr-ink); opacity: 0; transition: transform .55s var(--ease-out), height .55s var(--ease-out), opacity .3s; }
+.vr-toc-mark.is-on { opacity: 1; }
+.vr-toc-veil { display: none; }
 
-.vr-step { position: absolute; right: 28px; bottom: 26px; display: flex; gap: 8px; z-index: 2; }
-.vr-step .vr-btn { width: 44px; height: 44px; background: rgba(3, 34, 38, .6); box-shadow: inset 0 0 0 1px var(--vr-line); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); }
-.vr-step .vr-btn:hover { background: rgba(14, 74, 80, .9); }
-.vr-hint { position: absolute; left: 50%; bottom: 26px; transform: translate(-50%, 8px); margin: 0; z-index: 2; color: var(--vr-q); font-size: 12px; opacity: 0; transition: opacity .5s, transform .5s var(--ease-out); pointer-events: none; white-space: nowrap; }
+
+.vr-scroll { grid-area: doc; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; outline: none; scrollbar-color: rgba(247, 243, 235, .25) transparent; }
+.vr-paper { width: min(880px, calc(100% - 80px)); margin: 36px auto 120px; transition: opacity .42s var(--ease-out); }
+
+.vr.is-flying .vr-paper { opacity: 0; transition: none; }
+.vr-hint { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 8px); margin: 0; z-index: 2; padding: 10px 16px; border-radius: 999px; background: rgba(3, 34, 38, .82); color: var(--vr-q); font-size: 12px; opacity: 0; transition: opacity .5s, transform .5s var(--ease-out); pointer-events: none; white-space: nowrap; }
 .vr-hint.is-on { opacity: 1; transform: translate(-50%, 0); }
 
 
-.vr-fly { position: fixed; z-index: 95; left: 0; top: 0; pointer-events: none; border-radius: 3px; overflow: hidden; transform-origin: 0 0; box-shadow: 0 30px 70px -20px rgba(0, 0, 0, .55); background: #F2ECE0; }
-.vr-fly img { display: block; width: 100%; height: 100%; }
+.vr-fly { position: fixed; z-index: 95; left: 0; top: 0; pointer-events: none; border-radius: 3px; overflow: hidden; transform-origin: 0 0; box-shadow: 0 30px 70px -20px rgba(0, 0, 0, .55); background: #E6DFD1; }
 
 
 .vr.is-opening .vr-veil { animation: vrFade .55s var(--ease-out) both; }
 .vr.is-opening .vr-bar { animation: vrBar .7s var(--ease-out) .12s both; }
-.vr.is-opening .vr-rail { animation: vrRail .8s var(--ease-out) .2s both; }
-.vr.is-opening .vr-step { animation: vrFade .6s var(--ease-out) .4s both; }
+.vr.is-opening .vr-toc { animation: vrRail .8s var(--ease-out) .2s both; }
 .vr.is-closing .vr-veil { animation: vrFade .45s var(--ease-io) reverse both; }
-.vr.is-closing .vr-bar, .vr.is-closing .vr-rail, .vr.is-closing .vr-step, .vr.is-closing .vr-scroll { animation: vrFade .25s var(--ease-out) reverse both; }
+.vr.is-closing .vr-bar, .vr.is-closing .vr-toc, .vr.is-closing .vr-scroll { animation: vrFade .25s var(--ease-out) reverse both; }
 .vr.is-fading .vr-scroll { animation: vrPages .55s var(--ease-out) both; }
 @keyframes vrFade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes vrBar { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
@@ -1260,30 +1234,43 @@ html.vr-lock, html.vr-lock body { overflow: hidden; }
 @keyframes vrPages { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
 
 
+@media (max-width: 1099.98px) {
+  .vr { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'bar' 'doc'; }
+  .vr-where {
+    display: inline-flex; align-items: center; gap: 8px; height: 44px; max-width: 44vw; padding: 0 14px 0 16px; border: 0; border-radius: 999px; cursor: pointer;
+    background: rgba(247, 243, 235, .08); box-shadow: inset 0 0 0 1px var(--vr-line); color: var(--vr-ink); font: 500 14px/1 var(--text);
+  }
+  .vr-where .vr-sn { font-size: 13px; }
+  .vr-where .vr-of { font-size: 13px; color: var(--vr-q); margin-left: -4px; }
+  .vr-where .vr-sname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vr-where svg { flex: none; width: 12px; height: 8px; transition: transform .45s var(--land); }
+  .vr:not(.is-in-doc) .vr-where .vr-sn, .vr:not(.is-in-doc) .vr-where .vr-of { display: none; }
+  .vr.toc-open .vr-where svg { transform: rotate(180deg); }
+  .vr-toc {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; max-height: min(80svh, 640px); padding: 22px 0 0 22px; border: 0; border-radius: 20px 20px 0 0;
+    background: #04383D; box-shadow: 0 -24px 60px -12px rgba(0, 0, 0, .6); transform: translateY(104%); visibility: hidden;
+    transition: transform .5s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .5s;
+  }
+  .vr-toc-in { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+  .vr.toc-open .vr-toc { transform: none; visibility: visible; transition: transform .5s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
+  .vr-toc-veil { display: block; position: fixed; inset: 0; z-index: 2; background: rgba(1, 20, 22, .55); opacity: 0; pointer-events: none; transition: opacity .4s; }
+  .vr.toc-open .vr-toc-veil { opacity: 1; pointer-events: auto; }
+  .vr-toc a { padding-top: 12px; padding-bottom: 12px; font-size: 16px; }
+  .vr.is-opening .vr-toc { animation: none; }
+  .vr-paper { width: min(880px, calc(100% - 48px)); margin-top: 24px; }
+}
 @media (max-width: 760px) {
-  .vr { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; grid-template-areas: 'bar' 'pages' 'rail'; }
-  .vr-bar { flex-wrap: wrap; gap: 6px 10px; padding: max(10px, env(safe-area-inset-top)) 10px 10px 16px; border: 0; }
-  .vr-id { flex: 1 1 0; flex-direction: column; gap: 3px; }
+  .vr { grid-template-rows: auto minmax(0, 1fr); }
+  .vr-bar { gap: 10px; padding: max(8px, env(safe-area-inset-top)) 10px 8px 16px; }
+  .vr-id { flex-direction: column; gap: 3px; align-items: flex-start; }
   .vr-type { font-size: 10px; }
   .vr-title { font-size: 17px; max-width: 100%; }
   .vr-tag { display: none; }
-  .vr-zoom { display: none; }
-  .vr-count { font-size: 12px; margin: 0 2px 0 0; }
-  .vr-dl { width: 44px; padding: 0; justify-content: center; }
-  .vr-dl-t, .vr-dl-z { display: none; }
-  .vr-scroll { overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; touch-action: pan-x; scrollbar-width: none; }
-  .vr-scroll::-webkit-scrollbar { display: none; }
-  .vr.is-zoomed .vr-scroll { overflow: hidden; touch-action: none; }
-  .vr-pages { flex-direction: row; align-items: stretch; gap: 0; padding: 0; height: 100%; min-width: 0; }
-  .vr-page { flex: 0 0 100%; width: 100%; height: 100%; display: grid; place-items: center; scroll-snap-align: center; scroll-snap-stop: always; overflow: hidden; }
-  .vr-sheet { width: min(calc(100% - 24px), calc((var(--ph, 520px) - 24px) / var(--r, 1.414))); transform-origin: 0 0; will-change: transform; }
-  .vr-rail { padding: 10px 12px max(12px, env(safe-area-inset-bottom)); border: 0; overflow-x: auto; overflow-y: hidden; }
-  .vr-rail ol { display: flex; gap: 10px; justify-items: initial; width: max-content; margin: 0 auto; }
-  .vr-rail button { gap: 5px; font-size: 10px; }
-  .vr-rail img { width: 34px; }
-  .vr-step, .vr-hint { display: none; }
+  .vr-where { padding: 0 12px 0 14px; }
+  .vr.is-in-doc .vr-where .vr-sname { display: none; }
+  .vr-paper { width: calc(100% - 12px); margin: 6px auto 28px; }
+  .vr-hint { display: none; }
 }
-@media (max-width: 760px) and (max-height: 560px) { .vr-rail { display: none; } }
 
 
 @media (prefers-reduced-motion: reduce) {
@@ -1292,7 +1279,8 @@ html.vr-lock, html.vr-lock body { overflow: hidden; }
   .vt-book, .vt-front, .vt-cover, .vs-doc, .vt-sheen, .vt-stamp { transition: none !important; }
   .vs-doc:hover .vt-front, .vt-doc.is-hover .vt-front { transform: none !important; }
   .vr.is-opening *, .vr.is-closing *, .vr.is-fading * { animation-duration: .2s !important; animation-delay: 0s !important; }
-  .vr.is-opening .vr-bar, .vr.is-opening .vr-rail { animation-name: vrFade !important; }
+  .vr.is-opening .vr-bar, .vr.is-opening .vr-toc { animation-name: vrFade !important; }
+  .vr-toc, .vr-toc-mark, .vr-toc-veil, .vr-where svg { transition-duration: .01s !important; }
   .vr.is-fading .vr-scroll { animation-name: vrFade !important; }
 }
 
@@ -1305,10 +1293,634 @@ html.vr-lock, html.vr-lock body { overflow: hidden; }
 @media (min-width: 1500px) { .vs-stack { width: min(100%, 820px); margin-right: auto; margin-left: auto; } }
 
 </style>
+<style data-href="css/vault-live.css">
+
+
+
+.vc {
+  position: absolute; inset: 0; display: block; overflow: hidden; container-type: inline-size;
+  --mm: calc(100cqw / 210); --pt: calc(100cqw / 210 * .3528);
+  background: #E6DFD1; color: #F7F3EB; font-family: var(--text); text-align: left; line-height: 1.2;
+  -webkit-font-smoothing: antialiased;
+}
+.vc .vc-still { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; display: block; }
+.vc-top { position: absolute; left: calc(16 * var(--mm)); right: calc(16 * var(--mm)); top: calc(14 * var(--mm)); display: flex; align-items: center; gap: calc(4 * var(--mm)); }
+.vc-wm { display: block; width: calc(25 * var(--mm)); height: auto; aspect-ratio: 565 / 245; --wm-ink: currentColor; overflow: visible; }
+.vc-sp { display: block; flex: 1; }
+.vc-ty { display: block; font: 500 calc(7.2 * var(--pt))/1.3 var(--mono); letter-spacing: .14em; text-transform: uppercase; text-align: right; }
+.vc-title { position: absolute; left: calc(16 * var(--mm)); right: calc(16 * var(--mm)); top: calc(var(--t, 36) * var(--mm)); display: block; }
+.vc .vc-h { display: block; margin: 0 0 calc(5 * var(--mm)); font: 500 calc(60 * var(--pt))/.96 var(--display); letter-spacing: -.042em; color: inherit; text-wrap: balance; }
+.vc .vc-sub { display: block; margin: 0; max-width: calc(120 * var(--mm)); font: 400 calc(13 * var(--pt))/1.34 var(--display); letter-spacing: -.01em; opacity: .86; }
+.vc-base { position: absolute; left: calc(16 * var(--mm)); right: calc(16 * var(--mm)); bottom: calc(13 * var(--mm)); display: flex; align-items: flex-end; gap: calc(6 * var(--mm)); font: 400 calc(7.2 * var(--pt))/1.5 var(--mono); letter-spacing: .05em; }
+.vc-dl { display: grid; grid-template-columns: auto auto; column-gap: calc(4 * var(--mm)); margin: 0; }
+.vc-dl > * { display: contents; }
+.vc-dl dt, .vc-dl .dt { display: block; opacity: .66; text-transform: uppercase; letter-spacing: .12em; }
+.vc-dl dd, .vc-dl .dd { display: block; margin: 0; }
+.vc--ink { color: var(--teal-ink); }
+.vc--ink .vc-sub { color: rgba(11, 63, 68, .78); opacity: 1; }
+.vc--light { color: #FFF8F1; }
+
+.vc-stamp {
+  display: inline-flex; flex-direction: column; align-items: center; gap: calc(.6 * var(--mm)); padding: calc(2 * var(--mm)) calc(4.4 * var(--mm)) calc(2.2 * var(--mm));
+  border: calc(1.3 * var(--pt)) solid currentColor; border-radius: calc(2 * var(--mm)); transform: rotate(-7deg);
+  font: 700 calc(13 * var(--pt))/1 var(--mono); letter-spacing: .26em; text-indent: .26em;
+  outline: calc(.5 * var(--pt)) solid currentColor; outline-offset: calc(-1.5 * var(--mm)); opacity: .92;
+}
+.vc-stamp small { display: block; font: 500 calc(5.6 * var(--pt))/1 var(--mono); letter-spacing: .2em; text-indent: .2em; opacity: .9; }
+
+.vc--band { background: var(--teal-ground); color: #F7F3EB; }
+.vc-band { position: absolute; left: 0; right: 0; top: 0; height: calc(150 * var(--mm)); overflow: hidden; display: block; }
+.vc-band .vc-still { object-position: 50% 18%; }
+.vc--band .vc-top { right: auto; }
+.vc--band > .vc-stamp { position: absolute; right: calc(16 * var(--mm)); top: calc(13 * var(--mm)); color: #F7F3EB; }
+.vc-body { position: absolute; left: calc(16 * var(--mm)); right: calc(16 * var(--mm)); top: calc(158 * var(--mm)); bottom: calc(16 * var(--mm)); display: grid; grid-template-columns: 1.15fr 1fr; gap: calc(10 * var(--mm)); }
+.vc-main { display: block; }
+.vc .vc-k { display: block; margin: 0 0 calc(3.4 * var(--mm)); font: 500 calc(6.8 * var(--pt))/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: rgba(247, 243, 235, .7); }
+.vc--band .vc-h { font-size: calc(40 * var(--pt)); line-height: 1.02; letter-spacing: -.034em; }
+.vc--band .vc-sub { font-size: calc(12.6 * var(--pt)); line-height: 1.38; color: #F7F3EB; opacity: 1; margin-bottom: calc(5 * var(--mm)); }
+.vc .vc-small { display: block; margin: 0 0 calc(3 * var(--mm)); font: 400 calc(8.6 * var(--pt))/1.5 var(--text); color: rgba(247, 243, 235, .84); }
+.vc-facts { display: grid; gap: calc(3.4 * var(--mm)); align-content: start; margin: 0; }
+.vc-facts > * { display: block; }
+.vc-facts dt, .vc-facts .dt { display: block; font: 500 calc(6.6 * var(--pt))/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: rgba(247, 243, 235, .66); }
+.vc-facts dd, .vc-facts .dd { display: block; margin: calc(1.2 * var(--mm)) 0 0; padding-bottom: calc(3.2 * var(--mm)); border-bottom: calc(.6 * var(--pt)) solid rgba(247, 243, 235, .22); font: 400 calc(17 * var(--pt))/1.05 var(--display); letter-spacing: -.02em; }
+.vc-facts small { display: block; margin-top: calc(1 * var(--mm)); font: 400 calc(8 * var(--pt))/1.4 var(--text); letter-spacing: 0; color: rgba(247, 243, 235, .72); }
+
+
+.vp {
+  position: absolute; inset: 0; display: block; overflow: hidden; container-type: inline-size; --mm: calc(100cqw / 210); --pt: calc(100cqw / 210 * .3528);
+  background: #F4EFE6; color: var(--teal-ink); border-radius: 3px;
+}
+.vp-k { display: block; margin: calc(30 * var(--mm)) calc(20 * var(--mm)) calc(3.4 * var(--mm)); font: 500 calc(6.8 * var(--pt))/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: #416768; }
+.vp-h { display: block; margin: 0 calc(20 * var(--mm)) calc(9 * var(--mm)); font: 500 calc(30 * var(--pt))/1.02 var(--display); letter-spacing: -.034em; }
+.vp-l { display: grid; margin: 0 calc(20 * var(--mm)); border-top: calc(.6 * var(--pt)) solid rgba(11, 63, 68, .16); }
+.vp-l > span { display: flex; gap: calc(4 * var(--mm)); padding: calc(2.6 * var(--mm)) 0; border-bottom: calc(.6 * var(--pt)) solid rgba(11, 63, 68, .16); font: 400 calc(9 * var(--pt))/1.2 var(--text); }
+.vp-l b { font: 500 calc(8.4 * var(--pt))/1.3 var(--mono); color: #416768; }
+
+
+.vl {
+  --ink: var(--teal-ink); --q: #416768; --body: #2F3A3B; --rule: rgba(11, 63, 68, .15); --rule-2: rgba(11, 63, 68, .32); --tint: rgba(0, 121, 129, .065);
+  --card: rgba(255, 255, 255, .55); --pen: var(--teal);
+  --pad: clamp(22px, 7.4vw, 84px);
+  position: relative; display: block; background: var(--paper); color: var(--body); border-radius: 3px;
+  font: 400 17.5px/1.66 var(--text); font-kerning: normal; text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, .25), 0 30px 80px -24px rgba(0, 0, 0, .7);
+  overflow: hidden;
+}
+.vl::before { content: ''; position: absolute; inset: 0; pointer-events: none; z-index: 0; background: url(img/grain.png) 0 0 / 256px 256px; opacity: .16; mix-blend-mode: multiply; }
+
+.vl.is-sample::after {
+  content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='880' height='1250'%3E%3Ctext x='440' y='700' text-anchor='middle' transform='rotate(-31 440 700)' font-family='Red Hat Display,Helvetica,Arial,sans-serif' font-weight='700' font-size='190' letter-spacing='8' fill='rgb(11,63,68)' fill-opacity='.028'%3ESAMPLE%3C/text%3E%3C/svg%3E") 50% 0 / 100% auto repeat-y;
+}
+.vl > * { position: relative; z-index: 1; }
+.vl ::selection { background: rgba(0, 121, 129, .22); }
+.vl :focus-visible { outline: 2px solid var(--teal); outline-offset: 3px; }
+.vl a { color: var(--teal); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; text-decoration-color: rgba(0, 121, 129, .4); transition: text-decoration-color .3s; }
+.vl a:hover { text-decoration-color: currentColor; }
+.vl b { font-weight: 600; color: var(--ink); }
+.vl .mono, .vl .m { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+
+.vl-cover { position: relative; aspect-ratio: 210 / 297; }
+.vl-cover.is-hold { visibility: hidden; }
+.vl-cover .vc { border-radius: 3px 3px 0 0; }
+
+
+.vl-pre, .vl-sec { padding: clamp(56px, 8.5vw, 104px) var(--pad); }
+.vl-pre { padding-bottom: 0; }
+.vl-pre + .vl-sec { padding-top: clamp(48px, 6vw, 72px); }
+.vl-sec + .vl-sec:not([class*="tone-"]) { border-top: 1px solid var(--rule); }
+.vl-sec.tone-bone { background: var(--bone-lt); }
+.vl-sec.tone-teal { background: var(--teal-ground); color: rgba(247, 243, 235, .86); --ink: #F7F3EB; --q: rgba(247, 243, 235, .74); --rule: rgba(247, 243, 235, .22); --rule-2: rgba(247, 243, 235, .5); --tint: rgba(247, 243, 235, .08); --card: rgba(255, 255, 255, .08); --pen: #F7F3EB; }
+.vl-sec.tone-rose { background: var(--rose); color: rgba(46, 20, 12, .88); --ink: #FFF8F1; --q: rgba(46, 20, 12, .74); --rule: rgba(52, 24, 16, .22); --rule-2: rgba(52, 24, 16, .42); --tint: rgba(255, 248, 241, .16); --card: rgba(255, 248, 241, .18); --pen: #FFF8F1; }
+.vl-sec[class*="tone-"] a { color: inherit; text-decoration-color: currentColor; }
+.vl-sec[class*="tone-"] ::selection { background: rgba(255, 255, 255, .3); }
+.vl-sec[class*="tone-"] :focus-visible { outline-color: currentColor; }
+
+.vl-k { display: flex; align-items: center; gap: 12px; margin: 0 0 clamp(18px, 2vw, 26px); font: 500 11.5px/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--q); }
+.vl-k .bar { display: block; width: 32px; height: 1px; background: var(--rule-2); transform-origin: 0 50%; }
+.vl-h { margin: 0 0 clamp(22px, 2.6vw, 34px); max-width: 17em; font: 500 clamp(31px, 3.6vw, 50px)/1.02 var(--display); letter-spacing: -.034em; color: var(--ink); text-wrap: balance; }
+.vl-h .lo { color: color-mix(in srgb, var(--ink) 52%, transparent); }
+.vl-h:focus { outline: none; }
+.nw { white-space: nowrap; }
+.vl-h--k { font-size: clamp(26px, 2.6vw, 36px); }
+.vl-lede { margin: 0 0 clamp(24px, 3vw, 36px); max-width: 30em; font: 400 clamp(19px, 1.7vw, 23px)/1.42 var(--display); letter-spacing: -.012em; color: var(--ink); text-wrap: pretty; }
+.vl-sec p, .vl-pre p { margin: 0 0 1em; max-width: 36em; text-wrap: pretty; }
+.vl-h4 { margin: 1.6em 0 .4em; font: 600 17.5px/1.32 var(--text); letter-spacing: -.004em; color: var(--ink); }
+.vl-h5 { margin: 1.2em 0 .3em; font: 600 15.5px/1.35 var(--text); color: var(--ink); }
+.vl-h4 .n, .vl-h5 .n { margin-right: .6em; font: 500 12px/1 var(--mono); color: var(--q); }
+.vl-list { margin: 0 0 1.1em; padding: 0; list-style: none; max-width: 36em; }
+.vl-list li { position: relative; padding-left: 1.4em; margin: 0 0 .4em; }
+.vl-list li::before { content: ''; position: absolute; left: 0; top: .78em; width: .8em; height: 1px; background: var(--q); }
+ol.vl-list { counter-reset: n; }
+ol.vl-list li::before { counter-increment: n; content: counter(n); width: auto; height: auto; background: none; top: 0; font: 500 .8em/1.9 var(--mono); color: var(--q); }
+.vl-quote { margin: 0 0 1.2em; padding: 2px 0 2px 20px; border-left: 2px solid var(--rule-2); font-family: var(--display); font-size: 1.1em; color: var(--ink); }
+.vl-hr { border: 0; height: 1px; background: var(--rule); margin: 2.2em 0; }
+.vl-note, .vl-note p { font: 400 13px/1.55 var(--mono); letter-spacing: .01em; color: var(--q); }
+.vl-note { margin: 1.6em 0 0; }
+.vl-note p { margin: 0 0 .5em; }
+.vl-risk { margin: 1.2em 0 1.4em; padding: 22px 24px; border-radius: 14px; background: var(--tint); }
+.vl-risk p { margin: 0; max-width: 34em; font: 400 clamp(18px, 1.5vw, 21px)/1.45 var(--display); letter-spacing: -.01em; color: var(--ink); }
+.vl-risk p::before { content: 'Risk. '; font-weight: 600; }
+.vl-notice { display: flex; gap: 18px; align-items: flex-start; margin: 0 0 30px; padding: 22px 24px; border-radius: 14px; background: var(--teal-ink); color: rgba(247, 243, 235, .9); }
+.vl-notice .i { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; box-shadow: inset 0 0 0 1.5px currentColor; font: 600 14px/1 var(--mono); }
+.vl-notice p { margin: 0; }
+.vl-notice b { color: #F7F3EB; }
+.vl-site { margin: 0 0 16px; padding: 12px 16px; border-left: 2px solid var(--teal); border-radius: 0 10px 10px 0; background: var(--tint); }
+.vl-site p { margin: 0; font-size: 15px; line-height: 1.55; color: var(--ink); }
+.vl-site .vl-site-k { margin: 0 0 6px; font: 600 10.5px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--teal); }
+.tone-teal .vl-site, .tone-rose .vl-site { border-left-color: currentColor; }
+.tone-teal .vl-site .vl-site-k, .tone-rose .vl-site .vl-site-k { color: inherit; }
+
+
+.vl-todo { position: relative; margin: 0 0 18px; padding: 18px 22px 20px; border: 1.5px dashed var(--rule-2); border-radius: 14px; background: color-mix(in srgb, var(--card) 60%, transparent); }
+.vl-todo-tag, .vl-todo .vl-todo-tag { display: inline-flex; align-items: center; gap: 8px; margin: 0 0 10px !important; font: 600 10.5px/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--q); }
+.vl-todo-tag::before { content: ''; flex: none; width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1px currentColor; }
+.vl-todo .vl-h4 { margin-top: 0; }
+.vl-todo p { font-size: 15.5px; line-height: 1.55; color: var(--q); }
+.vl-todo p:last-of-type { margin-bottom: 4px; }
+.vl-bars { display: grid; gap: 9px; padding: 8px 0 2px; }
+.vl-bars i { display: block; height: 7px; border-radius: 4px; background: color-mix(in srgb, var(--ink) 11%, transparent); transform-origin: 0 50%; }
+.vl-bars i:nth-child(4n+1) { width: 100%; } .vl-bars i:nth-child(4n+2) { width: 94%; } .vl-bars i:nth-child(4n+3) { width: 97%; } .vl-bars i:nth-child(4n) { width: 62%; }
+
+
+.vl-cols { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: clamp(24px, 4vw, 48px); margin: 0 0 12px; }
+.vl-col > :first-child { margin-top: 0; }
+.vl-cells { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 30px clamp(18px, 2.6vw, 32px); margin: 0 0 clamp(30px, 4vw, 48px); }
+.vl-cell { border-top: 1px solid var(--rule-2); padding-top: 14px; }
+.vl-cell > .n, .vl-cell > .k { display: block; margin: 0 0 10px; font: 500 11.5px/1.2 var(--mono); letter-spacing: .08em; color: var(--q); }
+.vl-cell > .k { letter-spacing: .12em; text-transform: uppercase; }
+.vl-cell .vl-h4 { margin-top: 0; }
+.vl-cell .vl-h4 a { color: var(--ink); text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .5s var(--ease-out); }
+.vl-cell .vl-h4 a::after { content: ' →'; font-weight: 400; color: var(--q); }
+.vl-cell .vl-h4 a:hover { background-size: 100% 1px; }
+.vl-cell p { font-size: 15.5px; line-height: 1.56; }
+.vl-grid { display: grid; grid-template-columns: repeat(var(--n, 2), minmax(0, 1fr)); gap: 0 18px; margin: 8px 0 0; }
+.vl-gi > * { height: calc(100% - 18px); }
+
+
+.vl-table-wrap { margin: 4px 0 18px; overflow-x: auto; }
+.vl-table { width: 100%; border-collapse: collapse; font-size: 15.5px; }
+.vl-table th, .vl-table td { padding: 12px 14px 12px 0; text-align: left; vertical-align: top; border-bottom: 1px solid var(--rule); font-weight: 400; }
+.vl-table thead th { padding-top: 0; font: 500 10.5px/1.2 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--q); }
+.vl-table tbody th { color: var(--ink); }
+.vl-table .r { text-align: right; padding-right: 0; padding-left: 18px; }   
+.vl-table .m { font-family: var(--mono); font-size: 14px; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vl-table .q { color: var(--q); }
+.vl-table tfoot th, .vl-table tfoot td { border-bottom: 0; border-top: 2px solid var(--ink); font-weight: 600; color: var(--ink); }
+
+.vl-fig { margin: 8px 0 clamp(30px, 4vw, 44px); }
+.vl-cap { margin-top: 14px; font: 400 13px/1.55 var(--mono); letter-spacing: .01em; color: var(--q); max-width: 52em; }
+
+
+.vl-end { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px 24px; padding: 28px var(--pad) 34px; border-top: 1px solid var(--rule); }
+.vl-end p { margin: 0; font-size: 12px; color: var(--q); letter-spacing: .02em; }
+.vl-top { border: 0; background: none; padding: 10px 0; color: var(--teal); font: 500 12px/1 var(--mono); letter-spacing: .04em; cursor: pointer; }
+.vl-top::after { content: ' ↑'; }
+.vl-retry { padding: 12px 20px; border: 0; border-radius: 999px; background: var(--teal); color: #fff; font: 500 15px/1 var(--text); cursor: pointer; }
+
+
+
+.vl-stats { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 22px clamp(18px, 3vw, 36px); }
+.vl-stats > figcaption { grid-column: 1 / -1; margin-top: 0; }
+.vl-stat { border-top: 1px solid var(--rule-2); padding-top: 14px; }
+.vl-stat .v, .vl-fact .v { margin: 0; font: 300 clamp(40px, 4.6vw, 60px)/1 var(--display); letter-spacing: -.04em; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.vl-stats[style*="--n:4"] .vl-stat .v { font-size: clamp(28px, 3vw, 40px); }
+.vl-stat .l { margin: 10px 0 0; font-size: 15px; line-height: 1.45; color: var(--q); }
+.vl-facts dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px clamp(18px, 3vw, 40px); margin: 0; }
+.vl-fact { border-top: 1px solid var(--rule-2); padding-top: 14px; }
+.vl-fact dt { font: 500 11px/1.2 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--q); margin-bottom: 12px; }
+.vl-fact dd { margin: 0; }
+.vl-fact .v { font-size: clamp(32px, 3.4vw, 48px); }
+.vl-fact small { display: block; margin-top: 10px; font-size: 15px; color: var(--q); }
+
+
+.vl-coins .sw { flex: none; display: inline-block; width: 12px; height: 12px; border-radius: 50%; background: var(--c); box-shadow: inset 0 -1.5px 0 rgba(0, 0, 0, .14); }
+.vl-coins .sw.is-todo { background: none; box-shadow: inset 0 0 0 1px var(--rule-2); outline: 1px dashed var(--rule-2); outline-offset: -1px; }
+.vl-share {
+  display: inline-flex; align-items: center; gap: 10px; padding: 4px 8px 4px 0; margin: -4px 0; border: 0; background: none; cursor: pointer;
+  font: 600 16px/1.3 var(--text); color: var(--ink); text-align: left; border-radius: 6px; -webkit-tap-highlight-color: transparent;
+}
+.vl-share[aria-pressed="true"] { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.vl-coins-in { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-areas: 'grid read' 'table table'; gap: clamp(26px, 3.4vw, 40px) clamp(28px, 4.4vw, 56px); align-items: center; }
+.vl-coin-grid { grid-area: grid; }
+.vl-coin-side { display: contents; }
+.vl-coin-side > .vl-coin-read { grid-area: read; }
+.vl-coin-side > .vl-table-wrap { grid-area: table; margin: 0; }
+.vl-coin-grid { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: clamp(5px, .9vw, 9px); padding-top: 6px; }
+.vl-coin-grid i {
+  display: block; aspect-ratio: 1; border-radius: 50%; background: var(--c); cursor: pointer;
+  box-shadow: inset 0 -2.5px 0 rgba(0, 0, 0, .14), inset 0 1.5px 0 rgba(255, 255, 255, .25), 1px 2.5px 3px -1px rgba(96, 76, 56, .4);
+  transition: transform .45s var(--land), opacity .35s var(--ease-out);
+}
+.vl-coin-grid i.is-todo { background: none; box-shadow: none; border: 1.2px dashed var(--rule-2); }
+.vl-coins.has-pick .vl-coin-grid i:not(.is-pick) { opacity: .28; }
+.vl-coins.has-pick .vl-coin-grid i.is-pick { transform: translateY(-3px) scale(1.08); }
+.vl-coin-read { min-height: 112px; margin: 0; }
+.vl-coin-read .big { margin: 0; font: 400 clamp(24px, 2.4vw, 32px)/1.08 var(--display); text-wrap: balance; letter-spacing: -.02em; color: var(--ink); }
+.vl-coin-read .big .v { display: block; font-weight: 300; font-size: 2.6em; line-height: 1; letter-spacing: -.04em; margin-right: .1em; font-variant-numeric: tabular-nums; }
+.vl-coin-read .sm { margin: 10px 0 0; font: 400 13px/1.5 var(--mono); color: var(--q); }
+.vl-coin-table th { padding-right: 10px; }
+.vl-coin-table td.m { white-space: nowrap; padding-left: 18px; }
+.vl-coin-table tbody tr { transition: background-color .3s, opacity .3s; }
+.vl-coin-table tbody th .ds { display: block; margin: 4px 0 0 22px; font-size: 13.5px; line-height: 1.45; color: var(--q); }
+.vl-coin-table tbody tr.is-todo .vl-share { color: var(--q); font-weight: 500; }
+.vl-coins.has-pick .vl-coin-table tbody tr:not(.is-pick) { opacity: .45; }
+.vl-coin-table tbody tr.is-pick { background: var(--tint); }
+
+.vl-stacks { --ch: 5px; --cg: .8px; display: flex; align-items: flex-end; gap: clamp(14px, 4vw, 48px); padding: 0 clamp(0px, 2vw, 24px); border-bottom: 1px solid var(--rule-2); }
+.vl-stack { flex: 1; display: flex; flex-direction: column; align-items: stretch; cursor: pointer; transition: opacity .35s var(--ease-out); }
+.vl-stack-coins { display: flex; flex-direction: column-reverse; gap: var(--cg); padding: 0 max(8px, 50% - 54px); }
+.vl-stack-coins i { display: block; height: var(--ch); border-radius: calc(var(--ch) / 2); background: var(--c); translate: var(--x, 0) 0; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .32), inset 0 -1.2px 0 rgba(0, 0, 0, .22); transition: transform .45s var(--land); }
+.vl-stack.is-todo .vl-stack-coins i { background: none; box-shadow: inset 0 0 0 1px var(--rule-2); }
+.vl-stack.is-todo .vl-stack-coins { gap: 0; }
+.vl-stack.is-todo .vl-stack-coins i { height: calc(var(--ch) + var(--cg)); border-radius: 0; translate: none; box-shadow: inset 1px 0 0 var(--rule-2), inset -1px 0 0 var(--rule-2); }
+.vl-stack.is-todo .vl-stack-coins i:last-child { border-top: 1.2px dashed var(--rule-2); border-radius: 4px 4px 0 0; }
+.vl-stack-l { display: block; padding: 12px 0 14px; font: 400 13px/1.3 var(--mono); color: var(--q); text-align: center; }
+.vl-stack-l b { display: block; margin-bottom: 4px; font: 400 24px/1 var(--display); letter-spacing: -.02em; color: var(--ink); }
+.vl-coins.has-pick .vl-stack:not(.is-pick) { opacity: .3; }
+.vl-allocs { list-style: none; margin: 22px 0 0; padding: 0; }
+.vl-alloc { display: grid; grid-template-columns: 5.2em minmax(0, 1fr) auto; gap: 18px; align-items: baseline; padding: 16px 0; border-top: 1px solid var(--rule); transition: opacity .35s, background-color .35s; }
+.vl-alloc .pct { font: 300 clamp(32px, 3.4vw, 44px)/1 var(--display); letter-spacing: -.04em; color: var(--ink); }
+.vl-alloc .ds { display: block; margin: 6px 0 0 22px; font-size: 14.5px; line-height: 1.5; color: var(--q); }
+.vl-alloc .tok { font-size: 14px; text-align: right; color: var(--ink); }
+.vl-alloc .tok small { display: block; font-size: 10.5px; letter-spacing: .12em; text-transform: uppercase; color: var(--q); }
+.vl-alloc.is-todo .pct, .vl-alloc.is-todo .tok { color: var(--q); }
+.vl-coins.has-pick .vl-alloc:not(.is-pick) { opacity: .4; }
+
+.vl-bar { display: flex; gap: 3px; height: clamp(54px, 6vw, 72px); }
+.vl-bar i { position: relative; flex: var(--w) 1 0; min-width: 0; border-radius: 8px; background: var(--c); cursor: pointer; transform-origin: 0 50%; box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .12); transition: opacity .35s, transform .45s var(--land); }
+.vl-bar i.is-todo { background: none; box-shadow: none; border: 1.5px dashed var(--rule-2); }
+.vl-bar b { position: absolute; left: 10px; bottom: 9px; font: 500 12px/1 var(--mono); color: #fff; }
+.vl-bar i.is-todo b { color: var(--q); }
+.vl-coins.has-pick .vl-bar i:not(.is-pick) { opacity: .3; }
+.vl-coins.has-pick .vl-bar i.is-pick { transform: translateY(-4px); }
+.vl-coins--bar .vl-coin-read { min-height: 0; margin: 14px 0 6px; }
+.vl-bar-keys { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0 28px; }
+.vl-bar-keys li { padding: 12px 0; border-top: 1px solid var(--rule); transition: opacity .35s; }
+.vl-bar-keys .vl-share { width: 100%; }
+.vl-bar-keys .nm { flex: 1; }
+.vl-bar-keys .pct { font: 500 13px/1 var(--mono); color: var(--q); }
+.vl-bar-keys .ds { display: block; margin: 4px 0 0 22px; font-size: 13.5px; line-height: 1.45; color: var(--q); }
+.vl-bar-keys .tok { display: block; font-size: 12px; }
+.vl-coins.has-pick .vl-bar-keys li:not(.is-pick) { opacity: .4; }
+
+
+.vl-tl-in { position: relative; }
+.vl-tl-list { list-style: none; margin: 0; padding: 0; }
+.vl-tl-q { display: grid; grid-template-columns: 9.5em 44px minmax(0, 1fr); align-items: start; padding: 0 0 clamp(26px, 3.4vw, 40px); }
+.vl-tl-when { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 12px; font-weight: 400; }
+.vl-tl-when .q { position: relative; display: inline-block; margin-right: .3em; font: 500 clamp(40px, 4.4vw, 58px)/.9 var(--display); letter-spacing: -.05em; color: var(--pen); }
+.vl-tl-when .y { font-size: 14px; color: var(--ink); }
+.vl-tl-when .m { flex-basis: 100%; margin-top: 8px; font-size: 11.5px; letter-spacing: .08em; color: var(--q); }
+.vl-ring { position: absolute; left: calc(-25.6% - .11em); top: -.26em; width: calc(155.3% + .22em); height: 1.54em; max-width: none; overflow: visible; pointer-events: none; }
+.vl-ring path { fill: none; stroke: var(--pen); stroke-width: 2.6; stroke-linecap: round; opacity: .88; vector-effect: non-scaling-stroke; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.vl-tl-q.is-on .vl-ring path { stroke-dashoffset: 0; transition: stroke-dashoffset 1s cubic-bezier(.55, .1, .3, 1) .1s; }
+.vl-tl-dot { justify-self: center; width: 15px; height: 15px; margin-top: clamp(14px, 1.6vw, 20px); border-radius: 50%; background: var(--paper); box-shadow: inset 0 0 0 2px var(--pen); position: relative; z-index: 1; transition: background-color .4s, transform .5s var(--land); }
+.tone-bone .vl-tl-dot { background: var(--bone-lt); }
+.vl-tl-q.is-on .vl-tl-dot { background: var(--pen); transform: scale(1.12); }
+.vl-tl-line { position: absolute; left: calc(9.5em + 22px - 1px); top: clamp(20px, 2vw, 26px); bottom: clamp(40px, 4vw, 60px); width: 2px; background: var(--rule); }
+.vl-tl-line > i { position: absolute; inset: 0; background: var(--pen); transform-origin: 50% 0; transform: scaleY(0); }
+.vl-tl-items { list-style: none; margin: 0; padding: clamp(6px, .8vw, 12px) 0 0; display: flex; flex-wrap: wrap; gap: 10px; }
+.vl-tl-items li {
+  padding: 11px 16px; border-radius: 999px; background: var(--card); font: 500 15.5px/1.2 var(--text); color: var(--ink);
+  box-shadow: 0 1px 2px rgba(96, 76, 56, .14), 2px 5px 12px -4px rgba(96, 76, 56, .22);
+}
+.vl-tl--compact .vl-tl-q { grid-template-columns: 7.6em 40px minmax(0, 1fr); padding-bottom: 22px; }
+.vl-tl--compact .vl-tl-when .q { font-size: clamp(30px, 3.2vw, 40px); }
+.vl-tl--compact .vl-tl-line { left: calc(7.6em + 20px - 1px); }
+.vl-tl--compact .vl-tl-items li { padding: 9px 14px; font-size: 14.5px; }
+.vl-tl--compact .vl-tl-dot { margin-top: 12px; }
+
+
+.vl-rel-read { min-height: 132px; }
+.vl-rel-read .when { margin: 0 0 14px; font: 500 clamp(34px, 3.6vw, 46px)/1 var(--display); letter-spacing: -.045em; color: var(--pen); }
+.vl-rel-read .when .y { font: 400 15px/1 var(--mono); letter-spacing: .02em; color: var(--ink); }
+.vl-rel-items { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.vl-rel-items li { padding: 9px 14px; border-radius: 999px; background: var(--card); font: 500 14.5px/1.2 var(--text); color: var(--ink); box-shadow: 0 1px 2px rgba(96, 76, 56, .14), 2px 5px 12px -4px rgba(96, 76, 56, .2); }
+.vl-rel-items.is-in li { animation: vlChip .5s var(--land) backwards; animation-delay: calc(var(--j) * 60ms); }
+.vl-rel-lane-read { display: none; }
+.vl-rel-track { position: relative; margin: 22px 0 0; padding: 0 17px; user-select: none; -webkit-user-select: none; }
+.vl-rel-rail { position: relative; height: 2px; margin: 30px 0 0; background: var(--rule-2); cursor: pointer; touch-action: none; }
+.vl-rel-rail::before { content: ''; position: absolute; left: -17px; right: -17px; top: -20px; bottom: -20px; }
+.vl-rel-fill { position: absolute; inset: 0; background: var(--pen); transform-origin: 0 50%; transform: scaleX(var(--p, 0)); }
+.vl-rel-mark { position: absolute; top: 50%; left: calc(var(--x) * 100%); width: 11px; height: 11px; margin: -5.5px 0 0 -5.5px; border-radius: 50%; background: var(--paper); box-shadow: inset 0 0 0 2px var(--rule-2); }
+.tone-bone .vl-rel-mark { background: var(--bone-lt); }
+.vl-rel-mark b { display: none; }
+.vl-rel-handle {
+  position: absolute; top: 50%; left: calc(var(--p, 0) * 100%); width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; cursor: grab; touch-action: none;
+  background: var(--teal); box-shadow: 0 0 0 5px color-mix(in srgb, var(--teal) 16%, transparent), 0 6px 14px -4px rgba(0, 60, 64, .45); outline: none;
+  transition: box-shadow .3s var(--ease-out), transform .4s var(--land);
+}
+.vl-rel-handle i { position: absolute; inset: 11px; border-radius: 50%; background: var(--paper); }
+.vl .vl-rel-handle:focus-visible { outline: none; box-shadow: 0 0 0 3px var(--paper), 0 0 0 5px var(--teal), 0 6px 14px -4px rgba(0, 60, 64, .45); }
+.vl-rel.is-drag .vl-rel-handle { cursor: grabbing; transform: scale(1.1); }
+.vl-rel.is-built:not(.is-used) .vl-rel-handle { animation: vlNudge 2.4s var(--ease-io) .5s 2; }
+@keyframes vlNudge { 0%, 100% { transform: none; } 30% { transform: translateX(10px); } 55% { transform: translateX(-3px); } }
+.vl-rel-ticks { position: relative; list-style: none; height: 44px; margin: 14px 0 0; padding: 0; }
+.vl-rel-ticks li { position: absolute; top: 0; left: calc(var(--x) * 100%); transform: translateX(-50%); }
+.vl-rel-tick { display: grid; justify-items: center; gap: 3px; min-width: 52px; padding: 6px 0; border: 0; background: none; cursor: pointer; font: 500 14px/1 var(--mono); color: var(--q); transition: color .3s; }
+.vl-rel-tick small { font-size: 11px; opacity: .8; }
+.vl-rel-tick.is-cur { color: var(--ink); }
+.vl-rel-lane { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px 16px; margin: 14px -17px 0; padding: 16px 18px; border: 1.5px dashed var(--rule-2); border-radius: 12px; }
+.vl-rel-lane .nm { font: 600 15px/1.3 var(--text); color: var(--ink); }
+.vl-rel-lane .vl-todo-tag { margin: 0 !important; }
+.vl-rel-list { margin: 16px 0 0; padding: 0; list-style: none; }
+.vl-rel-list li { padding: 8px 0; border-top: 1px solid var(--rule); font-size: 15px; }
+.vl-rel-list b { margin-right: 10px; font-family: var(--mono); font-weight: 500; }
+.vl-rel.is-live .vl-rel-list { display: none; }
+
+
+.vl-steps { position: relative; }
+.vl-steps > ol { position: relative; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0 clamp(16px, 2.4vw, 28px); }
+.vl-steps-line { position: absolute; left: 20px; right: calc(100% / var(--n)); top: 20px; height: 1.5px; background: var(--rule); }
+.vl-steps-line > i { position: absolute; inset: 0; background: var(--teal); transform-origin: 0 50%; transform: scaleX(0); }
+.vl-steps.is-built .vl-steps-line > i, .vl-steps:not(.is-built) .vl-steps-line > i { transition: transform 1.4s cubic-bezier(.65, 0, .25, 1) .15s; }
+.vl-steps.is-built .vl-steps-line > i { transform: none; }
+.vl-step { position: relative; }
+.vl-step .n { position: relative; display: grid; place-items: center; width: 40px; height: 40px; border-radius: 50%; background: var(--paper); box-shadow: inset 0 0 0 1.5px var(--teal); color: var(--teal); font-size: 15px; transition: background-color .45s, color .45s; }
+.vl-steps.is-built .vl-step .n { background: var(--teal); color: #fff; transition-delay: calc(.2s + var(--i) * .32s); }
+.vl-step .vl-h4 { margin-top: 18px; }
+.vl-step p { font-size: 15px; line-height: 1.55; }
+.vl-chips { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.vl-chips li { padding: 6px 10px; border-radius: 999px; box-shadow: inset 0 0 0 1px var(--rule-2); font: 500 12px/1 var(--mono); color: var(--ink); }
+
+
+.vl-flow { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) clamp(110px, 15vw, 170px) minmax(0, 1fr); gap: clamp(28px, 5vw, 64px); align-items: center; }
+.vl-flow > figcaption { grid-column: 1 / -1; margin-top: 0; }
+.vl-flow-svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 0; }
+.vl-flow-svg path { fill: none; stroke: var(--ink); stroke-opacity: .5; stroke-width: 1.5; stroke-linecap: round; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-opacity .3s, stroke-width .3s; }
+.vl-flow.is-built .vl-flow-svg path { stroke-dashoffset: 0; transition: stroke-dashoffset 1s cubic-bezier(.55, .1, .3, 1) calc(.1s + var(--k) * .14s), stroke-opacity .3s, stroke-width .3s; }
+.vl-flow.has-pick .vl-flow-svg path { stroke-opacity: .18; }
+.vl-flow.has-pick .vl-flow-svg path.is-pick { stroke-opacity: 1; stroke-width: 2.2; }
+.vl-flow-side { position: relative; z-index: 1; }
+.vl-flow-k { margin: 0 0 6px !important; font: 600 11px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--q); }
+.vl-flow-side .vl-h4 { margin: 0 0 14px; font: 500 clamp(21px, 2vw, 26px)/1.15 var(--display); letter-spacing: -.02em; }
+.vl-flow-side ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.vl-flow-side li { padding: 12px 14px; border-radius: 12px; background: var(--card); font-size: 14.5px; line-height: 1.45; color: var(--ink); transition: background-color .3s, transform .45s var(--land); }
+.vl-flow-side li.is-pick { background: color-mix(in srgb, var(--card) 60%, #fff 40%); transform: translateY(-2px); }
+.vl-flow-mid { position: relative; z-index: 1; display: grid; justify-items: center; gap: 10px; text-align: center; }
+.vl-flow-coin { display: block; width: 100%; aspect-ratio: 188 / 194; filter: drop-shadow(4px 10px 12px rgba(92, 38, 24, .35)); }
+.vl-flow-coin img { display: block; width: 100%; height: auto; }
+.vl-flow.is-built .vl-flow-coin { animation: vlCoinTurn 1.4s cubic-bezier(.45, 0, .2, 1) .5s both; }
+@keyframes vlCoinTurn { 0% { transform: perspective(600px) rotateY(0); } 100% { transform: perspective(600px) rotateY(360deg); } }
+.vl-flow-cn { font: 500 11px/1.2 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--ink); }
+
+
+.vl-sev { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); border-top: 2px solid var(--ink); border-bottom: 1px solid var(--rule); }
+.vl-sev li { padding: 16px 12px 16px 0; border-right: 1px solid var(--rule); }
+.vl-sev li + li { padding-left: 14px; }
+.vl-sev li:last-child { border-right: 0; }
+.vl-sev .v { display: block; font: 300 clamp(36px, 3.8vw, 50px)/1 var(--display); letter-spacing: -.03em; color: var(--q); }
+.vl-sev .l { display: block; margin-top: 10px; font: 500 10px/1.2 var(--mono); letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
+.vl-sev-bar { display: flex; gap: 3px; height: 10px; margin: 18px 0 20px; }
+.vl-sev-bar.is-todo { border: 1.5px dashed var(--rule-2); border-radius: 6px; }
+.vl-sev-bar i { flex: var(--w) 1 0; border-radius: 4px; transform-origin: 0 50%; }
+.vl-chips-f { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 14px; }
+.vl-chip-f { display: inline-flex; align-items: center; gap: 8px; min-height: 38px; padding: 0 14px; border: 0; border-radius: 999px; background: none; box-shadow: inset 0 0 0 1px var(--rule-2); font: 500 14px/1 var(--text); color: var(--ink); cursor: pointer; transition: background-color .3s, color .3s, box-shadow .3s; }
+.vl-chip-f .c { font-size: 12px; color: var(--q); }
+.vl-chip-f:hover { box-shadow: inset 0 0 0 1px var(--ink); }
+.vl-chip-f[aria-pressed="true"] { background: var(--teal-ink); color: #F7F3EB; box-shadow: none; }
+.vl-chip-f[aria-pressed="true"] .c { color: rgba(247, 243, 235, .7); }
+.vl-finds-say { min-height: 1.5em; margin: 0 0 14px !important; font: 400 13.5px/1.5 var(--mono); color: var(--q); }
+.vl-find-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.vl-find { padding: 18px 20px 20px; border-radius: 14px; background: var(--card); box-shadow: inset 0 0 0 1px var(--rule); }
+.vl-find.is-template { background: none; box-shadow: none; border: 1.5px dashed var(--rule-2); }
+.vl-find header { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 10px; }
+.vl-find .id { font-size: 13px; color: var(--q); margin-right: 4px; }
+.vl-find .pill { padding: 5px 9px; border-radius: 999px; font: 600 10.5px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: #fff; background: var(--sev, var(--q)); }
+.vl-find .pill.is-todo, .vl-find .pill.st { background: none; color: var(--q); box-shadow: inset 0 0 0 1px var(--rule-2); }
+.vl-find .pill.is-todo { box-shadow: none; outline: 1px dashed var(--rule-2); outline-offset: -1px; }
+.vl-find .vl-h4 { margin: 0 0 8px; }
+.vl-find.is-template .vl-h4 { color: var(--q); }
+.vl-find.is-in { animation: vlChip .45s var(--land) both; }
+[data-s="critical"] { --sev: #9A3B26; } [data-s="high"] { --sev: var(--clay); } [data-s="medium"] { --sev: var(--brass); } [data-s="low"] { --sev: var(--teal); } [data-s="informational"] { --sev: #416768; }
+.vl-sev-bar i { background: var(--sev); }
+
+
+.vl-kv { display: grid; grid-template-columns: minmax(0, 13em) minmax(0, 1fr); margin: 0; border-top: 1px solid var(--rule); }
+.vl-kv dt, .vl-kv dd { margin: 0; padding: 12px 0; border-bottom: 1px solid var(--rule); }
+.vl-kv dt { padding-right: 16px; font: 500 11px/1.7 var(--mono); letter-spacing: .12em; text-transform: uppercase; color: var(--q); }
+.vl-kv dd { font-size: 16px; color: var(--ink); }
+.vl-kv dd.q { color: var(--q); font-family: var(--mono); font-size: 14px; }
+
+
+.vl-cl-tools { display: flex; justify-content: flex-end; margin: 0 0 10px; }
+.vl-cl-all { display: inline-flex; align-items: center; min-height: 40px; padding: 0 16px; border: 0; border-radius: 999px; background: none; box-shadow: inset 0 0 0 1px var(--rule-2); font: 500 14px/1 var(--text); color: var(--ink); cursor: pointer; }
+.vl-cl-all:hover { box-shadow: inset 0 0 0 1px var(--ink); }
+.vl-cl-all .c, .vl-cl-all[aria-pressed="true"] .o { display: none; }
+.vl-cl-all[aria-pressed="true"] .c { display: inline; }
+.vl-cl-list { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule-2); }
+.vl-clause {
+  display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, .85fr); grid-template-areas: 'head plain' 'text plain';
+  column-gap: clamp(24px, 4vw, 48px); padding: 24px 0 22px; border-bottom: 1px solid var(--rule);
+}
+.vl-cl-head { grid-area: head; display: flex; gap: 14px; align-items: baseline; }
+.vl-cl-n { flex: none; min-width: 2em; font-size: 13px; color: var(--q); }
+.vl-cl-head .vl-h4 { margin: 0 0 10px; font: 500 clamp(20px, 1.9vw, 24px)/1.2 var(--display); letter-spacing: -.018em; }
+.vl-cl-plain { grid-area: plain; align-self: start; padding: 14px 16px 2px; border-radius: 12px; background: var(--tint); }
+.vl-cl-plain p { margin: 0 0 12px; font-size: 15.5px; line-height: 1.5; color: var(--ink); }
+.vl-cl-k { margin: 0 0 8px !important; font: 600 10.5px/1 var(--mono) !important; letter-spacing: .14em; text-transform: uppercase; color: var(--teal) !important; }
+.tone-bone .vl-cl-k, .vl-cl-plain .vl-cl-k { color: var(--teal) !important; }
+.vl-cl-todo { font: 500 11px/1.4 var(--mono) !important; letter-spacing: .1em; text-transform: uppercase; color: var(--q) !important; }
+.vl-cl-text { grid-area: text; padding-left: calc(2em + 14px); }
+.vl-cl-btn { display: inline-flex; align-items: center; gap: 10px; min-height: 40px; padding: 0; border: 0; background: none; cursor: pointer; font: 500 14px/1 var(--text); color: var(--teal); }
+.vl-cl-btn i { position: relative; width: 18px; height: 18px; border-radius: 50%; box-shadow: inset 0 0 0 1.2px currentColor; }
+.vl-cl-btn i::before, .vl-cl-btn i::after { content: ''; position: absolute; left: 5px; right: 5px; top: 8.4px; height: 1.2px; background: currentColor; transition: transform .45s var(--land); }
+.vl-cl-btn i::after { transform: rotate(90deg); }
+.vl-cl-btn[aria-expanded="true"] i::after { transform: rotate(0); }
+.vl-cl-btn .c, .vl-cl-btn[aria-expanded="true"] .o { display: none; }
+.vl-cl-btn[aria-expanded="true"] .c { display: inline; }
+.vl-cl-body { display: grid; grid-template-rows: 1fr; transition: grid-template-rows .5s cubic-bezier(.3, .7, .2, 1); }
+.vl-cl-body[hidden] { display: none; }
+.vl-clause.is-shut .vl-cl-body { grid-template-rows: 0fr; }
+.vl-cl-in { min-height: 0; overflow: hidden; }
+.vl-cl-in > :first-child { margin-top: 10px; }
+.vl-cl-in .vl-bars { max-width: 34em; padding-bottom: 8px; }
+
+
+.vl-sws ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.vl-sw {
+  position: relative; display: grid; width: 100%; padding: 0 0 14px; border: 0; border-radius: 14px; overflow: hidden; background: #fff; cursor: copy; text-align: left;
+  box-shadow: inset 0 0 0 1px var(--rule), 0 1px 2px rgba(96, 76, 56, .1); color: var(--body); font: inherit;
+  transition: transform .5s var(--land), box-shadow .4s var(--ease-out);
+}
+.vl-sw:hover, .vl-sw:focus-visible { transform: translateY(-3px); box-shadow: inset 0 0 0 1px var(--rule), 0 12px 24px -12px rgba(96, 76, 56, .45); }
+.vl-sw .chip { display: block; height: 92px; margin-bottom: 12px; background: var(--c); box-shadow: inset 0 -1px 0 rgba(0, 0, 0, .06); transition: height .5s var(--land); }
+.vl-sw:hover .chip { height: 104px; margin-bottom: 0; }
+.vl-sw .chip.is-pin { display: grid; place-items: center; background: var(--bone-lt); --wm-ink: var(--teal-ink); }
+.vl-sw .chip.is-pin svg { height: 62%; width: auto; }
+.vl-sw .nm { padding: 0 14px; font: 600 15px/1.3 var(--text); color: var(--teal-ink); }
+.vl-sw .hx { padding: 3px 14px 0; font-size: 13px; color: var(--teal-ink); }
+.vl-sw .use { padding: 3px 14px 0; font-size: 13px; line-height: 1.35; color: #416768; }
+.vl-sw .cp { position: absolute; top: 10px; right: 10px; padding: 6px 9px; border-radius: 999px; background: rgba(255, 255, 255, .92); color: var(--teal-ink); font-size: 11px; letter-spacing: .06em; opacity: 0; transform: translateY(-4px); transition: opacity .3s, transform .4s var(--land); }
+.vl-sw .cp .b, .vl-sw.is-copied .cp .a { display: none; }
+.vl-sw.is-copied .cp .b { display: inline; }
+.vl-sw:hover .cp, .vl-sw:focus-visible .cp, .vl-sw.is-copied .cp { opacity: 1; transform: none; }
+.vl-sw.is-copied .cp { background: var(--teal-ink); color: #F7F3EB; }
+
+
+.vl-types ul { list-style: none; margin: 18px 0 0; padding: 0; }
+.vl-face { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr) minmax(0, 11em); gap: 8px 28px; align-items: center; padding: 22px 0; border-top: 1px solid var(--rule); }
+.vl-face-k { margin: 0 !important; font: 500 11px/1.5 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--q); }
+.vl-face-k b { display: block; font: 400 13px/1.4 var(--text); letter-spacing: 0; text-transform: none; color: var(--ink); }
+.vl-spec {
+  margin: 0 !important; max-width: none !important; padding: 4px 0; border-radius: 6px; outline: none; caret-color: var(--teal); overflow-wrap: anywhere;
+  font-family: var(--ff); font-weight: var(--fw); font-size: clamp(calc(var(--fs) * .62px), calc(var(--fs) * .1vw), calc(var(--fs) * 1px)); line-height: 1.12; letter-spacing: -.01em; color: var(--ink);
+  font-variation-settings: 'wght' var(--fw); box-shadow: 0 1px 0 transparent; transition: box-shadow .3s, font-weight .15s;
+}
+.vl-spec:hover { box-shadow: 0 1px 0 var(--rule-2); cursor: text; }
+.vl-spec:focus { box-shadow: 0 2px 0 var(--teal); }
+.vl-face-w { display: grid; gap: 6px; font-size: 12px; color: var(--q); }
+.vl-face-w output { color: var(--ink); }
+.vl-face-w input { width: 100%; accent-color: var(--teal); margin: 0; height: 24px; cursor: pointer; }
+
+
+.vl-locks ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.vl-locks .tile { display: grid; place-items: center; height: clamp(120px, 14vw, 170px); border-radius: 14px; background: var(--bg); box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .1); }
+.vl-locks .wm { width: 62%; height: auto; }
+.vl-locks .pin { height: 56%; width: auto; }
+.vl-locks .cap { display: block; margin-top: 10px; font: 400 12.5px/1.4 var(--mono); color: var(--q); }
+.vl-locks .cap b { display: block; font: 600 14px/1.3 var(--text); color: var(--ink); }
+
+
+.vl-stills ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: clamp(14px, 2.4vw, 26px); }
+.vl-print { margin: 0; }
+.vl-print img { display: block; width: 100%; height: auto; aspect-ratio: 9 / 16; object-fit: cover; border-radius: 6px; background: var(--bone); box-shadow: 0 1px 2px rgba(96, 76, 56, .2), 4px 10px 22px -8px rgba(96, 76, 56, .45); transition: transform .6s var(--land), box-shadow .6s var(--ease-out); }
+.vl-print:hover img { transform: translateY(-4px) rotate(-.6deg); box-shadow: 0 2px 4px rgba(96, 76, 56, .2), 8px 22px 36px -12px rgba(96, 76, 56, .5); }
+.vl-print figcaption { margin-top: 12px; font: 400 12.5px/1.4 var(--mono); color: var(--q); }
+.vl-col .vl-stills ul { grid-template-columns: minmax(0, 1fr); max-width: 300px; margin-left: auto; }
+
+
+.vl-on .vl-k .bar { transform: scaleX(0); }
+.vl-on .vl-sec.is-in .vl-k .bar { transform: none; transition: transform 1.1s cubic-bezier(.65, 0, .25, 1); }
+.vl-on .vl-sec:not(.is-in) .vl-k { opacity: 0; }
+.vl-on .vl-sec.is-in .vl-k { transition: opacity .6s var(--ease-out); }
+.vl-on .vl-h:not(.is-set) { opacity: 0; transform: translateY(.42em); clip-path: inset(-20% -10% 100% -10%); }
+.vl-on .vl-h.is-set { transition: opacity .5s var(--ease-out), transform 1s cubic-bezier(.2, .8, .2, 1), clip-path 1s cubic-bezier(.2, .8, .2, 1); clip-path: inset(-20% -10% -30% -10%); }
+.vl-on .vl-r:not(.is-in) { opacity: 0; transform: translateY(18px); }
+.vl-on .vl-r.is-in { transition: opacity .9s var(--ease-out) var(--rd, 0s), transform 1s cubic-bezier(.2, .8, .2, 1) var(--rd, 0s); }
+.vl-on .vl-r.vl-todo:not(.is-in) .vl-bars i, .vl-on .vl-r:not(.is-in) .vl-todo .vl-bars i { transform: scaleX(0); }
+.vl-on .vl-r.is-in .vl-bars i { transition: transform 1.1s cubic-bezier(.65, 0, .25, 1) calc(var(--rd, 0s) + .25s); }
+.vl-on .vl-coins:not(.is-built) .vl-coin-grid i, .vl-on .vl-coins:not(.is-built) .vl-stack-coins i, .vl-on .vl-coins:not(.is-built) .vl-bar i { opacity: 0; }
+.vl-on .vl-coins.is-built .vl-coin-grid i { animation: vlCoin .6s var(--land) backwards; animation-delay: calc(.1s + var(--i) * 13ms); }
+.vl-on .vl-coins.is-built .vl-coin-grid i.is-todo { animation-name: vlCoinTodo; }
+.vl-on .vl-coins.is-built .vl-stack-coins i { animation: vlStack .5s var(--land) backwards; animation-delay: calc(.1s + var(--j) * 22ms); }
+.vl-on .vl-coins.is-built .vl-bar i { animation: vlBar .9s cubic-bezier(.2, .8, .2, 1) backwards; animation-delay: calc(.1s + var(--i) * .16s); }
+.vl-on .vl-tl-q:not(.is-on) .vl-tl-items li { opacity: 0; transform: translateY(10px) rotate(-1deg); }
+.vl-on .vl-tl-q.is-on .vl-tl-items li { transition: opacity .5s var(--ease-out) calc(.25s + var(--j) * .09s), transform .6s var(--land) calc(.25s + var(--j) * .09s); }
+.vl-on .vl-steps:not(.is-built) .vl-step > :not(.n) { opacity: 0; transform: translateY(10px); }
+.vl-on .vl-steps.is-built .vl-step > :not(.n) { transition: opacity .7s var(--ease-out) calc(.3s + var(--i) * .32s), transform .8s cubic-bezier(.2, .8, .2, 1) calc(.3s + var(--i) * .32s); }
+.vl-on .vl-sws:not(.is-built) li, .vl-on .vl-locks:not(.is-built) li, .vl-on .vl-stills:not(.is-built) li { opacity: 0; transform: translateY(16px); }
+.vl-on .vl-sws.is-built li, .vl-on .vl-locks.is-built li, .vl-on .vl-stills.is-built li { transition: opacity .7s var(--ease-out), transform .8s var(--land); }
+.vl-on .vl-sws.is-built li:nth-child(n) { transition-delay: calc((var(--n, 0)) * 1s); }
+.vl-sws li:nth-child(2), .vl-locks li:nth-child(2), .vl-stills li:nth-child(2) { --n: .07; }
+.vl-sws li:nth-child(3), .vl-locks li:nth-child(3), .vl-stills li:nth-child(3) { --n: .14; }
+.vl-sws li:nth-child(4), .vl-locks li:nth-child(4), .vl-stills li:nth-child(4) { --n: .21; }
+.vl-sws li:nth-child(5) { --n: .28; } .vl-sws li:nth-child(6) { --n: .35; } .vl-sws li:nth-child(7) { --n: .42; } .vl-sws li:nth-child(8) { --n: .49; }
+.vl-on .vl-locks.is-built li, .vl-on .vl-stills.is-built li { transition-delay: var(--n, 0s); }
+.vl-locks li:nth-child(2), .vl-stills li:nth-child(2) { --n: .08s; } .vl-locks li:nth-child(3), .vl-stills li:nth-child(3) { --n: .16s; } .vl-locks li:nth-child(4), .vl-stills li:nth-child(4) { --n: .24s; }
+.vl-on .vl-sev:not(.x) .v { transition: color .4s; }
+.vl-on .vl-finds:not(.is-built) .vl-sev-bar i { transform: scaleX(0); }
+.vl-on .vl-finds.is-built .vl-sev-bar i { transition: transform 1s cubic-bezier(.65, 0, .25, 1) .3s; }
+@keyframes vlCoin { from { opacity: 0; transform: translateY(-16px) scale(.55); } 60% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes vlCoinTodo { from { opacity: 0; transform: scale(.7); } to { opacity: 1; transform: none; } }
+@keyframes vlStack { from { opacity: 0; transform: translateY(-22px); } 50% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes vlBar { from { opacity: 0; transform: scaleX(0); } 30% { opacity: 1; } to { opacity: 1; transform: none; } }
+@keyframes vlChip { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+
+@media (max-width: 1100px) {
+  .vl-face { grid-template-columns: minmax(0, 1fr) minmax(0, 11em); }
+  .vl-face-k { grid-column: 1 / -1; }
+}
+@media (max-width: 760px) {
+  .vl { font-size: 16.5px; line-height: 1.62; border-radius: 3px; }
+  .vl-pre, .vl-sec { padding: 52px var(--pad) 56px; }
+  .vl-h { font-size: clamp(29px, 8.4vw, 36px); }
+  .vl-lede { font-size: 19px; }
+  .vl-cols, .vl-grid { grid-template-columns: minmax(0, 1fr); }
+  .vl-cells { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .vl-cells[style*="--n:3"] { grid-template-columns: minmax(0, 1fr); }
+  .vl-stats { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+  .vl-stats[style*="--n:4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vl-stat .v, .vl-fact .v { font-size: clamp(34px, 10.6vw, 46px); }
+  .vl-stats[style*="--n:4"] .vl-stat .v { font-size: clamp(28px, 8.6vw, 38px); }
+  .vl-facts dl { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .vl-fact .v { font-size: clamp(30px, 10.2vw, 44px); }
+  .vl-coins-in { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'read' 'grid' 'table'; gap: 20px; }
+  .vl-coin-read { min-height: 96px; }
+  .vl-coin-table tbody th .ds { margin-left: 22px; font-size: 13px; }
+  .vl-coin-table th, .vl-coin-table td { font-size: 14px; padding-right: 8px; }
+  .vl-stacks { --ch: 3.4px; --cg: .6px; gap: 10px; padding: 0; }
+  .vl-stack-l { font-size: 11px; }
+  .vl-stack-l b { font-size: 19px; }
+  .vl-alloc { grid-template-columns: 3.6em minmax(0, 1fr); gap: 4px 14px; }
+  .vl-alloc .tok { grid-column: 2; text-align: left; }
+  .vl-alloc .tok small { display: inline; margin-left: 6px; }
+  .vl-bar-keys { grid-template-columns: minmax(0, 1fr); }
+  .vl-bar b { left: 6px; bottom: 7px; font-size: 10.5px; }
+  .vl-tl-q { grid-template-columns: 22px minmax(0, 1fr); grid-template-areas: 'dot when' 'dot items'; column-gap: 16px; }
+  .vl-tl--compact .vl-tl-q { grid-template-columns: 22px minmax(0, 1fr); }
+  .vl-tl-when { grid-area: when; }
+  .vl-tl-dot { grid-area: dot; justify-self: start; margin-top: 12px; }
+  .vl-tl-items { grid-area: items; padding-top: 14px; }
+  .vl-tl-line, .vl-tl--compact .vl-tl-line { left: 6.5px; }
+  .vl-tl-when .q { font-size: 42px; }
+  .vl-tl--compact .vl-tl-when .q { font-size: 34px; }
+  .vl-tl-items li { font-size: 14.5px; padding: 9px 13px; }
+  .vl-rel-ticks .vl-rel-tick { min-width: 44px; font-size: 12.5px; }
+  .vl-steps > ol { grid-template-columns: minmax(0, 1fr); gap: 22px; }
+  .vl-steps-line { left: 19.5px; right: auto; top: 20px; bottom: 40px; width: 1.5px; height: auto; }
+  .vl-steps-line > i { transform-origin: 50% 0; transform: scaleY(0); }
+  .vl-steps.is-built .vl-steps-line > i { transform: none; }
+  .vl-step { display: grid; grid-template-columns: 40px minmax(0, 1fr); column-gap: 18px; }
+  .vl-step > :not(.n) { grid-column: 2; }
+  .vl-step .vl-h4 { margin-top: 8px; }
+  .vl-flow { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+  .vl-flow-mid { grid-auto-flow: column; justify-content: start; align-items: center; gap: 14px; }
+  .vl-flow-coin { width: 64px; }
+  .vl-flow-mid::before { content: '↓'; font: 400 22px/1 var(--display); color: var(--ink); order: -1; }
+  .vl-flow-mid::after { content: '↓'; font: 400 22px/1 var(--display); color: var(--ink); }
+  .vl-sev { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vl-sev li:nth-child(3) { border-right: 0; }
+  .vl-sev li:nth-child(4) { padding-left: 0; }
+  .vl-sev li:nth-child(n+4) { border-top: 1px solid var(--rule); }
+  .vl-kv { grid-template-columns: minmax(0, 1fr); }
+  .vl-kv dt { padding: 12px 0 0; border: 0; }
+  .vl-kv dd { padding-top: 4px; }
+  .vl-clause { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'head' 'plain' 'text'; padding: 20px 0 16px; }
+  .vl-cl-plain { margin: 0 0 6px; }
+  .vl-cl-text { padding-left: 0; }
+  .vl-cl-tools { justify-content: flex-start; }
+  .vl-sws ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .vl-sw .chip { height: 72px; }
+  .vl-sw:hover .chip { height: 72px; margin-bottom: 12px; }
+  .vl-sw .cp { opacity: 1; transform: none; }
+  .vl-locks ul { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .vl-face { grid-template-columns: minmax(0, 1fr); padding: 18px 0; }
+  .vl-stills ul { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vl-col .vl-stills ul { max-width: 240px; margin: 0 auto 0 0; }
+  .vl-table { font-size: 14.5px; }
+  .vl-end { flex-direction: column; align-items: flex-start; }
+}
+
+
+@media (prefers-reduced-motion: reduce) {
+  .vl *, .vl *::before, .vl *::after { animation: none !important; transition-duration: .01s !important; transition-delay: 0s !important; }
+  .vl-ring path { stroke-dashoffset: 0; }
+  .vl-tl-line > i { transform: none; }
+  .vl-steps-line > i { transform: none; }
+  .vl-step .n { background: var(--teal); color: #fff; }
+  .vl-flow-svg path { stroke-dashoffset: 0; }
+}
+
+</style>
 <meta name="robots" content="noindex, nofollow">
 </head>
 <body class="vt-body" data-mast-tone="warm">
 <div class="ground" aria-hidden="true"></div>
+<!-- the wordmark and the pin, drawn once for the papers' covers and the press kit (<use href="#vz-wm">, colours from --wm-ink, --wm-pin) -->
+<svg class="vz-syms" width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute"><symbol id="vz-wm" viewBox="0 0 565 245"><path style="fill:var(--wm-ink,currentColor)" d="M164.413 80.844C164.413 51.171 142.612 15.1393 109.911 3.63344C107.792 2.72508 105.672 2.11951 103.553 1.51393C98.1028 0.302787 93.8638 0 93.8638 0V23.0118L97.4972 23.9202C101.131 24.8285 106.884 27.2508 108.7 28.1592C128.684 38.1511 141.704 58.4378 141.704 80.844C141.704 86.2942 140.796 91.1388 139.585 95.9834C138.071 102.039 141.704 108.398 148.063 110.214C148.971 110.517 149.879 110.517 150.788 110.517C155.935 110.517 160.78 107.187 161.991 102.039C163.505 95.075 164.413 88.1109 164.413 80.844Z"/><path style="fill:var(--wm-ink,currentColor)" d="M512.315 207.712L565 126.565H537.446L462.961 242.229H562.275V218.915H518.674C512.618 218.915 508.984 212.556 512.315 207.712Z"/><path style="fill:var(--wm-ink,currentColor)" fill-rule="evenodd" d="M398.77 125.959C366.372 125.959 343.966 152.907 343.966 185.305C343.966 219.823 367.886 244.349 399.981 244.349C423.599 244.349 442.068 230.723 449.941 208.923H425.415C419.965 217.401 410.579 221.337 399.981 221.337C383.328 221.337 370.611 209.831 367.886 194.086H451.152C451.758 190.453 451.758 188.031 451.758 184.397C451.758 152.907 431.168 125.959 398.77 125.959Z M427.535 173.8H368.189C370.611 158.66 383.025 148.365 398.77 148.365C414.515 148.365 424.81 158.66 427.535 173.8Z"/><path style="fill:var(--wm-ink,currentColor)" fill-rule="evenodd" d="M275.839 125.959C262.213 125.959 248.891 130.804 241.926 139.585V80.844H218.612V242.229H241.926V231.632C249.193 240.11 261.608 244.349 275.839 244.349C310.053 244.349 329.432 216.795 329.432 185.608C329.432 154.421 310.053 125.959 275.839 125.959Z M274.022 221.337C258.277 221.337 241.018 209.831 241.018 185.608C241.018 161.385 258.277 148.365 274.022 148.365C293.097 148.365 306.117 166.23 306.117 185.608C306.117 204.987 293.097 221.337 274.022 221.337Z"/><path style="fill:var(--wm-ink,currentColor)" d="M472.65 149.879C472.65 149.879 472.347 149.879 500.506 149.879C506.865 149.577 512.315 144.429 512.315 138.071C512.315 131.712 506.865 126.565 500.506 126.565H472.65C466.291 126.565 461.144 131.712 461.144 138.071C461.144 144.429 466.291 149.577 472.65 149.879Z"/><path style="fill:var(--wm-ink,currentColor)" d="M125.959 126.565L69.6408 242.229H95.0749L151.696 126.565H125.959Z"/><path style="fill:var(--wm-ink,currentColor)" d="M71.1548 192.27L39.0594 126.565H13.3225L50.2625 202.564C52.9876 208.014 60.2544 210.437 65.7046 207.712C71.7603 204.684 74.1826 198.325 71.1548 192.27Z"/><path style="fill:var(--wm-ink,currentColor)" d="M171.377 126.565V242.229H194.692V126.565H171.377Z"/><path style="fill:var(--wm-pin,#00FFB2)" d="M25.1313 95.9834C26.6452 102.039 23.0118 108.398 16.6533 110.214C15.7449 110.517 14.8365 110.517 13.9282 110.517C8.78081 110.517 3.93623 107.187 2.72508 102.039C0.90836 95.075 0 88.1109 0 80.844C0 46.0236 22.1034 15.1393 54.8044 3.63344C56.9239 2.72508 59.0434 2.11951 61.1629 1.51393C67.5214 5.96046e-07 73.88 3.63344 75.3939 9.99196C77.2106 16.0477 73.2744 22.4062 67.2187 23.9202C65.7047 24.5257 64.1908 24.8285 62.6768 25.4341C39.0595 33.6093 23.0118 56.0155 23.0118 80.844C23.0118 86.2942 23.9201 91.1388 25.1313 95.9834Z"/><path style="fill:var(--wm-pin,#00FFB2)" d="M82.0552 97.8001C72.9716 97.8001 65.0991 90.2304 65.0991 80.844C65.0991 71.1549 72.9716 63.2824 82.0552 63.2824C91.7444 63.2824 99.6168 71.4577 99.6168 80.844C99.6168 90.2304 91.7444 97.8001 82.0552 97.8001Z"/></symbol><symbol id="vz-pin" viewBox="0 0 164.413 242.229"><g style="fill:var(--wm-ink,currentColor)"><path d="M164.413 80.844C164.413 51.171 142.612 15.1393 109.911 3.63344C107.792 2.72508 105.672 2.11951 103.553 1.51393C98.1028 0.302787 93.8638 0 93.8638 0V23.0118L97.4972 23.9202C101.131 24.8285 106.884 27.2508 108.7 28.1592C128.684 38.1511 141.704 58.4378 141.704 80.844C141.704 86.2942 140.796 91.1388 139.585 95.9834C138.071 102.039 141.704 108.398 148.063 110.214C148.971 110.517 149.879 110.517 150.788 110.517C155.935 110.517 160.78 107.187 161.991 102.039C163.505 95.075 164.413 88.1109 164.413 80.844Z"/><path d="M125.959 126.565L69.6408 242.229H95.0749L151.696 126.565H125.959Z"/><path d="M71.1548 192.27L39.0594 126.565H13.3225L50.2625 202.564C52.9876 208.014 60.2544 210.437 65.7046 207.712C71.7603 204.684 74.1826 198.325 71.1548 192.27Z"/></g><g style="fill:var(--wm-pin,#00FFB2)"><path d="M25.1313 95.9834C26.6452 102.039 23.0118 108.398 16.6533 110.214C15.7449 110.517 14.8365 110.517 13.9282 110.517C8.78081 110.517 3.93623 107.187 2.72508 102.039C0.90836 95.075 0 88.1109 0 80.844C0 46.0236 22.1034 15.1393 54.8044 3.63344C56.9239 2.72508 59.0434 2.11951 61.1629 1.51393C67.5214 5.96046e-07 73.88 3.63344 75.3939 9.99196C77.2106 16.0477 73.2744 22.4062 67.2187 23.9202C65.7047 24.5257 64.1908 24.8285 62.6768 25.4341C39.0595 33.6093 23.0118 56.0155 23.0118 80.844C23.0118 86.2942 23.9201 91.1388 25.1313 95.9834Z"/><path class="vz-dot" d="M82.0552 97.8001C72.9716 97.8001 65.0991 90.2304 65.0991 80.844C65.0991 71.1549 72.9716 63.2824 82.0552 63.2824C91.7444 63.2824 99.6168 71.4577 99.6168 80.844C99.6168 90.2304 91.7444 97.8001 82.0552 97.8001Z"/></g></symbol></svg>
 <a class="skip" href="#main">Skip to content</a>
 <!-- site:token-header -->
 <script>
@@ -1410,19 +2022,19 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
     <div class="vt-copy">
       <p class="vt-kicker" data-reveal="fade"><span class="label">VIBEZ Token</span><span class="bar" aria-hidden="true"></span><span class="label n">The Vault</span></p>
       <h1 class="t-1 vt-h1 reveal" id="vt-title">The Vault<span class="stop">.</span> <span class="lo">Every paper.</span></h1>
-      <p class="t-lede vt-lede" data-reveal="fade">The whitepaper, the tokenomics, the audit and the terms: the papers behind the VIBEZ Token, to read here or take with you as PDFs.</p>
+      <p class="t-lede vt-lede" data-reveal="fade">The whitepaper, the tokenomics, the audit and the terms: the papers behind the VIBEZ Token, written for the screen. Their figures build as you read, and answer when you point at them.</p>
       <div class="vt-act" data-reveal="fade" style="--rd:.12s">
         <a class="btn" href="#whitepaper" data-open="whitepaper"><span class="roll" data-t="Read the whitepaper"><span>Read the whitepaper</span></span><svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         <a class="btn ghost" href="#papers"><span class="roll" data-t="All the papers"><span>All the papers</span></span></a>
       </div>
-      <p class="vt-note" data-reveal="fade" style="--rd:.2s"><span class="vt-tag">Sample</span> Every paper here is a sample for now, marked as one on each page. VIBEZ replaces them with the published papers.</p>
+      <p class="vt-note" data-reveal="fade" style="--rd:.2s"><span class="vt-tag">Sample</span> Every paper here is a sample for now, and says so throughout. VIBEZ replaces them with the published papers.</p>
     </div>
     <figure class="vt-still" aria-label="The papers on the desk">
       <div class="vs-stack">
 <!-- vault:lead -->
-<a class="vs-doc vs-2" href="#litepaper" data-open="litepaper" style="--depth:2.7px" aria-label="Read the Litepaper (sample), 2 pages"><span class="vt-book"><span class="vt-edge" aria-hidden="true"></span><img class="vt-p2" src="docs/img/litepaper/c-02.webp?v=c0422bd6" alt="" width="600" height="849" loading="lazy" decoding="async"><span class="vt-front"><img class="vt-p1" src="docs/img/litepaper/c-01.webp?v=c0422bd6" srcset="docs/img/litepaper/c-01.webp?v=c0422bd6 600w, docs/img/litepaper/m-01.webp?v=c0422bd6 1000w" sizes="(max-width: 760px) 62vw, 24vw" alt="" width="600" height="849" loading="lazy" decoding="async"><i class="vt-sheen"></i></span></span></a>
-<a class="vs-doc vs-1" href="#tokenomics" data-open="tokenomics" style="--depth:4.9px" aria-label="Read the Tokenomics (sample), 6 pages"><span class="vt-book"><span class="vt-edge" aria-hidden="true"></span><img class="vt-p2" src="docs/img/tokenomics/c-02.webp?v=fea52046" alt="" width="600" height="849" loading="lazy" decoding="async"><span class="vt-front"><img class="vt-p1" src="docs/img/tokenomics/c-01.webp?v=fea52046" srcset="docs/img/tokenomics/c-01.webp?v=fea52046 600w, docs/img/tokenomics/m-01.webp?v=fea52046 1000w" sizes="(max-width: 760px) 62vw, 24vw" alt="" width="600" height="849" loading="lazy" decoding="async"><i class="vt-sheen"></i></span></span></a>
-<a class="vs-doc vs-0" href="#whitepaper" data-open="whitepaper" style="--depth:7.1px" aria-label="Read the Whitepaper (sample), 10 pages"><span class="vt-book"><span class="vt-edge" aria-hidden="true"></span><img class="vt-p2" src="docs/img/whitepaper/c-02.webp?v=4f370304" alt="" width="600" height="849" decoding="async"><span class="vt-front"><img class="vt-p1" src="docs/img/whitepaper/c-01.webp?v=4f370304" srcset="docs/img/whitepaper/c-01.webp?v=4f370304 600w, docs/img/whitepaper/m-01.webp?v=4f370304 1000w" sizes="(max-width: 760px) 62vw, 24vw" alt="" width="600" height="849" decoding="async"><i class="vt-sheen"></i></span></span></a>
+<a class="vs-doc vs-2" href="#litepaper" data-open="litepaper" style="--depth:2.5px" aria-label="Read the Litepaper (sample), 4 sections"><span class="vt-book"><span class="vt-edge" aria-hidden="true"></span><span class="vt-p2 vp" aria-hidden="true"><span class="vp-k">Contents</span><span class="vp-h">In this paper<span class="stop">.</span></span><span class="vp-l"><span><b>01</b>The short version</span><span><b>02</b>The numbers</span><span><b>03</b>How to buy</span><span><b>04</b>What’s next</span></span></span><span class="vt-front" aria-hidden="true"><span class="vc vc--band"><span class="vc-band"><img class="vc-still" src="docs/img/invite-640.webp?v=7409f920" srcset="docs/img/invite-640.webp?v=7409f920 640w, docs/img/invite-1080.webp?v=7409f920 1080w" sizes="(max-width: 760px) 62vw, 24vw" alt="" width="1080" height="1527" decoding="async" loading="lazy"></span><span class="vc-top"><svg class="vc-wm" viewBox="0 0 565 245" aria-hidden="true" focusable="false"><use href="#vz-wm"/></svg></span><span class="vc-stamp" aria-hidden="true">SAMPLE<small>Not the final paper</small></span><span class="vc-body"><span class="vc-main"><span class="vc-k">The VIBEZ Token · Litepaper</span><span class="vc-h">VIBEZ in one <span class="nw">page<span class="stop">.</span></span></span><span class="vc-sub">A digital asset enabling a new loyalty era: the VIBEZ Token powers next-gen nightlife and lifestyle loyalty through real-world utility, gamification and blockchain rewards.</span><span class="vc-small">It lives in the VIBEZ app, an all-in-one platform for discovering and engaging with restaurants, clubs, cafes, events and top attractions, and for travel: flights, stays and activities. People earn it as they go out and travel, and spend it on what comes next.</span><span class="vc-small vc-meta">Version 0.1, sample · December 2026. Written only from what VIBEZ publishes on its websites.</span></span><span class="vc-facts"><span><span class="dt">Total supply</span><span class="dd">5,000,000,000<small>VIBEZ Tokens</small></span></span><span><span class="dt">Published allocations</span><span class="dd">10% · 10% · 25%<small>Staking pool · liquidity and reserve · rewards and airdrops; 55% to be published</small></span></span><span><span class="dt">Cashback</span><span class="dd">Up to 10% back<small>in VIBEZ Tokens on eligible bookings</small></span></span><span><span class="dt">Cities</span><span class="dd">London · Dubai · Istanbul<small>Worldwide coming soon</small></span></span></span></span></span><i class="vt-sheen"></i></span></span></a>
+<a class="vs-doc vs-1" href="#tokenomics" data-open="tokenomics" style="--depth:3.2px" aria-label="Read the Tokenomics (sample), 5 sections"><span class="vt-book"><span class="vt-edge" aria-hidden="true"></span><span class="vt-p2 vp" aria-hidden="true"><span class="vp-k">Contents</span><span class="vp-h">In this paper<span class="stop">.</span></span><span class="vp-l"><span><b>01</b>Supply</span><span><b>02</b>Allocation</span><span><b>03</b>What each share is for</span><span><b>04</b>Vesting and release</span><span><b>05</b>Earn and spend</span></span></span><span class="vt-front" aria-hidden="true"><span class="vc vc--frame vc--light" style="--t:36"><img class="vc-still" src="docs/img/points-640.webp?v=f6143cf3" srcset="docs/img/points-640.webp?v=f6143cf3 640w, docs/img/points-1080.webp?v=f6143cf3 1080w" sizes="(max-width: 760px) 62vw, 24vw" alt="" width="1080" height="1527" decoding="async" loading="lazy"><span class="vc-top"><svg class="vc-wm" viewBox="0 0 565 245" aria-hidden="true" focusable="false"><use href="#vz-wm"/></svg><span class="vc-sp"></span><span class="vc-ty" aria-hidden="true">The VIBEZ Token<br>Tokenomics</span></span><span class="vc-title"><span class="vc-h"><span class="nw">Tokenomics<span class="stop">.</span></span></span><span class="vc-sub">Five billion VIBEZ Tokens, and how they are shared out, as published.</span></span><span class="vc-base"><span class="vc-dl"><span><span class="dt">Version</span><span class="dd">0.1, sample</span></span><span><span class="dt">Date</span><span class="dd">December 2026</span></span><span><span class="dt">Sections</span><span class="dd">05</span></span></span><span class="vc-sp"></span><span class="vc-stamp" aria-hidden="true">SAMPLE<small>Not the final paper</small></span></span></span><i class="vt-sheen"></i></span></span></a>
+<a class="vs-doc vs-0" href="#whitepaper" data-open="whitepaper" style="--depth:5.3px" aria-label="Read the Whitepaper (sample), 10 sections"><span class="vt-book"><span class="vt-edge" aria-hidden="true"></span><span class="vt-p2 vp" aria-hidden="true"><span class="vp-k">Contents</span><span class="vp-h">In this paper<span class="stop">.</span></span><span class="vp-l"><span><b>01</b>Introduction</span><span><b>02</b>The VIBEZ app</span><span><b>03</b>Travel and lifestyle</span><span><b>04</b>What the token does</span><span><b>05</b>Tokenomics</span><span><b>06</b>Technical design</span><span><b>07</b>How to buy</span><span><b>08</b>Roadmap</span><span><b>09</b>Team and governance</span><span><b>10</b>Risks</span></span></span><span class="vt-front" aria-hidden="true"><span class="vc vc--frame vc--ink" style="--t:36"><img class="vc-still" src="docs/img/box-640.webp?v=f4f0b9a4" srcset="docs/img/box-640.webp?v=f4f0b9a4 640w, docs/img/box-1080.webp?v=f4f0b9a4 1080w" sizes="(max-width: 760px) 62vw, 24vw" alt="" width="1080" height="1527" decoding="async"><span class="vc-top"><svg class="vc-wm" viewBox="0 0 565 245" aria-hidden="true" focusable="false"><use href="#vz-wm"/></svg><span class="vc-sp"></span><span class="vc-ty" aria-hidden="true">The VIBEZ Token<br>Whitepaper</span></span><span class="vc-title"><span class="vc-h"><span class="nw">Whitepaper<span class="stop">.</span></span></span><span class="vc-sub">The VIBEZ Token: a digital asset enabling a new loyalty era.</span></span><span class="vc-base"><span class="vc-dl"><span><span class="dt">Version</span><span class="dd">0.1, sample</span></span><span><span class="dt">Date</span><span class="dd">December 2026</span></span><span><span class="dt">Sections</span><span class="dd">10</span></span></span><span class="vc-sp"></span><span class="vc-stamp" aria-hidden="true">SAMPLE<small>Not the final paper</small></span></span></span><i class="vt-sheen"></i></span></span></a>
 <!-- /vault:lead -->
       </div>
       <figcaption class="vt-cap mono" aria-hidden="true">Pick up a paper to read it</figcaption>
@@ -1437,74 +2049,74 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
     </header>
     <ol class="vt-docs" role="list">
 <!-- vault:desk -->
-<li class="vt-doc" id="doc-whitepaper" data-id="whitepaper" style="--tilt:-1.3deg;--depth:7.1px;--k:0">
-  <a class="vt-cover" href="#whitepaper" data-open="whitepaper" tabindex="-1" aria-hidden="true"><span class="vt-book"><span class="vt-edge"></span><img class="vt-p2" src="docs/img/whitepaper/c-02.webp?v=4f370304" alt="" width="600" height="849" loading="lazy" decoding="async"><span class="vt-front"><img class="vt-p1" src="docs/img/whitepaper/c-01.webp?v=4f370304" srcset="docs/img/whitepaper/c-01.webp?v=4f370304 600w, docs/img/whitepaper/m-01.webp?v=4f370304 1000w" sizes="(max-width: 760px) 40vw, (max-width: 1100px) 30vw, 23vw" alt="" width="600" height="849" loading="lazy" decoding="async"><i class="vt-sheen"></i></span></span><span class="vt-stamp">Sample</span><i class="vt-cast"></i></a>
+<li class="vt-doc" id="doc-whitepaper" data-id="whitepaper" style="--tilt:-1.3deg;--depth:5.3px;--k:0">
+  <a class="vt-cover" href="#whitepaper" data-open="whitepaper" tabindex="-1" aria-hidden="true"><span class="vt-book"><span class="vt-edge"></span><span class="vt-p2 vp" aria-hidden="true"><span class="vp-k">Contents</span><span class="vp-h">In this paper<span class="stop">.</span></span><span class="vp-l"><span><b>01</b>Introduction</span><span><b>02</b>The VIBEZ app</span><span><b>03</b>Travel and lifestyle</span><span><b>04</b>What the token does</span><span><b>05</b>Tokenomics</span><span><b>06</b>Technical design</span><span><b>07</b>How to buy</span><span><b>08</b>Roadmap</span><span><b>09</b>Team and governance</span><span><b>10</b>Risks</span></span></span><span class="vt-front"><span class="vc vc--frame vc--ink" style="--t:36"><img class="vc-still" src="docs/img/box-640.webp?v=f4f0b9a4" srcset="docs/img/box-640.webp?v=f4f0b9a4 640w, docs/img/box-1080.webp?v=f4f0b9a4 1080w" sizes="(max-width: 760px) 40vw, (max-width: 1100px) 30vw, 23vw" alt="" width="1080" height="1527" decoding="async" loading="lazy"><span class="vc-top"><svg class="vc-wm" viewBox="0 0 565 245" aria-hidden="true" focusable="false"><use href="#vz-wm"/></svg><span class="vc-sp"></span><span class="vc-ty" aria-hidden="true">The VIBEZ Token<br>Whitepaper</span></span><span class="vc-title"><span class="vc-h"><span class="nw">Whitepaper<span class="stop">.</span></span></span><span class="vc-sub">The VIBEZ Token: a digital asset enabling a new loyalty era.</span></span><span class="vc-base"><span class="vc-dl"><span><span class="dt">Version</span><span class="dd">0.1, sample</span></span><span><span class="dt">Date</span><span class="dd">December 2026</span></span><span><span class="dt">Sections</span><span class="dd">10</span></span></span><span class="vc-sp"></span><span class="vc-stamp" aria-hidden="true">SAMPLE<small>Not the final paper</small></span></span></span><i class="vt-sheen"></i></span></span><span class="vt-stamp">Sample</span><i class="vt-cast"></i></a>
   <div class="vt-meta">
     <p class="vt-type mono"><span class="n">01</span>Whitepaper</p>
     <h3 class="vt-title"><a href="#whitepaper" data-open="whitepaper">Whitepaper</a><span class="sr"> (sample)</span></h3>
     <p class="vt-about">The VIBEZ Token in full: what it is, what it does, the tokenomics, how to buy it and the roadmap.</p>
-    <p class="vt-facts mono"><span>10 pages</span><span>v0.1</span><span><time datetime="2026-12-06">6 Dec 2026</time></span></p>
-    <p class="vt-acts"><a class="vt-read" href="#whitepaper" data-open="whitepaper" tabindex="-1">Read<span class="sr"> the Whitepaper</span></a><a class="vt-get" href="docs/pdf/vibez-whitepaper-sample.pdf" download>PDF<span class="sr"> of the Whitepaper,</span> <span class="z">1.3 MB</span><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+    <p class="vt-facts mono"><span>10 sections</span><span>5 min read</span><span>v0.1</span><span><time datetime="2026-12-06">6 Dec 2026</time></span></p>
+    <p class="vt-acts"><a class="vt-read" href="#whitepaper" data-open="whitepaper" tabindex="-1">Read<span class="sr"> the Whitepaper</span></a><span class="vt-live">Contents that follow your reading</span></p>
   </div>
 </li>
-<li class="vt-doc" id="doc-tokenomics" data-id="tokenomics" style="--tilt:0.8deg;--depth:4.9px;--k:1">
-  <a class="vt-cover" href="#tokenomics" data-open="tokenomics" tabindex="-1" aria-hidden="true"><span class="vt-book"><span class="vt-edge"></span><img class="vt-p2" src="docs/img/tokenomics/c-02.webp?v=fea52046" alt="" width="600" height="849" loading="lazy" decoding="async"><span class="vt-front"><img class="vt-p1" src="docs/img/tokenomics/c-01.webp?v=fea52046" srcset="docs/img/tokenomics/c-01.webp?v=fea52046 600w, docs/img/tokenomics/m-01.webp?v=fea52046 1000w" sizes="(max-width: 760px) 40vw, (max-width: 1100px) 30vw, 23vw" alt="" width="600" height="849" loading="lazy" decoding="async"><i class="vt-sheen"></i></span></span><span class="vt-stamp">Sample</span><i class="vt-cast"></i></a>
+<li class="vt-doc" id="doc-tokenomics" data-id="tokenomics" style="--tilt:0.8deg;--depth:3.2px;--k:1">
+  <a class="vt-cover" href="#tokenomics" data-open="tokenomics" tabindex="-1" aria-hidden="true"><span class="vt-book"><span class="vt-edge"></span><span class="vt-p2 vp" aria-hidden="true"><span class="vp-k">Contents</span><span class="vp-h">In this paper<span class="stop">.</span></span><span class="vp-l"><span><b>01</b>Supply</span><span><b>02</b>Allocation</span><span><b>03</b>What each share is for</span><span><b>04</b>Vesting and release</span><span><b>05</b>Earn and spend</span></span></span><span class="vt-front"><span class="vc vc--frame vc--light" style="--t:36"><img class="vc-still" src="docs/img/points-640.webp?v=f6143cf3" srcset="docs/img/points-640.webp?v=f6143cf3 640w, docs/img/points-1080.webp?v=f6143cf3 1080w" sizes="(max-width: 760px) 40vw, (max-width: 1100px) 30vw, 23vw" alt="" width="1080" height="1527" decoding="async" loading="lazy"><span class="vc-top"><svg class="vc-wm" viewBox="0 0 565 245" aria-hidden="true" focusable="false"><use href="#vz-wm"/></svg><span class="vc-sp"></span><span class="vc-ty" aria-hidden="true">The VIBEZ Token<br>Tokenomics</span></span><span class="vc-title"><span class="vc-h"><span class="nw">Tokenomics<span class="stop">.</span></span></span><span class="vc-sub">Five billion VIBEZ Tokens, and how they are shared out, as published.</span></span><span class="vc-base"><span class="vc-dl"><span><span class="dt">Version</span><span class="dd">0.1, sample</span></span><span><span class="dt">Date</span><span class="dd">December 2026</span></span><span><span class="dt">Sections</span><span class="dd">05</span></span></span><span class="vc-sp"></span><span class="vc-stamp" aria-hidden="true">SAMPLE<small>Not the final paper</small></span></span></span><i class="vt-sheen"></i></span></span><span class="vt-stamp">Sample</span><i class="vt-cast"></i></a>
   <div class="vt-meta">
     <p class="vt-type mono"><span class="n">02</span>Token model</p>
     <h3 class="vt-title"><a href="#tokenomics" data-open="tokenomics">Tokenomics</a><span class="sr"> (sample)</span></h3>
     <p class="vt-about">Five billion tokens and how they are shared out, as published, with what is still to come.</p>
-    <p class="vt-facts mono"><span>6 pages</span><span>v0.1</span><span><time datetime="2026-12-06">6 Dec 2026</time></span></p>
-    <p class="vt-acts"><a class="vt-read" href="#tokenomics" data-open="tokenomics" tabindex="-1">Read<span class="sr"> the Tokenomics</span></a><a class="vt-get" href="docs/pdf/vibez-tokenomics-sample.pdf" download>PDF<span class="sr"> of the Tokenomics,</span> <span class="z">1.1 MB</span><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+    <p class="vt-facts mono"><span>5 sections</span><span>2 min read</span><span>v0.1</span><span><time datetime="2026-12-06">6 Dec 2026</time></span></p>
+    <p class="vt-acts"><a class="vt-read" href="#tokenomics" data-open="tokenomics" tabindex="-1">Read<span class="sr"> the Tokenomics</span></a><span class="vt-live">An allocation to point at, a timeline to scrub</span></p>
   </div>
 </li>
-<li class="vt-doc" id="doc-litepaper" data-id="litepaper" style="--tilt:-0.5deg;--depth:2.7px;--k:2">
-  <a class="vt-cover" href="#litepaper" data-open="litepaper" tabindex="-1" aria-hidden="true"><span class="vt-book"><span class="vt-edge"></span><img class="vt-p2" src="docs/img/litepaper/c-02.webp?v=c0422bd6" alt="" width="600" height="849" loading="lazy" decoding="async"><span class="vt-front"><img class="vt-p1" src="docs/img/litepaper/c-01.webp?v=c0422bd6" srcset="docs/img/litepaper/c-01.webp?v=c0422bd6 600w, docs/img/litepaper/m-01.webp?v=c0422bd6 1000w" sizes="(max-width: 760px) 40vw, (max-width: 1100px) 30vw, 23vw" alt="" width="600" height="849" loading="lazy" decoding="async"><i class="vt-sheen"></i></span></span><span class="vt-stamp">Sample</span><i class="vt-cast"></i></a>
+<li class="vt-doc" id="doc-litepaper" data-id="litepaper" style="--tilt:-0.5deg;--depth:2.5px;--k:2">
+  <a class="vt-cover" href="#litepaper" data-open="litepaper" tabindex="-1" aria-hidden="true"><span class="vt-book"><span class="vt-edge"></span><span class="vt-p2 vp" aria-hidden="true"><span class="vp-k">Contents</span><span class="vp-h">In this paper<span class="stop">.</span></span><span class="vp-l"><span><b>01</b>The short version</span><span><b>02</b>The numbers</span><span><b>03</b>How to buy</span><span><b>04</b>What’s next</span></span></span><span class="vt-front"><span class="vc vc--band"><span class="vc-band"><img class="vc-still" src="docs/img/invite-640.webp?v=7409f920" srcset="docs/img/invite-640.webp?v=7409f920 640w, docs/img/invite-1080.webp?v=7409f920 1080w" sizes="(max-width: 760px) 40vw, (max-width: 1100px) 30vw, 23vw" alt="" width="1080" height="1527" decoding="async" loading="lazy"></span><span class="vc-top"><svg class="vc-wm" viewBox="0 0 565 245" aria-hidden="true" focusable="false"><use href="#vz-wm"/></svg></span><span class="vc-stamp" aria-hidden="true">SAMPLE<small>Not the final paper</small></span><span class="vc-body"><span class="vc-main"><span class="vc-k">The VIBEZ Token · Litepaper</span><span class="vc-h">VIBEZ in one <span class="nw">page<span class="stop">.</span></span></span><span class="vc-sub">A digital asset enabling a new loyalty era: the VIBEZ Token powers next-gen nightlife and lifestyle loyalty through real-world utility, gamification and blockchain rewards.</span><span class="vc-small">It lives in the VIBEZ app, an all-in-one platform for discovering and engaging with restaurants, clubs, cafes, events and top attractions, and for travel: flights, stays and activities. People earn it as they go out and travel, and spend it on what comes next.</span><span class="vc-small vc-meta">Version 0.1, sample · December 2026. Written only from what VIBEZ publishes on its websites.</span></span><span class="vc-facts"><span><span class="dt">Total supply</span><span class="dd">5,000,000,000<small>VIBEZ Tokens</small></span></span><span><span class="dt">Published allocations</span><span class="dd">10% · 10% · 25%<small>Staking pool · liquidity and reserve · rewards and airdrops; 55% to be published</small></span></span><span><span class="dt">Cashback</span><span class="dd">Up to 10% back<small>in VIBEZ Tokens on eligible bookings</small></span></span><span><span class="dt">Cities</span><span class="dd">London · Dubai · Istanbul<small>Worldwide coming soon</small></span></span></span></span></span><i class="vt-sheen"></i></span></span><span class="vt-stamp">Sample</span><i class="vt-cast"></i></a>
   <div class="vt-meta">
     <p class="vt-type mono"><span class="n">03</span>One-pager</p>
     <h3 class="vt-title"><a href="#litepaper" data-open="litepaper">Litepaper</a><span class="sr"> (sample)</span></h3>
-    <p class="vt-about">VIBEZ and its token on one sheet: the idea, the numbers, how to buy and what is next.</p>
-    <p class="vt-facts mono"><span>2 pages</span><span>v0.1</span><span><time datetime="2026-12-06">6 Dec 2026</time></span></p>
-    <p class="vt-acts"><a class="vt-read" href="#litepaper" data-open="litepaper" tabindex="-1">Read<span class="sr"> the Litepaper</span></a><a class="vt-get" href="docs/pdf/vibez-litepaper-sample.pdf" download>PDF<span class="sr"> of the Litepaper,</span> <span class="z">364 KB</span><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+    <p class="vt-about">VIBEZ and its token in one read: the idea, the numbers, how to buy and what is next.</p>
+    <p class="vt-facts mono"><span>4 sections</span><span>1 min read</span><span>v0.1</span><span><time datetime="2026-12-06">6 Dec 2026</time></span></p>
+    <p class="vt-acts"><a class="vt-read" href="#litepaper" data-open="litepaper" tabindex="-1">Read<span class="sr"> the Litepaper</span></a><span class="vt-live">The whole story in one scroll</span></p>
   </div>
 </li>
-<li class="vt-doc" id="doc-audit" data-id="audit" style="--tilt:1.2deg;--depth:4.3px;--k:3">
-  <a class="vt-cover" href="#audit" data-open="audit" tabindex="-1" aria-hidden="true"><span class="vt-book"><span class="vt-edge"></span><img class="vt-p2" src="docs/img/audit/c-02.webp?v=ebf07c8a" alt="" width="600" height="849" loading="lazy" decoding="async"><span class="vt-front"><img class="vt-p1" src="docs/img/audit/c-01.webp?v=ebf07c8a" srcset="docs/img/audit/c-01.webp?v=ebf07c8a 600w, docs/img/audit/m-01.webp?v=ebf07c8a 1000w" sizes="(max-width: 760px) 40vw, (max-width: 1100px) 30vw, 23vw" alt="" width="600" height="849" loading="lazy" decoding="async"><i class="vt-sheen"></i></span></span><span class="vt-stamp">Sample</span><i class="vt-cast"></i></a>
+<li class="vt-doc" id="doc-audit" data-id="audit" style="--tilt:1.2deg;--depth:2.5px;--k:3">
+  <a class="vt-cover" href="#audit" data-open="audit" tabindex="-1" aria-hidden="true"><span class="vt-book"><span class="vt-edge"></span><span class="vt-p2 vp" aria-hidden="true"><span class="vp-k">Contents</span><span class="vp-h">In this paper<span class="stop">.</span></span><span class="vp-l"><span><b>01</b>Summary</span><span><b>02</b>Scope and method</span><span><b>03</b>Findings</span><span><b>04</b>Disclaimer and sign-off</span></span></span><span class="vt-front"><span class="vc vc--frame vc--ink" style="--t:36"><img class="vc-still" src="docs/img/ticket-640.webp?v=f2c5cbe8" srcset="docs/img/ticket-640.webp?v=f2c5cbe8 640w, docs/img/ticket-1080.webp?v=f2c5cbe8 1080w" sizes="(max-width: 760px) 40vw, (max-width: 1100px) 30vw, 23vw" alt="" width="1080" height="1527" decoding="async" loading="lazy"><span class="vc-top"><svg class="vc-wm" viewBox="0 0 565 245" aria-hidden="true" focusable="false"><use href="#vz-wm"/></svg><span class="vc-sp"></span><span class="vc-ty" aria-hidden="true">The VIBEZ Token<br>Smart-contract audit</span></span><span class="vc-title"><span class="vc-h"><span class="nw">Audit<span class="stop">.</span></span></span><span class="vc-sub">The smart-contract audit of the VIBEZ Token: the shape of the report, waiting for the audit. None has been published yet.</span></span><span class="vc-base"><span class="vc-dl"><span><span class="dt">Version</span><span class="dd">0.1, sample</span></span><span><span class="dt">Date</span><span class="dd">December 2026</span></span><span><span class="dt">Sections</span><span class="dd">04</span></span></span><span class="vc-sp"></span><span class="vc-stamp" aria-hidden="true">SAMPLE<small>No findings inside</small></span></span></span><i class="vt-sheen"></i></span></span><span class="vt-stamp">Sample</span><i class="vt-cast"></i></a>
   <div class="vt-meta">
     <p class="vt-type mono"><span class="n">04</span>Security</p>
     <h3 class="vt-title"><a href="#audit" data-open="audit">Smart-contract audit</a><span class="sr"> (sample)</span></h3>
     <p class="vt-about">The shape of the audit report, waiting for the audit. No audit has been published yet; it contains no findings.</p>
-    <p class="vt-facts mono"><span>5 pages</span><span>v0.1</span><span><time datetime="2026-12-06">6 Dec 2026</time></span></p>
-    <p class="vt-acts"><a class="vt-read" href="#audit" data-open="audit" tabindex="-1">Read<span class="sr"> the Smart-contract audit</span></a><a class="vt-get" href="docs/pdf/vibez-audit-sample.pdf" download>PDF<span class="sr"> of the Smart-contract audit,</span> <span class="z">640 KB</span><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+    <p class="vt-facts mono"><span>4 sections</span><span>1 min read</span><span>v0.1</span><span><time datetime="2026-12-06">6 Dec 2026</time></span></p>
+    <p class="vt-acts"><a class="vt-read" href="#audit" data-open="audit" tabindex="-1">Read<span class="sr"> the Smart-contract audit</span></a><span class="vt-live">Findings to filter by severity</span></p>
   </div>
 </li>
-<li class="vt-doc" id="doc-terms" data-id="terms" style="--tilt:-1.0deg;--depth:4.3px;--k:4">
-  <a class="vt-cover" href="#terms" data-open="terms" tabindex="-1" aria-hidden="true"><span class="vt-book"><span class="vt-edge"></span><img class="vt-p2" src="docs/img/terms/c-02.webp?v=364b451b" alt="" width="600" height="849" loading="lazy" decoding="async"><span class="vt-front"><img class="vt-p1" src="docs/img/terms/c-01.webp?v=364b451b" srcset="docs/img/terms/c-01.webp?v=364b451b 600w, docs/img/terms/m-01.webp?v=364b451b 1000w" sizes="(max-width: 760px) 40vw, (max-width: 1100px) 30vw, 23vw" alt="" width="600" height="849" loading="lazy" decoding="async"><i class="vt-sheen"></i></span></span><span class="vt-stamp">Sample</span><i class="vt-cast"></i></a>
+<li class="vt-doc" id="doc-terms" data-id="terms" style="--tilt:-1.0deg;--depth:3.2px;--k:4">
+  <a class="vt-cover" href="#terms" data-open="terms" tabindex="-1" aria-hidden="true"><span class="vt-book"><span class="vt-edge"></span><span class="vt-p2 vp" aria-hidden="true"><span class="vp-k">Contents</span><span class="vp-h">In this paper<span class="stop">.</span></span><span class="vp-l"><span><b>01</b>Important notice</span><span><b>02</b>The terms</span><span><b>03</b>Risk disclosure</span></span></span><span class="vt-front"><span class="vc vc--frame vc--light" style="--t:36"><img class="vc-still" src="docs/img/spend-640.webp?v=39b5efed" srcset="docs/img/spend-640.webp?v=39b5efed 640w, docs/img/spend-1080.webp?v=39b5efed 1080w" sizes="(max-width: 760px) 40vw, (max-width: 1100px) 30vw, 23vw" alt="" width="1080" height="1527" decoding="async" loading="lazy"><span class="vc-top"><svg class="vc-wm" viewBox="0 0 565 245" aria-hidden="true" focusable="false"><use href="#vz-wm"/></svg><span class="vc-sp"></span><span class="vc-ty" aria-hidden="true">The VIBEZ Token<br>Legal</span></span><span class="vc-title"><span class="vc-h">Token terms<br>and <span class="nw">risk<span class="stop">.</span></span></span><span class="vc-sub">The terms of buying, holding and using VIBEZ Tokens, and the risks to read first.</span></span><span class="vc-base"><span class="vc-dl"><span><span class="dt">Version</span><span class="dd">0.1, sample</span></span><span><span class="dt">Date</span><span class="dd">December 2026</span></span><span><span class="dt">Sections</span><span class="dd">03</span></span></span><span class="vc-sp"></span><span class="vc-stamp" aria-hidden="true">SAMPLE<small>Not legal text</small></span></span></span><i class="vt-sheen"></i></span></span><span class="vt-stamp">Sample</span><i class="vt-cast"></i></a>
   <div class="vt-meta">
     <p class="vt-type mono"><span class="n">05</span>Legal</p>
     <h3 class="vt-title"><a href="#terms" data-open="terms">Token terms and risk disclosure</a><span class="sr"> (sample)</span></h3>
     <p class="vt-about">The terms of buying, holding and using VIBEZ Tokens, and the risks to read first. The legal text is to come.</p>
-    <p class="vt-facts mono"><span>5 pages</span><span>v0.1</span><span><time datetime="2026-12-06">6 Dec 2026</time></span></p>
-    <p class="vt-acts"><a class="vt-read" href="#terms" data-open="terms" tabindex="-1">Read<span class="sr"> the Token terms and risk disclosure</span></a><a class="vt-get" href="docs/pdf/vibez-terms-sample.pdf" download>PDF<span class="sr"> of the Token terms and risk disclosure,</span> <span class="z">573 KB</span><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+    <p class="vt-facts mono"><span>3 sections</span><span>2 min read</span><span>v0.1</span><span><time datetime="2026-12-06">6 Dec 2026</time></span></p>
+    <p class="vt-acts"><a class="vt-read" href="#terms" data-open="terms" tabindex="-1">Read<span class="sr"> the Token terms and risk disclosure</span></a><span class="vt-live">Each clause beside its plain words</span></p>
   </div>
 </li>
-<li class="vt-doc" id="doc-roadmap" data-id="roadmap" style="--tilt:0.6deg;--depth:3.2px;--k:5">
-  <a class="vt-cover" href="#roadmap" data-open="roadmap" tabindex="-1" aria-hidden="true"><span class="vt-book"><span class="vt-edge"></span><img class="vt-p2" src="docs/img/roadmap/c-02.webp?v=9f439e0b" alt="" width="600" height="849" loading="lazy" decoding="async"><span class="vt-front"><img class="vt-p1" src="docs/img/roadmap/c-01.webp?v=9f439e0b" srcset="docs/img/roadmap/c-01.webp?v=9f439e0b 600w, docs/img/roadmap/m-01.webp?v=9f439e0b 1000w" sizes="(max-width: 760px) 40vw, (max-width: 1100px) 30vw, 23vw" alt="" width="600" height="849" loading="lazy" decoding="async"><i class="vt-sheen"></i></span></span><span class="vt-stamp">Sample</span><i class="vt-cast"></i></a>
+<li class="vt-doc" id="doc-roadmap" data-id="roadmap" style="--tilt:0.6deg;--depth:2.5px;--k:5">
+  <a class="vt-cover" href="#roadmap" data-open="roadmap" tabindex="-1" aria-hidden="true"><span class="vt-book"><span class="vt-edge"></span><span class="vt-p2 vp" aria-hidden="true"><span class="vp-k">Contents</span><span class="vp-h">In this paper<span class="stop">.</span></span><span class="vp-l"><span><b>01</b>What’s next</span><span><b>02</b>Status and beyond</span></span></span><span class="vt-front"><span class="vc vc--frame vc--ink" style="--t:30"><img class="vc-still" src="docs/img/plans-640.webp?v=a014c881" srcset="docs/img/plans-640.webp?v=a014c881 640w, docs/img/plans-1080.webp?v=a014c881 1080w" sizes="(max-width: 760px) 40vw, (max-width: 1100px) 30vw, 23vw" alt="" width="1080" height="1527" decoding="async" loading="lazy"><span class="vc-top"><svg class="vc-wm" viewBox="0 0 565 245" aria-hidden="true" focusable="false"><use href="#vz-wm"/></svg><span class="vc-sp"></span><span class="vc-ty" aria-hidden="true">The VIBEZ Token<br>Roadmap</span></span><span class="vc-title"><span class="vc-h"><span class="nw">Roadmap<span class="stop">.</span></span></span><span class="vc-sub">Q3 2025 to Q3 2026, as VIBEZ has published it.</span></span><span class="vc-base"><span class="vc-dl"><span><span class="dt">Version</span><span class="dd">0.1, sample</span></span><span><span class="dt">Date</span><span class="dd">December 2026</span></span><span><span class="dt">Sections</span><span class="dd">02</span></span></span><span class="vc-sp"></span><span class="vc-stamp" aria-hidden="true">SAMPLE<small>Dates are VIBEZ’s</small></span></span></span><i class="vt-sheen"></i></span></span><span class="vt-stamp">Sample</span><i class="vt-cast"></i></a>
   <div class="vt-meta">
     <p class="vt-type mono"><span class="n">06</span>Plan</p>
     <h3 class="vt-title"><a href="#roadmap" data-open="roadmap">Roadmap</a><span class="sr"> (sample)</span></h3>
     <p class="vt-about">Q3 2025 to Q3 2026, quarter by quarter, as VIBEZ has published it.</p>
-    <p class="vt-facts mono"><span>3 pages</span><span>v0.1</span><span><time datetime="2026-12-06">6 Dec 2026</time></span></p>
-    <p class="vt-acts"><a class="vt-read" href="#roadmap" data-open="roadmap" tabindex="-1">Read<span class="sr"> the Roadmap</span></a><a class="vt-get" href="docs/pdf/vibez-roadmap-sample.pdf" download>PDF<span class="sr"> of the Roadmap,</span> <span class="z">514 KB</span><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+    <p class="vt-facts mono"><span>2 sections</span><span>1 min read</span><span>v0.1</span><span><time datetime="2026-12-06">6 Dec 2026</time></span></p>
+    <p class="vt-acts"><a class="vt-read" href="#roadmap" data-open="roadmap" tabindex="-1">Read<span class="sr"> the Roadmap</span></a><span class="vt-live">A line that draws itself</span></p>
   </div>
 </li>
-<li class="vt-doc" id="doc-press-kit" data-id="press-kit" style="--tilt:-0.8deg;--depth:4.9px;--k:6">
-  <a class="vt-cover" href="#press-kit" data-open="press-kit" tabindex="-1" aria-hidden="true"><span class="vt-book"><span class="vt-edge"></span><img class="vt-p2" src="docs/img/press-kit/c-02.webp?v=76089c7a" alt="" width="600" height="849" loading="lazy" decoding="async"><span class="vt-front"><img class="vt-p1" src="docs/img/press-kit/c-01.webp?v=76089c7a" srcset="docs/img/press-kit/c-01.webp?v=76089c7a 600w, docs/img/press-kit/m-01.webp?v=76089c7a 1000w" sizes="(max-width: 760px) 40vw, (max-width: 1100px) 30vw, 23vw" alt="" width="600" height="849" loading="lazy" decoding="async"><i class="vt-sheen"></i></span></span><span class="vt-stamp">Sample</span><i class="vt-cast"></i></a>
+<li class="vt-doc" id="doc-press-kit" data-id="press-kit" style="--tilt:-0.8deg;--depth:2.5px;--k:6">
+  <a class="vt-cover" href="#press-kit" data-open="press-kit" tabindex="-1" aria-hidden="true"><span class="vt-book"><span class="vt-edge"></span><span class="vt-p2 vp" aria-hidden="true"><span class="vp-k">Contents</span><span class="vp-h">In this paper<span class="stop">.</span></span><span class="vp-l"><span><b>01</b>About VIBEZ</span><span><b>02</b>The wordmark and the pin</span><span><b>03</b>Colour and type</span><span><b>04</b>Stills from the film</span><span><b>05</b>Press contact</span></span></span><span class="vt-front"><span class="vc vc--frame vc--light" style="--t:36"><img class="vc-still" src="docs/img/endcard-640.webp?v=d264e589" srcset="docs/img/endcard-640.webp?v=d264e589 640w, docs/img/endcard-1080.webp?v=d264e589 1080w" sizes="(max-width: 760px) 40vw, (max-width: 1100px) 30vw, 23vw" alt="" width="1080" height="1527" decoding="async" loading="lazy"><span class="vc-top"><svg class="vc-wm" viewBox="0 0 565 245" aria-hidden="true" focusable="false"><use href="#vz-wm"/></svg><span class="vc-sp"></span><span class="vc-ty" aria-hidden="true">VIBEZ<br>Brand and press</span></span><span class="vc-title"><span class="vc-h">Press <span class="nw">kit<span class="stop">.</span></span></span><span class="vc-sub">The brand and press kit: the name, the pin, the colours and the film, for anyone writing about VIBEZ.</span></span><span class="vc-base"><span class="vc-dl"><span><span class="dt">Version</span><span class="dd">0.1, sample</span></span><span><span class="dt">Date</span><span class="dd">December 2026</span></span><span><span class="dt">Sections</span><span class="dd">05</span></span></span><span class="vc-sp"></span><span class="vc-stamp" aria-hidden="true">SAMPLE<small>Not the final kit</small></span></span></span><i class="vt-sheen"></i></span></span><span class="vt-stamp">Sample</span><i class="vt-cast"></i></a>
   <div class="vt-meta">
     <p class="vt-type mono"><span class="n">07</span>Press</p>
     <h3 class="vt-title"><a href="#press-kit" data-open="press-kit">Brand and press kit</a><span class="sr"> (sample)</span></h3>
     <p class="vt-about">The name, the pin, the colours and stills from the film, for anyone writing about VIBEZ.</p>
-    <p class="vt-facts mono"><span>6 pages</span><span>v0.1</span><span><time datetime="2026-12-06">6 Dec 2026</time></span></p>
-    <p class="vt-acts"><a class="vt-read" href="#press-kit" data-open="press-kit" tabindex="-1">Read<span class="sr"> the Brand and press kit</span></a><a class="vt-get" href="docs/pdf/vibez-press-kit-sample.pdf" download>PDF<span class="sr"> of the Brand and press kit,</span> <span class="z">1.1 MB</span><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
+    <p class="vt-facts mono"><span>5 sections</span><span>1 min read</span><span>v0.1</span><span><time datetime="2026-12-06">6 Dec 2026</time></span></p>
+    <p class="vt-acts"><a class="vt-read" href="#press-kit" data-open="press-kit" tabindex="-1">Read<span class="sr"> the Brand and press kit</span></a><span class="vt-live">Colours to copy, type to try</span></p>
   </div>
 </li>
 <li class="vt-doc vt-slot" aria-hidden="true" style="--tilt:1.1deg;--k:7">
@@ -1525,17 +2137,17 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
       </header>
       <div class="vt-table-wrap">
         <table class="vt-table">
-          <caption class="sr">The VIBEZ Token’s papers: version, date, pages and size of each</caption>
-          <thead><tr><th scope="col" class="vr-n">No.</th><th scope="col">Paper</th><th scope="col" class="vr-ty">Type</th><th scope="col">Version</th><th scope="col">Date</th><th scope="col" class="r">Pages</th><th scope="col" class="r">Size</th><th scope="col" class="r"><span class="sr">Download</span></th></tr></thead>
+          <caption class="sr">The VIBEZ Token’s papers: version, date, sections and reading time of each</caption>
+          <thead><tr><th scope="col" class="vr-n">No.</th><th scope="col">Paper</th><th scope="col" class="vr-ty">Type</th><th scope="col" class="vr-v">Version</th><th scope="col" class="vr-d">Date</th><th scope="col" class="r vr-s">Sections</th><th scope="col" class="r vr-m">Reading</th></tr></thead>
           <tbody>
 <!-- vault:register -->
-<tr><td class="mono vr-n">01</td><th scope="row"><a href="#whitepaper" data-open="whitepaper">Whitepaper</a> <span class="vt-tag">Sample</span></th><td class="vr-ty">Whitepaper</td><td class="mono">0.1</td><td class="mono"><time datetime="2026-12-06">6 Dec 2026</time></td><td class="mono r">10</td><td class="mono r">1.3 MB</td><td class="r"><a class="vt-get" href="docs/pdf/vibez-whitepaper-sample.pdf" download aria-label="Download the Whitepaper (PDF, 1.3 MB)">PDF<svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></td></tr>
-<tr><td class="mono vr-n">02</td><th scope="row"><a href="#tokenomics" data-open="tokenomics">Tokenomics</a> <span class="vt-tag">Sample</span></th><td class="vr-ty">Token model</td><td class="mono">0.1</td><td class="mono"><time datetime="2026-12-06">6 Dec 2026</time></td><td class="mono r">6</td><td class="mono r">1.1 MB</td><td class="r"><a class="vt-get" href="docs/pdf/vibez-tokenomics-sample.pdf" download aria-label="Download the Tokenomics (PDF, 1.1 MB)">PDF<svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></td></tr>
-<tr><td class="mono vr-n">03</td><th scope="row"><a href="#litepaper" data-open="litepaper">Litepaper</a> <span class="vt-tag">Sample</span></th><td class="vr-ty">One-pager</td><td class="mono">0.1</td><td class="mono"><time datetime="2026-12-06">6 Dec 2026</time></td><td class="mono r">2</td><td class="mono r">364 KB</td><td class="r"><a class="vt-get" href="docs/pdf/vibez-litepaper-sample.pdf" download aria-label="Download the Litepaper (PDF, 364 KB)">PDF<svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></td></tr>
-<tr><td class="mono vr-n">04</td><th scope="row"><a href="#audit" data-open="audit">Smart-contract audit</a> <span class="vt-tag">Sample</span></th><td class="vr-ty">Security</td><td class="mono">0.1</td><td class="mono"><time datetime="2026-12-06">6 Dec 2026</time></td><td class="mono r">5</td><td class="mono r">640 KB</td><td class="r"><a class="vt-get" href="docs/pdf/vibez-audit-sample.pdf" download aria-label="Download the Smart-contract audit (PDF, 640 KB)">PDF<svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></td></tr>
-<tr><td class="mono vr-n">05</td><th scope="row"><a href="#terms" data-open="terms">Token terms and risk disclosure</a> <span class="vt-tag">Sample</span></th><td class="vr-ty">Legal</td><td class="mono">0.1</td><td class="mono"><time datetime="2026-12-06">6 Dec 2026</time></td><td class="mono r">5</td><td class="mono r">573 KB</td><td class="r"><a class="vt-get" href="docs/pdf/vibez-terms-sample.pdf" download aria-label="Download the Token terms and risk disclosure (PDF, 573 KB)">PDF<svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></td></tr>
-<tr><td class="mono vr-n">06</td><th scope="row"><a href="#roadmap" data-open="roadmap">Roadmap</a> <span class="vt-tag">Sample</span></th><td class="vr-ty">Plan</td><td class="mono">0.1</td><td class="mono"><time datetime="2026-12-06">6 Dec 2026</time></td><td class="mono r">3</td><td class="mono r">514 KB</td><td class="r"><a class="vt-get" href="docs/pdf/vibez-roadmap-sample.pdf" download aria-label="Download the Roadmap (PDF, 514 KB)">PDF<svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></td></tr>
-<tr><td class="mono vr-n">07</td><th scope="row"><a href="#press-kit" data-open="press-kit">Brand and press kit</a> <span class="vt-tag">Sample</span></th><td class="vr-ty">Press</td><td class="mono">0.1</td><td class="mono"><time datetime="2026-12-06">6 Dec 2026</time></td><td class="mono r">6</td><td class="mono r">1.1 MB</td><td class="r"><a class="vt-get" href="docs/pdf/vibez-press-kit-sample.pdf" download aria-label="Download the Brand and press kit (PDF, 1.1 MB)">PDF<svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></a></td></tr>
+<tr><td class="mono vr-n">01</td><th scope="row"><a href="#whitepaper" data-open="whitepaper">Whitepaper</a> <span class="vt-tag">Sample</span></th><td class="vr-ty">Whitepaper</td><td class="mono vr-v">0.1</td><td class="mono vr-d"><time datetime="2026-12-06">6 Dec 2026</time></td><td class="mono r vr-s">10</td><td class="mono r vr-m">5 min</td></tr>
+<tr><td class="mono vr-n">02</td><th scope="row"><a href="#tokenomics" data-open="tokenomics">Tokenomics</a> <span class="vt-tag">Sample</span></th><td class="vr-ty">Token model</td><td class="mono vr-v">0.1</td><td class="mono vr-d"><time datetime="2026-12-06">6 Dec 2026</time></td><td class="mono r vr-s">5</td><td class="mono r vr-m">2 min</td></tr>
+<tr><td class="mono vr-n">03</td><th scope="row"><a href="#litepaper" data-open="litepaper">Litepaper</a> <span class="vt-tag">Sample</span></th><td class="vr-ty">One-pager</td><td class="mono vr-v">0.1</td><td class="mono vr-d"><time datetime="2026-12-06">6 Dec 2026</time></td><td class="mono r vr-s">4</td><td class="mono r vr-m">1 min</td></tr>
+<tr><td class="mono vr-n">04</td><th scope="row"><a href="#audit" data-open="audit">Smart-contract audit</a> <span class="vt-tag">Sample</span></th><td class="vr-ty">Security</td><td class="mono vr-v">0.1</td><td class="mono vr-d"><time datetime="2026-12-06">6 Dec 2026</time></td><td class="mono r vr-s">4</td><td class="mono r vr-m">1 min</td></tr>
+<tr><td class="mono vr-n">05</td><th scope="row"><a href="#terms" data-open="terms">Token terms and risk disclosure</a> <span class="vt-tag">Sample</span></th><td class="vr-ty">Legal</td><td class="mono vr-v">0.1</td><td class="mono vr-d"><time datetime="2026-12-06">6 Dec 2026</time></td><td class="mono r vr-s">3</td><td class="mono r vr-m">2 min</td></tr>
+<tr><td class="mono vr-n">06</td><th scope="row"><a href="#roadmap" data-open="roadmap">Roadmap</a> <span class="vt-tag">Sample</span></th><td class="vr-ty">Plan</td><td class="mono vr-v">0.1</td><td class="mono vr-d"><time datetime="2026-12-06">6 Dec 2026</time></td><td class="mono r vr-s">2</td><td class="mono r vr-m">1 min</td></tr>
+<tr><td class="mono vr-n">07</td><th scope="row"><a href="#press-kit" data-open="press-kit">Brand and press kit</a> <span class="vt-tag">Sample</span></th><td class="vr-ty">Press</td><td class="mono vr-v">0.1</td><td class="mono vr-d"><time datetime="2026-12-06">6 Dec 2026</time></td><td class="mono r vr-s">5</td><td class="mono r vr-m">1 min</td></tr>
 <!-- /vault:register -->
           </tbody>
         </table>
@@ -1656,37 +2268,33 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
 </footer>
 <!-- /site:footer -->
 
-<!-- the reader: a paper opens out of its cover, page by page -->
+<!-- the reader: a paper opens out of its cover into the room at night, and reads as a live document (js/vault.js,
+     js/vault-live.js; the document itself is docs/live/<id>.html, built by tools/vault/build.py from docs/papers/<id>.md) -->
 <div class="vr" id="vr" role="dialog" aria-modal="true" aria-labelledby="vr-title" hidden>
   <div class="vr-veil" aria-hidden="true"></div>
   <header class="vr-bar">
     <div class="vr-id">
       <p class="vr-type mono" id="vr-type"></p>
-      <h2 class="vr-title" id="vr-title"></h2>
+      <p class="vr-title" id="vr-title"></p>
       <span class="vt-tag vr-tag">Sample</span>
     </div>
     <div class="vr-tools">
-      <p class="vr-count mono" aria-live="polite"><span class="sr">Page </span><span id="vr-pg">1</span><span aria-hidden="true"> / </span><span class="sr"> of </span><span id="vr-n">1</span></p>
-      <div class="vr-zoom" role="group" aria-label="Zoom">
-        <button type="button" class="vr-btn" data-z="-1" aria-label="Zoom out"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7h8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
-        <button type="button" class="vr-btn vr-zv mono" data-z="0" aria-label="Fit the page">100%</button>
-        <button type="button" class="vr-btn" data-z="1" aria-label="Zoom in"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 7h8M7 3v8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
-      </div>
-      <a class="vr-dl" href="#" download><svg viewBox="0 0 10 12" aria-hidden="true"><path d="M5 1v8M1.5 5.8 5 9.3l3.5-3.5M1 11h8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="vr-dl-t">Download</span><span class="vr-dl-z mono"></span></a>
+      <button type="button" class="vr-where" aria-expanded="false" aria-controls="vr-toc"><span class="sr">Contents. You are in section </span><span class="vr-sn mono">01</span><span class="vr-of mono" aria-hidden="true">/<span class="vr-st">01</span></span><span class="vr-sname"></span><svg viewBox="0 0 12 8" aria-hidden="true"><path d="M1.5 1.8 6 6.2l4.5-4.4" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
       <button type="button" class="vr-x" aria-label="Close the paper (Esc)"><svg viewBox="0 0 14 14" aria-hidden="true"><path d="M3 3l8 8M11 3l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></svg></button>
     </div>
+    <i class="vr-prog" aria-hidden="true"><i></i></i>
   </header>
-  <nav class="vr-rail" aria-label="Pages"><ol></ol></nav>
-  <div class="vr-scroll" tabindex="0" aria-label="Pages of the paper"><div class="vr-pages"></div></div>
-  <div class="vr-step" aria-hidden="true">
-    <button type="button" class="vr-btn vr-prev" tabindex="-1"><svg viewBox="0 0 14 14"><path d="M8.5 3 4.5 7l4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-    <button type="button" class="vr-btn vr-next" tabindex="-1"><svg viewBox="0 0 14 14"><path d="M5.5 3l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
-  </div>
+  <nav class="vr-toc" id="vr-toc" aria-label="Contents of the paper">
+    <p class="vr-toc-k mono" aria-hidden="true">Contents</p>
+    <div class="vr-toc-in"><i class="vr-toc-mark" aria-hidden="true"></i><ol></ol></div>
+  </nav>
+  <i class="vr-toc-veil" aria-hidden="true"></i>
+  <div class="vr-scroll" tabindex="0" aria-label="The paper"><div class="vr-paper"></div></div>
   <p class="vr-hint mono" aria-hidden="true"></p>
 </div>
 
 <!-- vault:data -->
-<script type="application/json" id="vault-data">{"tiers":{"t":200,"m":1000,"l":1800,"x":2800},"docs":[{"id":"whitepaper","title":"Whitepaper","type":"Whitepaper","about":"The VIBEZ Token in full: what it is, what it does, the tokenomics, how to buy it and the roadmap.","date":"2026-12-06","dateText":"6 Dec 2026","version":"0.1","sample":true,"pdf":"docs/pdf/vibez-whitepaper-sample.pdf","size":"1.3 MB","base":"docs/img/whitepaper/","v":"4f370304","pages":[1.4156,1.4156,1.4156,1.4156,1.4156,1.4156,1.4156,1.4156,1.4156,1.4156]},{"id":"tokenomics","title":"Tokenomics","type":"Token model","about":"Five billion tokens and how they are shared out, as published, with what is still to come.","date":"2026-12-06","dateText":"6 Dec 2026","version":"0.1","sample":true,"pdf":"docs/pdf/vibez-tokenomics-sample.pdf","size":"1.1 MB","base":"docs/img/tokenomics/","v":"fea52046","pages":[1.4156,1.4156,1.4156,1.4156,1.4156,1.4156]},{"id":"litepaper","title":"Litepaper","type":"One-pager","about":"VIBEZ and its token on one sheet: the idea, the numbers, how to buy and what is next.","date":"2026-12-06","dateText":"6 Dec 2026","version":"0.1","sample":true,"pdf":"docs/pdf/vibez-litepaper-sample.pdf","size":"364 KB","base":"docs/img/litepaper/","v":"c0422bd6","pages":[1.4156,1.4156]},{"id":"audit","title":"Smart-contract audit","type":"Security","about":"The shape of the audit report, waiting for the audit. No audit has been published yet; it contains no findings.","date":"2026-12-06","dateText":"6 Dec 2026","version":"0.1","sample":true,"pdf":"docs/pdf/vibez-audit-sample.pdf","size":"640 KB","base":"docs/img/audit/","v":"ebf07c8a","pages":[1.4156,1.4156,1.4156,1.4156,1.4156]},{"id":"terms","title":"Token terms and risk disclosure","type":"Legal","about":"The terms of buying, holding and using VIBEZ Tokens, and the risks to read first. The legal text is to come.","date":"2026-12-06","dateText":"6 Dec 2026","version":"0.1","sample":true,"pdf":"docs/pdf/vibez-terms-sample.pdf","size":"573 KB","base":"docs/img/terms/","v":"364b451b","pages":[1.4156,1.4156,1.4156,1.4156,1.4156]},{"id":"roadmap","title":"Roadmap","type":"Plan","about":"Q3 2025 to Q3 2026, quarter by quarter, as VIBEZ has published it.","date":"2026-12-06","dateText":"6 Dec 2026","version":"0.1","sample":true,"pdf":"docs/pdf/vibez-roadmap-sample.pdf","size":"514 KB","base":"docs/img/roadmap/","v":"9f439e0b","pages":[1.4156,1.4156,1.4156]},{"id":"press-kit","title":"Brand and press kit","type":"Press","about":"The name, the pin, the colours and stills from the film, for anyone writing about VIBEZ.","date":"2026-12-06","dateText":"6 Dec 2026","version":"0.1","sample":true,"pdf":"docs/pdf/vibez-press-kit-sample.pdf","size":"1.1 MB","base":"docs/img/press-kit/","v":"76089c7a","pages":[1.4156,1.4156,1.4156,1.4156,1.4156,1.4156]}]}</script>
+<script type="application/json" id="vault-data">{"docs":[{"id":"whitepaper","title":"Whitepaper","type":"Whitepaper","about":"The VIBEZ Token in full: what it is, what it does, the tokenomics, how to buy it and the roadmap.","date":"2026-12-06","dateText":"6 Dec 2026","version":"0.1","sample":true,"live":"docs/live/whitepaper.html?v=228be668","still":"docs/img/box-1080.webp?v=f4f0b9a4","minutes":5,"sections":[["introduction","Introduction"],["app","The VIBEZ app"],["travel","Travel and lifestyle"],["utility","What the token does"],["tokenomics","Tokenomics"],["technical","Technical design"],["buy","How to buy"],["roadmap","Roadmap"],["team","Team and governance"],["risks","Risks"]]},{"id":"tokenomics","title":"Tokenomics","type":"Token model","about":"Five billion tokens and how they are shared out, as published, with what is still to come.","date":"2026-12-06","dateText":"6 Dec 2026","version":"0.1","sample":true,"live":"docs/live/tokenomics.html?v=fd30e22b","still":"docs/img/points-1080.webp?v=f6143cf3","minutes":2,"sections":[["supply","Supply"],["allocation","Allocation"],["shares","What each share is for"],["release","Vesting and release"],["earn-spend","Earn and spend"]]},{"id":"litepaper","title":"Litepaper","type":"One-pager","about":"VIBEZ and its token in one read: the idea, the numbers, how to buy and what is next.","date":"2026-12-06","dateText":"6 Dec 2026","version":"0.1","sample":true,"live":"docs/live/litepaper.html?v=8f6220f5","still":"docs/img/invite-1080.webp?v=7409f920","minutes":1,"sections":[["short","The short version"],["numbers","The numbers"],["buy","How to buy"],["next","What’s next"]]},{"id":"audit","title":"Smart-contract audit","type":"Security","about":"The shape of the audit report, waiting for the audit. No audit has been published yet; it contains no findings.","date":"2026-12-06","dateText":"6 Dec 2026","version":"0.1","sample":true,"live":"docs/live/audit.html?v=988b07e1","still":"docs/img/ticket-1080.webp?v=f2c5cbe8","minutes":1,"sections":[["summary","Summary"],["scope","Scope and method"],["findings","Findings"],["sign-off","Disclaimer and sign-off"]]},{"id":"terms","title":"Token terms and risk disclosure","type":"Legal","about":"The terms of buying, holding and using VIBEZ Tokens, and the risks to read first. The legal text is to come.","date":"2026-12-06","dateText":"6 Dec 2026","version":"0.1","sample":true,"live":"docs/live/terms.html?v=b622521d","still":"docs/img/spend-1080.webp?v=39b5efed","minutes":2,"sections":[["notice","Important notice"],["terms","The terms"],["risks","Risk disclosure"]]},{"id":"roadmap","title":"Roadmap","type":"Plan","about":"Q3 2025 to Q3 2026, quarter by quarter, as VIBEZ has published it.","date":"2026-12-06","dateText":"6 Dec 2026","version":"0.1","sample":true,"live":"docs/live/roadmap.html?v=ea9385a8","still":"docs/img/plans-1080.webp?v=a014c881","minutes":1,"sections":[["next","What’s next"],["status","Status and beyond"]]},{"id":"press-kit","title":"Brand and press kit","type":"Press","about":"The name, the pin, the colours and stills from the film, for anyone writing about VIBEZ.","date":"2026-12-06","dateText":"6 Dec 2026","version":"0.1","sample":true,"live":"docs/live/press-kit.html?v=b54d9f97","still":"docs/img/endcard-1080.webp?v=d264e589","minutes":1,"sections":[["about","About VIBEZ"],["mark","The wordmark and the pin"],["colour","Colour and type"],["stills","Stills from the film"],["contact","Press contact"]]}]}</script>
 <!-- /vault:data -->
 <script type="module" src="js/site.js"></script>
 <script type="module" src="js/vault.js"></script>

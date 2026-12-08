@@ -1,81 +1,91 @@
 # The Vault's papers (vault.html). One [[doc]] per paper, in the order they lie on the desk.
 #
-# To add a paper or swap a sample for the real one:
-#   1. put the PDF in docs/pdf/ (any file name; it is what visitors download)
-#   2. point `file` at it below and fill in the rest (set sample = false for a real, published paper)
-#   3. run  python3 tools/vault/build.py   (from the site copy's root: the folder with assets/, proto/, tools/)
-# The tool renders the pages, the covers and the thumbnails into docs/img/<id>/ and rewrites the Vault's markup.
+# Each paper is one file, docs/papers/<id>.md: its cover, its sections, its text and the numbers behind its figures
+# (the format: tools/vault/README.md). There are no PDFs: the papers are read on the page, as live documents.
+# To change a paper, add one, or swap a sample for the real one:
+#   1. edit (or add) docs/papers/<id>.md
+#   2. edit its [[doc]] below (set sample = false for a real, published paper)
+#   3. run  python3 tools/vault/build.py   (from anywhere; it works on the site copy it lives in)
+# The tool writes the paper's live document into docs/live/<id>.html and rewrites the Vault's markup.
 # Keep each `id` once it is published: it is the paper's link (vault.html#whitepaper) and the token pages use it.
 #
-# Fields: id, file, title, type, date (YYYY-MM-DD), version, about (one or two sentences), sample (true/false).
+# Fields: id, file (the paper's .md), title, type, date (YYYY-MM-DD), version, about (one or two sentences),
+# live (a few words on what moves in the paper, shown on the desk; optional), sample (true/false).
 # The first three papers lie on the page's lead, the first of them on top.
 
 [[doc]]
 id = "whitepaper"
-file = "pdf/vibez-whitepaper-sample.pdf"
+file = "papers/whitepaper.md"
 title = "Whitepaper"
 type = "Whitepaper"
 date = "2026-12-06"
 version = "0.1"
 about = "The VIBEZ Token in full: what it is, what it does, the tokenomics, how to buy it and the roadmap."
+live = "Contents that follow your reading"
 sample = true
 
 [[doc]]
 id = "tokenomics"
-file = "pdf/vibez-tokenomics-sample.pdf"
+file = "papers/tokenomics.md"
 title = "Tokenomics"
 type = "Token model"
 date = "2026-12-06"
 version = "0.1"
 about = "Five billion tokens and how they are shared out, as published, with what is still to come."
+live = "An allocation to point at, a timeline to scrub"
 sample = true
 
 [[doc]]
 id = "litepaper"
-file = "pdf/vibez-litepaper-sample.pdf"
+file = "papers/litepaper.md"
 title = "Litepaper"
 type = "One-pager"
 date = "2026-12-06"
 version = "0.1"
-about = "VIBEZ and its token on one sheet: the idea, the numbers, how to buy and what is next."
+about = "VIBEZ and its token in one read: the idea, the numbers, how to buy and what is next."
+live = "The whole story in one scroll"
 sample = true
 
 [[doc]]
 id = "audit"
-file = "pdf/vibez-audit-sample.pdf"
+file = "papers/audit.md"
 title = "Smart-contract audit"
 type = "Security"
 date = "2026-12-06"
 version = "0.1"
 about = "The shape of the audit report, waiting for the audit. No audit has been published yet; it contains no findings."
+live = "Findings to filter by severity"
 sample = true
 
 [[doc]]
 id = "terms"
-file = "pdf/vibez-terms-sample.pdf"
+file = "papers/terms.md"
 title = "Token terms and risk disclosure"
 type = "Legal"
 date = "2026-12-06"
 version = "0.1"
 about = "The terms of buying, holding and using VIBEZ Tokens, and the risks to read first. The legal text is to come."
+live = "Each clause beside its plain words"
 sample = true
 
 [[doc]]
 id = "roadmap"
-file = "pdf/vibez-roadmap-sample.pdf"
+file = "papers/roadmap.md"
 title = "Roadmap"
 type = "Plan"
 date = "2026-12-06"
 version = "0.1"
 about = "Q3 2025 to Q3 2026, quarter by quarter, as VIBEZ has published it."
+live = "A line that draws itself"
 sample = true
 
 [[doc]]
 id = "press-kit"
-file = "pdf/vibez-press-kit-sample.pdf"
+file = "papers/press-kit.md"
 title = "Brand and press kit"
 type = "Press"
 date = "2026-12-06"
 version = "0.1"
 about = "The name, the pin, the colours and stills from the film, for anyone writing about VIBEZ."
+live = "Colours to copy, type to try"
 sample = true

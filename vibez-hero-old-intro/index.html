@@ -3281,7 +3281,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
 <script type="module" src="js/fx-beats.js"></script>   <!-- the six problems: ONE card travels from beat to beat, rebuilt as it goes; ?fxbeat=a|b|off -->
 <script>/* the hero alone: no link goes anywhere (tools/hero_alone/make.py) */
 (function () {
-  var VAULT = null, PAGE = 'home', self = location.pathname + location.search;
+  var VAULT = "/vibez-hero-old-intro/vault/", PAGE = 'home', self = location.pathname + location.search;
   // the links that still go somewhere: the Vault (--vault), and on the Vault itself its in-page links and the papers
   var alive = function (h) {
     if (h === null) return false;
