@@ -17,6 +17,7 @@
 <link rel="stylesheet" href="css/app-ai.css">
 <link rel="stylesheet" href="css/fx-exploded.css">
 <link rel="stylesheet" href="css/fx-journey.css">
+<link rel="stylesheet" href="css/fx-explore.css">   <!-- 01 · about: the shop is the interface (fx-explore) -->
 <meta name="robots" content="noindex, nofollow">
 </head>
 <body class="ap-body" data-mast-tone="dark">
@@ -173,50 +174,61 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
   </section>
 
   <!-- layout:explore -->
-  <!-- 01 · about: explore the world with VIBEZ. The film's shop (S21, rendered for the page by tools/layout_shop/)
-       stands on the paper beside its own print, and its nine shelves are stocked in the film's order and rhythm as
-       it comes into view; the lattice beside it names each shelf as its thing lands. -->
-  <section class="ap-about ap-ex wrap" aria-labelledby="ap-about-h">
-    <p class="label ap-ex-label">About</p>
-    <h2 class="ap-ex-h ap-rv" id="ap-about-h"><span class="ap-ex-l">Explore the world</span> <span class="ap-ex-l">with VIBEZ<span class="stop">.</span></span></h2>
-    <div class="ap-ex-copy">
-      <p class="t-lede">With a focus on user experience and a reward system of its own, VIBEZ is a new approach to managing your social life, for tourists and locals alike.</p>
-      <p class="t-body">One app to discover, book and enjoy restaurants, clubs, cafes, events and tourist hotspots.</p>
+  <!-- 01 · about: explore the world with VIBEZ (fx-explore, 8 Dec 2026; written by tools/fx_explore/markup.py). The
+       film's shop (S21) is the interface: its nine shelves are stocked in the film's order as it comes into view; point
+       at a shelf (or tab to it, or tap it) and its thing comes out of the shelf towards you, turning to the window light
+       (rendered from the film's scene, tools/fx_explore/lift.py), and the reader beside the shop names it. The nine
+       names and lines live in the shelves' buttons; at rest the reader carries the client's second paragraph.
+       css/fx-explore.css, js/fx-explore.js. -->
+  <section class="ap-about fxex wrap" aria-labelledby="ap-about-h">
+    <p class="label fxex-label">About</p>
+    <h2 class="fxex-h ap-rv" id="ap-about-h"><span class="fxex-l">Explore the world</span> <span class="fxex-l">with VIBEZ<span class="stop">.</span></span></h2>
+    <div class="fxex-side">
+    <p class="t-lede fxex-lede">With a focus on user experience and a reward system of its own, VIBEZ is a new approach to managing your social life, for tourists and locals alike.</p>
+    <div class="fxex-reader">
+      <p class="mono fxex-rk" aria-hidden="true"><span class="fxex-rk-t">On the shelves</span><span class="fxex-map"><i data-k="venues"></i><i data-k="events"></i><i data-k="attr"></i><i data-k="net"></i><i data-k="plan"></i><i data-k="tick"></i><i data-k="loyal"></i><i data-k="social"></i><i data-k="news"></i></span><span class="fxex-count"><b class="fxex-no">01</b>/09</span></p>
+      <div class="fxex-slot">
+        <div class="fxex-rest">
+          <p class="fxex-rest-t">One app to discover, book and enjoy restaurants, clubs, cafes, events and tourist hotspots.</p>
+          <p class="mono fxex-hint" aria-hidden="true"><span class="fxex-hint-a"></span><span class="fxex-hint-t">Point at a shelf</span></p>
+        </div>
+        <div class="fxex-now" aria-hidden="true"><b class="fxex-name"><span></span></b><span class="fxex-line"><span></span></span></div>
+      </div>
     </div>
-    <figure class="ap-ex-shop">
-      <div class="ap-ex-row">
-      <div class="ap-ex-stage" style="aspect-ratio:1590 / 1744">
-        <img class="ap-ex-empty" src="img/app/shop-empty.webp" alt="" width="1590" height="1744" decoding="async">
-        <span class="ap-ex-cells" aria-hidden="true">
-          <span class="ap-ex-cell" data-k="venues" data-t="0.00" style="--x:6.748%;--y:36.210%;--w:23.528%;--h:14.524%;--iw:425.020%;--ix:-28.682%;--iy:-249.309%;--drop:122.571%"><img class="ap-ex-shade" src="img/app/shop-shade.webp" alt="" width="1590" height="1744" decoding="async"><span class="ap-ex-mv"><img class="ap-ex-thing" src="img/app/shop-things.webp" alt="" width="1590" height="1744" decoding="async"></span></span>
-          <span class="ap-ex-cell" data-k="events" data-t="0.47" style="--x:32.176%;--y:36.210%;--w:23.384%;--h:14.524%;--iw:427.649%;--ix:-137.601%;--iy:-249.309%;--drop:91.131%"><img class="ap-ex-shade" src="img/app/shop-shade.webp" alt="" width="1590" height="1744" decoding="async"><span class="ap-ex-mv"><img class="ap-ex-thing" src="img/app/shop-things.webp" alt="" width="1590" height="1744" decoding="async"></span></span>
-          <span class="ap-ex-cell" data-k="attr" data-t="0.72" style="--x:57.491%;--y:36.210%;--w:23.497%;--h:14.524%;--iw:425.589%;--ix:-244.673%;--iy:-249.309%;--drop:95.854%"><img class="ap-ex-shade" src="img/app/shop-shade.webp" alt="" width="1590" height="1744" decoding="async"><span class="ap-ex-mv"><img class="ap-ex-thing" src="img/app/shop-things.webp" alt="" width="1590" height="1744" decoding="async"></span></span>
-          <span class="ap-ex-cell" data-k="net" data-t="1.97" style="--x:7.264%;--y:56.107%;--w:23.220%;--h:14.140%;--iw:430.661%;--ix:-31.284%;--iy:-396.796%;--drop:77.791%"><img class="ap-ex-shade" src="img/app/shop-shade.webp" alt="" width="1590" height="1744" decoding="async"><span class="ap-ex-mv"><img class="ap-ex-thing" src="img/app/shop-things.webp" alt="" width="1590" height="1744" decoding="async"></span></span>
-          <span class="ap-ex-cell" data-k="plan" data-t="0.97" style="--x:32.358%;--y:56.107%;--w:23.069%;--h:14.140%;--iw:433.479%;--ix:-140.267%;--iy:-396.796%;--drop:78.564%"><img class="ap-ex-shade" src="img/app/shop-shade.webp" alt="" width="1590" height="1744" decoding="async"><span class="ap-ex-mv"><img class="ap-ex-thing" src="img/app/shop-things.webp" alt="" width="1590" height="1744" decoding="async"></span></span>
-          <span class="ap-ex-cell" data-k="tick" data-t="1.22" style="--x:57.333%;--y:56.107%;--w:23.189%;--h:14.140%;--iw:431.245%;--ix:-247.247%;--iy:-396.796%;--drop:92.716%"><img class="ap-ex-shade" src="img/app/shop-shade.webp" alt="" width="1590" height="1744" decoding="async"><span class="ap-ex-mv"><img class="ap-ex-thing" src="img/app/shop-things.webp" alt="" width="1590" height="1744" decoding="async"></span></span>
-          <span class="ap-ex-cell" data-k="loyal" data-t="2.22" style="--x:7.767%;--y:75.482%;--w:22.912%;--h:13.773%;--iw:436.453%;--ix:-33.901%;--iy:-548.043%;--drop:86.425%"><img class="ap-ex-shade" src="img/app/shop-shade.webp" alt="" width="1590" height="1744" decoding="async"><span class="ap-ex-mv"><img class="ap-ex-thing" src="img/app/shop-things.webp" alt="" width="1590" height="1744" decoding="async"></span></span>
-          <span class="ap-ex-cell" data-k="social" data-t="2.47" style="--x:32.528%;--y:75.482%;--w:22.774%;--h:13.773%;--iw:439.105%;--ix:-142.833%;--iy:-548.043%;--drop:97.411%"><img class="ap-ex-shade" src="img/app/shop-shade.webp" alt="" width="1590" height="1744" decoding="async"><span class="ap-ex-mv"><img class="ap-ex-thing" src="img/app/shop-things.webp" alt="" width="1590" height="1744" decoding="async"></span></span>
-          <span class="ap-ex-cell" data-k="news" data-t="2.72" style="--x:57.182%;--y:75.482%;--w:22.881%;--h:13.773%;--iw:437.053%;--ix:-249.918%;--iy:-548.043%;--drop:73.852%"><img class="ap-ex-shade" src="img/app/shop-shade.webp" alt="" width="1590" height="1744" decoding="async"><span class="ap-ex-mv"><img class="ap-ex-thing" src="img/app/shop-things.webp" alt="" width="1590" height="1744" decoding="async"></span></span>
+    </div>
+    <figure class="fxex-shop">
+      <div class="fxex-row">
+      <div class="fxex-stage" style="aspect-ratio:1590 / 1744" data-names='{"venues":["Venues","Restaurants, clubs and cafes."],"events":["Events","Find the event you’ll never forget."],"attr":["Attractions","Tourist hotspots and things to do."],"net":["Connections","See who’s out. Invite friends in one click."],"plan":["Planning","Plan it together, from planning to arriving."],"tick":["Ticketing","Your phone is your ticket."],"loyal":["Loyalty","Points on every visit. Grow your status."],"social":["Reservations","Real-time availability and booking."],"news":["Much more","Flights, stays, cashback and more."]}'>
+        <img class="fxex-empty" src="img/app/shop-empty.webp" alt="" width="1590" height="1744" decoding="async">
+        <span class="fxex-cells" aria-hidden="true">
+          <span class="fxex-cell" data-k="venues" data-t="0.00" style="--x:6.748%;--y:36.210%;--w:23.528%;--h:14.524%;--iw:425.020%;--ix:-28.682%;--iy:-249.309%;--drop:122.571%"><img class="fxex-shade" src="img/app/shop-shade.webp" alt="" width="1590" height="1744" decoding="async"><span class="fxex-mv"><img class="fxex-thing" src="img/app/shop-things.webp" alt="" width="1590" height="1744" decoding="async"></span></span>
+          <span class="fxex-cell" data-k="events" data-t="0.47" style="--x:32.176%;--y:36.210%;--w:23.384%;--h:14.524%;--iw:427.649%;--ix:-137.601%;--iy:-249.309%;--drop:91.131%"><img class="fxex-shade" src="img/app/shop-shade.webp" alt="" width="1590" height="1744" decoding="async"><span class="fxex-mv"><img class="fxex-thing" src="img/app/shop-things.webp" alt="" width="1590" height="1744" decoding="async"></span></span>
+          <span class="fxex-cell" data-k="attr" data-t="0.72" style="--x:57.491%;--y:36.210%;--w:23.497%;--h:14.524%;--iw:425.589%;--ix:-244.673%;--iy:-249.309%;--drop:95.854%"><img class="fxex-shade" src="img/app/shop-shade.webp" alt="" width="1590" height="1744" decoding="async"><span class="fxex-mv"><img class="fxex-thing" src="img/app/shop-things.webp" alt="" width="1590" height="1744" decoding="async"></span></span>
+          <span class="fxex-cell" data-k="net" data-t="1.97" style="--x:7.264%;--y:56.107%;--w:23.220%;--h:14.140%;--iw:430.661%;--ix:-31.284%;--iy:-396.796%;--drop:77.791%"><img class="fxex-shade" src="img/app/shop-shade.webp" alt="" width="1590" height="1744" decoding="async"><span class="fxex-mv"><img class="fxex-thing" src="img/app/shop-things.webp" alt="" width="1590" height="1744" decoding="async"></span></span>
+          <span class="fxex-cell" data-k="plan" data-t="0.97" style="--x:32.358%;--y:56.107%;--w:23.069%;--h:14.140%;--iw:433.479%;--ix:-140.267%;--iy:-396.796%;--drop:78.564%"><img class="fxex-shade" src="img/app/shop-shade.webp" alt="" width="1590" height="1744" decoding="async"><span class="fxex-mv"><img class="fxex-thing" src="img/app/shop-things.webp" alt="" width="1590" height="1744" decoding="async"></span></span>
+          <span class="fxex-cell" data-k="tick" data-t="1.22" style="--x:57.333%;--y:56.107%;--w:23.189%;--h:14.140%;--iw:431.245%;--ix:-247.247%;--iy:-396.796%;--drop:92.716%"><img class="fxex-shade" src="img/app/shop-shade.webp" alt="" width="1590" height="1744" decoding="async"><span class="fxex-mv"><img class="fxex-thing" src="img/app/shop-things.webp" alt="" width="1590" height="1744" decoding="async"></span></span>
+          <span class="fxex-cell" data-k="loyal" data-t="2.22" style="--x:7.767%;--y:75.482%;--w:22.912%;--h:13.773%;--iw:436.453%;--ix:-33.901%;--iy:-548.043%;--drop:86.425%"><img class="fxex-shade" src="img/app/shop-shade.webp" alt="" width="1590" height="1744" decoding="async"><span class="fxex-mv"><img class="fxex-thing" src="img/app/shop-things.webp" alt="" width="1590" height="1744" decoding="async"></span></span>
+          <span class="fxex-cell" data-k="social" data-t="2.47" style="--x:32.528%;--y:75.482%;--w:22.774%;--h:13.773%;--iw:439.105%;--ix:-142.833%;--iy:-548.043%;--drop:97.411%"><img class="fxex-shade" src="img/app/shop-shade.webp" alt="" width="1590" height="1744" decoding="async"><span class="fxex-mv"><img class="fxex-thing" src="img/app/shop-things.webp" alt="" width="1590" height="1744" decoding="async"></span></span>
+          <span class="fxex-cell" data-k="news" data-t="2.72" style="--x:57.182%;--y:75.482%;--w:22.881%;--h:13.773%;--iw:437.053%;--ix:-249.918%;--iy:-548.043%;--drop:73.852%"><img class="fxex-shade" src="img/app/shop-shade.webp" alt="" width="1590" height="1744" decoding="async"><span class="fxex-mv"><img class="fxex-thing" src="img/app/shop-things.webp" alt="" width="1590" height="1744" decoding="async"></span></span>
+          <span class="fxex-lifts"></span>
         </span>
+        <ol class="fxex-list" aria-label="On the shelves: nine things, one app">
+          <li data-k="venues"><button type="button" class="fxex-cub" data-k="venues" style="--x:6.371%;--y:35.866%;--w:24.283%;--h:20.029%" aria-pressed="false" aria-describedby="fxex-d-venues"><span class="sr">01 Venues</span></button><span class="sr" id="fxex-d-venues">Restaurants, clubs and cafes.</span></li>
+          <li data-k="events"><button type="button" class="fxex-cub" data-k="events" style="--x:31.799%;--y:35.866%;--w:24.138%;--h:20.029%" aria-pressed="false" aria-describedby="fxex-d-events"><span class="sr">02 Events</span></button><span class="sr" id="fxex-d-events">Find the event you’ll never forget.</span></li>
+          <li data-k="attr"><button type="button" class="fxex-cub" data-k="attr" style="--x:57.113%;--y:35.866%;--w:24.252%;--h:20.029%" aria-pressed="false" aria-describedby="fxex-d-attr"><span class="sr">03 Attractions</span></button><span class="sr" id="fxex-d-attr">Tourist hotspots and things to do.</span></li>
+          <li data-k="net"><button type="button" class="fxex-cub" data-k="net" style="--x:6.887%;--y:55.763%;--w:23.975%;--h:19.518%" aria-pressed="false" aria-describedby="fxex-d-net"><span class="sr">04 Connections</span></button><span class="sr" id="fxex-d-net">See who’s out. Invite friends in one click.</span></li>
+          <li data-k="plan"><button type="button" class="fxex-cub" data-k="plan" style="--x:31.981%;--y:55.763%;--w:23.824%;--h:19.518%" aria-pressed="false" aria-describedby="fxex-d-plan"><span class="sr">05 Planning</span></button><span class="sr" id="fxex-d-plan">Plan it together, from planning to arriving.</span></li>
+          <li data-k="tick"><button type="button" class="fxex-cub" data-k="tick" style="--x:56.956%;--y:55.763%;--w:23.943%;--h:19.518%" aria-pressed="false" aria-describedby="fxex-d-tick"><span class="sr">06 Ticketing</span></button><span class="sr" id="fxex-d-tick">Your phone is your ticket.</span></li>
+          <li data-k="loyal"><button type="button" class="fxex-cub" data-k="loyal" style="--x:7.390%;--y:75.138%;--w:23.667%;--h:19.455%" aria-pressed="false" aria-describedby="fxex-d-loyal"><span class="sr">07 Loyalty</span></button><span class="sr" id="fxex-d-loyal">Points on every visit. Grow your status.</span></li>
+          <li data-k="social"><button type="button" class="fxex-cub" data-k="social" style="--x:32.151%;--y:75.138%;--w:23.528%;--h:19.455%" aria-pressed="false" aria-describedby="fxex-d-social"><span class="sr">08 Reservations</span></button><span class="sr" id="fxex-d-social">Real-time availability and booking.</span></li>
+          <li data-k="news"><button type="button" class="fxex-cub" data-k="news" style="--x:56.805%;--y:75.138%;--w:23.635%;--h:19.455%" aria-pressed="false" aria-describedby="fxex-d-news"><span class="sr">09 Much more</span></button><span class="sr" id="fxex-d-news">Flights, stays, cashback and more.</span></li>
+        </ol>
+        <script type="application/json" class="fxex-lift">{"size":[1590,1744],"frames":20,"cols":5,"rows":4,"things":{"venues":{"box":[171,622,454,890],"region":[88,614,564,936],"th":{"full":{"src":"img/fx-explore/lift-venues.webp","w":1100,"h":832,"fw":212,"fh":200,"pad":4}},"sh":{"full":{"src":"img/fx-explore/lift-venues-sh.webp","w":930,"h":512,"fw":178,"fh":120,"pad":4}}},"events":{"box":[615,564,758,882],"region":[492,554,966,942],"th":{"full":{"src":"img/fx-explore/lift-events.webp","w":580,"h":984,"fw":108,"fh":238,"pad":4}},"sh":{"full":{"src":"img/fx-explore/lift-events-sh.webp","w":930,"h":616,"fw":178,"fh":146,"pad":4}}},"attr":{"box":[959,580,1204,882],"region":[894,572,1370,940],"th":{"full":{"src":"img/fx-explore/lift-attr.webp","w":960,"h":936,"fw":184,"fh":226,"pad":4}},"sh":{"full":{"src":"img/fx-explore/lift-attr-sh.webp","w":930,"h":584,"fw":178,"fh":138,"pad":4}}},"net":{"box":[157,981,482,1184],"region":[96,968,566,1270],"th":{"full":{"src":"img/fx-explore/lift-net.webp","w":1260,"h":640,"fw":244,"fh":152,"pad":4}},"sh":{"full":{"src":"img/fx-explore/lift-net-sh.webp","w":920,"h":488,"fw":176,"fh":114,"pad":4}}},"plan":{"box":[589,990,808,1197],"region":[496,968,964,1270],"th":{"full":{"src":"img/fx-explore/lift-plan.webp","w":860,"h":656,"fw":164,"fh":156,"pad":4}},"sh":{"full":{"src":"img/fx-explore/lift-plan-sh.webp","w":920,"h":488,"fw":176,"fh":114,"pad":4}}},"tick":{"box":[909,1022,1255,1182],"region":[892,968,1362,1270],"th":{"full":{"src":"img/fx-explore/lift-tick.webp","w":1340,"h":512,"fw":260,"fh":120,"pad":4}},"sh":{"full":{"src":"img/fx-explore/lift-tick-sh.webp","w":920,"h":488,"fw":176,"fh":114,"pad":4}}},"loyal":{"box":[206,1366,463,1523],"region":[104,1306,568,1600],"th":{"full":{"src":"img/fx-explore/lift-loyal.webp","w":1000,"h":504,"fw":192,"fh":118,"pad":4}},"sh":{"full":{"src":"img/fx-explore/lift-loyal-sh.webp","w":910,"h":472,"fw":174,"fh":110,"pad":4}}},"social":{"box":[533,1373,882,1519],"region":[498,1306,960,1600],"th":{"full":{"src":"img/fx-explore/lift-social.webp","w":1350,"h":472,"fw":262,"fh":110,"pad":4}},"sh":{"full":{"src":"img/fx-explore/lift-social-sh.webp","w":910,"h":472,"fw":174,"fh":110,"pad":4}}},"news":{"box":[938,1262,1243,1570],"region":[890,1252,1354,1624],"th":{"full":{"src":"img/fx-explore/lift-news.webp","w":1180,"h":960,"fw":228,"fh":232,"pad":4}},"sh":{"full":{"src":"img/fx-explore/lift-news-sh.webp","w":910,"h":592,"fw":174,"fh":140,"pad":4}}}}}</script>
       </div>
-      <div class="plate ap-ex-print"><div class="print"><video poster="../assets/film/site/shop-act.jpg" data-src="../assets/film/site/shop-rest.mp4" data-act="../assets/film/site/shop-act.mp4" data-enc class="ap-v" muted loop playsinline preload="none" aria-label="From the VIBEZ film: the VIBEZ shop, a cabinet of nine cubbies under the pin"></video></div><span class="cast"></span><span class="contact"></span></div>
+      <div class="plate fxex-print"><div class="print"><video poster="../assets/film/site/shop-act.jpg" data-src="../assets/film/site/shop-rest.mp4" data-act="../assets/film/site/shop-act.mp4" data-enc class="ap-v" muted loop playsinline preload="none" aria-label="From the VIBEZ film: the VIBEZ shop, a cabinet of nine cubbies under the pin"></video></div><span class="cast"></span><span class="contact"></span></div>
       </div>
-      <figcaption class="ap-ex-cap"><span class="mono">From the film</span><span class="ap-ex-vo">Venues, events, tickets, friends, and much more: all in one app.</span></figcaption>
+      <figcaption class="fxex-cap"><span class="mono">From the film</span><span class="fxex-vo">Venues, events, tickets, friends, and much more: all in one app.</span></figcaption>
     </figure>
-    <div class="ap-ex-shelves">
-      <p class="mono ap-ex-shelves-k">On the shelves</p>
-      <ol class="ap-ex-index" aria-label="What is in the VIBEZ shop: nine things, one app">
-          <li data-k="venues"><span class="mono">01</span><b>Venues</b><span>Restaurants, clubs and cafes.</span></li>
-          <li data-k="events"><span class="mono">02</span><b>Events</b><span>Find the event you’ll never forget.</span></li>
-          <li data-k="attr"><span class="mono">03</span><b>Attractions</b><span>Tourist hotspots and things to do.</span></li>
-          <li data-k="net"><span class="mono">04</span><b>Connections</b><span>See who’s out. Invite friends in one click.</span></li>
-          <li data-k="plan"><span class="mono">05</span><b>Planning</b><span>Plan it together, from planning to arriving.</span></li>
-          <li data-k="tick"><span class="mono">06</span><b>Ticketing</b><span>Your phone is your ticket.</span></li>
-          <li data-k="loyal"><span class="mono">07</span><b>Loyalty</b><span>Points on every visit. Grow your status.</span></li>
-          <li data-k="social"><span class="mono">08</span><b>Reservations</b><span>Real-time availability and booking.</span></li>
-          <li data-k="news"><span class="mono">09</span><b>Much more</b><span>Flights, stays, cashback and more.</span></li>
-      </ol>
-    </div>
   </section>
   <!-- /layout:explore -->
 
@@ -563,7 +575,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
 <script type="module" src="js/fx-journey.js"></script>   <!-- (before the page scripts: it decides the layout they measure) -->
 <script type="module" src="js/site.js"></script>
 <script type="module" src="js/app.js"></script>
-<script type="module" src="js/app-shop.js"></script>
+<script type="module" src="js/fx-explore.js"></script>   <!-- 01 · about: the shop is the interface (fx-explore; replaces js/app-shop.js) -->
 <script type="module" src="js/app-ai.js"></script>
 <script type="module" src="js/app-favourites.js"></script>
 <script type="module" src="js/fx-exploded.js"></script>

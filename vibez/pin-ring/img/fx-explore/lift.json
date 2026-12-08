@@ -1,0 +1,317 @@
+{
+ "size": [
+  1590,
+  1744
+ ],
+ "frames": 20,
+ "cols": 5,
+ "rows": 4,
+ "things": {
+  "venues": {
+   "box": [
+    171,
+    622,
+    454,
+    890
+   ],
+   "region": [
+    88,
+    614,
+    564,
+    936
+   ],
+   "th": {
+    "full": {
+     "src": "img/fx-explore/lift-venues.webp",
+     "w": 1100,
+     "h": 832,
+     "fw": 212,
+     "fh": 200,
+     "pad": 4
+    }
+   },
+   "sh": {
+    "full": {
+     "src": "img/fx-explore/lift-venues-sh.webp",
+     "w": 930,
+     "h": 512,
+     "fw": 178,
+     "fh": 120,
+     "pad": 4
+    }
+   }
+  },
+  "events": {
+   "box": [
+    615,
+    564,
+    758,
+    882
+   ],
+   "region": [
+    492,
+    554,
+    966,
+    942
+   ],
+   "th": {
+    "full": {
+     "src": "img/fx-explore/lift-events.webp",
+     "w": 580,
+     "h": 984,
+     "fw": 108,
+     "fh": 238,
+     "pad": 4
+    }
+   },
+   "sh": {
+    "full": {
+     "src": "img/fx-explore/lift-events-sh.webp",
+     "w": 930,
+     "h": 616,
+     "fw": 178,
+     "fh": 146,
+     "pad": 4
+    }
+   }
+  },
+  "attr": {
+   "box": [
+    959,
+    580,
+    1204,
+    882
+   ],
+   "region": [
+    894,
+    572,
+    1370,
+    940
+   ],
+   "th": {
+    "full": {
+     "src": "img/fx-explore/lift-attr.webp",
+     "w": 960,
+     "h": 936,
+     "fw": 184,
+     "fh": 226,
+     "pad": 4
+    }
+   },
+   "sh": {
+    "full": {
+     "src": "img/fx-explore/lift-attr-sh.webp",
+     "w": 930,
+     "h": 584,
+     "fw": 178,
+     "fh": 138,
+     "pad": 4
+    }
+   }
+  },
+  "net": {
+   "box": [
+    157,
+    981,
+    482,
+    1184
+   ],
+   "region": [
+    96,
+    968,
+    566,
+    1270
+   ],
+   "th": {
+    "full": {
+     "src": "img/fx-explore/lift-net.webp",
+     "w": 1260,
+     "h": 640,
+     "fw": 244,
+     "fh": 152,
+     "pad": 4
+    }
+   },
+   "sh": {
+    "full": {
+     "src": "img/fx-explore/lift-net-sh.webp",
+     "w": 920,
+     "h": 488,
+     "fw": 176,
+     "fh": 114,
+     "pad": 4
+    }
+   }
+  },
+  "plan": {
+   "box": [
+    589,
+    990,
+    808,
+    1197
+   ],
+   "region": [
+    496,
+    968,
+    964,
+    1270
+   ],
+   "th": {
+    "full": {
+     "src": "img/fx-explore/lift-plan.webp",
+     "w": 860,
+     "h": 656,
+     "fw": 164,
+     "fh": 156,
+     "pad": 4
+    }
+   },
+   "sh": {
+    "full": {
+     "src": "img/fx-explore/lift-plan-sh.webp",
+     "w": 920,
+     "h": 488,
+     "fw": 176,
+     "fh": 114,
+     "pad": 4
+    }
+   }
+  },
+  "tick": {
+   "box": [
+    909,
+    1022,
+    1255,
+    1182
+   ],
+   "region": [
+    892,
+    968,
+    1362,
+    1270
+   ],
+   "th": {
+    "full": {
+     "src": "img/fx-explore/lift-tick.webp",
+     "w": 1340,
+     "h": 512,
+     "fw": 260,
+     "fh": 120,
+     "pad": 4
+    }
+   },
+   "sh": {
+    "full": {
+     "src": "img/fx-explore/lift-tick-sh.webp",
+     "w": 920,
+     "h": 488,
+     "fw": 176,
+     "fh": 114,
+     "pad": 4
+    }
+   }
+  },
+  "loyal": {
+   "box": [
+    206,
+    1366,
+    463,
+    1523
+   ],
+   "region": [
+    104,
+    1306,
+    568,
+    1600
+   ],
+   "th": {
+    "full": {
+     "src": "img/fx-explore/lift-loyal.webp",
+     "w": 1000,
+     "h": 504,
+     "fw": 192,
+     "fh": 118,
+     "pad": 4
+    }
+   },
+   "sh": {
+    "full": {
+     "src": "img/fx-explore/lift-loyal-sh.webp",
+     "w": 910,
+     "h": 472,
+     "fw": 174,
+     "fh": 110,
+     "pad": 4
+    }
+   }
+  },
+  "social": {
+   "box": [
+    533,
+    1373,
+    882,
+    1519
+   ],
+   "region": [
+    498,
+    1306,
+    960,
+    1600
+   ],
+   "th": {
+    "full": {
+     "src": "img/fx-explore/lift-social.webp",
+     "w": 1350,
+     "h": 472,
+     "fw": 262,
+     "fh": 110,
+     "pad": 4
+    }
+   },
+   "sh": {
+    "full": {
+     "src": "img/fx-explore/lift-social-sh.webp",
+     "w": 910,
+     "h": 472,
+     "fw": 174,
+     "fh": 110,
+     "pad": 4
+    }
+   }
+  },
+  "news": {
+   "box": [
+    938,
+    1262,
+    1243,
+    1570
+   ],
+   "region": [
+    890,
+    1252,
+    1354,
+    1624
+   ],
+   "th": {
+    "full": {
+     "src": "img/fx-explore/lift-news.webp",
+     "w": 1180,
+     "h": 960,
+     "fw": 228,
+     "fh": 232,
+     "pad": 4
+    }
+   },
+   "sh": {
+    "full": {
+     "src": "img/fx-explore/lift-news-sh.webp",
+     "w": 910,
+     "h": 592,
+     "fw": 174,
+     "fh": 140,
+     "pad": 4
+    }
+   }
+  }
+ }
+}
