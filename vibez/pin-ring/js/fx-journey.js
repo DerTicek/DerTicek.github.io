@@ -130,7 +130,11 @@
     const w1 = [clamp(wc - 0.24 * vh, s0 + 40, s1 - 120), 0];
     w1[1] = clamp(wc + 0.1 * vh, w1[0] + 80, s1 - 40);
     const notesRel = notes.map((n) => { const r = n.getBoundingClientRect(); return { x: r.left, y: r.top - sr.top, w: r.width, h: r.height }; });
-    G = { vw, vh, narrow, safe, rS, iRel, stH, T, Ppin, slotTop, pinLen, s0, s1, s2, s3, L0, I, w1, notesRel, J: 0, lie: null };
+    // (lead, 8 Dec; Adrian: "the phone waits too long before moving to middle - start the animation sooner") desktops:
+    // the step into the venue's place starts while the venue's heading is still going up (it passes below it: by the time
+    // it reaches the heading's column the heading is above it) and ends just after the stage pins, not 30 % into the hold
+    const gA = s1 - Math.round((vh > vw ? 0.12 : 0.23) * vh), gB = s1 + Math.round(0.12 * pinLen);   // (portrait tablets: the heading runs wider, so less early)
+    G = { vw, vh, narrow, safe, rS, iRel, stH, T, Ppin, slotTop, pinLen, s0, s1, s2, s3, L0, I, w1, notesRel, J: 0, lie: null, gA, gB };
     leadersLayout(sr);
     lieLayout();
     for (const n of notes) { n.style.transform = ''; n._fxtransform = undefined; }   // (the next frame sets them again)
@@ -199,11 +203,18 @@
   // ---------------------------------------------------------------------------------------------- the move
   // the hold's beats (its own progress 0..1): desktops step in first; phones are already in place
   const HOLD = {
-    wide: { glide: [0, 0.3], marks: 0.27, lines: 0.33, notes: 0.38, out: [0.84, 0.95] },
+    wide: { glide: [0, 0.3], marks: 0.15, lines: 0.21, notes: 0.26, out: [0.84, 0.95] },   // (glide: G.gA..gB now, by scroll)
     narrow: { glide: [0, 0.14], marks: 0.06, lines: 0.1, notes: 0.1, out: [0.84, 0.95] },
   };
   let raf = 0;
   const stats = { frames: 0, ms: 0, max: 0 };
+  // the lane's pose: it turns a little to the words going by, and the window's light moves round it (nothing at its ends)
+  function lanePose(s) {
+    const g = G, f = range(s, g.s0, g.s1), a = Math.sin(Math.PI * f);
+    const p = stand(g.L0.cx, g.L0.cy);
+    p.ry += 0.15 * a; p.ex = 0.5 * a; p.ey = 0.1 * Math.sin(2 * Math.PI * f);
+    return p;
+  }
   // s: the page's scroll (the stations that go with the page or hold with it), yS: #one-app's smoothed one, as a
   // scroll of the page (the move to #one-app), fl: its landing's progress from that
   function state(s, yS, fl) {
@@ -214,17 +225,13 @@
     if (s < g.s0) {                                                                   // in the route's place, with the page
       st.cx = g.L0.cx; st.cy = g.rS.y + g.rS.h / 2 - s; st.w = g.rS.w;
       st.pose = stand(st.cx, st.cy);
-    } else if (s < g.s1) {                                                            // the lane
-      const f = range(s, g.s0, g.s1), a = Math.sin(Math.PI * f);
+    } else if (s < g.s1 && (g.narrow || s < g.gA)) {                                  // the lane
       st.cx = g.L0.cx; st.cy = g.L0.cy; st.w = g.L0.w;
-      const p = stand(st.cx, st.cy);
-      // it turns a little to the words going by, and the window's light moves round it
-      p.ry += 0.15 * a; p.ex = 0.5 * a; p.ey = 0.1 * Math.sin(2 * Math.PI * f);
-      st.pose = p;
-    } else if (s < g.s2) {                                                            // the venue's hold
+      st.pose = lanePose(s);
+    } else if (s < g.s2) {                                                            // the venue's hold (desktops: from gA)
       const fp = range(s, g.s1, g.s2); st.fp = fp;
-      const e = ease2(range(fp, h.glide[0], h.glide[1]));
-      const from = stand(g.L0.cx, g.L0.cy), to = specimen(g.I.cx, g.I.cy);
+      const e = g.narrow ? ease2(range(fp, h.glide[0], h.glide[1])) : ease2(range(s, g.gA, g.gB));
+      const from = lanePose(Math.min(s, g.s1)), to = specimen(g.I.cx, g.I.cy);
       const dir = Math.sign(g.I.cx - g.L0.cx);
       st.cx = lerp(g.L0.cx, g.I.cx, e); st.cy = lerp(g.L0.cy, g.I.cy, e);
       st.w = lerp(g.L0.w, g.I.w, e) * (1 + 0.04 * Math.sin(Math.PI * e) * Math.abs(dir));   // (a little toward you on the way)
