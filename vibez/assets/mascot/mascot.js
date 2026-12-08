@@ -15,6 +15,8 @@
 //   m.hover(on) / m.focus(on) / m.pointer(x, y) / m.pause(on)
 //   m.open(on, { x, y, above })      the panel opened or closed (its middle; above: it is over his head, not beside him)
 //   m.armUp                          his arm is out of the porthole (the page keeps its greeting off his hand)
+//   m.see(where, onSay)              he sees himself on the page (where: () => { x, y } CSS px in the canvas, or null):
+//                                    a look, a double take, a lean in; onSay() when he says so (the page's bubble)
 //
 // The loop runs only while he is on screen and the tab is visible: every frame while something moves fast (an
 // entrance, a gesture, a glance), 30 fps for the breath of a calm idle. Reduced motion: no entrance and no loop; a
@@ -922,6 +924,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
   // hover / focus: he perks up (a quick take in the shoulders), leans out a touch more, tips his head
   function perk() {
     const up = (hovered || focused) && !opened;
+    if (up && state === 'self') endSelf();
     if (up) {
       lookYou(); look.pointer = false;
       S.shrug.v += 50; blink(0.03);
@@ -940,6 +943,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     const was = opened;
     opened = on;
     panelAt = where ? screenToWorld(where.x, where.y, 1.2) : null;
+    if (on && state === 'self') endSelf();
     if (reduced || state === 'hidden' || state === 'enter') return;
     if (on && was) return;                                     // (the panel only moved: a resize, a keyboard)
     clearCues(); gw = null;
@@ -977,6 +981,43 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
       nextGlance = T + 4.5;
     }
     wake();
+  }
+
+  // he sees himself: a print on the page shows the film's man (where: its middle, CSS px in this canvas, asked again
+  // every frame so his eyes stay on it while the page scrolls). He looks at it; a double take (back to you, a blink,
+  // a little start in the shoulders); a lean in for a better look, and he says so (onSay: the page's bubble) with a
+  // nod; back to you, pleased; one last look at it. Reduced motion: only the words.
+  let selfWhere = null;
+  function see(where, onSay) {
+    if (reduced) { onSay?.(); return true; }
+    if (state !== 'idle' || opened || hovered || focused) return false;
+    clearCues(); gw = null; lower(0.6);
+    state = 'self'; selfWhere = where; look.pointer = false;
+    const it = (on) => { look.self = on; if (!on) lookYou(); };
+    it(true); blink(0.04); S.tilt.tween(-3, 0.3); S.side.tween(1, 0.6);
+    at(0.62, () => { it(false); blink(0); S.tilt.tween(5, 0.16); S.shrug.v += 45; });
+    at(0.98, () => {
+      it(true); blink(0.05);
+      S.rise.set(2.6, 0.5).tween(0.035, 0.22, EASE.out); S.fwd.set(2.6, 0.55).tween(0.1, 0.26, EASE.out);
+      S.tilt.tween(-8, 0.3); S.side.tween(2.2, 0.5);
+    });
+    at(1.5, () => { onSay?.(); nod(7); });
+    at(2.55, () => {
+      it(false); S.tilt.tween(5, 0.4); S.side.tween(0, 0.7);
+      S.rise.set(1.8, 0.65).tween(0, 0.4); S.fwd.set(1.8, 0.65).tween(0.05, 0.45);
+    });
+    at(2.8, () => nod(5));
+    at(3.9, () => { it(true); S.tilt.tween(-3, 0.4); });
+    at(4.9, () => { it(false); S.tilt.tween(3, 0.4); if (Math.random() < 0.6) blink(0.04); });
+    at(5.3, () => endSelf(false));
+    wake();
+    return true;
+  }
+  function endSelf(cut = true) {
+    if (state !== 'self') return;
+    if (cut) clearCues();
+    look.self = false; selfWhere = null;
+    state = 'idle'; nextGlance = T + 4;
   }
 
   function pointer(x, y) {
@@ -1025,6 +1066,10 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
         at(hold, () => { if (state === 'idle' && !hovered) { opened && panelAt && Math.random() < 0.5 ? lookAt(panelAt) : lookYou(); } });
         nextGlance = T + hold + 3.5 + Math.random() * 5;
       }
+    }
+    if (look.self && selfWhere) {
+      const p = selfWhere();
+      if (p) look.at = screenToWorld(p.x, p.y, 1.4);
     }
     const target = look.at ?? you();
     const lk = toLook(target);
@@ -1106,7 +1151,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
   let visible = true;
   const busy = () => {
     // (a cue waiting more than a moment, like the end of a glance, is not motion: the calm loop still fires it)
-    if (state === 'enter' || cues.some((c) => c[0] - T < 0.12) || gp.u < 1 || gw || nodT >= 0 || blinkAt.length) return true;
+    if (state === 'enter' || state === 'self' || cues.some((c) => c[0] - T < 0.12) || gp.u < 1 || gw || nodT >= 0 || blinkAt.length) return true;
     for (const c of ACH) if (!G[c].calm(GRP[c] === 4 ? 0.002 : 0.02)) return true;
     if (!gN.calm(0.01)) return true;
     if (!S.rise.calm(2e-4) || !S.fwd.calm(2e-4) || !S.yaw.calm(0.05) || !S.pitch.calm(0.05) || !S.tilt.calm(0.05) || !S.shrug.calm(0.05) || !S.turn.calm(0.05)) return true;
@@ -1205,7 +1250,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
   if (PHONE) await breathe();   // (the page's layout() draws him again, at his size)
 
   return {
-    enter, hover, focus, open, pointer, layout, react,
+    enter, hover, focus, open, pointer, layout, react, see,
     pause(on) { paused = on; on ? sleep() : (state !== 'hidden' && wake()); },
     get state() { return state; },
     // his right arm is out of the porthole (or on its way out or back)

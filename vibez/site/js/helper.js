@@ -7,6 +7,8 @@
 // the loader has opened and the ring has dealt. No WebGL, or a failed load: the same launcher with the pin in it.
 // Reduced motion: no entrance and no idle loop (a still man, a slow blink now and then); the panel fades.
 // ?embed and ?nohelp: no launcher. ?helpnoman: the fallback (no man), for tests.
+// The first time the film's man is in a print on screen (the app's lead, home's Time, the window in Going out), he
+// sees himself: "Hey, that's me!" Once a visit; ?helpme: every time (tests).
 
 const MASCOT = '../../assets/mascot/mascot.js';
 const PIN = '../assets/brand/pin-teal.svg';
@@ -423,7 +425,56 @@ function init() {
     // (he says it once a visit: on the next pages of the site he just comes up)
     let greeted = false;
     try { greeted = sessionStorage.getItem('vz-help-greeted') === '1'; sessionStorage.setItem('vz-help-greeted', '1'); } catch (e) {}
-    if (!isOpen && !greeted) say('Need a hand?', matchMedia('(hover: none)').matches ? 3800 : 5200);
+    const greet = matchMedia('(hover: none)').matches ? 3800 : 5200;
+    if (!isOpen && !greeted) say('Need a hand?', greet);
+    if (withMan) setTimeout(watchSelf, greeted ? 600 : greet + 1400);
+  }
+
+  // ------------------------------------------------------------------ "Hey, that's me!"
+  // The prints that show him: the film's night on the sofa (the app's lead and its scrub, home's Time before and
+  // after), the lights on, the window. When one has been on screen, mostly in view, for a moment while he is free (no
+  // panel, no greeting, no hover), he sees himself (mascot.js see()) and says so. Once a visit.
+  const ME = /\/assets\/film\/(?:[\w-]+\/)*(?:app-lead(?:-rest)?|app-scrub|lights-nod|window(?:-rest|-act)?|lightson|sofa)\.(?:\w+\.)?(?:mp4|jpg|webp|avif)/;
+  const srcOf = (el) => [el.currentSrc, el.getAttribute('src'), el.getAttribute('data-src'), el.getAttribute('poster')].filter(Boolean).join(' ');
+  function watchSelf() {
+    let seen = false;
+    try { seen = !params.has('helpme') && sessionStorage.getItem('vz-help-me') === '1'; } catch (e) {}
+    if (seen || !man?.see) return;
+    let last = null, hits = 0;
+    // where the print is for him: the middle of the part of it on screen (null: gone)
+    const spot = (el) => {
+      const r = el.getBoundingClientRect(), W = innerWidth, H = innerHeight;
+      const l = Math.max(r.left, 0), rt = Math.min(r.right, W), t = Math.max(r.top, 0), b = Math.min(r.bottom, H);
+      if (rt - l < 1 || b - t < 1) return null;
+      return { x: (l + rt) / 2, y: (t + b) / 2, k: ((rt - l) * (b - t)) / (r.width * r.height), w: r.width };
+    };
+    const showsMe = (el) => {
+      // (the app's lead scrub: he is in it until the pin's card flies out, 9.2 s in)
+      if (el.tagName === 'VIDEO' && /app-scrub/.test(el.currentSrc) && el.currentTime > 9) return false;
+      return el.checkVisibility ? el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) : el.getClientRects().length > 0;
+    };
+    const timer = setInterval(() => {
+      if (document.hidden || root.hidden || !shown) return;
+      const home = launch.getBoundingClientRect();
+      let best = null;
+      for (const el of document.querySelectorAll('video, img')) {
+        if (root.contains(el) || !ME.test(srcOf(el)) || !showsMe(el)) continue;
+        const s = spot(el);
+        // mostly in view, big enough to recognise himself in, and not behind his own porthole
+        if (!s || s.k < 0.6 || s.w < 120) continue;
+        if (s.x > home.left - 20 && s.y > home.top - 40) continue;
+        if (!best || s.k > best.s.k) best = { el, s };
+      }
+      hits = best && best.el === last ? hits + 1 : best ? 1 : 0;
+      last = best?.el ?? null;
+      const free = man.state === 'idle' && !isOpen && !root.classList.contains('say') && !btn.matches(':hover') && !root.classList.contains('is-kbd');
+      if (hits < 3 || !free) return;
+      const el = last;
+      const where = () => { const s = spot(el); return s && canvasPoint(s.x, s.y); };
+      if (!man.see(where, () => { if (!isOpen) say('Hey, that’s me!', 2600); })) return;
+      clearInterval(timer);
+      try { sessionStorage.setItem('vz-help-me', '1'); } catch (e) {}
+    }, 300);
   }
 
   async function start() {
