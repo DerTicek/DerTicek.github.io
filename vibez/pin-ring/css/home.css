@@ -160,7 +160,9 @@ h1.hl-v:not(.is-on) { visibility: visible; opacity: 0; user-select: none; }   /*
 /* (lead, 8 Dec; Adrian: "just keep it in one place ... nothing fancy and dont make it a pill just text") a child of the
    hero, over the films' things (props.js draws them at z 25); centred under the open print (its middle stands at 70.9 %
    of the hero's width at every desktop size, measured 1120 .. 2560) on the reel's line */
-.hero > .idx-hint { position: absolute; left: 70.9%; bottom: 30px; z-index: 26; transform: translateX(-50%); white-space: nowrap; pointer-events: none; }
+.hero > .idx-hint { position: absolute; left: 70.9%; bottom: 30px; z-index: 26; transform: translateX(-50%); white-space: nowrap; pointer-events: none; opacity: 0; }
+.hero > .idx-hint.is-placed { opacity: 1; }   /* (js/home.js: once its place is known; where the print reaches the reel's line, it stands left of it) */
+.hero > .idx-hint.is-placed.is-done { opacity: 0; }
 .sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* ---------- chapters ---------- */

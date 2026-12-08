@@ -83,6 +83,44 @@ try {
 reelSegs.forEach((b, k) => b.addEventListener('click', () => ring?.bringToFront(k)));
 // the hint goes once the ring has been turned by hand
 hero.querySelector('.hero-gl').addEventListener('pointerdown', () => hero.querySelector('.idx-hint')?.classList.add('is-done'), { once: true });
+// (lead, 8 Dec; Adrian: "keep it in one place" and then "a little too high it's overlapping with the expanded card")
+// the hint's place is worked out once per window size, from the open print fully open (sampled while the page is at its
+// top, the ring unfolded), then it stays: under the print on the reel's line where there is room below it; where the
+// print reaches down past that line (wide, short windows: 1920x960, 1536x730), on the same line just left of the
+// print, clear of the reel's controls. It fades in once placed and never follows the ring.
+{
+  const hint = hero.querySelector(':scope > .idx-hint'), reelRow = hero.querySelector('.reel-row');
+  if (hint && ring?.openRect) {
+    let box = null, t0 = 0, timer = 0;
+    const place = () => {
+      const h = hero.getBoundingClientRect(), H = h.height;
+      const textTop = H - 30 - 36 + 9;                             // (the line box: 36 px, 30 px off the hero's foot)
+      if (box.bottom + 14 <= textTop) { hint.style.left = ''; hint.style.transform = ''; hint.hidden = false; }
+      else {
+        const right = box.left - 28, reel = reelRow ? reelRow.getBoundingClientRect().right - h.left : 0;
+        hint.hidden = false;
+        hint.hidden = right - hint.offsetWidth < reel + 24;         // (no room beside it either: none)
+        hint.style.left = `${Math.round(right)}px`; hint.style.transform = 'translateX(-100%)';
+      }
+      hint.classList.add('is-placed');
+    };
+    const sample = () => {
+      timer = 0;
+      if (hint.classList.contains('is-done')) return;
+      const r = ring.openRect();
+      if (r && scrollY < 4) {
+        const h = hero.getBoundingClientRect();
+        const b = { left: r.left - h.left, bottom: r.top + r.height - h.top };
+        if (!box) { box = b; t0 = performance.now(); } else { box.left = Math.min(box.left, b.left); box.bottom = Math.max(box.bottom, b.bottom); }
+        if (performance.now() - t0 > 1400) { place(); return; }   // (the print has finished opening)
+      }
+      timer = setTimeout(sample, 100);
+    };
+    sample();
+    let rt = 0;
+    addEventListener('resize', () => { clearTimeout(rt); rt = setTimeout(() => { box = null; hint.classList.remove('is-placed'); if (!timer) sample(); }, 200); });
+  }
+}
 // "Watch the film": the whole launch film from its start, in the player, growing out of its print (the film's first
 // frame, so the print *is* the film as it opens and lands back) (assets/js/player.js)
 const watch = document.getElementById('watch');
