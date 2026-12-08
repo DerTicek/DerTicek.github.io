@@ -33,7 +33,7 @@ export default function mount(el) {
   img = el.querySelector('img');
   if (!img || !/end-devices/.test(img.getAttribute('src') || '')) return;   // the token footer's invitation stays a still
   film = el;
-  if (![...document.styleSheets].some((s) => s.href?.endsWith('/css/fx-laptop.css'))) {
+  if (![...document.styleSheets].some((s) => (s.href || s.ownerNode?.dataset?.href || '').endsWith('css/fx-laptop.css'))) {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../css/fx-laptop.css', import.meta.url).href;
     document.head.appendChild(l);
   }

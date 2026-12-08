@@ -693,7 +693,7 @@ if (foot) {
 // ------------------------------------------------------------------------------------------------ the help mascot
 // (js/helper.js, css/helper.css: the film's man in a porthole, bottom right). The home page mounts it itself.
 if (!embed && !Q.has('nohelp') && !document.getElementById('vz-help') && document.body.dataset.help !== 'off') {
-  if (![...document.styleSheets].some((s) => s.href?.endsWith('/css/helper.css'))) {
+  if (![...document.styleSheets].some((s) => (s.href || s.ownerNode?.dataset?.href || '').endsWith('css/helper.css'))) {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../css/helper.css', import.meta.url).href; document.head.appendChild(l);
   }
   const m = document.createElement('div'); m.id = 'vz-help'; m.className = 'vh'; m.hidden = true;

@@ -34,7 +34,10 @@
   'use strict';
   const Q = new URLSearchParams(location.search);
   const host = document.getElementById('vz-loader');
-  const here = document.currentScript ? new URL('.', document.currentScript.src).href : '';
+  // (the folder of the sting's files: the script's own, or data-src when the page carries it inline,
+  // tools/inline_first_paint.py)
+  const cs = document.currentScript;
+  const here = cs ? new URL('.', new URL(cs.getAttribute('src') || cs.dataset.src || '', location.href)).href : '';
   let opened = false, openGo;
   const go = new Promise((r) => { openGo = r; });
   const release = () => { if (!opened) { opened = true; openGo(); } quiet(); };

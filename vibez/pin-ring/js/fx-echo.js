@@ -724,7 +724,7 @@ function start() {
 let cssReady = null;
 function css() {
   if (cssReady) return cssReady;
-  const have = [...document.styleSheets].some((s) => (s.href || '').includes('/fx-echo.css'));
+  const have = [...document.styleSheets].some((s) => (s.href || s.ownerNode?.dataset?.href || '').includes('fx-echo.css'));
   if (have) return (cssReady = Promise.resolve());
   const l = document.createElement('link');
   l.rel = 'stylesheet'; l.href = new URL('../css/fx-echo.css', import.meta.url).href;

@@ -180,10 +180,14 @@ inView($$('.ap-shelves'));
 
   layout();
   addEventListener('resize', () => { layout(); update(p); });
-  ScrollTrigger.create({ trigger: sec, start: 'top top', end: 'bottom bottom', onUpdate: (st) => update(st.progress), onRefresh: () => { layout(); } });
+  // (the lead's state always follows where the page is: a reload part-way down, a jump past the lead (an anchor, the
+  // scrollbar) or a refresh would otherwise leave the night on the page's paper below it; 8 Dec, Adrian: "the rest of
+  // the website can sometimes bug and have teal bg permanently")
+  const lead = ScrollTrigger.create({ trigger: sec, start: 'top top', end: 'bottom bottom', onUpdate: (st) => update(st.progress),
+    onToggle: (st) => update(st.progress), onRefresh: (st) => { layout(); update(st.progress); } });
   ScrollTrigger.create({ trigger: sec, start: 'top bottom', end: 'bottom top', onToggle: (st) => { inview = st.isActive; if (!inview) loop.pause(); } });
   gsap.ticker.add((time) => { if (inview) draw(time * 1000); });
-  update(0);
+  update(lead.progress);
   // iOS paints a seeked frame only once the video has played once
   const prime = () => { scrub.play().then(() => scrub.pause()).catch(() => {}); removeEventListener('touchstart', prime); };
   if (coarse) addEventListener('touchstart', prime, { passive: true });
