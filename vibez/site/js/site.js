@@ -679,6 +679,8 @@ if (foot) {
   // the end card's objects rise into place as it comes in (the film: the laptop rises out of the paper)
   const set = foot.querySelector('.sf-film');
   if (set) { if (reduced) set.classList.add('is-in'); else onEnter([set], () => set.classList.add('is-in'), { margin: '0px 0px -14% 0px' }); }
+  // fx-laptop (8 Dec): and the laptop's lid opens with the scroll (js/fx-laptop.js, loaded once the footer is near)
+  if (set?.querySelector('img[src*="end-devices"]') && !reduced && !embed) onEnter([set], () => import('./fx-laptop.js').then((m) => m.default(set)).catch(() => {}), { margin: '0px 0px 200% 0px' });
   const mark = foot.querySelector('.sf-mark');
   if (mark) { if (reduced) mark.classList.add('is-set'); else onEnter([mark], () => mark.classList.add('is-set'), { margin: '0px 0px -8% 0px' }); }
   // the store links are slots until VIBEZ gives us the store pages: they stay where they are and say so
