@@ -20,7 +20,8 @@
 // decodes at a time; nothing is drawn while the coin is still and no film plays, or while the stage is off screen.
 // Reduced motion: no roll; the coin turns to the use being read at once and shows its film's rest still.
 // Without WebGL2: the four films as round stills (.ut-still). Test hooks: window.__ut.{state(), go(s)}, ?utfps=1.
-import { initPage, reduced } from './token-pages.js';
+import { initPage, reduced, embed } from './token-pages.js';
+import DEPTH from './fx-depth-data.js';
 
 initPage();
 const Q = new URLSearchParams(location.search);
@@ -206,22 +207,72 @@ void main() { vXY = aPos; gl_Position = uP * uV * uM * vec4(aPos, 0.0, 1.0); }`;
 const FS_FIELD = `#version 300 es
 precision highp float;
 in vec2 vXY;
-uniform sampler2D uA, uB;
-uniform vec3 uCA, uCB;  // cy, k, (unused)
+uniform sampler2D uA, uB;      // the two films' pictures (uploaded flipped: v = 0 at the bottom)
+uniform sampler2D uDA, uDB;    // their depth (fx-depth's maps: one byte a pixel, rows from the top)
+uniform vec3 uCA, uCB;         // cy, k, (unused)
 uniform float uPush, uF, uGap;
-uniform vec2 uL;        // towards the light, on the face
+uniform vec2 uL;               // towards the light, on the face
+// the parallax, as js/fx-depth.js draws a print: per film, the two depth tiles (atlas uv: offset, size) and their
+// blend, the turn point, the travel (picture uv per unit of depth - pivot), the overscan, the search's steps
+uniform vec4 uTA0, uTA1, uTB0, uTB1;
+uniform float uMA, uMB, uPvA, uPvB, uZA, uZB;
+uniform vec2 uVA, uVB;
+uniform int uSA, uSB;
 out vec4 o;
-vec3 film(sampler2D t, vec3 c, vec2 xy) {
+float dep(sampler2D d, vec4 t0, vec4 t1, float m, vec2 p) {
+  p = clamp(p, vec2(0.0), vec2(1.0));
+  return mix(texture(d, t0.xy + p * t0.zw).r, texture(d, t1.xy + p * t1.zw).r, m);
+}
+// the picture at p (picture uv, (0, 0) at the top left), seen from the eye: fx-depth's search, from the nearest depth
+// to the farthest along the eye's offset, the first surface met, then two secant steps (near things cover what is
+// behind them; edges never stretch)
+vec3 pom(sampler2D col, sampler2D d, vec4 t0, vec4 t1, float m, vec2 V, float pivot, int steps, vec2 p, vec2 gx, vec2 gy) {
+  vec2 s = p;
+  if (dot(V, V) > 1e-10) {
+    float h0 = 1.0;
+    vec2 s0 = p - (h0 - pivot) * V;
+    float f0 = dep(d, t0, t1, m, s0) - h0;
+    s = s0;
+    if (f0 < 0.0) {
+      for (int i = 1; i <= 24; i++) {
+        if (i > steps) break;
+        float h = 1.0 - float(i) / float(steps);
+        vec2 si = p - (h - pivot) * V;
+        float fi = dep(d, t0, t1, m, si) - h;
+        if (fi >= 0.0) {
+          float t = f0 / (f0 - fi);
+          float hm = mix(h0, h, t);
+          vec2 sm = p - (hm - pivot) * V;
+          float fm = dep(d, t0, t1, m, sm) - hm;
+          if (fm < 0.0) { h0 = hm; f0 = fm; } else { h = hm; fi = fm; }
+          t = f0 / (f0 - fi);
+          s = p - (mix(h0, h, t) - pivot) * V;
+          break;
+        }
+        h0 = h; f0 = fi; s = si;
+      }
+    }
+  }
+  s = clamp(s, vec2(0.0), vec2(1.0));
+  return textureGrad(col, vec2(s.x, 1.0 - s.y), vec2(gx.x, -gx.y), vec2(gy.x, -gy.y)).rgb;
+}
+// a point of the field (field units) -> that film's picture uv, (0, 0) at the top left; zoom: fx-depth's overscan,
+// about the middle of what the field shows
+vec2 pic(vec3 c, vec2 xy, float zoom) {
   float w = 2.0 * uF * c.y;
-  return texture(t, vec2(0.5 + xy.x / w, c.x + xy.y / (w * 16.0 / 9.0))).rgb;
+  vec2 p = vec2(0.5 + xy.x / w, 1.0 - (c.x + xy.y / (w * 16.0 / 9.0)));
+  vec2 mid = vec2(0.5, 1.0 - c.x);
+  return mid + (p - mid) * zoom;
 }
 void main() {
   // the films lie side by side behind the coin like prints on the paper, a strip of paper between them
   float D = 2.0 * uF + uGap;
   vec2 a = vXY + vec2(uPush * D, 0.0);
+  vec2 pa = pic(uCA, a, uZA), pb = pic(uCB, a - vec2(D, 0.0), uZB);
+  vec2 gxa = dFdx(pa), gya = dFdy(pa), gxb = dFdx(pb), gyb = dFdy(pb);   // (undisplaced footprints: no blurred seams)
   vec3 col;
-  if (a.x < uF) col = film(uA, uCA, a);
-  else if (a.x > uF + uGap) col = film(uB, uCB, a - vec2(D, 0.0));
+  if (a.x < uF) col = pom(uA, uDA, uTA0, uTA1, uMA, uVA, uPvA, uSA, pa, gxa, gya);
+  else if (a.x > uF + uGap) col = pom(uB, uDB, uTB0, uTB1, uMB, uVB, uPvB, uSB, pb, gxb, gyb);
   else {
     float t = (a.x - uF) / uGap;                  // the print on the left shades the paper beside it (the light is left)
     col = vec3(0.80, 0.52, 0.44) * (1.0 - 0.38 * exp(-t * 7.0)) * (1.0 + 0.05 * smoothstep(0.75, 1.0, t));
@@ -271,7 +322,7 @@ const G = { W: 0, H: 0, dpr: 1, R: 200, cx: 0, cy: 0, phone: false };
 const S = {
   s: 0, v: 0, goal: 0, target: 0,      // the coin's place in uses (0 Rewards ... 3 Book travel), its speed, where it is going
   camX: 0, lean: 0, wob: null, peak: 0, // the camera's x (world), the coin's lean towards the camera, the rock on arrival
-  intro: null, lastScroll: 0, active: -1, visible: true, dirty: true, t: 0, hold: null,
+  intro: null, lastScroll: 0, trace: null, drawT: 0, active: -1, visible: true, dirty: true, t: 0, hold: null,
 };
 const vids = [];
 let gl = null, live = false;
@@ -320,6 +371,9 @@ function setupGL() {
   const blank = (rgb = [180, 120, 100]) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([...rgb, 255])); return t; };
   G.cap = blank([214, 150, 124]); G.capHi = blank([232, 170, 146]); G.leg = blank([0, 0, 0]);
   G.posters = FILMS.map(() => blank()); G.videoTex = FILMS.map(() => blank());
+  gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
+  G.noDepth = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, G.noDepth);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([0]));
   G.showing = FILMS.map(() => false);   // the video texture holds a frame of this visit (else the poster shows)
   G.aniso = gl.getExtension('EXT_texture_filter_anisotropic');
   gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
@@ -422,6 +476,7 @@ function arrive(i) {
   setIndex(i); setStill(FI(i));
   vids.forEach((v, k) => { if (k !== FI(i) && !v.paused) v.pause(); });
   if (reduced || !live) return;
+  PX.arrive(FI(i));
   const v = vids[FI(i)];
   // each arrival plays the use's action from its start (its first frame is the poster that was showing)
   if (v._kind !== 'act') setFilm(v, 'act', false);
@@ -437,9 +492,177 @@ function leave() {
 // a new frame of the playing film goes to its texture
 function watchFrames(v) {
   if (!('requestVideoFrameCallback' in HTMLVideoElement.prototype)) return;
-  const cb = () => { v._fresh = true; S.dirty = true; v.requestVideoFrameCallback(cb); };
+  const cb = (_, meta) => { v._fresh = true; v._mt = meta && meta.mediaTime; S.dirty = true; v.requestVideoFrameCallback(cb); };
   v.requestVideoFrameCallback(cb);
 }
+
+// ------------------------------------------------------------------------------------------------ the parallax
+// (8 Dec, Adrian: "add the 3D parallax to those if it's not hard nor performance heavy".) The films in the coin move in
+// 3D as the site's other film prints do (js/fx-depth.js): the same depth maps, rendered from the film's own Blender
+// scenes (img/fx-depth/<id>-act|rest|loop.webp, js/fx-depth-data.js), the same turn point a little behind the subject,
+// the same travel and overscan, the same search in the shader. fx-depth's constants are not exported, so they are
+// mirrored here (AMP is main's of 7 Dec); its maps are decoded by its own worker (js/fx-depth-worker.js). Desktop: the
+// pointer over the coin's field turns the film fully, anywhere else on the page two fifths as much, eased. Touch: the
+// field's place on the screen and a slow drift, or the phone's tilt where the browser already sends it. During a
+// film's action the depth eases out (things fly and morph); it comes back on the frame the action ends on. Not with
+// reduced motion or ?embed (as fx-depth), nor with ?fxd=off or ?utpx=0.
+const FXD = Q.get('fxd') || '';
+const PX_ON = !reduced && !embed && FXD !== 'off' && Q.get('utpx') !== '0';
+const AMP = 0.055 * (+FXD > 0 ? +FXD : 1), BEHIND = 0.12, COVER = 0.45, OFFPRINT = 0.4, LOOPF = 90, DTW = 360, DTH = 640, BANDR = 640;
+const DIMG = new URL('../img/fx-depth/', import.meta.url).href;
+const hoverPx = matchMedia('(hover: hover) and (pointer: fine)').matches;
+const PX = (() => {
+  const maps = new Map();        // url -> { t, w, h, row, px, ready, used }
+  const filling = [];
+  const st = FILMS.map(() => ({ url: null, t0: null, t1: null, mix: 0, action: false, amp: 0, video: false }));
+  let worker = null, wid = 0;
+  const waiting = new Map();
+  const eye = { x: 0, y: 0, tx: 0, ty: 0 };
+  let pxX = -1, pxY = -1, pIn = false, tilt = null, tb = 0, tg = 0, tiltAt = 0;
+  const on = PX_ON && !!window.Worker && !!window.OffscreenCanvas;
+  // (fx-depth's own worker decodes the maps, made when the first map is needed: never without WebGL)
+  const getWorker = () => {
+    if (worker !== null || !on) return worker;
+    try {
+      worker = new Worker(new URL('./fx-depth-worker.js', import.meta.url));
+      worker.onmessage = (e) => { const m = waiting.get(e.data.id); waiting.delete(e.data.id); if (m) got(m, e.data); };
+      worker.onerror = () => { worker = false; };
+    } catch (_) { worker = false; }
+    return worker;
+  };
+  if (on) {
+    if (hoverPx) {
+      addEventListener('pointermove', (e) => { if (e.pointerType !== 'mouse') return; pxX = e.clientX; pxY = e.clientY; pIn = true; S.dirty = true; run(); }, { passive: true });
+      document.documentElement.addEventListener('pointerleave', () => { pIn = false; S.dirty = true; run(); });
+      addEventListener('blur', () => { pIn = false; S.dirty = true; });
+    } else {
+      addEventListener('deviceorientation', (e) => {
+        if (e.beta === null || e.gamma === null) return;
+        const now = performance.now();
+        if (!tilt) { tb = e.beta; tg = e.gamma; }
+        const k = Math.min(1, (now - tiltAt) / 2500); tb += (e.beta - tb) * k * 0.5; tg += (e.gamma - tg) * k * 0.5;
+        tilt = { x: clamp((e.gamma - tg) / 12, -1, 1), y: clamp((e.beta - tb) / 12, -1, 1) }; tiltAt = now;
+      }, { passive: true });
+    }
+  }
+  const got = (m, d) => {
+    if (d.error || !d.px || !gl) { m.failed = true; return; }
+    m.w = d.w; m.h = d.h; m.px = d.px; m.row = 0;
+    m.t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, m.t);
+    gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R8, m.w, m.h);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    filling.push(m); S.dirty = true; run();
+  };
+  const need = (url) => {
+    let m = maps.get(url);
+    if (!m) { m = { ready: false, used: 0 }; maps.set(url, m); const wk = getWorker(); if (wk) { const id = ++wid; waiting.set(id, m); wk.postMessage({ id, url }); } else m.failed = true; }
+    m.used = performance.now();
+    return m.ready ? m : null;
+  };
+  // a band of rows a frame goes up (a whole atlas at once is 4-9 MB: a dropped frame)
+  const fill = () => {
+    const m = filling[0];
+    if (!m) return false;
+    const rows = Math.min(BANDR, m.h - m.row);
+    gl.bindTexture(gl.TEXTURE_2D, m.t);
+    gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, m.row, m.w, rows, gl.RED, gl.UNSIGNED_BYTE, m.px.subarray(m.row * m.w, (m.row + rows) * m.w));
+    m.row += rows;
+    if (m.row >= m.h) { m.ready = true; m.px = null; filling.shift(); }
+    return true;
+  };
+  // the loops of films far from the coin are let go on a phone (the GPU's memory: 4-9 MB each)
+  const sweep = () => {
+    if (hoverPx) return;
+    const near = new Set([FI(Math.floor(S.s)), FI(Math.ceil(S.s))].map((i) => FILMS[i].id));
+    for (const [url, m] of maps) if (m.ready && url.endsWith('-loop.webp') && ![...near].some((id) => url.endsWith(`/${id}-loop.webp`)) && performance.now() - m.used > 4000) { gl.deleteTexture(m.t); maps.delete(url); }
+  };
+  const still = (i, kind) => `${DIMG}${FILMS[i].id}-${kind}.webp`;
+  // what film i's picture in the field is now, as fx-depth's state(): its poster (the action's first frame), or the
+  // video frame last uploaded: the action under way (no depth), the action ended (the rest's first frame), the rest
+  // loop's frame on its eased clock (two tiles of the loop's map and their blend)
+  const posterState = (i) => { const s = st[i], d = DEPTH[FILMS[i].id]; s.url = d && d.act ? still(i, 'act') : still(i, 'rest'); s.t0 = s.t1 = null; s.mix = 0; s.action = false; s.video = false; };
+  const frame = (i, v) => {
+    const s = st[i], d = DEPTH[FILMS[i].id];
+    if (!d) return;
+    s.t0 = s.t1 = null; s.mix = 0; s.action = false; s.video = true;
+    if (v._kind === 'act') { if (v.ended) s.url = still(i, 'rest'); else { s.action = true; } return; }
+    const t = typeof v._mt === 'number' ? v._mt : v.currentTime;
+    const k = ((Math.round(t * 30) % LOOPF) + LOOPF) % LOOPF, n = d.n;
+    if (k === 0 || n < 2) { s.url = still(i, 'rest'); return; }
+    const x = (n - 1) * (1 - Math.cos(2 * Math.PI * k / LOOPF)) / 2, a = Math.min(Math.floor(x), n - 2);
+    s.url = `${DIMG}${FILMS[i].id}-loop.webp`; s.t0 = a; s.t1 = a + 1; s.mix = x - a;
+  };
+  const tile = (m, i) => {
+    if (i === null) return [0, 0, 1, 1];
+    const cols = Math.round(m.w / DTW), tw = DTW / m.w, th = DTH / m.h;
+    return [(i % cols) * tw, Math.floor(i / cols) * th, tw, th];
+  };
+  return {
+    on,
+    // the films' first pictures: each action's first frame (its map is small); a film the coin comes to: its rest and
+    // its loop, fetched while its action plays
+    start() { if (!on) return; FILMS.forEach((f, i) => { posterState(i); need(st[i].url); }); },
+    arrive(i) { if (!on) return; const id = FILMS[i].id; need(still(i, 'rest')); if (DEPTH[id]) need(`${DIMG}${id}-loop.webp`); },
+    frame(i, v) { if (on) frame(i, v); },
+    // each frame: maps go up, the amplitudes and the eye ease; true while anything still moves
+    step(dt, now) {
+      if (!on || !gl) return false;
+      let busy = fill();
+      sweep();
+      for (let i = 0; i < N; i++) {
+        const s = st[i];
+        if (!G.showing[i] && s.video) posterState(i);              // (back to its poster: the action's first frame)
+        const m = s.url ? need(s.url) : null;
+        const target = m && !s.action ? 1 : 0;
+        s.amp += (target - s.amp) * Math.min(1, dt * (target > s.amp ? 1.6 : 12));
+        if (Math.abs(target - s.amp) < 0.002) s.amp = target; else busy = true;
+      }
+      // the eye: where the pointer is from the field (its middle and radius on the screen), or the touch drift
+      const r = stage.getBoundingClientRect(), d = S.s * QUARTER, p = along(d);
+      const c = project([p[0], 1, p[2]]), e = project([p[0] + DIR[0], 1, p[2] + DIR[2]]);
+      const fr = Math.abs(e[0] - c[0]) / Math.cos(YAW) * FIELD, cx = r.left + c[0], cy = r.top + c[1];
+      const vw = innerWidth, vh = innerHeight;
+      let tx = 0, ty = 0;
+      if (hoverPx) {
+        if (pIn) {
+          const lx = (pxX - cx) / fr, ly = (pxY - cy) / fr;
+          if (Math.abs(lx) <= 1 && Math.abs(ly) <= 1) { tx = lx; ty = ly; }
+          else { tx = clamp((pxX - cx) / (vw * 0.5), -1, 1) * OFFPRINT; ty = clamp((pxY - cy) / (vh * 0.5), -1, 1) * OFFPRINT; }
+        }
+      } else {
+        const sy = clamp((vh / 2 - cy) / (vh * 0.6), -1, 1), t = now / 1000;
+        const tl = tilt && now - tiltAt < 1500 ? tilt : null;
+        const dx = tl ? tl.x : 0.75 * Math.sin(t * 2 * Math.PI / 9.5 + 0.7);
+        const dy = tl ? tl.y * 0.5 : 0.18 * Math.sin(t * 2 * Math.PI / 13.7 + 1.2);
+        tx = clamp(dx, -1, 1); ty = clamp(-sy * 0.75 + dy, -1, 1);
+      }
+      const ek = Math.min(1, dt * (hoverPx ? 5.5 : 3.2));
+      eye.x += (tx - eye.x) * ek; eye.y += (ty - eye.y) * ek;
+      if (Math.abs(tx - eye.x) + Math.abs(ty - eye.y) < 0.0005) { eye.x = tx; eye.y = ty; } else busy = true;
+      return busy;
+    },
+    // the uniforms for film i drawn as A or B, its depth on texture unit u
+    bind(U, ab, i, u) {
+      const s = st[i], d = DEPTH[FILMS[i].id], m = on && s.url ? maps.get(s.url) : null;
+      const ready = m && m.ready && d;
+      const amp = ready ? s.amp : 0;
+      const pivot = Math.max(0.05, (d ? d.pivot : 0.5) - BEHIND);
+      const a = AMP * amp, Vx = -a * eye.x, Vy = -a * eye.y * (9 / 16);
+      gl.activeTexture(gl.TEXTURE0 + u); gl.bindTexture(gl.TEXTURE_2D, ready ? m.t : G.noDepth); gl.uniform1i(U[`uD${ab}`], u);
+      const t0 = ready ? tile(m, s.t0) : [0, 0, 1, 1], t1 = ready && s.t1 !== null ? tile(m, s.t1) : t0;
+      gl.uniform4f(U[`uT${ab}0`], ...t0); gl.uniform4f(U[`uT${ab}1`], ...t1);
+      gl.uniform1f(U[`uM${ab}`], ready && s.t1 !== null ? s.mix : 0);
+      gl.uniform1f(U[`uPv${ab}`], pivot);
+      gl.uniform2f(U[`uV${ab}`], Vx, Vy);
+      gl.uniform1f(U[`uZ${ab}`], 1 - 2 * AMP * Math.max(pivot, 1 - pivot) * COVER * amp);
+      // steps: about one per 1.5 device pixels of the largest travel (the film's width in the field, on the screen)
+      const wpx = 2 * FIELD * FILMS[i].k * G.R * G.dpr;
+      gl.uniform1i(U[`uS${ab}`], amp > 0 ? Math.max(4, Math.min(24, Math.ceil(Math.hypot(Vx * wpx, Vy * wpx * 16 / 9) / 1.5))) : 0);
+    },
+    state: () => ({ eye: { ...eye }, films: st.map((s) => ({ url: s.url && s.url.split('/').pop(), amp: +s.amp.toFixed(3), tile: s.t0, action: s.action })), maps: [...maps.entries()].map(([u, m]) => `${u.split('/').pop()}:${m.ready ? 'ready' : m.failed ? 'failed' : 'loading'}`) }),
+  };
+})();
 
 // ------------------------------------------------------------------------------------------------ layout
 function layout() {
@@ -532,14 +755,39 @@ function draw() {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, G.showing[fa] ? G.videoTex[fa] : G.posters[fa]); gl.uniform1i(Fd.u.uA, 0);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, G.showing[fb] ? G.videoTex[fb] : G.posters[fb]); gl.uniform1i(Fd.u.uB, 1);
     gl.uniform3f(Fd.u.uCA, FILMS[fa].cy, FILMS[fa].k, 0); gl.uniform3f(Fd.u.uCB, FILMS[fb].cy, FILMS[fb].k, 0);
+    PX.bind(Fd.u, 'A', fa, 2); PX.bind(Fd.u, 'B', fb, 3);
     gl.bindVertexArray(G.discVao); gl.drawArrays(gl.TRIANGLE_FAN, 0, G.discN);
     gl.bindVertexArray(null);
+  }
+  // (tests: __ut.trace(true) records where the coin's disc is drawn in its canvas, every frame)
+  if (S.trace) {
+    const c = project([pos[0], 1, pos[2]]), e = project([pos[0] + DIR[0], 1, pos[2] + DIR[2]]), tp = project([pos[0], 2, pos[2]]);
+    const rx = Math.abs(e[0] - c[0]) / Math.cos(YAW) , ry = Math.abs(c[1] - tp[1]);
+    S.trace.push({ t: performance.now(), s: +S.s.toFixed(4), v: +S.v.toFixed(3), lag: +(x - S.camX).toFixed(3), L: +(c[0] - rx).toFixed(1), R: +(G.W - c[0] - rx).toFixed(1), T: +(c[1] - ry).toFixed(1), B: +(G.H - c[1] - ry).toFixed(1), W: G.W, H: G.H });
   }
   // the pencil marks on the paper
   marks.forEach((m, i) => {
     const [mx, my] = project(along(i * QUARTER, MARK_Z));
     m.style.transform = `translate(${mx.toFixed(1)}px, ${my.toFixed(1)}px)`;
   });
+}
+
+// the most the camera may lag behind the coin, each way (world units along the line), so the whole disc stays PAD px
+// inside its canvas: worked out from the projection itself (the coin's screen offset grows with the lag, near enough
+// in proportion; two passes settle it)
+function keepInFrame(x) {
+  for (let pass = 0; pass < 2; pass++) {
+    const d = x - S.camX;
+    if (Math.abs(d) < 1e-4) return;
+    CAM = camera();
+    const p = along(x), c = project([p[0], 1, p[2]]), e = project([p[0] + DIR[0], 1, p[2] + DIR[2]]);
+    const rx = Math.abs(e[0] - c[0]) / Math.cos(YAW);            // the disc's radius on screen
+    const over = Math.max(PAD - (c[0] - rx), (c[0] + rx) - (G.W - PAD), 0);
+    if (over <= 0) return;
+    const per = Math.abs(c[0] - G.cx) / Math.abs(d);                // screen px per unit of lag
+    if (per < 1e-3) return;
+    S.camX = x - Math.sign(d) * Math.max(0, Math.abs(d) - over / per - 0.5 / per);
+  }
 }
 
 // ------------------------------------------------------------------------------------------------ the scroll
@@ -558,8 +806,17 @@ function scrollTarget() {
 
 // ------------------------------------------------------------------------------------------------ the loop
 const K = 64, DAMP = 2 * Math.sqrt(K) * 0.62;   // the coin's spring: a little under critical, so it overshoots and rolls back
+// (8 Dec, Adrian: "the coin when rolling to left quickly is overflowing and gets cut off". A fling or a jump moved the
+// scroll's target several uses at once; the spring then rolled the coin at up to 16 uses a second while the camera
+// followed it with a lag, so the lag grew to over two radii and carried the coin out of its canvas: 170 px past the
+// stage's left edge on a wheel fling, 495 px on a jump to the top. Now the coin rolls no faster than VMAX uses a second
+// (a fast roll you can still read, the legend turning), and the camera never lets it come nearer than PAD px to any
+// edge of its canvas.)
+const VMAX = 3.2, PAD = 18;
 let last = 0, fpsLog = Q.has('utfps') ? [] : null;
+const cost = { frames: 0, draws: 0, ms: 0, msMax: 0 };   // (tests: __ut.cost(), the script's own time a frame)
 function frame(now) {
+  const c0 = performance.now();
   const dt = Math.min(1 / 30, last ? (now - last) / 1000 : 1 / 60); last = now;
   if (fpsLog && S.visible) fpsLog.push(now);
   S.t = now / 1000;
@@ -585,12 +842,12 @@ function frame(now) {
   } else {
     S.goal = goal;
     const acc = (goal - S.s) * K - S.v * DAMP;
-    S.v += acc * dt; S.s += S.v * dt;
+    S.v = clamp(S.v + acc * dt, -VMAX, VMAX); S.s += S.v * dt;
     if (Math.abs(goal - S.s) < 2e-4 && Math.abs(S.v) < 2e-4) { S.s = goal; S.v = 0; }
     else S.dirty = true;
-    // the camera keeps the coin in frame, a little behind it
+    // the camera keeps the coin in frame, a little behind it, and never so far behind that the coin leaves its canvas
     const cx = S.s * QUARTER;
-    if (Math.abs(cx - S.camX) > 1e-4) { S.camX += (cx - S.camX) * (1 - Math.exp(-dt * 7)); S.dirty = true; }
+    if (Math.abs(cx - S.camX) > 1e-4) { S.camX += (cx - S.camX) * (1 - Math.exp(-dt * 7)); keepInFrame(cx); S.dirty = true; }
   }
   // the films: the use the coin rests on plays; any it has rolled away from stops
   const near = Math.round(S.s);
@@ -628,13 +885,21 @@ function frame(now) {
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       G.showing[af] = true;
+      PX.frame(af, v);
       S.dirty = true;
     }
     // the next use's action is fetched as the coin nears it
     const ahead = S.v >= 0 ? Math.ceil(S.s - 0.001) : Math.floor(S.s + 0.001);
     if (!S.intro && ahead >= 0 && ahead < NS && Math.abs(S.s - ahead) < 0.75 && !vids[FI(ahead)]._kind) setFilm(vids[FI(ahead)], 'act', false);
   }
-  if (S.dirty) { S.dirty = false; draw(); }
+  // the parallax: its maps go up a band a frame, its eye and amplitudes ease; a touch screen redraws at the film's
+  // own 30 fps while the drift runs (as fx-depth), a desktop only while something moves
+  if (live && PX.on) {
+    const busy = PX.step(dt, now);
+    if (busy && (hoverPx || now - S.drawT > 32)) S.dirty = true;
+  }
+  if (S.dirty) { S.dirty = false; S.drawT = now; draw(); cost.draws++; }
+  const cm = performance.now() - c0; cost.frames++; cost.ms += cm; if (cm > cost.msMax) cost.msMax = cm;
   raf = S.visible ? requestAnimationFrame(frame) : 0;
 }
 let raf = 0;
@@ -659,6 +924,7 @@ function start() {
       Promise.all([loadImg(`${IMG}matcap-rosegold.webp`), loadImg(`${IMG}matcap-rosegold-hi.webp`)]).then(([a, b]) => { upload(G.cap, a); upload(G.capHi, b); }),
       drawLegend(),
     ]).catch(() => {}).then(() => { S.dirty = true; stage.classList.add('is-ready'); });
+    PX.start();
     // the arrival: at the top of the page, the coin rolls in from the right through the four uses and stops on Rewards
     if (!reduced && first === 0 && scrollY < innerHeight * 0.5 && !Q.has('utstill')) {
       // (held off screen, to the right, until the headline has risen)
@@ -704,7 +970,10 @@ start();
 // test hooks
 window.__ut = {
   state: () => ({ s: S.s, v: S.v, goal: S.goal, target: S.target, active: S.active, camX: S.camX, lean: S.lean, live, R: G.R, showing: G.showing?.slice() }),
+  px: () => PX.state(),
+  cost: (reset) => { const c = { ...cost, msAvg: cost.frames ? +(cost.ms / cost.frames).toFixed(3) : 0 }; if (reset) Object.assign(cost, { frames: 0, draws: 0, ms: 0, msMax: 0 }); return c; },
   go: (s) => { S.intro = null; S.s = s; S.v = 0; S.camX = s * QUARTER; S.dirty = true; },
   hold: (s) => { S.hold = s === undefined ? null : s; S.dirty = true; },
+  trace: (on) => { const t = S.trace; S.trace = on ? [] : null; return t; },
   fps: () => fpsLog,
 };
