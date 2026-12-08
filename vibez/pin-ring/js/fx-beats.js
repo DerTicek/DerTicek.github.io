@@ -186,9 +186,12 @@ function start() {
     posters.set(url, p);
     return p;
   }
-  // (Chromium draws a video's frame into a canvas without the BT.709 -> sRGB transfer its compositor applies on screen:
-  // 5-8 levels darker in the mid-tones, measured 8 Dec, headless and headed. A frame taken off a video is put through
-  // that transfer, so the card is the picture that was on screen. WebKit's canvas already matches its screen.)
+  // (Chromium draws a video's frame into a canvas without the transfer its compositor applies on screen: 5-8 levels
+  // darker in the mid-tones, measured 8 Dec, headless and headed. A frame taken off a video is put through that
+  // transfer, so the card is the picture that was on screen. WebKit's canvas already matches its screen.
+  // Round three: the transfer is a plain gamma of 1.961 into sRGB (Apple's BT.709), not BT.709's curve with its linear
+  // foot: fitted over the whole range, tagged film (lights-nod) and untagged (app-lead) alike, 1-2 levels off against
+  // 3-13 with the curve, which lifted the darks by 10-16 levels; print 01's night window jumped as the card took off.)
   const CHROMIUM = !!navigator.userAgentData?.brands?.some((b) => /Chromium/.test(b.brand));   // (Chrome, Edge, Android; not iOS)
   // (done on the GPU: a small WebGL2 pass, made the first time it is needed; reading the frame back on the CPU cost a
   // 47 ms frame as the card took over)
@@ -205,43 +208,61 @@ function start() {
 out vec2 u; void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); u = vec2(p.x, 1.0 - p.y); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`));
       gl.attachShader(pr, sh(gl.FRAGMENT_SHADER, `#version 300 es
 precision highp float; uniform sampler2D t; in vec2 u; out vec4 o;
-vec3 lin(vec3 v) { return mix(v / 4.5, pow((v + 0.099) / 1.099, vec3(1.0 / 0.45)), step(0.081, v)); }
 vec3 srgb(vec3 l) { return mix(l * 12.92, 1.055 * pow(l, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, l)); }
-void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
+uniform float g;
+void main() { vec3 c = texture(t, u).rgb; o = vec4(g > 1.0 ? srgb(pow(c, vec3(g))) : c, 1.0); }`));
       gl.linkProgram(pr);
       if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return GLX;
       gl.useProgram(pr); gl.bindVertexArray(gl.createVertexArray());
       const tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-      GLX = { c, gl };
+      GLX = { c, gl, g: gl.getUniformLocation(pr, 'g') };
     } catch (e) { GLX = false; }
     return GLX;
   }
   // (made while the page is idle, and drawn once, so its pipeline is built before a card needs it)
-  if (CHROMIUM) (window.requestIdleCallback || ((f) => setTimeout(f, 800)))(() => {
+  (window.requestIdleCallback || ((f) => setTimeout(f, 800)))(() => {
     const X = glx(); if (!X) return;
     const t = el('canvas'); t.width = t.height = 2; t.getContext('2d').fillRect(0, 0, 2, 2);
     try { X.gl.texImage2D(X.gl.TEXTURE_2D, 0, X.gl.RGBA, X.gl.RGBA, X.gl.UNSIGNED_BYTE, t); X.gl.drawArrays(X.gl.TRIANGLES, 0, 3); const g = el('canvas'); g.width = g.height = 2; g.getContext('2d').drawImage(X.c, 0, 0); } catch (e) { /* */ }
   }, { timeout: 3000 });
   // (drawn into the card at once, from where it is: no copy is made, so a take-over allocates nothing. A full-size copy a
   // grab, 8 MB each, was dropped at once and cost a garbage collection mid-flight, 50 ms with the CPU slowed 4x)
-  function frameOf(v, zoom) {
+  // (round three: in the tone of what the print shows. The film itself is shown lighter than any canvas has it; fx-depth's
+  // picture and the posters are canvas and image, so they are as a canvas has them: 7-10 levels darker in the mid-tones.
+  // So the pass is for the film on show, not for fx-depth's picture or a poster. An act that is to start on the card is
+  // the film from the start: its poster is drawn in the film's tone, so the card does not lighten as the act starts)
+  // (g 1.961: into the film's tone; g 1: as WebGL has it, plain, as fx-depth's picture is. Chromium's 2D canvas has a
+  // film plain, WebKit's has it in the film's tone, and its WebGL plain: measured 8-9 levels apart in the mid-tones)
+  function toned(src, w, h, g = 1.961) {
+    const X = glx();
+    if (!X) return null;
+    try {
+      const gl = X.gl;
+      gl.uniform1f(X.g, g);
+      if (X.c.width !== w || X.c.height !== h) { X.c.width = w; X.c.height = h; }
+      gl.viewport(0, 0, w, h);
+      // (WebKit refuses some posters straight from the image ('bad image data'): through a canvas. A refused upload
+      // would leave the last picture in the texture, so where one can be refused it is checked: not Chromium's films)
+      let s = src;
+      if (!CHROMIUM && src.tagName === 'IMG') {
+        s = X.s || (X.s = el('canvas'));
+        if (s.width !== w || s.height !== h) { s.width = w; s.height = h; }
+        s.getContext('2d').drawImage(src, 0, 0, w, h);
+      }
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, s);
+      if ((!CHROMIUM || src.tagName === 'IMG') && gl.getError()) return null;
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      return X.c;
+    } catch (e) { return null; }   // (as it is)
+  }
+  function frameOf(v, zoom, film = true) {
     const t0 = performance.now();
     const w = v.videoWidth, h = v.videoHeight;
-    const X = CHROMIUM && glx();
-    if (X) {
-      try {
-        const gl = X.gl;
-        if (X.c.width !== w || X.c.height !== h) { X.c.width = w; X.c.height = h; }
-        gl.viewport(0, 0, w, h);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
-        gl.drawArrays(gl.TRIANGLES, 0, 3);
-        stats.grabMs = performance.now() - t0;
-        return { src: X.c, w, h, zoom, how: 'frame' };
-      } catch (e) { /* (as it is) */ }
-    }
-    return { src: v, w, h, zoom, how: 'frame' };
+    const c = CHROMIUM ? (film ? toned(v, w, h) : null) : (film ? null : toned(v, w, h, 1));
+    if (c) stats.grabMs = performance.now() - t0;
+    return { src: c || v, w, h, zoom, how: 'frame' };
   }
   function picOf(fb, live) {
     const v = fb.video;
@@ -249,12 +270,18 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
     const fxd = v.parentElement?.querySelector('canvas.fxd');
     const fxdOn = !!(fxd && fxd.style.visibility === 'visible' && fxd.width > 2 && live);
     if (fxdOn && /^shared/.test(fxdPath())) return { src: fxd, w: fxd.width, h: fxd.height, fit: 'fill', zoom: 1, how: 'fxd' };
+    // (the film's tone, but for the print it leaves while that shows fx-depth's picture. The print it lands on shows the
+    // film itself first: fx-depth's picture comes in frames later. A poster is as it is, unless its act starts on the card)
+    const goes = !live && actOf(fb), film = !fxdOn;
     const fresh = !v.played?.length && v.currentTime < 0.04;
-    if (v.readyState >= 2 && v.videoWidth && !fresh) return frameOf(v, fxdOn ? depthZoom(fb.card) : 1);
+    if (v.readyState >= 2 && v.videoWidth && !fresh) return frameOf(v, fxdOn ? depthZoom(fb.card) : 1, film);
     const url = v.getAttribute('poster');
     if (!url) return null;
     const p = poster(url);
-    if (p.ok) return { src: p.img, w: p.img.naturalWidth, h: p.img.naturalHeight, zoom: 1, how: 'poster' };
+    if (p.ok) {
+      const w = p.img.naturalWidth, h = p.img.naturalHeight;
+      return { src: (goes && toned(p.img, w, h)) || p.img, w, h, zoom: 1, how: 'poster' };
+    }
     return { pending: p.p, src: null };
   }
   // draw part of a picture (fractions fy0..fy1 of its height, the whole width) into a canvas (object-fit: cover)
@@ -455,19 +482,23 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
   // fifth of the gap a frame) and never more than STEP_MAX at once, however long a frame was or however often it asks:
   // a long frame, a fling or a trackpad's burst never makes it skip part of a flight. It catches up over the next
   // frames (rAF drives it while it lags), and it lands, the real print is shown, only once its own clock has got there.
+  // (round three: it steps only in its own animation frame, once a frame, never when the scroll event or Lenis asks:
+  // then every step it takes is drawn. Asked twice in one frame, by a jump's scroll event and again by the animation
+  // frame, it had skipped the rest at the start of a flight: the card's first frame was already lifted off the print)
   const RATE = 3.2, STEP_MAX = 0.1;
-  let fT = -1;
+  let fT = -1, ticking = false;
   function follow(cur, to) {
+    if (!ticking) return cur;
     const now = performance.now(), dt = fT < 0 ? 1 : Math.min(1, (now - fT) / 1000), gap = Math.abs(to - cur);
     fT = now;
     const can = Math.min(STEP_MAX, Math.max(RATE, 12 * gap) * dt);
     return clamp(to, cur - can, cur + can);
   }
   let chasing = false;
-  function chase() { if (chasing) return; chasing = true; requestAnimationFrame(() => { chasing = false; update(true); }); }
+  function chase() { if (chasing) return; chasing = true; requestAnimationFrame(() => { chasing = false; ticking = true; try { update(true); } finally { ticking = false; } }); }
 
   // ------------------------------------------------------------------------------------------------ desktop: a frame
-  let curH = null, phase = '', Gc = null, onPrint = null, live = '';
+  let curH = null, phase = '', Gc = null, onPrint = null, live = '', wake = null;
   const setShift = (f, v) => { if (f.shift !== v) { f.shift = v; f.plate.style.transform = v; } };
   // (a print under the card: not drawn; its beat is told: .fxb-moving on the section, and the 'fxbeats:card' event)
   const setHidden = (f, on) => {
@@ -484,6 +515,47 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
     if (f.id === 'time') return;   // (#p-time has no fx-depth: its videos stay laid out)
     f.video.style.display = on ? 'none' : '';
   };
+  // The act of the print the card is settling onto plays while the card settles, and the card shows it live, so it
+  // lands as a moving picture into the same moving picture. (Round three, 8 Dec: "the second to last frame has the
+  // video distorted and then the last frame snaps it into place". Every act begins mid-motion: the pin falling, the
+  // board swinging, the coins flying in. The card carried a still of that first frame, smeared, and the act ran at full
+  // speed from it the moment the print took over.) A rest loop, and the print the card took off from, keep their held
+  // frame: fx-depth draws those with depth, which a card cannot, and a calm loop resumes without a step.
+  const LIVE_B = 0.85, LIVE_A = 0.1;   // (u: the card is still, or all but, over that print; its board is whole)
+  const actOf = (f) => { const v = f?.video; return !!(v && f.id !== 'time' && v.dataset.phase === 'act' && !v.ended); };
+  let liveF = null, liveRaf = 0;
+  function setLive(f, on, side) {
+    if (!!f.live === on && (!on || f.liveSide === side)) return;
+    // (one print live at a time, on its own side: a fling can carry the card into the next crossing while the print it
+    // was settling on is still live, now as the other side)
+    if (on && liveF && liveF !== f) setLive(liveF, false);
+    f.live = on;
+    if (on) {
+      liveF = f; f.liveSide = side; f.liveT = -1; f.liveSrc = ''; f.liveDrawn = false; f.liveSince = performance.now();
+      setDark(f, false);
+      if (f.video.paused) f.video.play().catch(() => {});
+      if (!liveRaf) liveRaf = requestAnimationFrame(liveTick);
+    } else {
+      if (liveF === f) liveF = null;
+      // (the card goes on with the frame it shows: its board is made again from it)
+      if (C?.kind === 'a' && C.later) { for (let i = 0; i < C.N; i++) C.later.push(() => paintRow(i)); C.todo = C.later.length; drain(); }
+    }
+  }
+  function liveTick() {
+    liveRaf = 0;
+    const f = liveF; if (!f || !f.live || !C) return;
+    const v = f.video;
+    if (v.readyState >= 2 && v.videoWidth && !v.seeking && (v.played?.length || v.currentTime >= 0.04) && (v.currentTime !== f.liveT || v.currentSrc !== f.liveSrc)) {
+      f.liveT = v.currentTime; f.liveSrc = v.currentSrc;
+      // (once its act has run out under a card that waits: its rest loop, as the print would show it. Under the card on a
+      // phone: what the print shows, fx-depth's picture as it comes in; desktop: the film, out of the layout meanwhile)
+      const p = f.hidden ? frameOf(v, 1) : picOf(f, true);
+      if (p?.src) drawPart((f.liveSide === 'a' ? C.picA : C.picB).getContext('2d'), p, 0, 1);
+      C.liveN = (C.liveN || 0) + 1; echoKey = '';
+      if (!v.paused && !f.liveDrawn) { f.liveDrawn = true; dirty = true; update(true); }
+    } else if (!f.liveDrawn && performance.now() - f.liveSince > 700) { f.liveDrawn = true; dirty = true; update(true); }   // (it will not play: land as before)
+    liveRaf = requestAnimationFrame(liveTick);
+  }
   function host(h) {
     const set = h.b.b.set;
     if (layer.parentElement !== set) {
@@ -509,11 +581,18 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
     // before the first hand-over and after the last)
     const settled = Gc === G && (s === 0 || s >= 1);
     if (R && !settled) {
-      const g = PG[R.j], off = y < g.pin0 ? g.pin0 - y : y > g.pin1 ? g.pin1 - y : 0;
+      // (from where the page really is: Lenis's own scroll is a fraction of a pixel off it, and a print held by that is
+      // drawn a pixel off its place for the frame before the card takes over)
+      const g = PG[R.j], yr = scrollTop(), off = yr < g.pin0 ? g.pin0 - yr : yr > g.pin1 ? g.pin1 - yr : 0;
       if (off <= g.m0 + 0.5 && -off <= g.m1 + 0.5) hold = Math.abs(off) > 0.01 ? `translate3d(0, ${(-off).toFixed(2)}px, 0)` : '';
       else card = true;
+      // (a print whose act has just been started on the card: the card stays until it shows the film playing)
+      if (R.live && !R.liveDrawn) { card = true; chase(); }
     }
-    for (const f of fxAll) if (f !== h.a && f !== h.b) { setHidden(f, false); setDark(f, false); setShift(f, ''); }
+    // (a print whose film was out of the layout is laid out a frame before it is shown, under the card at rest: shown at
+    // once, its film had no frame to paint yet, and the print came up blank for a frame (once in ten warm landings))
+    if (!card && R && R.dark && phase === 'fly') { setDark(R, false); wake = R; card = true; chase(); }
+    for (const f of fxAll) if (f !== h.a && f !== h.b) { setLive(f, false); setHidden(f, false); setDark(f, false); setShift(f, ''); }
     stats.G = G; stats.Gc = Gc; stats.h = i; stats.s = s;
     if (card) {
       host(h);
@@ -526,14 +605,22 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
       }
       curH = h; phase = 'fly'; onPrint = null; stats.phase = flying ? 'fly' : 'rest';
       setHidden(h.a, true); setHidden(h.b, true);
-      setDark(h.a, live !== 'a'); setDark(h.b, live !== 'b');
+      // (the print it is settling onto, if its act is to play: live on the card)
+      const u = flying ? clamp((s - SA) / (SE - SA)) : s >= S1 ? 1 : 0;
+      // (once on, it stays on while the card is there, also when a short act (0.7 s, 1.3 s) runs out under it: its film is
+      // then out of the layout, so fx-depth does not build its depth on a print no one sees, and the card shows the film)
+      setLive(h.b, live !== 'b' && u >= LIVE_B && (h.b.live || actOf(h.b)), 'b');
+      setLive(h.a, live !== 'a' && u <= LIVE_A && (h.a.live || actOf(h.a)), 'a');
+      if (flying) wake = null;
+      setDark(h.a, h.a !== wake && live !== 'a' && (!h.a.live || !actOf(h.a))); setDark(h.b, h.b !== wake && live !== 'b' && (!h.b.live || !actOf(h.b)));
       setShift(h.a, ''); setShift(h.b, '');
       drawDesk(h, flying ? s : s >= S1 ? SE : 0);
     } else {
       // on a print: the real print (held where its stage pins while its stage is not there)
       if (phase === 'fly') layer.style.visibility = 'hidden';
-      curH = h; phase = 'on'; onPrint = R; stats.phase = 'on';
+      curH = h; phase = 'on'; onPrint = R; stats.phase = 'on'; wake = null;
       const O = R === h.a ? h.b : h.a;
+      setLive(O, false); setLive(R, false);
       setHidden(O, false); setDark(O, false); setShift(O, '');
       setHidden(R, false); setDark(R, false); setShift(R, hold);
     }
@@ -542,7 +629,7 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
   function drawDesk(h, s) {
     const q = poseAt(h, s);
     // (at rest it stands on whole device pixels, as the print is drawn: a fraction of a pixel softens the picture)
-    const dp = devicePixelRatio || 1, snap = (v) => (q.u <= 0 || q.u >= 1 ? Math.round(v * dp) / dp : v);
+    const dp = devicePixelRatio || 1, snap = (v) => (q.u < 1e-6 || q.u > 1 - 1e-6 ? Math.round(v * dp) / dp : v);
     const x = snap(q.cx - C.W / 2), y = snap(q.cy - C.H / 2);
     const tf = `translate3d(${x.toFixed(2)}px, ${y.toFixed(2)}px, 0) rotateZ(${q.rz.toFixed(3)}deg) rotateY(${q.ry.toFixed(3)}deg) scale(${q.sc.toFixed(4)})`;
     if (tf !== lastPose) { lastPose = tf; cardEl.style.transform = tf; }
@@ -588,7 +675,7 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
     else if (flowCur && best && best !== flowCur && uc > 0 && uc < 1) {
       log('drops', [+uc.toFixed(3), Math.round(flowCur.b.setTop - y + flowCur.b.H)]);   // (tests: its clock, px of it still on screen)
     }
-    fx.forEach((f) => { if (f !== best) { setHidden(f, false); setDark(f, false); } });
+    fx.forEach((f) => { if (f !== best) { setLive(f, false); setHidden(f, false); setDark(f, false); } });
     const done = () => fx.forEach((f) => { f._lastU = f.u; });
     if (!best) {
       if (flowCur) { flowCur = null; layer.style.visibility = 'hidden'; }
@@ -613,15 +700,24 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
     if (uc !== to) chase();
     done();
     stats.phase = 'flow'; stats.s = uc; stats.u = best.u; stats.h = k;
-    if (uc >= 1 || uc <= 0) {
+    if (uc >= 1 && best.live && !best.liveDrawn) { uc = 1 - 1e-6; chase(); }   // (its act just started on the card: not yet)
+    // (landed, or gone below, only where the scroll is too: the clock steps in its own frame, so just after the card
+    // takes over from a landed print it is still at 1 for a frame, the card at rest on the print)
+    if ((uc >= 1 && to >= 1) || (uc <= 0 && to <= 0)) {
+      // (laid out a frame before it is shown, under the card at rest, as on desktops)
+      if (uc >= 1 && best.dark) { setDark(best, false); chase(); return; }
       // landed (or gone below the screen): the print itself
       layer.style.visibility = 'hidden'; flowCur = null;
-      setHidden(best, false); setDark(best, false);
+      setLive(best, false); setHidden(best, false); setDark(best, false);
       stats.phase = uc >= 1 ? 'on' : '';
       return;
     }
     layer.style.visibility = 'visible';
-    setHidden(best, true); setDark(best, live !== 'b');
+    setLive(best, live !== 'b' && uc >= LIVE_B && (best.live || actOf(best)), 'b');
+    // (a print whose act plays on the card stays shown under it: from 0.85 the card stands exactly on it, and WebKit on
+    // phones pauses a muted film it cannot see, which froze the card mid-act. The print's own shadows show, not the card's)
+    setHidden(best, !best.live);
+    setDark(best, live !== 'b' && !best.live);
     // (it comes up showing the film you left, long enough to be seen as that card, then is rebuilt or turns over; from
     // 0.85 it stands as the print itself, and lands at 1, where the beat's own film starts)
     const u = uc, L = 1 - smooth(clamp((u - 0.15) / 0.7));
@@ -630,7 +726,7 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
     cardEl.style.transform = `translate3d(0, ${(-10 * L).toFixed(2)}px, 0) rotateZ(${rz.toFixed(3)}deg) rotateY(${ry.toFixed(2)}deg) scale(${sc.toFixed(4)})`;
     const wf = C.kind === 'b' ? Math.max(0.03, Math.abs(Math.cos(ry * DEG))) : 1;
     shade.style.transform = `scaleX(${wf.toFixed(3)})`;
-    shade.style.opacity = (1 - smooth(clamp(L * 1.6))).toFixed(3);
+    shade.style.opacity = best.live ? '0' : (1 - smooth(clamp(L * 1.6))).toFixed(3);
     lift.style.transform = `translate3d(${(16 * L).toFixed(2)}px, ${(14 * L).toFixed(2)}px, 0) rotateZ(${rz.toFixed(3)}deg) scale(${wf.toFixed(3)}, 1)`;
     lift.style.opacity = (0.9 * smooth(clamp(L * 1.3))).toFixed(3);
     if (C.kind === 'a') setBoard(clamp((u - 0.3) / 0.52));
@@ -647,8 +743,8 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
     const f = curH.b?.video === v ? curH.b : curH.a?.video === v ? curH.a : null;
     if (!f || !f.hidden) return null;
     let key;
-    if (C.kind === 'a') key = `a${C.rest}|${C.flaps.map((x) => (x.th < 45 ? 0 : x.th < 135 ? 1 : 2)).join('')}|${faceKey}`;
-    else key = `b${C.showB ? 1 : 0}|${Math.round(((Math.abs(stats.turn || 0)) % 360) / 90)}|${faceKey}`;
+    if (C.kind === 'a') key = `a${C.rest}|${C.flaps.map((x) => (x.th < 45 ? 0 : x.th < 135 ? 1 : 2)).join('')}|${faceKey}|${C.liveN || 0}`;
+    else key = `b${C.showB ? 1 : 0}|${Math.round(((Math.abs(stats.turn || 0)) % 360) / 90)}|${faceKey}|${C.liveN || 0}`;
     if (C.todo > 0) paintLater(99);
     if (key !== echoKey) {
       echoKey = key;
@@ -692,7 +788,7 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
     if (flow) { H = []; flowLayout(); } else deskLayout();
     if (flow !== wasFlow || C !== card0 || (!flow && H.length !== nH)) {
       // (a new card, or a new order of things: from the page as it is)
-      fxAll.forEach((f) => { setHidden(f, false); setDark(f, false); setShift(f, ''); });
+      fxAll.forEach((f) => { setLive(f, false); setHidden(f, false); setDark(f, false); setShift(f, ''); });
       curH = null; flowCur = null; phase = ''; layer.style.visibility = 'hidden';
       Gc = null; onPrint = null; live = ''; uc = 0; fT = -1;
     } else if (curH && !flow) {
@@ -717,7 +813,7 @@ void main() { o = vec4(srgb(lin(texture(t, u).rgb)), 1.0); }`));
   // the hold on a beat's film (home-story.js, fx-compare.js): its print is under the card, or the card has not landed
   function holds(b) {
     const f = b?._fx; if (!f) return false;
-    return f.hidden;
+    return f.hidden && !f.live;
   }
 
   // ------------------------------------------------------------------------------------------------ wiring

@@ -45,6 +45,13 @@ const UA = navigator.userAgent;
 // WebKit: every touch browser on Apple's systems (the same test as edge-tint.js) and Safari on the Mac
 const WEBKIT = CSS.supports('-webkit-touch-callout', 'none') || (/Macintosh/.test(UA) && /Safari\//.test(UA) && !/Chrome|Chromium|Edg\/|OPR\/|Firefox/.test(UA));
 const DIRECT = MODE === 'direct' || (WEBKIT && MODE !== 'shared');
+// (8 Dec, lead, from fx-beats round three: the browser shows a film lighter than WebGL has its frames: Chrome on macOS
+// with a plain 1.961 gamma into sRGB, WebKit too for frames uploaded through WebGL. So the print darkened 5-12 levels
+// in the mid-tones 50-130 ms after every landing of the travelling card, and whenever the depth came back after an
+// act. A film's frame is drawn in the film's tone (FILM_G); a poster is an image, shown as it is, so it stays plain.
+// The same rule as fx-beats' card (Chromium and WebKit; not Firefox), so card and print agree. ?fxdtone=0 turns it off.)
+const CHROMIUM = !!navigator.userAgentData?.brands?.some((b) => /Chromium/.test(b.brand));
+const FILM_G = Q.get('fxdtone') === '0' ? 1 : (CHROMIUM || WEBKIT) ? 1.961 : 1;
 const STILLS = MODE === 'stills';
 const IMG = new URL('../img/fx-depth/', import.meta.url).href;
 const OFF = '.hero, #p-time, #problems, .ap-screens, .go-lead, #kinds, .tk-lead, .tk-read, [data-fx-depth="off"]';   // #kinds (lead, 7 Dec): going-out's accordion clips its prints; the direct (Safari) canvases would not be clipped
@@ -82,12 +89,13 @@ const FS = `#version 300 es
 precision highp float;
 uniform sampler2D uCol, uDep;
 uniform vec4 uTileA, uTileB;   // the two depth maps (atlas uv: offset, size) and their blend
-uniform float uMix, uPivot, uZoom, uShow;
+uniform float uMix, uPivot, uZoom, uShow, uGam;   // uGam: the film's tone (1: plain)
 uniform vec2 uV;               // image uv a point moves per unit of (depth - pivot)
 uniform vec4 uFit;             // canvas uv -> image uv (object-fit): offset, scale
 uniform int uSteps;
 in vec2 vUv;
 out vec4 o;
+vec3 srgb(vec3 l) { return mix(l * 12.92, 1.055 * pow(l, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, l)); }
 float D(vec2 p) {
   p = clamp(p, vec2(0.0), vec2(1.0));
   return mix(texture(uDep, uTileA.xy + p * uTileA.zw).r, texture(uDep, uTileB.xy + p * uTileB.zw).r, uMix);
@@ -125,6 +133,7 @@ void main() {
   }
   s = clamp(s, vec2(0.0), vec2(1.0));
   vec3 c = textureGrad(uCol, s, gx, gy).rgb;
+  if (uGam > 1.0) c = srgb(pow(c, vec3(uGam)));
   if (uShow > 1.5) { float e = fwidth(D(s)); c = mix(c, vec3(0.9, 0.05, 0.05), smoothstep(0.02, 0.06, e)); }   // ?fxd=edges
   else if (uShow > 0.5) c = vec3(D(s));                                                                          // ?fxd=depth
   o = vec4(c, 1.0);
@@ -206,7 +215,7 @@ const start = () => {
     } catch (e) { console.warn('[fx-depth] off:', e.message); return null; }
     gl.useProgram(prog);
     const U = {};
-    ['uCol', 'uDep', 'uTileA', 'uTileB', 'uMix', 'uPivot', 'uZoom', 'uShow', 'uV', 'uFit', 'uSteps'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+    ['uCol', 'uDep', 'uTileA', 'uTileB', 'uMix', 'uPivot', 'uZoom', 'uShow', 'uGam', 'uV', 'uFit', 'uSteps'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
     gl.uniform1i(U.uCol, 0); gl.uniform1i(U.uDep, 1);
     gl.uniform1f(U.uShow, MODE === 'depth' ? 1 : MODE === 'edges' ? 2 : 0);
     gl.bindVertexArray(gl.createVertexArray());
@@ -276,6 +285,7 @@ const start = () => {
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, c.t);
     if (check) while (gl.getError()) { /* (clear) */ }
     gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, src);
+    c.film = src.tagName === 'VIDEO';   // (a film's frame is drawn in the film's tone, a poster plain)
     // (the first upload of a new picture is checked: asking the GPU on every frame would stall it)
     if (check && gl.getError()) return false;
     gl.generateMipmap(gl.TEXTURE_2D);
@@ -603,7 +613,9 @@ const start = () => {
       else if (X.canvas.width < W || X.canvas.height < H) { X.canvas.width = Math.max(X.canvas.width, W); X.canvas.height = Math.max(X.canvas.height, H); }
     }
     gl.viewport(0, 0, W, H);
-    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, X.col.get(P).t);
+    const col = X.col.get(P);
+    gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, col.t);
+    gl.uniform1f(U.uGam, col.film ? FILM_G : 1);
     gl.activeTexture(gl.TEXTURE1); gl.bindTexture(gl.TEXTURE_2D, P.dep.t);
     const ta = tileUv(P.dep, P.tile), tb = P.tileB === undefined ? ta : tileUv(P.dep, P.tileB);
     gl.uniform4f(U.uTileA, ta[0], ta[1], ta[2], ta[3]);
