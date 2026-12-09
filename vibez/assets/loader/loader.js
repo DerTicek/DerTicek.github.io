@@ -193,6 +193,29 @@
     dirty = true;
   }
 
+  // ---------------------------------------------------------------- the browser's bars
+  // Safari's status bar and address bar take the colour of the page's edges (edge-tint.js looks at them about nine
+  // times a second, and the paper only reaches the edges at the very end of its opening: the bars used to turn teal a
+  // beat after the page did). So the moment the paper starts to come in, its own colour at the top and the bottom is
+  // handed over (window.__vzPaper, 0..1 rgb) and edge-tint.js switches its strips to it at once, while the bars still
+  // have the whole opening to follow. Handed back (null) when the paper covers the edges: from there the strips see it.
+  function paperBars(on) {
+    let v = null;
+    if (on) {
+      try {
+        const g = paper.getContext('2d'), W = paper.width, H = paper.height, off = Math.round(3 * dpr);
+        const row = (y) => {
+          const d = g.getImageData(0, clamp(y, 0, H - 1), W, 1).data; let r = 0, gg = 0, b = 0;
+          for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; }
+          const n = d.length / 4 * 255; return [r / n, gg / n, b / n];
+        };
+        v = { top: row(off), bottom: row(H - 1 - off) };
+      } catch (e) { v = { top: [5 / 255, 104 / 255, 110 / 255], bottom: [5 / 255, 104 / 255, 110 / 255] }; }
+    }
+    window.__vzPaper = v;
+    try { dispatchEvent(new Event('vz-paper')); } catch (e) { /* (an old browser: the strips catch up on their next look) */ }
+  }
+
   // ---------------------------------------------------------------- the sting's 3D part
   let vid = null;
   if (!REDUCED && !SAVE) {
@@ -300,6 +323,7 @@
     if (window.visualViewport) visualViewport.removeEventListener('resize', layout);
     if (ro) ro.disconnect();
     if (vid) { vid.pause(); vid.removeAttribute('src'); vid.load(); }
+    if (window.__vzPaper) paperBars(false);
     host.remove();
     document.documentElement.classList.remove('vz-loading');
     api.active = false;
@@ -355,7 +379,7 @@
       if (booted && (vOk || t - T_BOOT > 1.2 || vidFailed || noAuto)) {
         // no 3D, or none that will play: the logo alone (still loading: the paper comes in and its dot waits at the seal)
         if (!vOk && (vidFailed || !vid || noAuto)) plain = true;
-        phase = 'enter'; t0 = t;
+        phase = 'enter'; t0 = t; paperBars(true);
         if (plain && vid) vid.style.display = 'none';
         if (plain) typeT0 = t0 + 0.5 - CUE.dot;
       } else return;
@@ -379,7 +403,7 @@
     if (swapAt && typeT0 === null) { typeT0 = swapAt - T_SWAP; vid.style.display = 'none'; }
     if (skipAt && (phase === 'logo')) beginSkip(t);   // (not while the paper is still coming in)
     const tw = typeT0 === null ? -1 : t - typeT0;   // the sting's time for the drawn logo
-    if (phase === 'enter' && tr >= ENTER_TA + ENTER_DI) { phase = 'logo'; dirty = true; }
+    if (phase === 'enter' && tr >= ENTER_TA + ENTER_DI) { phase = 'logo'; dirty = true; paperBars(false); }
     if (phase === 'logo' && tw >= T_DONE + HOLD && (ready() || t - T_BOOT > CAP)) { phase = 'leave'; leaveAt = t; twLeave = T_DONE; dFold = D_FOLD; }
     draw(t, tr, tw);
   }

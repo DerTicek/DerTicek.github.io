@@ -508,9 +508,14 @@ function boot() {
     pinnedNow();
     const lift = glLayers.filter((el) => el.isConnected && getComputedStyle(el).visibility === 'visible');
     lift.forEach((el) => el.classList.add('vz-hit'));
+    // the loading screen's paper coming in (loader.js hands its edge colours over the moment it starts to open): the
+    // bars go to it at once and have the whole opening to follow, instead of waiting for the paper to reach the edges
+    const vp = window.__vzPaper;
     let ct, cb;
-    try { ct = edgeAt(top.y()); cb = edgeAt(bot.y()); } finally { lift.forEach((el) => el.classList.remove('vz-hit')); }
-    const a = settle(top, ct, jumped), b = settle(bot, cb, jumped);
+    try {
+      if (vp) { ct = vp.top; cb = vp.bottom; } else { ct = edgeAt(top.y()); cb = edgeAt(bot.y()); }
+    } finally { lift.forEach((el) => el.classList.remove('vz-hit')); }
+    const a = settle(top, ct, jumped || !!vp), b = settle(bot, cb, jumped || !!vp);
     api.top = top.shown; api.bottom = bot.shown;
     if (document.body.style.backgroundColor !== api.top) document.body.style.backgroundColor = api.top;
     still = a || b || moved ? 0 : still + 1;
@@ -520,6 +525,7 @@ function boot() {
   const soon = () => { if (!timer) return; clearTimeout(timer); timer = 0; requestAnimationFrame(look); };
   addEventListener('scroll', () => { still = 0; if (slow) { slow = false; soon(); } }, { passive: true });
   addEventListener('resize', soon, { passive: true });
+  addEventListener('vz-paper', soon);   // (loader.js: its paper starts to come in / covers the edges)
   document.addEventListener('visibilitychange', () => { if (!document.hidden && !timer) requestAnimationFrame(look); });
   api.at = (x, y) => {   // (for the checks: the stack and its layers at a point)
     tick = new Map(); styles = new Map(); rects = new Map(); pinnedNow();
