@@ -17,6 +17,7 @@ const PIN_WHITE = '../assets/brand/pin-white.svg';
 const root = document.getElementById('vz-help');
 const params = new URLSearchParams(location.search);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touch = matchMedia('(hover: none) and (pointer: coarse)');
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const idle = (timeout = 1500) => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout }) : setTimeout(r, 200)));
 
@@ -149,6 +150,7 @@ if (root && !params.has('embed') && !params.has('nohelp')) init();
 function init() {
   // ------------------------------------------------------------------ the DOM
   root.innerHTML = `
+    <div class="vh-veil" aria-hidden="true"></div>
     <div class="vh-launch">
       <span class="vh-disc"></span>
       <span class="vh-icon"><img src="${PIN_WHITE}" alt="" width="24" height="35"></span>
@@ -259,19 +261,69 @@ function init() {
   // if the page is wider than it. Not while pinch-zoomed (then it stays with the page like any fixed element).
   const vv = window.visualViewport;
   const anchor = () => {
-    root.style.setProperty('--vh-vx', '0px'); root.style.setProperty('--vh-vy', '0px');
-    if (!vv || Math.abs(vv.scale - 1) > 0.01 || root.hidden) return;
-    // where the launcher is now, against where the visible corner is (measured: browsers disagree on the rest)
-    const r = launch.getBoundingClientRect();
-    const right = px('--vh-right') - px('--vh-pad'), bottom = px('--vh-bottom') - px('--vh-pad') + px('--vh-lift');
-    const dx = r.right - (vv.offsetLeft + vv.width - right), dy = r.bottom - (vv.offsetTop + vv.height - bottom);
-    root.style.setProperty('--vh-vx', `${Math.max(0, Math.round(dx))}px`);
-    root.style.setProperty('--vh-vy', `${Math.max(0, Math.round(dy))}px`);
-    root.style.setProperty('--vh-vw', `${Math.round(vv.width)}px`);
-    root.style.setProperty('--vh-vh', `${Math.round(vv.height)}px`);
+    const was = isOpen && !panel.hidden ? panel.getBoundingClientRect().top : null;    // (for keys(): where it was)
+    let dx = 0, dy = 0;
+    if (vv && Math.abs(vv.scale - 1) <= 0.01 && !root.hidden) {
+      // where the corner fixed things are placed from is, against where the visible corner is (measured: browsers
+      // disagree on the rest). The mount itself is that corner (fixed, right 0 and bottom 0, nothing in it in flow);
+      // never the launcher, which may be on its way somewhere (9 Dec: read during its rise to --vh-lift, it put him
+      // and the panel that much too high for good, the panel's head under an iPhone's status bar)
+      const c = root.getBoundingClientRect();
+      dx = Math.max(0, Math.round(c.right - (vv.offsetLeft + vv.width)));
+      dy = Math.max(0, Math.round(c.bottom - (vv.offsetTop + vv.height)));
+      root.style.setProperty('--vh-vw', `${Math.round(vv.width)}px`);
+      root.style.setProperty('--vh-vh', `${Math.round(vv.height)}px`);
+    }
+    root.style.setProperty('--vh-vx', `${dx}px`);
+    root.style.setProperty('--vh-vy', `${dy}px`);
+    keys(was);
   };
   vv?.addEventListener('resize', anchor, { passive: true });
   vv?.addEventListener('scroll', anchor, { passive: true });
+
+  // ------------------------------------------------------------------ phones: the on-screen keyboard
+  // (9 Dec, Adrian: typing in the chat on a phone "looks ugly") With the keyboard up, what is left of the screen was
+  // too short for the panel over him: it came out squeezed between the top of the screen and his head, the field cut
+  // off at its foot, the page showing below. So while the chat's field has the keyboard up, the panel fills that space,
+  // top to keys (8 px clear), the field just over them, the latest messages in view; he ducks under the keyboard (and
+  // rests: no frames drawn) and comes back as it goes, holding the panel out again.
+  // The keyboard is seen in the visual viewport: it shrinks for one (the layout viewport may not: Chrome on Android,
+  // Safari); the tallest it has been at this width is the screen without one (the browser's bars are well under 120 px).
+  const phone = matchMedia('(max-width: 760px)');
+  let tallest = 0, wide = 0, kb = false, kbLate = 0;
+  function keys(was = null) {
+    if (!vv || (kb && !isOpen && !panel.hidden)) return;    // (closing: it stays where it is until it has gone, close())
+    if (innerWidth !== wide) { wide = innerWidth; tallest = 0; }
+    tallest = Math.max(tallest, innerHeight, vv.height);
+    const on = isOpen && document.activeElement === input && phone.matches && Math.abs(vv.scale - 1) <= 0.01 && tallest - vv.height > 120;
+    if (on) {
+      const t = Math.round(vv.offsetTop + Math.max(8, px('--vh-st')));
+      root.style.setProperty('--vh-kt', `${t}px`);
+      root.style.setProperty('--vh-kh', `${Math.round(vv.offsetTop + vv.height - 8 - t)}px`);
+    }
+    if (on === kb) return;
+    kb = on;
+    if (was === null && isOpen) was = panel.getBoundingClientRect().top;
+    root.classList.toggle('is-kb', kb);
+    rest();
+    log.scrollTop = log.scrollHeight;
+    if (!isOpen) return;
+    // it glides from where it was to its new place (its new size at once)
+    const dy = was - panel.getBoundingClientRect().top;
+    if (!reduced && Math.abs(dy) > 2) {
+      panel.animate([{ transform: `translate3d(0, ${dy}px, 0)` }, { transform: 'translate3d(0, 0, 0)' }],
+        { duration: 340, easing: 'cubic-bezier(.2, .8, .2, 1)', composite: 'add' });
+    }
+    if (!kb) requestAnimationFrame(() => man?.open(true, panelTarget()));
+  }
+  // (the field takes the focus before the keyboard is up, and loses it before it has gone: the visual viewport's resize
+  // decides. A late look in case none comes, a keyboard that was not up, or one that stays as the focus moves on)
+  input.addEventListener('focus', () => { clearTimeout(kbLate); kbLate = setTimeout(anchor, 700); });
+  input.addEventListener('blur', () => { clearTimeout(kbLate); kbLate = setTimeout(anchor, 700); });
+  // sending keeps the keyboard up: the send button never takes the focus from the field
+  send.addEventListener('mousedown', (e) => { if (document.activeElement === input) e.preventDefault(); });
+  // he rests while he is out of sight: under the keyboard, or under the film player (assets/js/player.js)
+  const rest = () => man?.pause(kb || !!document.querySelector('body > .vzp'));
 
   // ------------------------------------------------------------------ the launcher
   const canvasPoint = (x, y) => { const r = canvas.getBoundingClientRect(); return { x: x - r.left, y: y - r.top }; };
@@ -360,7 +412,7 @@ function init() {
     document.removeEventListener('keydown', onKey, true);
     document.removeEventListener('pointerdown', onOutside, true);
     man?.open(false);
-    const done = () => { if (!isOpen) panel.hidden = true; };
+    const done = () => { if (!isOpen) { panel.hidden = true; keys(); } };
     panel.getAnimations().forEach((a) => a.cancel());
     const a = panel.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: reduced ? 'none' : 'translate3d(10px, 8px, 0) scale(.96)' }],
       { duration: reduced ? 140 : 220, easing: 'cubic-bezier(.4, 0, .7, .2)' });
@@ -418,7 +470,9 @@ function init() {
     }
     if (v === 'chat') {
       startChat();
-      if (animate) input.focus({ preventScroll: true });
+      // (touch screens: the field is not focused for you, or the keyboard would come up over the topics at once;
+      // a tap on it brings it up, keys())
+      if (animate) (touch.matches ? panel : input).focus({ preventScroll: true });
       man?.react('look-panel');
     } else if (animate) panel.querySelector('.vh-chatcard').focus({ preventScroll: true });
   }
@@ -591,7 +645,7 @@ function init() {
     show(ok);
   }
   // the film player (assets/js/player.js) covers the page: he rests under it
-  new MutationObserver(() => man?.pause(!!document.querySelector('body > .vzp'))).observe(document.body, { childList: true });
+  new MutationObserver(rest).observe(document.body, { childList: true });
 
   root.hidden = true;
   start();
