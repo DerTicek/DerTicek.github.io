@@ -17,7 +17,12 @@
 //  - desktops: css places and sizes the strips (transforms and clips, no layout); this script only toggles is-open and
 //    is-after (the strips after the open one stand an open strip's width further on).
 //  - phones (the rows): a row opened by a tap is brought into view if its print would open below the screen's edge.
-// Reduced motion: the strips switch at once, posters only, the paper changes at once.
+//  - nobody touching the strips (9 Dec, Adrian): after 7 s of the open print being seen, the next one opens by itself,
+//    round and round, desktops and phones (js/fx-auto.js: a mouse over the strips or keyboard focus holds it, a press
+//    or tap keeps the visitor's pick for two intervals; it never moves the page)
+// Reduced motion: the strips switch at once, posters only, the paper changes at once, nothing opens by itself.
+
+import { autoAdvance } from './fx-auto.js';   // (nobody touching the strips: the open one hands over to the next)
 
 const sec = document.querySelector('#problems.fxp-sec');
 const list = sec?.querySelector('.fxp');
@@ -276,6 +281,10 @@ function start() {
     }, { threshold: 0.2 });
     dio.observe(list);
   }
+
+  // nobody touching the strips: after a while the next one opens (js/fx-auto.js), round and round; its clock runs
+  // while the open print is seen as its film needs (half on screen, dealt), so each one is seen for its whole time
+  autoAdvance({ list, count: S.length, open: () => open, go: (k) => setOpen(k), seen: () => S[open].seen >= 0.5, ready: () => dealt });
 
   // test hook: ?fxp=3 opens the fourth strip at load
   const q = new URLSearchParams(location.search).get('fxp');

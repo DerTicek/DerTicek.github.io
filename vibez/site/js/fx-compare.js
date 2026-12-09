@@ -43,12 +43,14 @@ const NIGHT = rgb('#001A1F');   // the night shots' wall (the sofa loop's, measu
 const LIT = rgb('#D4CCBB');     // the lights-on frame's wall at the print's top (measured)
 
 // the story's clock (p over the beat's hold on desktops; in the flow, p follows the print up through the screen)
-//   IN: the divider comes in at the right edge · AT: it reaches the print's right edge (the answer's column is lit by
-//   then: home-story.js's STATES.time answers at 0.44) · REST: it comes to rest a quarter into the print
+//   IN: the divider comes in at the right edge · AT: it reaches the print's right edge and stands there a moment (the
+//   answer's column is lit by then: home-story.js's STATES.time answers at 0.44) · AT -> OUT1: one sweep, across the
+//   print and on over the question to the page's left edge (Adrian, 9 Dec: the divider used to come to rest a quarter
+//   into the print, REST -> OUT0, before going on: "i understand the other stops but not the last one". It no longer
+//   stops there; REST now only times the night paper and the ground's turn, which do not depend on the divider)
 //   GRAB: from here the handle can be taken (before it, the divider is the scroll's: the story is still being told)
-//   OUT0 -> OUT1: the light finishes the job, the divider sweeps to the page's left edge (desktops: still pinned, the
-//   beat is 380vh for it, css/home-story.css, so the clock before it is the old one scaled by 230/280; phones: on the raw
-//   p, unclamped, as the band goes up to the bar)
+//   OUT0 -> OUT1: the light's last stretch takes the divider even from the hand (desktops: still pinned, the beat is
+//   380vh for it, css/home-story.css; phones: on the raw p, unclamped, as the band goes up to the bar)
 const CLOCK = { desk: { IN: 0.222, AT: 0.361, REST: 0.706, GRAB: 0.345, L0: 0.033, LSTEP: 0.028, OUT0: 0.8, OUT1: 0.97 },
   flow: { IN: 0.4, AT: 0.55, REST: 0.86, GRAB: 0.5, L0: 0.1, LSTEP: 0.055, OUT0: 0.96, OUT1: 1.22 } };
 const REST_AT = 0.25;           // where the divider rests, across the picture (left of it: the film's plane and calendar)
@@ -156,8 +158,10 @@ if (sec && sec.classList.contains('fxc')) {
     const R = G.picL + G.picW + (flow ? 2 : 10);
     if (p <= C.IN) return G.enter;
     if (p < C.AT) return lerp(G.enter, R, inOut((p - C.IN) / (C.AT - C.IN)));
-    if (p < C.REST) return lerp(R, G.rest, inOut((p - C.AT) / (C.REST - C.AT)));
-    return lerp(G.rest, G.exit, outE(p, pr));
+    // (one move from the print's edge to the page's: p is the smoothed clamped clock, so past its end the raw clock
+    // carries on from where it is, with no jump: phones' sweep ends past 1)
+    const q = p + Math.max(0, pr - 1);
+    return lerp(R, G.exit, inOut(clamp((q - C.AT) / (C.OUT1 - C.AT))));
   }
   const clampX = (x) => clamp(x, G.lo, G.hi);
 

@@ -12,9 +12,14 @@
 // Only the open print plays, and only while the section is on screen: its action once (the site's cards: the table
 // set and the toast, the clock flipping to 19:30; ours: the needle swinging to the cup, the guitar starting to rock,
 // the wheel starting to turn), then its rest, a seamless loop (js/site.js VZ.films.act: the hand-over is on one frame).
+// Nobody touching the strips (9 Dec, Adrian): after 7 s of the open print being on screen, the next one opens by itself,
+// round and round, desktops and phones (js/fx-auto.js: a mouse over the strips or keyboard focus holds it, a press or
+// tap keeps the visitor's pick for two intervals; stacked, it never moves the page: the list keeps its height).
 // A strip that closes stops where it is. When the section has left the screen, every print goes back to the start
 // of its action, to play it again next time. Reduced motion: the strips switch without moving, posters only (each
 // film's settled picture), nothing plays.
+import { autoAdvance } from './fx-auto.js';   // (nobody touching the strips: the open one hands over to the next)
+
 const sec = document.querySelector('.fxa');
 if (sec) init(sec);
 
@@ -157,11 +162,11 @@ function init(sec) {
     };
     requestAnimationFrame(step);
   };
-  const setOpen = (i) => {
+  const setOpen = (i, auto = false) => {
     if (i === open) return;
     const prev = open;
     open = i;
-    const stacked = !side.matches;
+    const stacked = !side.matches && !auto;           // (moving on by itself never moves the page: the list keeps its height)
     const top0 = stacked ? items[i].getBoundingClientRect().top : 0;
     items.forEach((li, k) => li.classList.toggle('is-open', k === i));
     list.dataset.open = String(i);
@@ -194,6 +199,13 @@ function init(sec) {
       }
     });
     a.addEventListener('focus', () => { if (a.matches(':focus-visible')) setOpen(i); });
+  });
+
+  // nobody touching the strips: after a while the next one opens (js/fx-auto.js), round and round; its clock runs
+  // while the open print is on screen as its film needs, and the next print's action is fetched a moment before
+  autoAdvance({
+    list, count: items.length, open: () => open, go: (i) => setOpen(i, true), seen: () => onScreen,
+    soon: (i) => ready.then(() => load(vids[i])),
   });
 
   // ------------------------------------------------------------------------------------------------ arriving
