@@ -12,7 +12,7 @@
 // Only the open print plays, and only while the section is on screen: its action once (the site's cards: the table
 // set and the toast, the clock flipping to 19:30; ours: the needle swinging to the cup, the guitar starting to rock,
 // the wheel starting to turn), then its rest, a seamless loop (js/site.js VZ.films.act: the hand-over is on one frame).
-// Nobody touching the strips (9 Dec, Adrian): after 7 s of the open print being on screen, the next one opens by itself,
+// Nobody touching the strips (9 Dec, Adrian): after 5 s of the open print being on screen, the next one opens by itself,
 // round and round, desktops and phones (js/fx-auto.js: a mouse over the strips or keyboard focus holds it, a press or
 // tap keeps the visitor's pick for two intervals; stacked, it never moves the page: the list keeps its height).
 // A strip that closes stops where it is. When the section has left the screen, every print goes back to the start

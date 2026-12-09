@@ -16,7 +16,8 @@
 // look in each accordion's stylesheet) and run by the same clock as the change (Web Animations, on the compositor),
 // paused with it, emptied while a pointer or the keyboard holds it.
 // Reduced motion: nothing moves on by itself, no bar. Test hooks: ?fxauto=<ms> sets the interval, ?fxauto=0 turns it off.
-export function autoAdvance({ list, count, open, go, seen = () => true, ready = () => true, soon = null, bar = null, every = 7000 }) {
+// (5 s: 9 Dec, "i think it takes to long to switch"; it was 7 s. The shop's action, 4.8 s, is the only longer one.)
+export function autoAdvance({ list, count, open, go, seen = () => true, ready = () => true, soon = null, bar = null, every = 5000 }) {
   const q = new URLSearchParams(location.search).get('fxauto');
   if (q !== null && q !== '') every = +q;
   const api = { every, reset() {} };

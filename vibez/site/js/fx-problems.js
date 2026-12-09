@@ -17,7 +17,7 @@
 //  - desktops: css places and sizes the strips (transforms and clips, no layout); this script only toggles is-open and
 //    is-after (the strips after the open one stand an open strip's width further on).
 //  - phones (the rows): a row opened by a tap is brought into view if its print would open below the screen's edge.
-//  - nobody touching the strips (9 Dec, Adrian): after 7 s of the open print being seen, the next one opens by itself,
+//  - nobody touching the strips (9 Dec, Adrian): after 5 s of the open print being seen, the next one opens by itself,
 //    round and round, desktops and phones (js/fx-auto.js: a mouse over the strips or keyboard focus holds it, a press
 //    or tap keeps the visitor's pick for two intervals; it never moves the page)
 // Reduced motion: the strips switch at once, posters only, the paper changes at once, nothing opens by itself.
