@@ -31,6 +31,8 @@
 //   zoom     how much bigger the film's things are than on the print (the frame zoomed about the focus)
 //   focus    [x, y], where the film's things sit (fractions of the picture), or 'auto': measured from the frame (the
 //            middle of what differs from its backdrop)
+//   follow   (a selector target) it moves on with the selector: lets go of the print it is on, comes in on the new one
+//   host     a selector, from the print up: the element the layer lies in (default: the plate's parent)
 //   lens     how far out of focus, as a fraction of the print's width
 //   ext      the farthest it reaches past the print before it has faded into the paper: [left, right, up, down]
 //            (print widths, widths, heights, heights). It is cut back from the layout: a home beat's runs `reach`
@@ -87,11 +89,14 @@ const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 export const DEFAULTS = {
   zoom: 3, focus: 'auto', lens: 0.045, res: 176, ext: [0.95, 0.95, 0.34, 0.34], reach: null,
   tone: 'auto', enter: 'auto', push: 0.06, par: 1, planes: null, copy: null, flowDown: 0.12, room: null,
+  follow: false, host: null,
 };
 
 // the shortlist, on by default (NOTES-fx-echo.md: which were enabled, which were rejected and why). Home beats by their
 // beat id (their markup is another agent's: nothing here touches it); elsewhere by selector, per page.
 // (focus: the things' middle, measured on each film's frames as the module's 'auto' does, tools/fx_echo)
+// (the accordion's echo lies under the whole section: the closed cards cover it, it shows round the open one)
+const ACCORDION = { follow: true, host: 'section', copy: 'h2, p, .fxa-k.is-open .fxa-copy' };
 export const SHORTLIST = {
   home: {
     clarity: { focus: [0.52, 0.56], zoom: 2.6 },      // favourites: the map and its pins (its postcards stay above)
@@ -105,6 +110,18 @@ export const SHORTLIST = {
     // points, on the rose chapter: short to the sides and below, where the page's coin stacks stand
     '.tv-cash .print': { focus: [0.56, 0.65], zoom: 2.8, ext: [0.45, 0.45, 0.34, 0.16] },
   },
+  // (9 Dec, Adrian: "many of the cards in the Going out subpage would be fitting for this effect - check even other
+  // pages"; the survey and what was left out: NOTES-fx-echo.md "Going out and the other pages")
+  'going-out': {
+    '.go-door .print': { focus: [0.5, 0.6] },                    // the lead: the door, its clock and the rope
+    '.go-table .print': { focus: [0.67, 0.62] },                 // Book a table: the table, the Reserved card
+    '.go-ticket .print': { focus: [0.3, 0.6] },                  // Your phone is your ticket: the phone, the ticket
+    '.go-who-stage .print': { focus: [0.48, 0.53] },             // See who's out: the paper city block
+    '.go-moments-film .print': { focus: [0.5, 0.56] },           // Share the moments: the photos and the camera
+    // the five kinds (fx-accordion): one echo on whichever card is open, out and in again as the next one opens
+    '.fxa-k.is-open .fxa-win': ACCORDION,
+  },
+  business: { '.fxa-k.is-open .fxa-win': ACCORDION },           // the same five kinds, for venues
   rewards: {},
   app: {},
 };
@@ -225,21 +242,36 @@ function resolve(E) {
       const ext = E.id && document.querySelector(`[data-echo-for~="${E.id}"]`);
       print = ext || E.beat.querySelector('.beat-set .print') || E.beat.querySelector('.print');
     }
-  } else print = typeof E.spec.target === 'string' ? document.querySelector(E.spec.target) : E.spec.target;
+  } else {
+    print = typeof E.spec.target === 'string' ? document.querySelector(E.spec.target) : E.spec.target;
+    // follow (a selector that moves on, an accordion's open card): the echo lets go of the print it is on, then comes
+    // in on the new one with its focus pull
+    if (E.o.follow && E.print && E.print.isConnected && print !== E.print && E.alpha > 0.01) { print = E.print; E.leaving = true; }
+    else if (E.leaving) { E.leaving = false; E.trig = false; }
+  }
   if (print && !print.isConnected) print = null;
   if (print && !E.card) src = print.matches('video, img') ? print : print.querySelector('video') || print.querySelector('img');
   if (print !== E.print) { E.print = print; E.geoKey = ''; }
   if (src !== E.src) setSource(E, src);
-  // the host: where the layer lives (under the print, in the same stacking context). A beat: its .beat-set (the
-  // stage's set the card stands in); elsewhere the plate's parent (the first that does not clip)
+  // the host: where the layer lives (under the print, in the same stacking context). A beat on desktop: the beat
+  // itself, the layer fixed under every stage (9 Dec, Adrian: "as i scroll down before the card settles many of the bg
+  // blurred objects are cut off the top roughly in the height of the video card", "also from the bottom": inside the
+  // stage, its sticky clip cut the echo wherever the stage was not yet pinned, while the card flies in, or is held,
+  // over the stage's edge). Phones (the flow): its .beat-set, which scrolls with the page. Elsewhere the plate's
+  // parent (the first that does not clip)
   let host = null;
-  if (E.beat) host = E.beat.querySelector('.beat-set') || E.beat.querySelector('.beat-stage') || E.beat;
+  const fixed = !!(E.beat && !flowQ.matches);
+  if (E.beat) host = fixed ? E.beat : E.beat.querySelector('.beat-set') || E.beat.querySelector('.beat-stage') || E.beat;
+  else if (print && E.o.host && print.closest(E.o.host)) host = print.closest(E.o.host);   // (host: a selector, from the print up)
   else if (print) {
     host = (print.closest('.plate, .print-plate') || print).parentElement;
     while (host && host !== document.body && getComputedStyle(host).overflowX !== 'visible') host = host.parentElement;
   }
-  if (host && host !== E.host) {
-    E.host = host;
+  if (host && (host !== E.host || fixed !== E.fixed)) {
+    E.host = host; E.fixed = fixed;
+    // (fixed: z-index -1 in the page's own stacking context, over the ground (-2), under every stage and the card)
+    E.box.style.position = fixed ? 'fixed' : 'absolute';
+    E.limitsAt = undefined;
     const cs = getComputedStyle(host);
     if (cs.position === 'static') host.style.position = 'relative';
     // (a stacking context of its own, so the layer at z-index -1 lies over the host's background, under its content)
@@ -449,11 +481,13 @@ function toneNow(E) {
 function place(E, pr, hr, vw, flow) {
   const W = pr.width || 1, H = pr.height || 1, cw = document.documentElement.clientWidth;
   const focus = Array.isArray(E.o.focus) ? E.o.focus : (E.focus || [0.5, 0.55]);
-  const key = [pr.left, pr.top - hr.top, hr.left, W, H, cw, flow ? 1 : 0, focus[0], focus[1], E.clipKey || ''].map((x) => (typeof x === 'number' ? x.toFixed(1) : x)).join('|');
+  // (fixed: in the screen's coordinates)
+  const ox = E.fixed ? 0 : hr.left, oy = E.fixed ? 0 : hr.top, vh = E.fixed ? innerHeight : 0;
+  const key = [pr.left, pr.top - oy, ox, W, H, cw, vh, flow ? 1 : 0, focus[0], focus[1], E.clipKey || ''].map((x) => (typeof x === 'number' ? x.toFixed(1) : x)).join('|');
   if (key === E.geoKey) return;
   E.geoKey = key; E.W = W; E.H = H; E.cw = cw; E.ax = focus[0]; E.ay = focus[1];
   // the clip: the page's width, a print's height above and below (in the host's coordinates)
-  Object.assign(E.box.style, { left: `${-hr.left}px`, width: `${cw}px`, top: `${pr.top - hr.top - H}px`, height: `${H * 3}px` });
+  Object.assign(E.box.style, { left: `${-ox}px`, width: `${cw}px`, top: `${pr.top - oy - H}px`, height: `${H * 3}px` });
   const lim = E.limits || {};
   E.planes.forEach((p) => {
     let [el, er, eu, ed] = p.ext;
@@ -466,6 +500,8 @@ function place(E, pr, hr, vw, flow) {
     if (lim.r !== undefined) er = Math.min(er, lim.r);
     if (lim.u !== undefined) eu = Math.min(eu, lim.u);
     if (lim.d !== undefined) ed = Math.min(ed, lim.d);
+    // (fixed: nothing clips it but the screen, so the fade ends inside the screen, as it did inside the pinned stage)
+    if (E.fixed) { eu = Math.min(eu, pr.top / H); ed = Math.min(ed, (vh - pr.bottom) / H); }
     el = Math.max(0, el); er = Math.max(0, er); eu = Math.max(0, eu); ed = Math.max(0, ed);
     // the mask's box, in the clip's coordinates
     const L = pr.left - el * W, T = H - eu * H, MW = W * (1 + el + er), MH = H * (1 + eu + ed);
@@ -509,9 +545,9 @@ function limits(E, pr, flow) {
   }
   // (a page's print near the screen's side: the fade runs only a little past it, not a dark smudge on the edge)
   if (!E.beat && !flow) { const cwd = document.documentElement.clientWidth; min('l', pr.left / W + 0.15); min('r', (cwd - pr.right) / W + 0.15); }
-  // whatever clips it: the fade must end inside, not be cut
+  // whatever clips it: the fade must end inside, not be cut (a fixed layer: nothing does, but the screen, in place())
   let ck = '';
-  for (let el = E.host; el && el !== document.body; el = el.parentElement) {
+  for (let el = E.fixed ? null : E.host; el && el !== document.body; el = el.parentElement) {
     const cs = getComputedStyle(el);
     const cx = cs.overflowX !== 'visible', cy = cs.overflowY !== 'visible';
     if (!cx && !cy) continue;
@@ -548,7 +584,8 @@ function frame(now) {
   const near = [];
   for (const E of echoes) {
     if (!E.near) { if (E.alpha > 0) { E.alpha = E.arrive = 0; hideAll(E); } continue; }
-    if (E.dirty || !E.print || !E.print.isConnected || now - E.resolveAt > 1000) resolve(E);
+    if (E.dirty || !E.print || !E.print.isConnected || now - E.resolveAt > 1000 || (E.beat && E.fixed === flow)
+      || (E.o.follow && document.querySelector(E.spec.target) !== E.print)) resolve(E);
     if (!E.print || !E.host) { hideAll(E); continue; }
     const pr = E.print.getBoundingClientRect();
     if (pr.width < 8 || pr.height < 8) { E.vis = 0; E.pr = null; E.alpha = E.arrive = 0; hideAll(E); continue; }
@@ -594,7 +631,8 @@ function frame(now) {
       if (E.ratio <= 0 && E.trig && E.alpha < 0.01) E.trig = false;
       const u = E.trig ? clamp((now - E.trigAt) / 1400) : 0;
       if (E.trig && u < 1) busy = true;
-      target = smooth(u) * smooth(clamp((pr.bottom + H * 0.25) / (vh * 0.4)));
+      target = E.leaving ? 0 : smooth(u) * smooth(clamp((pr.bottom + H * 0.25) / (vh * 0.4)));
+      if (E.leaving) busy = true;
       blurK = 1 + 1.6 * (1 - outCubic(u));
       if (!hover) oy = -(cy - vh / 2) * 0.16;
       pushK = clamp((vh - cy) / (vh + H));
