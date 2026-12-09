@@ -1465,7 +1465,7 @@ h1.hl-v:not(.is-on) { visibility: visible; opacity: 0; user-select: none; }
 
   
   .vh-veil {
-    display: block; position: fixed; inset: 0; z-index: 59; pointer-events: none; touch-action: none;
+    display: block; position: fixed; inset: 0 0 -100lvh; z-index: 59; pointer-events: none; touch-action: none;
     background: rgba(12, 28, 30, .18);
     -webkit-backdrop-filter: blur(10px) saturate(.92); backdrop-filter: blur(10px) saturate(.92);
     opacity: 0; transition: opacity .38s ease;

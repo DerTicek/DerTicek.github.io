@@ -247,9 +247,13 @@
   .vh-form { padding: 10px 12px 12px 18px; }
 
   /* the page under the open panel goes soft and a shade darker, so the eye stays on the panel (and him: he is over it).
-     A tap on it closes the panel and goes no further (helper.js, onOutside) */
+     A tap on it closes the panel and goes no further (helper.js, onOutside).
+     It runs on far below the screen's foot (9 Dec, Adrian: "when the iphone keyboard opens i see unblurred website
+     above it, near the pill"): with the keyboard up, iPhone Safari (iOS 26) ends the layout viewport, which fixed
+     things are placed in, just over the keyboard's ^ v ✓ bar, and draws the page on below it, through that bar and
+     the keys (both are see-through glass). Off screen it costs nothing and scrolls nothing (fixed) */
   .vh-veil {
-    display: block; position: fixed; inset: 0; z-index: 59; pointer-events: none; touch-action: none;
+    display: block; position: fixed; inset: 0 0 -100lvh; z-index: 59; pointer-events: none; touch-action: none;
     background: rgba(12, 28, 30, .18);
     -webkit-backdrop-filter: blur(10px) saturate(.92); backdrop-filter: blur(10px) saturate(.92);
     opacity: 0; transition: opacity .38s ease;
