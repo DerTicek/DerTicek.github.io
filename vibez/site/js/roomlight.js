@@ -111,6 +111,11 @@ export function createRoomLight(ground) {
   gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
   const U = {};
   ['uRes', 'uScale', 'uHero', 'uInvVP', 'uBase', 'uB1', 'uF1', 'uS1', 'uB2', 'uF2', 'uS2', 'uFoot', 'uAxes', 'uPoolK', 'uC'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+  // (9 Dec) An opaque WebGL canvas is black until it is first drawn, and the first draw waits for the ring's first frame
+  // (three.js, its shaders). The loading screen hid that; arriving from another page of the site there is none, and the
+  // whole page was black for a few frames (Adrian: "when going to the home page from any other subpage (clicking the
+  // logo button)"). Until then the ground's own paper colour shows: the canvas is shown by its first draw.
+  canvas.style.visibility = 'hidden';
   ground.prepend(canvas);
   ground.classList.add('has-gl');
 
@@ -140,6 +145,7 @@ export function createRoomLight(ground) {
     gl.uniform4fv(U.uFoot, s.foot); gl.uniform4fv(U.uAxes, s.axes); gl.uniform1f(U.uPoolK, s.poolK);
     gl.uniform3fv(U.uC, s.cols);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
+    if (!canvas.vzDrawn) canvas.style.visibility = '';
     canvas.vzDrawn = (canvas.vzDrawn | 0) + 1;
   }
 
