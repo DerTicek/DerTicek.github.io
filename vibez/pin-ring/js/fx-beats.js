@@ -872,7 +872,7 @@ void main() { vec3 c = texture(t, u).rgb; o = vec4(g > 1.0 ? srgb(pow(c, vec3(g)
   function layout() {
     const t0 = performance.now();
     const wasFlow = flow, nH = H.length, card0 = C;
-    flow = flowQ.matches; vw = innerWidth; vh = innerHeight;
+    flow = flowQ.matches; vw = innerWidth; vh = window.VZ?.vh || innerHeight;   // (home-story.js: on phones the large viewport's height, steady while Safari's bars move)
     laid = true;
     fxAll = beats.map(beatOf); fxAll.forEach((f, j) => { f.j = j; });
     R.classList.toggle('fxb-flowing', flow);

@@ -226,7 +226,7 @@ function paperAt(y) {
 if (mast) {
   const baseTone = document.body.dataset.mastTone || mast.dataset.tone || 'light';
   mast.dataset.tone = baseTone;
-  let pinned = false, shown = false, lastY = scrollY, ticking = false;
+  let pinned = false, shown = false, lastY = scrollY, ticking = false, run = 0;
   // the ink dot under the link you point at: it drops in, glides from link to link (stretching as it travels, as the
   // pin does in the film), and hides under the mint dot on the page you are on
   const hov = (() => {
@@ -296,7 +296,14 @@ if (mast) {
     else if (!pinned && y > h * 2.2) setPinned(true);
     if (pinned) {
       const dy = y - lastY;
-      if (dy < -4) show(true);
+      if (!fine) {
+        // touch (9 Dec: "the six problems move weirdly on scroll, jittery"): a finger wobbles. Any back-step of 5 px
+        // used to drop the masthead, and the story's bar (sticky under it, its top animates) slid down and up again with
+        // it. Now the masthead comes on a real scroll up (48 px in one direction) and goes on a real scroll down (24 px).
+        run = dy < 0 ? (run > 0 ? 0 : run) + dy : dy > 0 ? (run < 0 ? 0 : run) + dy : run;
+        if (run < -48) { show(true); run = 0; }
+        else if (run > 24 && !mast.contains(document.activeElement)) { show(false); run = 0; }
+      } else if (dy < -4) show(true);
       else if (dy > 6 && !mast.contains(document.activeElement)) show(false);
       if (shown) paint();
     } else if (y < h * 3) paint();

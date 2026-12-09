@@ -13,7 +13,7 @@
 // then the studio's bone. The section heads use the shell's reveal (site.js); the beats' headlines rise word by word
 // on their own clock (here), the stop landing last.
 
-import { scrollTop } from './phone-gate.js';   // the scroll position a frame reads (phones: from the scroll event, no forced layout; elsewhere window.scrollY)
+import { scrollTop, PHONE } from './phone-gate.js';   // the scroll position a frame reads (phones: from the scroll event, no forced layout; elsewhere window.scrollY)
 
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const flowQ = matchMedia('(max-width: 899px), (max-aspect-ratio: 4/5)');
@@ -43,7 +43,7 @@ const lum = (c) => (0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2]) / 255;
 const BONE = rgb('#ECE6D9');
 const NIGHT = rgb('#001A1F');                   // the night shots' sky (sofa, window, lightson's first frames)
 const INK = rgb('#0B3F44'), IVORY = rgb('#F2ECE0');
-let flow = flowQ.matches, vw = innerWidth, vh = innerHeight;
+let flow = flowQ.matches, vw = innerWidth, vh = innerHeight;   // (vh: measure() sets it, see viewH)
 
 // ------------------------------------------------------------------------------------------------ headlines
 // each word rises out of its own line; the stop rides with the last word and lands when the words are up
@@ -842,8 +842,16 @@ const join = (() => {
 })();
 
 // ------------------------------------------------------------------------------------------------ layout
+// (9 Dec: "the six problems move weirdly on scroll, jittery") on a phone window.innerHeight changes as Safari's bars
+// fold away and come back, and each change fired a resize, a re-measure and a snap of every beat's progress (and of the
+// travelling card's clock) in the middle of a scroll. On phones the height the story is measured against is the
+// large viewport's (100lvh, which does not change while scrolling), and a resize that only changes the height is ignored.
+const lvhProbe = PHONE ? Object.assign(document.createElement('div'), { ariaHidden: 'true' }) : null;
+if (lvhProbe) { lvhProbe.style.cssText = 'position:fixed;left:0;top:0;width:0;height:100lvh;visibility:hidden;pointer-events:none'; document.body.append(lvhProbe); }
+const viewH = () => (lvhProbe && lvhProbe.offsetHeight) || innerHeight;
 function measure() {
-  flow = flowQ.matches; vw = innerWidth; vh = innerHeight;
+  flow = flowQ.matches; vw = innerWidth; vh = viewH();
+  window.VZ = window.VZ || {}; window.VZ.vh = vh;   // (fx-beats measures against the same height)
   const y = scrollY;
   root.classList.toggle('hs-flow', flow);
   beats.forEach((b) => {
@@ -985,7 +993,8 @@ await ready;
 measure();
 const remeasure = () => measure();
 let rz = 0;
-addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(remeasure); });
+let rzW = innerWidth;
+addEventListener('resize', () => { if (PHONE && innerWidth === rzW) return; rzW = innerWidth; cancelAnimationFrame(rz); rz = requestAnimationFrame(remeasure); });
 flowQ.addEventListener('change', remeasure);
 // images and late layout (the hero's height settles, the footer's partial) shift the page: measure again
 addEventListener('load', remeasure);
