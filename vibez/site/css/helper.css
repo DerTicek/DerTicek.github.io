@@ -10,7 +10,7 @@
   --vh-vx: 0px; --vh-vy: 0px;   /* (helper.js) the visual viewport's inset from the layout viewport: an on-screen keyboard, a page wider than the phone */
   --vh-pad: 4px;                /* room round the disc for its shadow */
   --vh-w: calc(var(--vh-d) * 2.2);            /* (helper.js sets both: room for his arm) */
-  --vh-h: calc(var(--vh-d) * 1.9);
+  --vh-h: calc(var(--vh-d) * 2.05);
   --vh-ink: #0B3F44;
   --vh-teal: #0B6B6B;
   --vh-ivory: #FBF8F2;

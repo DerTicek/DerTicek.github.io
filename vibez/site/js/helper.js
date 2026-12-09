@@ -60,6 +60,90 @@ const ICON = {
   send: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 13V3M3.5 7.5L8 3l4.5 4.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>',
 };
 
+// ------------------------------------------------------------------ where the page holds still under the scroll
+// (9 Dec, Adrian: "could you detect where the horizontal scrolls are or the section where the scroll isnt moving the
+// website up so his hair doesn't move there") His hair falls as the page goes up past him (mascot.js, HAIR). While a
+// section is pinned over the screen (a sticky stage the scroll plays a film, a story or a sideways ride through; a GSAP
+// pin), the scroll moves things inside it, not the page: for him there is no fall there, and his hair stays down.
+// Measured while the page is quiet, never while it scrolls: every sticky box (the page's own style sheets say which)
+// and every ScrollTrigger pin, the scroll positions over which it is held on the screen; kept if it covers the screen
+// nearly edge to edge (HOLD.W of its width) and most of its height (HOLD.H): a column held beside text that scrolls past
+// (the rewards tower, the utility coin) is not, as the page goes on moving beside it. held(a, b): how many px of a scroll
+// from a to b the page held still for.
+const HOLD = { W: 0.8, H: 0.6, QUIET: 600, EVERY: 1500, AGE: 20000 };
+const holds = (() => {
+  let spans = [], sels = null, key = '', at = -1e9, moved = 0, on = false;
+  let known = new WeakMap();                   // a sticky box: [the page as it was measured on, its span or null]
+  // (the selectors of the rules that make a box sticky, at any depth: media queries, supports, nesting; and inline)
+  const stickyRules = () => {
+    const out = new Set(['[style*="sticky"]']);
+    const walk = (rules) => {
+      for (const r of rules) {
+        if (r.selectorText && /sticky/.test(r.style?.position || '')) out.add(r.selectorText);
+        if (r.cssRules) try { walk(r.cssRules); } catch (e) {}
+      }
+    };
+    for (const sh of document.styleSheets) try { walk(sh.cssRules); } catch (e) {}
+    return [...out];
+  };
+  function measure() {
+    at = performance.now();
+    key = `${document.documentElement.scrollHeight}|${innerWidth}|${innerHeight}`;
+    sels ??= stickyRules();
+    const y = scrollY, vw = innerWidth, vh = innerHeight, found = [], els = new Set();
+    for (const q of sels) try { document.querySelectorAll(q).forEach((e) => els.add(e)); } catch (e) {}
+    const list = [...els].filter((e) => { const c = getComputedStyle(e); return /sticky/.test(c.position) && c.top !== 'auto' && e.getClientRects().length; });
+    const covers = (l, r, t, h) => (Math.min(r, vw) - Math.max(l, 0)) / vw >= HOLD.W && (Math.min(t + h, vh) - Math.max(t, 0)) / vh >= HOLD.H;
+    // a sticky box where it would be unstuck, held from the scroll that brings its top to its sticky top until its
+    // parent's end pushes it on. One not reached yet is where it would be; one held now, or left behind at its parent's
+    // end, is read static and put straight back (no frame is drawn between), once for as long as the page is the same
+    const todo = list.filter((e) => known.get(e)?.[0] !== key), T = todo.map((e) => parseFloat(getComputedStyle(e).top));
+    const flip = todo.filter((e, i) => e.getBoundingClientRect().top < T[i] + 1);
+    const was = flip.map((e) => [e.style.getPropertyValue('position'), e.style.getPropertyPriority('position')]);
+    flip.forEach((e) => e.style.setProperty('position', 'static', 'important'));
+    const box = todo.map((e) => {
+      const c = getComputedStyle(e), p = e.parentElement, pc = getComputedStyle(p);
+      return { r: e.getBoundingClientRect(), end: p.getBoundingClientRect().bottom - parseFloat(pc.borderBottomWidth) - parseFloat(pc.paddingBottom) - parseFloat(c.marginBottom) };
+    });
+    flip.forEach((e, i) => (was[i][0] ? e.style.setProperty('position', was[i][0], was[i][1]) : e.style.removeProperty('position')));
+    todo.forEach((e, i) => {
+      const { r, end } = box[i], a = r.top + y - T[i], b = end + y - r.height - T[i];
+      known.set(e, [key, b > a && covers(r.left, r.right, T[i], r.height) ? [a, b] : null]);
+    });
+    for (const e of list) { const sp = known.get(e)[1]; if (sp) found.push(sp.slice()); }
+    for (const t of window.ScrollTrigger?.getAll?.() ?? []) {
+      if (!t.pin || t.enabled === false || !(t.end > t.start)) continue;
+      const r = t.pin.getBoundingClientRect();
+      if (covers(r.left, r.right, 0, r.height)) found.push([t.start, t.end]);
+    }
+    found.sort((p, q) => p[0] - q[0]);
+    spans = [];
+    for (const [a, b] of found) { const l = spans[spans.length - 1]; if (l && a <= l[1]) l[1] = Math.max(l[1], b); else spans.push([a, b]); }
+  }
+  const quiet = () => performance.now() - moved > HOLD.QUIET && !document.hidden;
+  function start() {
+    if (on) return;
+    on = true;
+    measure();
+    addEventListener('scroll', () => { moved = performance.now(); }, { passive: true });
+    let rs = 0;
+    addEventListener('resize', () => { clearTimeout(rs); rs = setTimeout(() => quiet() && measure(), 300); }, { passive: true });
+    window.ScrollTrigger?.addEventListener?.('refresh', () => setTimeout(measure, 0));
+    // (and again whenever the page has changed under it: its height, the window; or now and then, while it is quiet)
+    setInterval(() => {
+      if (!quiet()) return;
+      if (performance.now() - at > HOLD.AGE || key !== `${document.documentElement.scrollHeight}|${innerWidth}|${innerHeight}`) measure();
+    }, HOLD.EVERY);
+  }
+  const held = (a, b) => {
+    if (a > b) [a, b] = [b, a];
+    let s = 0;
+    for (const [p, q] of spans) s += Math.max(0, Math.min(b, q) - Math.max(a, p));
+    return s;
+  };
+  return { start, measure, held, get spans() { return spans; }, forget() { known = new WeakMap(); } };   // (forget: tests)
+})();
+
 if (root && !params.has('embed') && !params.has('nohelp')) init();
 
 function init() {
@@ -139,8 +223,9 @@ function init() {
   function layout() {
     const D = px('--vh-d'), rim = px('--vh-rim'), pad = px('--vh-pad');
     // (room for his arm out of the porthole: his hand reaches 1.45 discs out to the left of its centre at most, his
-    // hair 1.15 above it; tools/mascot/README.md, the canvas)
-    const w = Math.round(D * 2.2), h = Math.round(D * 1.9);
+    // hair 1.15 above it at rest and 1.4 when a fast scroll makes it stand up, see HAIR in mascot.js;
+    // tools/mascot/README.md, the canvas)
+    const w = Math.round(D * 2.2), h = Math.round(D * 2.05);
     root.style.setProperty('--vh-w', `${w}px`);
     root.style.setProperty('--vh-h', `${h}px`);
     avoid(D);
@@ -494,6 +579,8 @@ function init() {
         wait(15000).then(() => { throw new Error('mascot timeout'); }),
       ]);
       man.layout(layoutBox);
+      man.hair.held = holds.held;          // (his hair stays down where the page holds still, see holds)
+      holds.start();
       ok = true;
     } catch (err) {
       console.warn('help mascot unavailable', err);
@@ -510,5 +597,5 @@ function init() {
   start();
 
   // tests
-  window.__helper = { open, close: () => close(true), get man() { return man; }, get open_() { return isOpen; }, layout };
+  window.__helper = { open, close: () => close(true), get man() { return man; }, get open_() { return isOpen; }, layout, holds };
 }

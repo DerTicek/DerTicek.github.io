@@ -140,6 +140,66 @@ const DQ_BONES = /^Right(Arm|ForeArm|ForeArmTwist|Hand)$/;
 // rim in the wave and the phone's offer, wider than the nub the eighth pass had there.
 const HINGE_BEND = [25, 55], HINGE_ALONG = [0.3, 0.9], HINGE_WEB = [0.2, 0.3, 0.2, 4], HINGE_PIT = [0.6, 0.7];
 
+// ---------------------------------------------------------------------------------------------- his hair in free fall
+// (9 Dec, Adrian: "yk how we have the effect of free fall on coins when scrolling down with the sticky scroll coins - I
+// wanna do something similar to the mascot's hair - when we scroll down his hair should go up literally like he's
+// free falling"; then, of the first go, which stood his curls up as they were: "idk it looks kinda weird. maybe can we
+// make the hair straighten when he falls?")
+// He is fixed to the screen, so while you scroll down he goes down the page with you, as the rewards' coin tower
+// does: a lift going down (rewards.js, "the pile in free fall"; the same scroll speeds make the same fall, so on the
+// rewards page the coins and his hair agree). The scroll pulls the floor out from under him and the air rushing up
+// past him pulls his hair straight: the curls let go, every strand stands up from its root, side by side, the hair a
+// tall brush of straight strands with a ragged top, its tips flickering in the air; the tips lag the roots and
+// overshoot. Stop, or scroll back up, and gravity is back: it falls onto his head and curls up again as it lands, is
+// pressed down a little (the curls tighter) and bounces, the tips last. He floats up a little in the porthole as he
+// goes weightless and lands with a dip (his arm at home only: the rim's crop is tuned to the arm's poses).
+// (Later the same day: "could you detect where the horizontal scrolls are or the section where the scroll isnt moving
+// the website up so his hair doesn't move there". Where a section is pinned over the screen the scroll moves things
+// inside it, not the page: no fall. The page says where, hair.held; proto/d1-paper/js/helper.js, holds.)
+// How: no new geometry. His hair is the head's own surface (Meshy's hair is one shell with the head), moved in the
+// vertex shader (hairMove). At load, each point of the hair is given a place on its strand: where round his head
+// (round his crown, its top) and how far along (from the hairline to the crown, by the two ways over the surface).
+// Pulled straight, every point goes to one sheet laid over those two numbers: the hair's own surface there, as it lies
+// nearest his head, smoothed, stood up (RISE, LIFT) and opened out (FLARE), with ridges where the strands bunch (CLUMP)
+// and a ragged top (RAGGED). Curls, waves, a lock lying over the others: whatever lay at one place on the strands comes
+// to one place on the sheet, so nothing of the curls is left standing in it, and the layers that meet there are drawn
+// alike (their way out whole, the same strands painted over them). The hairline stays put; ROOT of hair comes free.
+// The colour map's curls, its shadows and its bumps are let go as the hair straightens, for strands running up it
+// (STRANDS, TONE, GROOVE) with the sheen straight hair has (SHEEN, GLOSS). Five numbers a frame (the lift at the roots
+// and at the tips, the flutter, two phases); at rest every number is 0 and he is drawn exactly as before.
+// The two layers (roots, tips) are bodies: the air lifts them toward a whole lift (AIR: hz, damping) while he falls;
+// gravity (G, in lifts per s^2: a whole lift falls in about a quarter of a second) pulls them down otherwise, three
+// times as hard while you scroll up; under their rest they are on his head's own spring (CUSHION: hz, damping: they
+// land, are pressed in and bounce), with the air's drag (DRAG).
+const HAIR = {
+  DARK: 100,          // the colour map: hair is darker than this (luminance 0-255) and less red than his skin
+  RED: 50,            // (red minus green, 0-255: the hair's browns are under 42, his sweater's reds far over it)
+  SPECK: 12,          // pale pieces inside the hair of this many points or fewer are hair too (a highlight)
+  ROOT: 0.04,         // metres from the hairline over which the hair comes free (the hairline itself stays put)
+  CHART: [48, 16, 4, 0.006],  // the sheet: cells round his head, along the strands; evened this many times; metres
+                      // over the hair nearest his head that a cell's hair counts for a third as much (a lock over others)
+  BASE: 0.3,          // the lowest hair rises this share of the top's (it is pulled up with the rest)
+  RISE: 0.45,         // and all of it the whole way from this far along its strands (the walls stand up straight)
+  LIFT: 0.06,         // metres: the top of his hair at a whole lift
+  FLARE: 0.2,         // it opens out toward the top, by this share of its distance from his crown's axis
+  CLUMP: 0.05,        // the bunches' ridges: this share of that distance, in and out round his head
+  RAGGED: 0.35,       // the tips round the top: this share of the lift, longer and shorter
+  FLAP: 0.012,        // metres: the tips' flutter at its strongest
+  SQUASH: 0.6,        // pressed down: this share of the lift's size (the curls a little tighter)
+  STRAIGHT: 0.8,      // straight (its colour, shadows and bumps let go) by this much of a whole lift
+  STRANDS: [23, 41, 67, 109],   // the strands round his head (each finer set let go before it is finer than a pixel)
+  TONE: [0.45, 1.15], // a strand's colour, its hair's colour (all of it taken together) times this, darkest to lightest
+  GROOVE: 0.35,       // how far the light turns across the strands
+  GLOSS: 0.15,        // straight, this much less rough
+  SHEEN: [0.08, 0.12, 160, 40, 0.03, 0.015],   // the sheen's two bands (along the strands, shifted to the tip and the
+                      // root; their sharpness; how bright: the first white, the second the hair's colour)
+  ROOTS: { AIR: [2.1, 0.62], G: 75, CUSHION: [5.2, 0.3], DRAG: 1.2 },
+  TIPS: { AIR: [1.5, 0.4], G: 55, CUSHION: [3.7, 0.22], DRAG: 0.8 },
+  HEAVY: 2,           // scrolling up, gravity is this much more
+  FLOAT: 0.011,       // metres: he floats up this far in the porthole at a whole fall (and his shoulders rise)
+  SINK: 0.004,        // and sinks this far while you scroll up
+};
+
 // ---------------------------------------------------------------------------------------------- springs
 // x'' = w^2 (target - x) - 2 zeta w x', stepped at 240 Hz (stable for every rate we use)
 // a target can also travel (tween): the spring then follows an eased path, so a move starts softly and the spring
@@ -323,6 +383,9 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
   // dual quaternions, see DQ_BONES; and how far along his upper arm the skin is, see HINGE)
   const dqOn = mesh.skeleton.bones.map((b) => DQ_BONES.test(b.name.replace(/^mixamorig/, '')));
   const armI = mesh.skeleton.bones.findIndex((b) => b.name.endsWith('RightArm')), foreI = mesh.skeleton.bones.findIndex((b) => b.name.endsWith('RightForeArm'));
+  // (the mesh's points as one surface: copies of one point along the texture's seams are one; and which touch which.
+  // The hair uses them too)
+  let ptOf = null, ptNb = null;
   {
     const g = mesh.geometry, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, dq = new Float32Array(si.count), ut = new Float32Array(si.count), uw = new Float32Array(si.count);
     for (let i = 0; i < si.count; i++) {
@@ -359,7 +422,294 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     }
     for (let i = 0; i < ut.length; i++) uw[i] = f[grp[i]];
     g.setAttribute('aUw', new THREE.BufferAttribute(uw, 1));
+    ptOf = grp; ptNb = nb;
   }
+  if (PHONE) await breathe();
+
+  // ------------------------------------------------------------------ his hair (see HAIR)
+  // Measured once on him as he was modelled, point by point (copies along the seams as one, so the surface never
+  // opens): which of him is hair, how far each point of it is from the hairline (its roots) and from his crown, and so
+  // where it is on its strand; where that is on the sheet the hair makes pulled straight, and which way the sheet faces
+  // there. Nothing of it moves until he falls.
+  const headB = mesh.skeleton.bones.find((b) => /Head$/.test(b.name));
+  const hairU = {
+    uHairL: { value: new THREE.Vector4() },     // the lift at the roots, at the tips, the air's flutter, its sway's phase
+    uHairP: { value: new THREE.Vector4(0, HAIR.LIFT, 0, HAIR.FLAP) },   // the shiver's phase; the sizes (m)
+    uHairC: { value: V3() },                    // the middle of his hair now (on his crown's axis), in the mesh's space
+    uHairR: { value: new THREE.Matrix3() },     // his head's turn since he was measured
+    uHairCol: { value: new THREE.Color() },     // his hair's colour, all of it taken together
+  };
+  const hairRest = { qi: new THREE.Quaternion(), c: V3() };
+  const hairDebug = {};
+  await (async () => {
+    const t0 = performance.now();
+    const g = mesh.geometry, n = g.attributes.position.count, NP = ptNb.length;
+    const uv = g.attributes.uv, si = g.attributes.skinIndex, sw = g.attributes.skinWeight, v = V3();
+    holder.updateMatrixWorld(true);
+    // the hair by its colour: dark and not red (the sweater), on his head's bones (his eyebrows, lashes and eyes are
+    // dark too: they are not joined to it, see below). The colour map is read where it already is, on the GPU (drawn
+    // into a 2D canvas it is decoded a second time on the page's thread: 60 ms on a slow phone): a point a vertex,
+    // its colour at the vertex's UV two mip levels down (256 texels across: a lock is many texels wide), back to sRGB
+    const TS = Math.ceil(Math.sqrt(n)), px = new Uint8Array(TS * TS * 4);
+    {
+      const rt = new THREE.WebGLRenderTarget(TS, TS, { depthBuffer: false });
+      const pg = new THREE.BufferGeometry();
+      pg.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3));
+      const uvs = new Float32Array(n * 2);                  // (stored quantized: read through the attribute)
+      for (let i = 0; i < n; i++) { uvs[i * 2] = uv.getX(i); uvs[i * 2 + 1] = uv.getY(i); }
+      pg.setAttribute('aUv', new THREE.BufferAttribute(uvs, 2));
+      const pm = new THREE.ShaderMaterial({
+        uniforms: { map: { value: map }, uN: { value: TS } },
+        vertexShader: `uniform float uN; attribute vec2 aUv; varying vec2 vUv;
+          void main() { float i = float(gl_VertexID); vUv = aUv; gl_PointSize = 1.0;
+            gl_Position = vec4((mod(i, uN) + 0.5) / uN * 2.0 - 1.0, (floor(i / uN) + 0.5) / uN * 2.0 - 1.0, 0.0, 1.0); }`,
+        fragmentShader: `uniform sampler2D map; varying vec2 vUv;
+          void main() { vec3 c = textureLod(map, vUv, 2.0).rgb; gl_FragColor = vec4(mix(c * 12.92, 1.055 * pow(c, vec3(1.0 / 2.4)) - 0.055, step(0.0031308, c)), 1.0); }`,
+        depthTest: false, depthWrite: false, toneMapped: false,
+      });
+      const pts = new THREE.Points(pg, pm), sc = new THREE.Scene();
+      pts.frustumCulled = false; sc.add(pts);
+      const was = renderer.getRenderTarget();
+      renderer.setRenderTarget(rt); renderer.render(sc, cam);
+      renderer.readRenderTargetPixels(rt, 0, 0, TS, TS, px);
+      renderer.setRenderTarget(was);
+      rt.dispose(); pg.dispose(); pm.dispose();
+    }
+    const tm = [performance.now() - t0];
+    // his head's points (on its bones at least half), where they are as he was modelled, and which are dark
+    const onHead = mesh.skeleton.bones.map((b) => /Head/.test(b.name));
+    const head = new Uint8Array(NP), dark = new Uint8Array(NP), pos = new Float32Array(NP * 3), hw = new Float32Array(NP).fill(1);
+    for (let i = 0; i < n; i++) {
+      let h = 0;
+      for (let k = 0; k < 4; k++) if (onHead[si.getComponent(i, k)]) h += sw.getComponent(i, k);
+      if (h < 0.5) continue;
+      const j = ptOf[i];
+      hw[j] = Math.min(hw[j], h);
+      if (!head[j]) { head[j] = 1; mesh.getVertexPosition(i, v).applyMatrix4(mesh.matrixWorld); pos[j * 3] = v.x; pos[j * 3 + 1] = v.y; pos[j * 3 + 2] = v.z; }
+      const o = i * 4;
+      if (0.3 * px[o] + 0.59 * px[o + 1] + 0.11 * px[o + 2] < HAIR.DARK && px[o] - px[o + 1] < HAIR.RED) dark[j] = 1;
+    }
+    // (which head points touch which, as flat arrays: the walks below are many)
+    const HP = [];
+    for (let j = 0; j < NP; j++) if (head[j]) HP.push(j);
+    const off = new Int32Array(NP + 1), adjL = [];
+    for (let j = 0; j < NP; j++) { off[j] = adjL.length; if (head[j]) for (const b of ptNb[j]) if (head[b]) adjL.push(b); }
+    off[NP] = adjL.length;
+    const adj = Int32Array.from(adjL);
+    const d2AB = (a, b) => { const x = pos[a * 3] - pos[b * 3], y = pos[a * 3 + 1] - pos[b * 3 + 1], z = pos[a * 3 + 2] - pos[b * 3 + 2]; return x * x + y * y + z * z; };
+    tm.push(performance.now() - t0);
+    if (PHONE) await breathe();
+    // its pieces: the hair is the one big piece; small pale specks inside it (a highlight, a texel of scalp) are hair
+    const pieces = (on) => {
+      const id = new Int32Array(NP).fill(-1), size = [], st = new Int32Array(NP);
+      for (const j of HP) {
+        if (!on[j] || id[j] >= 0) continue;
+        const k = size.length; let top = 0, cnt = 0;
+        st[top++] = j; id[j] = k;
+        while (top) { const a = st[--top]; cnt++; for (let e = off[a]; e < off[a + 1]; e++) { const b = adj[e]; if (on[b] && id[b] < 0) { id[b] = k; st[top++] = b; } } }
+        size.push(cnt);
+      }
+      return { id, size };
+    };
+    const dk = pieces(dark);
+    const big = dk.size.indexOf(Math.max(...dk.size));
+    const hair = new Uint8Array(NP), notHair = new Uint8Array(NP);
+    for (const j of HP) { hair[j] = dk.id[j] === big ? 1 : 0; notHair[j] = 1 - hair[j]; }
+    const pale = pieces(notHair);
+    for (const j of HP) if (notHair[j] && pale.size[pale.id[j]] <= HAIR.SPECK) hair[j] = 1;
+    {
+      const lin = (c) => (c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+      let r = 0, gg = 0, b = 0, k = 0;
+      for (let i = 0; i < n; i++) {
+        if (!hair[ptOf[i]] || !dark[ptOf[i]]) continue;
+        r += lin(px[i * 4]); gg += lin(px[i * 4 + 1]); b += lin(px[i * 4 + 2]); k++;
+      }
+      hairU.uHairCol.value.setRGB(r / k, gg / k, b / k, THREE.LinearSRGBColorSpace);
+    }
+    // how far each point of it is from the hairline, over the surface (the hairline itself stays put: the roots)
+    const hk = new Float32Array(adj.length + NP), hv = new Int32Array(adj.length + NP);
+    let hn = 0;
+    const push = (j, d) => {
+      let i = hn++;
+      while (i > 0) { const p = (i - 1) >> 1; if (hk[p] <= d) break; hk[i] = hk[p]; hv[i] = hv[p]; i = p; }
+      hk[i] = d; hv[i] = j;
+    };
+    const pop = () => {
+      const j = hv[0], d = hk[--hn], last = hv[hn];
+      let i = 0;
+      for (;;) {
+        const l = 2 * i + 1; if (l >= hn) break;
+        const m = l + 1 < hn && hk[l + 1] < hk[l] ? l + 1 : l;
+        if (hk[m] >= d) break;
+        hk[i] = hk[m]; hv[i] = hv[m]; i = m;
+      }
+      hk[i] = d; hv[i] = last;
+      return j;
+    };
+    const walk = (from) => {                  // over the hair from the points 'from' picks (0 there)
+      const D = new Float32Array(NP).fill(Infinity);
+      hn = 0;
+      for (const j of HP) if (hair[j] && from(j)) { D[j] = 0; push(j, 0); }
+      while (hn) {
+        const d = hk[0], a = pop();
+        if (d > D[a]) continue;
+        for (let e = off[a]; e < off[a + 1]; e++) {
+          const b = adj[e];
+          if (!hair[b]) continue;
+          const nd = d + Math.sqrt(d2AB(a, b));
+          if (nd < D[b]) { D[b] = nd; push(b, nd); }
+        }
+      }
+      return D;
+    };
+    const dist = walk((j) => { for (let e = off[j]; e < off[j + 1]; e++) if (!hair[adj[e]]) return true; return false; });
+    tm.push(performance.now() - t0);
+    if (PHONE) await breathe();
+    // his crown (the hair's top), and the axis up through it the strands stand round; the middle of the hair on it
+    const ys = [];
+    for (const j of HP) if (hair[j]) ys.push(pos[j * 3 + 1]);
+    ys.sort((a, b) => a - b);
+    const ylo = ys[Math.floor(ys.length * 0.05)], yhi = ys[ys.length - 1];
+    let top = -1;
+    for (const j of HP) if (hair[j] && (top < 0 || pos[j * 3 + 1] > pos[top * 3 + 1])) top = j;
+    const C0 = V3(pos[top * 3], ylo + 0.4 * (yhi - ylo), pos[top * 3 + 2]);
+    hairRest.c.copy(C0); headB.worldToLocal(hairRest.c);
+    headB.getWorldQuaternion(hairRest.qi).invert();
+    // its strands: each point of it by where round his head it is (th, round the axis) and how far along its strand
+    // (sv: 0 at the hairline, 1 at his crown: its way from the hairline over that and its way on to the crown). Pulled
+    // straight, the hair there goes to where the hair's own surface is, near his head, at that (th, sv): curls and
+    // waves, a lock lying over the others, all of it at one (th, sv) comes to one place on one smooth sheet
+    const [TB, VB, BLUR] = HAIR.CHART;
+    const th = new Float32Array(NP), sv = new Float32Array(NP);
+    const tAt = (a) => (a / TAU + 0.5) * TB - 0.5;                   // (bins' middles at whole numbers)
+    const ring = (a) => ((a % TB) + TB) % TB;
+    const fillBlur = (F, W, nt, nv, passes) => {                       // empty cells from their neighbours; then evened
+      for (let left = 1, it = 0; left && it < 64; it++) {
+        left = 0;
+        const F0 = F.slice(), W0 = W.slice();
+        for (let i = 0; i < nt; i++) for (let k = 0; k < nv; k++) {
+          const o = k * nt + i;
+          if (W0[o] > 0) continue;
+          let f = 0, w = 0;
+          for (const [di, dk] of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
+            const kk = k + dk; if (kk < 0 || kk >= nv) continue;
+            const q = kk * nt + ring(i + di);
+            if (W0[q] > 0) { f += F0[q]; w++; }
+          }
+          if (w) { F[o] = f / w; W[o] = 1; } else left++;
+        }
+      }
+      for (let n = 0; n < passes; n++) {
+        let A = F.slice();
+        for (let k = 0; k < nv; k++) for (let i = 0; i < nt; i++) F[k * nt + i] = 0.25 * A[k * nt + ring(i - 1)] + 0.5 * A[k * nt + i] + 0.25 * A[k * nt + ring(i + 1)];
+        if (nv < 2) continue;
+        A = F.slice();
+        for (let k = 0; k < nv; k++) for (let i = 0; i < nt; i++) F[k * nt + i] = 0.25 * A[Math.max(k - 1, 0) * nt + i] + 0.5 * A[k * nt + i] + 0.25 * A[Math.min(k + 1, nv - 1) * nt + i];
+      }
+    };
+    const dTop = walk((j) => j === top);
+    for (const j of HP) if (hair[j]) {
+      th[j] = Math.atan2(pos[j * 3 + 2] - C0.z, pos[j * 3] - C0.x);
+      sv[j] = isFinite(dTop[j]) && isFinite(dist[j]) ? dist[j] / Math.max(dist[j] + dTop[j], 1e-6) : 1;
+    }
+    const lerpT = (F, x, k = 0) => { const i = Math.floor(x), f = x - i; return F[k * TB + ring(i)] * (1 - f) + F[k * TB + ring(i + 1)] * f; };
+    // the sheet: how far out from the axis and how high, by (th, sv) (evened, its gaps filled from its neighbours)
+    const SR = new Float32Array(TB * VB), SY = new Float32Array(TB * VB), SW = new Float32Array(TB * VB), lo = new Float32Array(TB * VB).fill(1);
+    const cell = (j) => Math.min(VB - 1, Math.round(sv[j] * (VB - 1))) * TB + ring(Math.round(tAt(th[j])));
+    const rOf = (j) => Math.hypot(pos[j * 3] - C0.x, pos[j * 3 + 2] - C0.z);
+    for (const j of HP) if (hair[j]) lo[cell(j)] = Math.min(lo[cell(j)], rOf(j));
+    // (what lies over the hair there, a lock over the rest, counts for less: the sheet is the hair close to his head)
+    for (const j of HP) {
+      if (!hair[j]) continue;
+      const o = cell(j), w = Math.exp(-(rOf(j) - lo[o]) / HAIR.CHART[3]);
+      SR[o] += rOf(j) * w; SY[o] += pos[j * 3 + 1] * w; SW[o] += w;
+    }
+    for (let o = 0; o < SW.length; o++) if (SW[o] > 0) { SR[o] /= SW[o]; SY[o] /= SW[o]; }
+    const SW2 = SW.slice();
+    fillBlur(SR, SW, TB, VB, BLUR); fillBlur(SY, SW2, TB, VB, BLUR);
+    const sheet = (a, u) => { const x = tAt(a), y = u * (VB - 1), k = Math.min(Math.floor(y), VB - 2), f = y - k; return [lerpT(SR, x, k) * (1 - f) + lerpT(SR, x, k + 1) * f, lerpT(SY, x, k) * (1 - f) + lerpT(SY, x, k + 1) * f]; };
+    // the bunches (a ridge each, from halfway up) and the ragged top (the tips not all as long, a ring short of the
+    // crown, where all of them meet), round the head; the rise (all of it the whole way from RISE along the strands)
+    const wav = (a, F) => (Math.sin(F[0] * a + 1.3) + 0.6 * Math.sin(F[1] * a + 0.4) + 0.4 * Math.sin(F[2] * a + 2.2)) / 2;
+    const tipAt = (u) => smooth((u - 0.35) / 0.35) * (1 - smooth((u - 0.8) / 0.2));
+    const lift = (a, u, m) => m * (HAIR.BASE + (1 - HAIR.BASE) * smooth(u / HAIR.RISE)) * (1 + HAIR.RAGGED * wav(a, [5, 11, 17]) * tipAt(u));
+    // where a strand's point stands at a whole lift: on the sheet, drawn in to the axis at the crown, the bunches,
+    // opened out to the top, up
+    const standAt = (a, u, out) => {
+      const [r, h] = sheet(a, u), rr = r * (1 - smooth((u - 0.8) / 0.2) ** 2) * (1 + HAIR.CLUMP * wav(a, [9, 14, 23]) * smooth(u / 0.5)) * (1 + HAIR.FLARE * u * u);
+      out[0] = C0.x + Math.cos(a) * rr; out[1] = h + HAIR.LIFT * lift(a, u, 1); out[2] = C0.z + Math.sin(a) * rr;
+      return out;
+    };
+    const G = new Float32Array(NP), D = new Float32Array(NP * 3), pf = pos.slice(), nA = new Float32Array(NP * 3), mm = new Float32Array(NP), kk = new Float32Array(NP);
+    const P0 = [0, 0, 0], P1 = [0, 0, 0], P2 = [0, 0, 0], e = 0.01;
+    let done = 0;
+    for (const j of HP) {
+      if (!hair[j]) continue;
+      if (PHONE && ++done % 900 === 0) await breathe();
+      // (m: how free of the hairline, the hairline itself stays put; k: as free, and carried by his head alone, not his
+      // neck: such points are taken to their place as his head carries it, so where layers meet they meet exactly)
+      const o = j * 3, a = th[j], u = sv[j], m = mm[j] = smooth(dist[j] / HAIR.ROOT);
+      kk[j] = m * smooth((hw[j] - 0.85) / 0.15);
+      G[j] = lift(a, u, m);
+      standAt(a, u, P0);
+      for (let k = 0; k < 3; k++) { D[o + k] = m * (P0[k] - pos[o + k]); pf[o + k] = pos[o + k] + D[o + k]; }
+      D[o + 1] -= HAIR.LIFT * G[j];                                  // (the rise itself is along up, apart)
+      // the sheet's own way out there (across: round the head; along: up the strand)
+      const ue = u < 1 - e ? e : -e;
+      standAt(a + e, u, P1); standAt(a, u + ue, P2);
+      const ax = P1[0] - P0[0], ay = P1[1] - P0[1], az = P1[2] - P0[2], bx = (P2[0] - P0[0]) * Math.sign(ue), by = (P2[1] - P0[1]) * Math.sign(ue), bz = (P2[2] - P0[2]) * Math.sign(ue);
+      let nx = ay * bz - az * by, ny = az * bx - ax * bz, nz = ax * by - ay * bx;
+      if (nx * Math.cos(a) + 0.5 * ny + nz * Math.sin(a) < 0) { nx = -nx; ny = -ny; nz = -nz; }
+      const l = Math.hypot(nx, ny, nz) || 1;
+      nA[o] = nx / l; nA[o + 1] = ny / l; nA[o + 2] = nz / l;
+    }
+    tm.push(performance.now() - t0);
+    if (PHONE) await breathe();
+    // how the surface turns on the way: by the sheet's own way out where the hair is free, by its triangles nearer the
+    // hairline and beside it
+    const near = new Uint8Array(NP);
+    for (const j of HP) if (hair[j]) { near[j] = 1; for (let k = off[j]; k < off[j + 1]; k++) near[adj[k]] = 1; }
+    const TR = [], ix = g.index.array;
+    for (let t = 0; t < ix.length; t += 3) {
+      const a = ptOf[ix[t]], b = ptOf[ix[t + 1]], c2 = ptOf[ix[t + 2]];
+      if ((near[a] || near[b] || near[c2]) && head[a] && head[b] && head[c2]) TR.push(a * 3, b * 3, c2 * 3);
+    }
+    const normals = (P) => {
+      const out = new Float32Array(NP * 3);
+      for (let t = 0; t < TR.length; t += 3) {
+        const a = TR[t], b = TR[t + 1], c2 = TR[t + 2];
+        const ux = P[b] - P[a], uy = P[b + 1] - P[a + 1], uz = P[b + 2] - P[a + 2], vx = P[c2] - P[a], vy = P[c2 + 1] - P[a + 1], vz = P[c2 + 2] - P[a + 2];
+        const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx;
+        for (const k of [a, b, c2]) { out[k] += x; out[k + 1] += y; out[k + 2] += z; }
+      }
+      for (let o = 0; o < out.length; o += 3) { const l = Math.hypot(out[o], out[o + 1], out[o + 2]); if (l > 0) { out[o] /= l; out[o + 1] /= l; out[o + 2] /= l; } }
+      return out;
+    };
+    // (the free hair is given its way out whole, so where its layers meet they are lit alike; nearer the hairline the
+    // surface turns by as much as its triangles do, from however it was lit: N, its way out at a whole lift, less what
+    // it is taken from, his own normal by m, by its triangles' the rest)
+    const nR = normals(pos), nF = normals(pf), dN = new Float32Array(NP * 3);
+    for (const j of HP) {
+      if (!near[j]) continue;
+      const o = j * 3, m = mm[j];
+      let x = (1 - m) * nF[o] + m * nA[o], y = (1 - m) * nF[o + 1] + m * nA[o + 1], z = (1 - m) * nF[o + 2] + m * nA[o + 2];
+      const l = Math.hypot(x, y, z) || 1;
+      dN[o] = x / l - (1 - kk[j]) * nR[o]; dN[o + 1] = y / l - (1 - kk[j]) * nR[o + 1]; dN[o + 2] = z / l - (1 - kk[j]) * nR[o + 2];
+    }
+    // onto the vertices: aHair (G, sv: < 0 not hair nor beside it, the shader leaves it alone; k; hair), aHairD (the
+    // way to its place at a whole lift less the rise, and k of where it is from the middle of the hair), aHairN (its way
+    // out there, less 1 - k of the way it was)
+    const aH = new Float32Array(n * 4), aD = new Float32Array(n * 3), aN = new Float32Array(n * 3), C = [C0.x, C0.y, C0.z];
+    for (let i = 0; i < n; i++) {
+      const j = ptOf[i];
+      aH[i * 4] = G[j]; aH[i * 4 + 1] = near[j] ? sv[j] : -1; aH[i * 4 + 2] = kk[j]; aH[i * 4 + 3] = hair[j];
+      for (let k = 0; k < 3; k++) { aD[i * 3 + k] = D[j * 3 + k] + kk[j] * (pos[j * 3 + k] - C[k]); aN[i * 3 + k] = dN[j * 3 + k]; }
+    }
+    g.setAttribute('aHair', new THREE.BufferAttribute(aH, 4));
+    g.setAttribute('aHairD', new THREE.BufferAttribute(aD, 3));
+    g.setAttribute('aHairN', new THREE.BufferAttribute(aN, 3));
+    Object.assign(hairDebug, { hair, head, dark, dist, dTop, G, sv, th, pos, pf, ptOf, SR, SY, points: ys.length, ms: performance.now() - t0, tm });
+  })();
   if (PHONE) await breathe();
   // the upper arm's roll (see HINGE), and the skin's share of it: all of it at the elbow, none at the shoulder; and the
   // forearm's own turn about its length that comes with it (uForeRoll), taken back off the same skin the same way, so
@@ -425,10 +775,44 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
   const crop = { uHole: { value: new THREE.Vector3(0, 0, 1) }, uCut: { value: 0 }, uCropOn: { value: 1 }, uWin: { value: new THREE.Vector4(0, 0, 1, WINDOW_Z) }, uOut: { value: 0 }, uUp: { value: 0 }, uSA: { value: V3() }, uSB: { value: V3() }, uSl: { value: V3(SLEEVE[0], SLEEVE[1], SLEEVE_SKIN) }, uFl: { value: 1 }, uPit: { value: new THREE.Vector4(0, -1, 0, SLEEVE[0]) } };
   // dual quaternion skinning for what aDq marks (see DQ_BONES); the rest of him as three skins him
   const withDQ = (sh) => {
-    Object.assign(sh.uniforms, armU);
+    Object.assign(sh.uniforms, armU, hairU);
     sh.vertexShader = sh.vertexShader
       .replace('#include <skinning_pars_vertex>', `#include <skinning_pars_vertex>
         #ifdef USE_SKINNING
+        attribute vec4 aHair;
+        attribute vec3 aHairD;
+        attribute vec3 aHairN;
+        uniform vec4 uHairL;
+        uniform vec4 uHairP;
+        uniform vec3 uHairC;
+        uniform mat3 uHairR;
+        vec3 hairQ = vec3(0.0);
+        // his hair in free fall (see HAIR): the lift where this point is (the tips lag the roots); up when he falls,
+        // pressed down a little when he lands or is pushed up the page
+        float hairLift() {
+          float L = mix(uHairL.x, uHairL.y, aHair.y * aHair.y);
+          return L > 0.0 ? L : ${HAIR.SQUASH.toFixed(3)} * L;
+        }
+        // where this point of his hair goes (mesh space, metres), from where it is drawn now (p). hairQ: where it
+        // stands at a whole lift, from the middle of his hair, his head as he was measured (a strand's place)
+        vec3 hairMove(vec3 p) {
+          float G = aHair.x, v = aHair.y, k = aHair.z, L = hairLift();
+          vec3 rise = vec3(0.0, uHairP.y * G, 0.0);
+          // pulled straight and up (all of it with the lift: pressed, the other way: the curls curl tighter). The free
+          // hair is taken to its place as his head carries it (aHairD from his head's middle, k: so where its layers
+          // meet they meet exactly); nearer the hairline, and where his neck has a share of it, by as much as that
+          vec3 d = L * (uHairR * aHairD + k * (uHairC - p) + rise);
+          // the air: the strands sway in sheets, the sway running round his head and up to the tips (the roots
+          // still), a faster shiver through it, and the tips bob
+          float E = uHairL.z;
+          if (E > 0.0) {
+            float th = atan(hairQ.z, hairQ.x);
+            vec3 rd = uHairR * vec3(cos(th), 0.0, sin(th)), td = uHairR * vec3(-sin(th), 0.0, cos(th));
+            float a1 = sin(uHairL.w + 3.0 * th - 4.0 * v), a2 = sin(uHairP.x + 7.0 * th - 9.0 * v), a3 = sin(uHairL.w * 1.7 - 11.0 * th + 3.0 * v);
+            d += E * uHairP.w * G * v * v * (td * (a1 + 0.3 * a2) + rd * (0.45 * a2 + 0.25 * a3) + vec3(0.0, 0.35 * a3, 0.0));
+          }
+          return d;
+        }
         attribute float aDq;
         attribute float aUt;
         attribute float aUw;
@@ -491,6 +875,14 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
           objectTangent = mix(objectTangent, dqT + 2.0 * cross(dqR.xyz, cross(dqR.xyz, dqT) + dqR.w * dqT), aDq);
           #endif
         }
+        // (his hair: the light turns with the surface as it is pulled straight, to the sheet's own way out where the
+        // hair is free; nearer the hairline by as much as its triangles turn)
+        if (aHair.y >= 0.0 && uHairL.x + uHairL.y != 0.0) {
+          objectNormal = normalize(objectNormal + hairLift() * (uHairR * aHairN - aHair.z * objectNormal));
+          #ifdef USE_TANGENT
+          objectTangent = objectTangent - objectNormal * dot(objectNormal, objectTangent);
+          #endif
+        }
         #endif`)
       .replace('#include <skinning_vertex>', `#ifdef USE_SKINNING
         vec3 dp = transformed * dqS;
@@ -498,21 +890,49 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
         #include <skinning_vertex>
         #ifdef USE_SKINNING
         if (aDq > 0.0) transformed = mix(transformed, dp + 2.0 * cross(dqR.xyz, cross(dqR.xyz, dp) + dqR.w * dp) + 2.0 * (dqR.w * dqE.xyz - dqE.w * dqR.xyz + cross(dqR.xyz, dqE.xyz)), aDq);
+        if (aHair.y >= 0.0 && (uHairL.x != 0.0 || uHairL.y != 0.0 || uHairL.z != 0.0)) {
+          // (where on its strand: where it stands at a whole lift, from the middle of his hair as he was measured)
+          hairQ = transpose(uHairR) * (transformed - uHairC) * (1.0 - aHair.z) + aHairD + vec3(0.0, uHairP.y * aHair.x, 0.0);
+          if (aHair.x > 0.0) transformed += hairMove(transformed);
+        }
         #endif`);
   };
-  const withCrop = (mat, freeExpr, anchor = '#include <dithering_fragment>', apply = 'gl_FragColor *= a;') => {
+  // (straight: his hair as it is pulled straight, see HAIR: a second program for him, drawn only while his hair is
+  // lifted; at rest he is drawn by the first, exactly as he was before his hair fell)
+  const withCrop = (mat, freeExpr, anchor = '#include <dithering_fragment>', apply = 'gl_FragColor *= a;', straight = false) => {
     const man = freeExpr === 'vFree';
     mat.onBeforeCompile = (sh) => {
       Object.assign(sh.uniforms, crop);
       if (man) {
         withDQ(sh);
         sh.vertexShader = sh.vertexShader
-          .replace('#include <common>', '#include <common>\nattribute float aFree;\nattribute float aArm;\nattribute float aFore;\nattribute float aFlank;\nvarying float vFree;\nvarying float vArm;\nvarying float vFore;\nvarying float vFlank;\nvarying float vWz;\nvarying vec3 vWp;')
-          .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFree = aFree; vArm = aArm; vFore = aFore; vFlank = aFlank;')
-          .replace('#include <project_vertex>', '#include <project_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vWz = vWp.z;');
+          .replace('#include <common>', '#include <common>\nattribute float aFree;\nattribute float aArm;\nattribute float aFore;\nattribute float aFlank;\nvarying float vFree;\nvarying float vArm;\nvarying float vFore;\nvarying float vFlank;\nvarying float vWz;\nvarying vec3 vWp;' + (straight ? '\nvarying float vHairK;\nvarying vec3 vHairQ;' : ''))
+          .replace('#include <begin_vertex>', `#include <begin_vertex>
+            vFree = aFree; vArm = aArm; vFore = aFore; vFlank = aFlank;${straight ? `
+            // (his hair pulled straight: how straight here, see HAIR)
+            vHairK = 0.0;
+            if (aHair.w > 0.0 && uHairL.x + uHairL.y > 0.0) vHairK = smoothstep(0.0, ${HAIR.STRAIGHT.toFixed(3)}, hairLift());` : ''}`)
+          .replace('#include <project_vertex>', '#include <project_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz; vWz = vWp.z;' + (straight ? ' vHairQ = hairQ;' : ''));
       }
       sh.fragmentShader = sh.fragmentShader
-        .replace('#include <common>', `#include <common>\nuniform vec3 uHole;\nuniform float uCut;\nuniform float uCropOn;\nuniform vec4 uWin;\nuniform float uOut;\nuniform float uUp;\nuniform vec3 uSA;\nuniform vec3 uSB;\nuniform vec3 uSl;\nuniform float uFl;\nuniform vec4 uPit;\n${man ? 'varying float vFree;\nvarying float vArm;\nvarying float vFore;\nvarying float vFlank;\nvarying float vWz;\nvarying vec3 vWp;' : ''}`)
+        .replace('#include <common>', `#include <common>${straight ? `
+          varying float vHairK;
+          varying vec3 vHairQ;
+          uniform vec3 uHairCol;
+          // his hair pulled straight: strands round its middle, side by side (a few waves of them, each finer one let go
+          // before it is finer than the pixels: no shimmer). x: how light this strand, y: how it tilts across
+          vec2 hairStrands(vec3 q, float w) {
+            float th = atan(q.z, q.x);
+            th += 0.035 * sin(q.y * 47.0 + th * 3.0) + 0.02 * sin(q.y * 89.0 - th * 5.0);
+            vec2 o = vec2(0.0);
+            const vec4 F = vec4(${HAIR.STRANDS.join(', ')}), A = vec4(0.38, 0.27, 0.2, 0.15), P = vec4(0.3, 2.1, 4.4, 1.7);
+            for (int i = 0; i < 4; i++) {
+              float a = A[i] * (1.0 - smoothstep(0.6, 1.5, F[i] * w)), x = F[i] * th + P[i];
+              o += a * vec2(sin(x), cos(x));
+            }
+            return vec2(0.5 + o.x, o.y);
+          }
+` : ''}\nuniform vec3 uHole;\nuniform float uCut;\nuniform float uCropOn;\nuniform vec4 uWin;\nuniform float uOut;\nuniform float uUp;\nuniform vec3 uSA;\nuniform vec3 uSB;\nuniform vec3 uSl;\nuniform float uFl;\nuniform vec4 uPit;\n${man ? 'varying float vFree;\nvarying float vArm;\nvarying float vFore;\nvarying float vFlank;\nvarying float vWz;\nvarying vec3 vWp;' : ''}`)
         .replace(anchor, `${anchor}
           if (uCropOn > 0.5) {
             float dC = length(gl_FragCoord.xy - uHole.xy);
@@ -528,14 +948,54 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
             if (a <= 0.0) discard;
             ${apply}
           }`);
+      // his hair pulled straight (see HAIR): its curls' colour, shadows and bumps let go for strands running up it, with
+      // the sheen straight hair has, a band across them
+      if (straight) sh.fragmentShader = sh.fragmentShader
+        .replace('#include <map_fragment>', `#include <map_fragment>
+          float hW = length(fwidth(vHairQ.xz)) / max(length(vHairQ.xz), 1e-3);
+          vec2 hS = vec2(0.5, 0.0);
+          if (vHairK > 0.0) {
+            hS = hairStrands(vHairQ, hW);
+            vec3 hc = uHairCol * mix(${HAIR.TONE[0].toFixed(3)}, ${HAIR.TONE[1].toFixed(3)}, hS.x);
+            diffuseColor.rgb = mix(diffuseColor.rgb, hc, vHairK);
+          }`)
+        .replace('#include <roughnessmap_fragment>', THREE.ShaderChunk.roughnessmap_fragment.replace('float roughnessFactor = roughness;', `float roughnessFactor = roughness * (1.0 - ${HAIR.GLOSS.toFixed(3)} * vHairK);`))
+        .replace('#include <normal_fragment_maps>', THREE.ShaderChunk.normal_fragment_maps.replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale;\n\tmapN = mix(mapN, vec3(0.0, 0.0, 1.0), vHairK);') + `
+          vec3 hUp = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz), hT = vec3(0.0);
+          float hTl = 0.0;
+          if (vHairK > 0.0) {
+            hT = hUp - normal * dot(normal, hUp); hTl = length(hT);
+            if (hTl > 1e-4) { hT /= hTl; normal = normalize(normal + cross(hT, normal) * hS.y * ${HAIR.GROOVE.toFixed(3)} * vHairK); }
+          }`)
+        .replace('#include <aomap_fragment>', THREE.ShaderChunk.aomap_fragment.replace('* aoMapIntensity + 1.0', '* aoMapIntensity * (1.0 - vHairK) + 1.0'))
+        .replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
+          #if NUM_DIR_LIGHTS > 0
+          if (vHairK > 0.0 && hTl > 1e-4) {
+            vec3 hT1 = normalize(hT + normal * ${HAIR.SHEEN[0].toFixed(3)}), hT2 = normalize(hT - normal * ${HAIR.SHEEN[1].toFixed(3)});
+            for (int i = 0; i < NUM_DIR_LIGHTS; i++) {
+              vec3 Ld = directionalLights[i].direction, H = normalize(Ld + geometryViewDir);
+              float nl = smoothstep(0.0, 0.35, dot(normal, Ld)), d1 = dot(hT1, H), d2 = dot(hT2, H);
+              float s1 = pow(max(1.0 - d1 * d1, 0.0), ${(HAIR.SHEEN[2] / 2).toFixed(1)}), s2 = pow(max(1.0 - d2 * d2, 0.0), ${(HAIR.SHEEN[3] / 2).toFixed(1)});
+              reflectedLight.directSpecular += directionalLights[i].color * nl * vHairK * smoothstep(0.0, 0.3, hTl) * (${HAIR.SHEEN[4].toFixed(3)} * s1 + ${HAIR.SHEEN[5].toFixed(3)} * s2 * uHairCol / max(max(uHairCol.r, uHairCol.g), 1e-3));
+            }
+          }
+          #endif`);
     };
-    mat.customProgramCacheKey = () => 'crop-' + freeExpr;
+    mat.customProgramCacheKey = () => 'crop-' + freeExpr + (straight ? '-straight' : '');
     return mat;
   };
 
-  mesh.material = withCrop(new THREE.MeshStandardMaterial({
-    map, normalMap, aoMap, aoMapIntensity: 0.9, roughness: 0.72, metalness: 0, envMapIntensity: 1,
-  }), 'vFree');
+  const skin = () => new THREE.MeshStandardMaterial({ map, normalMap, aoMap, aoMapIntensity: 0.9, roughness: 0.72, metalness: 0, envMapIntensity: 1 });
+  const restMat = mesh.material = withCrop(skin(), 'vFree');
+  // (and his hair pulled straight: its program built now, off the page's thread where the browser can, so his first
+  // fall draws at once; until it is ready his hair stands up as it is)
+  const hairMat = withCrop(skin(), 'vFree', undefined, undefined, true);
+  let hairReady = false;
+  const buildHair = () => {
+    mesh.material = hairMat;
+    renderer.compileAsync(scene, cam).then(() => { renderer.properties.get(hairMat).currentProgram?.getUniforms(); hairReady = true; }, () => {});
+    mesh.material = restMat;
+  };
   mesh.castShadow = mesh.receiveShadow = true;
   mesh.customDepthMaterial = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
   mesh.customDepthMaterial.onBeforeCompile = withDQ;
@@ -612,6 +1072,72 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     turn: new Spring(0, 2.2, 0.7),                // his chest turned (degrees, + = to his left)
     shrug: new Spring(0, 4.5, 0.4),               // both shoulders up (degrees)
     shL: new Spring(0, 3, 0.6), shR: new Spring(0, 3, 0.6),
+    float: new Spring(0, 1.5, 0.42),              // weightless, he floats up a little in the porthole (metres, see HAIR)
+  };
+
+  // ------------------------------------------------------------------ the hair's fall (see HAIR)
+  // the scroll, read once a frame as rewards.js reads it: its speed (page px/s, + down), smoothed, gives w, how near
+  // free fall he is (a crawl none, an ordinary scroll all of it), and up, how much heavier while you scroll back up
+  const hs = { vs: 0, w: 0, up: 0, y: null, t: 0, force: null, held: null, E: 0, p1: 0, p2: 0 };
+  const hBody = (P) => { const wc = TAU * P.CUSHION[0], rest = -P.G / (wc * wc); return { P, wa: TAU * P.AIR[0], wc, rest, x: rest, v: 0 }; };
+  const hR = hBody(HAIR.ROOTS), hT = hBody(HAIR.TIPS);
+  const hLift = (b) => (b.x - b.rest) / (1 - b.rest);          // 0 at rest, 1 a whole lift, < 0 pressed down
+  function hairSense(dt) {
+    if (!(dt > 0)) return;
+    let v = 0;
+    if (hs.force !== null) v = hs.force;
+    else {
+      const y = scrollY, t = performance.now();
+      // (less what of it the page held still for: a section pinned over the screen, see hair.held)
+      if (hs.y !== null && t - hs.t < 120) { const d = y - hs.y; if (Math.abs(d) < innerHeight * 0.45) v = (d - Math.sign(d) * Math.min(Math.abs(d), hs.held?.(hs.y, y) || 0)) / Math.max((t - hs.t) / 1000, 1 / 240); }
+      hs.y = y; hs.t = t;
+    }
+    hs.vs += (v - hs.vs) * (1 - Math.exp(-dt / 0.06));
+    if (Math.abs(hs.vs) < 0.5) hs.vs = 0;
+    const V0 = innerHeight * 0.05, V1 = innerHeight * 0.75, at = (x) => smooth((x - V0) / (V1 - V0));
+    const tw = at(hs.vs);
+    hs.w += (tw - hs.w) * (1 - Math.exp(-dt / (tw > hs.w ? 0.05 : 0.09)));
+    if (tw === 0 && hs.w < 2e-3) hs.w = 0;
+    hs.up = 0.9 * at(-hs.vs);
+  }
+  // the two layers as bodies (see HAIR), the flutter, and his float; stepped with the springs
+  function hairStep(dt) {
+    const w = hs.w;
+    for (const b of [hR, hT]) {
+      const P = b.P;
+      let a = -P.G * (1 - w) * (1 + HAIR.HEAVY * hs.up) - P.DRAG * b.v;
+      if (w > 0) a += w * (b.wa * b.wa * (1 - b.x) - 2 * P.AIR[1] * b.wa * b.v);
+      if (b.x < 0) a += b.wc * b.wc * -b.x - 2 * P.CUSHION[1] * b.wc * b.v;
+      b.v += a * dt; b.x = clamp(b.x + b.v * dt, -0.6, 1.4);
+    }
+    // the flutter: the air rushing past (the faster the scroll, the harder), and the hair's own fall onto his head
+    // (it dies away quickly once the air stops: the bounce is the landing's own)
+    const tE = w * (0.6 + 0.4 * smooth(Math.abs(hs.vs) / (innerHeight * 3))) + 0.3 * smooth(-hT.v / 4);
+    hs.E += (tE - hs.E) * (1 - Math.exp(-dt / (tE > hs.E ? 0.12 : 0.22)));
+    hs.p1 = (hs.p1 + dt * TAU * (2.1 + 1.6 * hs.E)) % (TAU * 100);
+    hs.p2 = (hs.p2 + dt * TAU * (7 + 5 * hs.E)) % (TAU * 100);
+    // still again: exactly as he was (every number 0, the shader leaves him alone)
+    if (!w && !hs.up && hs.E < 1e-4 && [hR, hT].every((b) => Math.abs(b.x - b.rest) < 2e-4 && Math.abs(b.v) < 2e-3)) {
+      for (const b of [hR, hT]) { b.x = b.rest; b.v = 0; }
+      hs.E = 0;
+    }
+    // his float: only with his arm at home in the porthole (out, the rim's crop is tuned to the arm's poses)
+    const home = state !== 'hidden' && !gUp && gp.s <= 0.02;
+    S.float.to(home ? HAIR.FLOAT * w - HAIR.SINK * hs.up : 0);
+  }
+  const hairBusy = () => hs.w > 0 || hs.up > 0 || hs.E > 0 || hR.x !== hR.rest || hT.x !== hT.rest || hR.v !== 0 || hT.v !== 0 || !S.float.calm(2e-5);
+  // the frame's numbers into the shader, once the frame's bones are placed (the scene's matrices are updated first)
+  const _hrq = new THREE.Quaternion(), _hrp = V3(), _hrs = V3(), _hrm = new THREE.Matrix4();
+  scene.onBeforeRender = () => {
+    const l = hairU.uHairL.value;
+    l.set(hLift(hR), hLift(hT), hs.E, hs.p1);
+    if (hR.x === hR.rest && hT.x === hT.rest) l.x = l.y = 0;
+    hairU.uHairP.value.x = hs.p2;
+    mesh.material = hairReady && (l.x > 0 || l.y > 0) ? hairMat : restMat;
+    if (!l.x && !l.y && !l.z) return;
+    headB.matrixWorld.decompose(_hrp, _hrq, _hrs);
+    hairU.uHairR.value.setFromMatrix4(_hrm.makeRotationFromQuaternion(_hrq.multiply(hairRest.qi)));
+    mesh.worldToLocal(hairU.uHairC.value.copy(hairRest.c).applyMatrix4(headB.matrixWorld));
   };
   // ------------------------------------------------------------------ the arms (see ACH above)
   // from joint angles to where the upper arm and the forearm point, where the fingers point and which way the palm
@@ -1081,7 +1607,9 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
 
   function pose(dt) {
     // the body's springs; the root's acceleration pushes the head and the hands (they lag, then swing past)
-    const riseAcc = S.rise.acc || 0;
+    // (his float in a fall, see HAIR, pushes them the same way)
+    const riseAcc = (S.rise.acc || 0) + (S.float.acc || 0);
+    hairStep(dt);
     for (const k in S) S[k].step(dt, k === 'pitch' ? riseAcc * 9 : k === 'shrug' ? -riseAcc * 4 : 0);
     armStep(dt);
 
@@ -1098,7 +1626,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     const turn = S.turn.x + REACH_TURN * reach, fwd = S.fwd.x + REACH_LEAN * reach;
 
     // the root: up out of the porthole, a little sway
-    holder.position.set(S.sway.x + 0.006 * s2, S.rise.x, fwd * 0.35);
+    holder.position.set(S.sway.x + 0.006 * s2, S.rise.x + S.float.x, fwd * 0.35);
     holder.rotation.set(0, 0, 0);
 
     rig.reset();
@@ -1109,9 +1637,10 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     rig.rot('Spine2', S.bow.x * 0.2 + lean * 0.2 - 0.55 * 1.3 * br, S.yaw.x * 0.15 + turn * 0.6, S.side.x * 0.2);
     // the shoulders: the breath, a shrug, and his right one rising and coming forward as that arm lifts (a shoulder
     // gives about a degree for every three the arm goes up, once it is past his side)
-    const lift = Math.max(0, G.el.x - 22);
-    rig.rot('LeftShoulder', 2.0 * br + S.shrug.x + S.shL.x);
-    rig.rot('RightShoulder', 2.0 * br + S.shrug.x + S.shR.x + 0.3 * lift, 0, 0.2 * lift * Math.sin(G.pl.x * D2R));
+    // (weightless, his shoulders float up with him: see HAIR)
+    const lift = Math.max(0, G.el.x - 22), fl = S.float.x * 260;
+    rig.rot('LeftShoulder', 2.0 * br + S.shrug.x + S.shL.x + fl);
+    rig.rot('RightShoulder', 2.0 * br + S.shrug.x + S.shR.x + fl + 0.3 * lift, 0, 0.2 * lift * Math.sin(G.pl.x * D2R));
 
     // the head: the look shared between the neck and the head (the film's look: half on the neck), the lean
     // taken back out so his face stays level, a nod, the tilt
@@ -1155,6 +1684,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     for (const c of ACH) if (!G[c].calm(GRP[c] === 4 ? 0.002 : 0.02)) return true;
     if (!gN.calm(0.01)) return true;
     if (!S.rise.calm(2e-4) || !S.fwd.calm(2e-4) || !S.yaw.calm(0.05) || !S.pitch.calm(0.05) || !S.tilt.calm(0.05) || !S.shrug.calm(0.05) || !S.turn.calm(0.05)) return true;
+    if (hairBusy()) return true;
     return false;
   };
   function frame(dt) {
@@ -1180,6 +1710,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     if (!running) return;
     const dt = last ? (now - last) / 1000 : 1 / 60;
     last = now;
+    hairSense(Math.min(dt, 0.1));
     const fast = busy();
     if (fast) { calmAcc = 0; frame(dt); }
     else {
@@ -1247,6 +1778,8 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
   S.rise.snap(RISE_HIDDEN);
   frame(0);
   stillBlinks();
+  // (his hair's second program, see hairMat: once he is up and the page is quiet)
+  (window.requestIdleCallback ?? ((f) => setTimeout(f, 400)))(buildHair, { timeout: 2500 });
   if (PHONE) await breathe();   // (the page's layout() draws him again, at his size)
 
   return {
@@ -1256,10 +1789,16 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     // his right arm is out of the porthole (or on its way out or back)
     get armUp() { return gUp || gp.s > 0.02; },
     // tests: run the motion clock forward by dt seconds in steps (deterministic frames for contact sheets)
-    advance(dt, step = 1 / 60) { sleep(); for (let t = 0; t < dt - 1e-9; t += step) frame(step); },
+    advance(dt, step = 1 / 60) { sleep(); for (let t = 0; t < dt - 1e-9; t += step) { hairSense(step); frame(step); } },
     render: draw,
     get busy() { return busy(); },
-    _: { THREE, rig, scene, cam, renderer, S, holder, mesh, key, hemi, rim, back, crop, L, G, gp, gSnap, LAG, G_OUT, WINDOW_Z, ARM_SKIN, FLANK, FLANK_EL, CLEAN, HOLD_R, vertexAt, pathPose: (g, P) => { const o = {}; for (const c of ACH) o[c] = pathAt(c, clamp(g - LAG[GRP[c]], 0, 3), P); return o; }, MID, A_REST, A_IN, A_WAVE, A_SHOW, A_SHOW_UP, startWave: (o) => { gw = { t0: T, dur: 1.36, hz: 2.05, amp: 12, ...o }; }, raise, lower,
+    // tests: the hair's fall (force(v): a scroll of v page px/s, down +, in place of the page's; null: the page again)
+    // pin(lift, flutter): both layers held at that lift (for stills; the next step lets go)
+    // held(a, b): how many px of a scroll from a to b the page holds still for (a section pinned over the screen): that
+    // much is no fall (the page's to give: proto/d1-paper/js/helper.js, holds)
+    hair: { set held(fn) { hs.held = fn; }, force(v) { hs.force = v; }, pin(l, e = 0) { for (const b of [hR, hT]) { b.x = b.rest + l * (1 - b.rest); b.v = 0; } hs.E = e; },
+      get state() { return { ...hs, root: hLift(hR), tip: hLift(hT), float: S.float.x }; }, debug: hairDebug },
+    _: { THREE, rig, scene, cam, renderer, S, holder, mesh, hairU, HAIR, key, hemi, rim, back, crop, L, G, gp, gSnap, LAG, G_OUT, WINDOW_Z, ARM_SKIN, FLANK, FLANK_EL, CLEAN, HOLD_R, vertexAt, pathPose: (g, P) => { const o = {}; for (const c of ACH) o[c] = pathAt(c, clamp(g - LAG[GRP[c]], 0, 3), P); return o; }, MID, A_REST, A_IN, A_WAVE, A_SHOW, A_SHOW_UP, startWave: (o) => { gw = { t0: T, dur: 1.36, hz: 2.05, amp: 12, ...o }; }, raise, lower,
       // (tests: back under the rim, so enter() plays again)
       rehide: () => { clearCues(); gHome(); state = 'hidden'; S.rise.snap(RISE_HIDDEN); frame(0); } },
     dispose() { sleep(); renderer.dispose(); },
