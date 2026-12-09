@@ -25,7 +25,8 @@
 // Who gets one:
 //   - a card opts in with data-fx-echo on its print (or plate), options in the attribute ("zoom: 3; focus: .5 .6")
 //   - or from script: VZ.echo.add(printOrSelector, options), or VZ.echo.beat('cashback', options) for a home beat
-//   - ?fxecho=1 turns on the shortlist below (SHORTLIST), for Adrian to try; ?fxecho=off turns every echo off
+//   - the shortlist below (SHORTLIST): on for everyone since 9 Dec (Adrian: "turn it on"); ?fxecho=off turns every
+//     echo off, Cashback's included
 // Options (all optional; defaults in DEFAULTS):
 //   zoom     how much bigger the film's things are than on the print (the frame zoomed about the focus)
 //   focus    [x, y], where the film's things sit (fractions of the picture), or 'auto': measured from the frame (the
@@ -66,7 +67,7 @@ import { scrollTop } from './phone-gate.js';
 
 const Q = new URLSearchParams(location.search);
 const OFF = Q.get('fxecho') === 'off';
-const TRY = Q.get('fxecho') === '1';
+const TRY = !OFF;                                  // the shortlist: on by default since 9 Dec (was ?fxecho=1)
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const hover = matchMedia('(hover: hover) and (pointer: fine)').matches;
 const flowQ = matchMedia('(max-width: 899px), (max-aspect-ratio: 4/5)');   // home-story.js's flow (phones, tablets in portrait)
@@ -88,7 +89,7 @@ export const DEFAULTS = {
   tone: 'auto', enter: 'auto', push: 0.06, par: 1, planes: null, copy: null, flowDown: 0.12, room: null,
 };
 
-// ?fxecho=1: the shortlist (NOTES-fx-echo.md: which were enabled, which were rejected and why). Home beats by their
+// the shortlist, on by default (NOTES-fx-echo.md: which were enabled, which were rejected and why). Home beats by their
 // beat id (their markup is another agent's: nothing here touches it); elsewhere by selector, per page.
 // (focus: the things' middle, measured on each film's frames as the module's 'auto' does, tools/fx_echo)
 export const SHORTLIST = {
@@ -754,7 +755,7 @@ export function beat(id, opts = {}, extra = {}) {
 window.VZ = window.VZ || {};
 window.VZ.echo = { add, beat, DEFAULTS, SHORTLIST, list: echoes };
 
-// declared in the markup (data-fx-echo on a print or its plate), and ?fxecho=1's shortlist
+// declared in the markup (data-fx-echo on a print or its plate), and the shortlist
 ready().then(() => {
   if (OFF) return;
   document.querySelectorAll('[data-fx-echo]').forEach((el) => {
