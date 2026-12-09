@@ -284,7 +284,10 @@ function start() {
 
   // nobody touching the strips: after a while the next one opens (js/fx-auto.js), round and round; its clock runs
   // while the open print is seen as its film needs (half on screen, dealt), so each one is seen for its whole time
-  autoAdvance({ list, count: S.length, open: () => open, go: (k) => setOpen(k), seen: () => S[open].seen >= 0.5, ready: () => dealt });
+  autoAdvance({
+    list, count: S.length, open: () => open, go: (k) => setOpen(k), seen: () => S[open].seen >= 0.5, ready: () => dealt,
+    bar: (k) => S[k].li.querySelector('.fxp-go'),   // (the countdown: "See how"'s underline fills up)
+  });
 
   // test hook: ?fxp=3 opens the fourth strip at load
   const q = new URLSearchParams(location.search).get('fxp');

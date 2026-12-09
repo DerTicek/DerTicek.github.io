@@ -206,6 +206,7 @@ function init(sec) {
   autoAdvance({
     list, count: items.length, open: () => open, go: (i) => setOpen(i, true), seen: () => onScreen,
     soon: (i) => ready.then(() => load(vids[i])),
+    bar: (i) => items[i].querySelector('.fxa-go'),   // (the countdown: the link's underline fills up)
   });
 
   // ------------------------------------------------------------------------------------------------ arriving
