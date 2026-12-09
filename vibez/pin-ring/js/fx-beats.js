@@ -9,7 +9,11 @@
 // sides), and on the way its picture is rebuilt into the next film; it settles in the next print's place as that beat's
 // stage arrives under it, and the beat's own story plays as before.
 //
-// The rebuild (?fxbeat=a, the default): a split-flap board. The picture is cut into rows; each row's upper half is a
+// The change (9 Dec, round four; Adrian: "I don't like the transitions of how the videos change"): ?fxbeat=ink, the
+// default: no flaps, no strips. The next film soaks into the print as it flies, like a wash spreading on paper, from the
+// side the card is heading to (phones: from the top, as it rises), with a soft, ragged front (setMix). ?fxbeat=fade: a
+// plain cross-dissolve. The two below are still here for comparison:
+// ?fxbeat=a (was the default; also ?fxbeat=flap): a split-flap board. The picture is cut into rows; each row's upper half is a
 // flap hinged at the row's middle that falls toward you, its back carrying the next picture's lower half: row after row,
 // top to bottom, the way the brass flip clock over the venue's door goes from 19:00 to 19:30 in the film (03 Certainty),
 // and the board at a gate. The card lifts off the paper as it goes (its shadow softens and falls behind), banks a little
@@ -49,7 +53,10 @@ import { paintBack } from './backs.js';
 import { scrollTop } from './phone-gate.js';
 
 const Q = new URLSearchParams(location.search);
-const MODE = ({ a: 'a', b: 'b', off: 'off' })[(Q.get('fxbeat') || 'a').toLowerCase()] || 'a';
+// (9 Dec, Adrian: "I don't like the transitions of how the videos change": the default is now 'ink', the next film
+// soaks into the print like a wash on paper; 'fade' a plain cross-dissolve; a (the split-flap) and b (the turn) kept)
+const MODE = ({ ink: 'ink', fade: 'fade', a: 'a', flap: 'a', b: 'b', flip: 'b', off: 'off' })[(Q.get('fxbeat') || 'ink').toLowerCase()] || 'ink';
+const MIXED = MODE === 'ink' || MODE === 'fade';   // (one flat card: the two pictures mixed on it, no flaps, no turn)
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const R = document.documentElement;
 
@@ -155,6 +162,13 @@ function start() {
       Object.assign(card.seams.style, { left: `${pad}px`, top: `${pad}px`, width: `${iw}px`, height: `${ih}px`, borderRadius: look.rIn,
         backgroundImage: `repeating-linear-gradient(to bottom, transparent 0 ${(rh / 2 - 0.6).toFixed(2)}px, rgba(20, 16, 10, .34) ${(rh / 2 - 0.6).toFixed(2)}px ${(rh / 2 + 0.6).toFixed(2)}px, transparent ${(rh / 2 + 0.6).toFixed(2)}px ${rh.toFixed(2)}px)` });
       printEl.append(card.seams, card.picA, card.picB);
+    } else if (MIXED) {
+      // ink / fade: the two pictures whole, and (ink) the mix of them while the next one soaks in
+      card.picA = cv(iw, ih, pad, pad, 'fxb-pic'); card.picB = cv(iw, ih, pad, pad, 'fxb-pic');
+      const list = [card.picA, card.picB];
+      if (MODE === 'ink') { card.mix = cv(iw, ih, pad, pad, 'fxb-pic'); list.unshift(card.mix); }
+      list.forEach((c) => { c.style.borderRadius = look.rIn; });
+      printEl.append(...list);
     } else {
       // b: a card with two faces; its front shows the last picture until it is face down, then the next
       const front = el('div', 'fxb-side'), back = el('div', 'fxb-side fxb-rear');
@@ -361,6 +375,7 @@ void main() { vec3 c = texture(t, u).rgb; o = vec4(g > 1.0 ? srgb(pow(c, vec3(g)
       const p = side === 'a' ? picOf(fa, liveA) : picOf(fb, liveB);
       const t2 = performance.now();
       drawPart((side === 'a' ? C.picA : C.picB).getContext('2d'), p, 0, 1);
+      C.mixKey = '';
       // (tests: the last faces, [side, from what, ms to get it, ms to paint it])
       log('faces', [side, p?.how || '', +(t2 - t1).toFixed(1), +(performance.now() - t2).toFixed(1)]);
       echoKey = '';
@@ -421,6 +436,73 @@ void main() { vec3 c = texture(t, u).rgb; o = vec4(g > 1.0 ? srgb(pow(c, vec3(g)
     const c = Math.cos(d * DEG);
     C.frontDim.style.opacity = (0.36 * (1 - Math.abs(c))).toFixed(3);
     C.backDim.style.opacity = (0.36 * (1 - Math.abs(c))).toFixed(3);
+  }
+  // ink / fade: r 0..1, the last picture to the next. fade: the next one over the last, its opacity eased. ink: the next
+  // one soaks into the print from where the card is heading (desktops: the side it crosses to; phones: the top, as it
+  // rises), its front ragged like a wash on paper: a field of heights (a bloom bent by noise), and whatever lies under
+  // the wash's level shows the next picture, with a soft edge. The field is small (90 across) and drawn up smooth, so
+  // the edge stays soft; a frame costs a 15k-sample loop and three canvas draws, and nothing is allocated.
+  const INK = { F: +Q.get('inkf') || 0.045, MW: 90 };   // (F: the wash's edge, in card heights; ?inkf= to try others)
+  function inkField(aspect, cx, cy, seed) {
+    const mw = INK.MW, mh = Math.max(8, Math.round(mw / aspect));
+    const hash = (x, y) => { let h = Math.imul(x, 374761393) + Math.imul(y, 668265263) + Math.imul(seed, 1442695041); h = Math.imul(h ^ (h >>> 13), 1274126177); return ((h ^ (h >>> 16)) >>> 0) / 4294967296; };
+    const vn = (x, y) => {
+      const xi = Math.floor(x), yi = Math.floor(y), xf = x - xi, yf = y - yi, u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf);
+      const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
+      return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
+    };
+    const fbm = (x, y) => { let s = 0, amp = 0.5, f = 1; for (let o = 0; o < 5; o++) { s += amp * vn(x * f + o * 17.3, y * f - o * 9.1); f *= 2.03; amp *= 0.5; } return s / 0.96875 - 0.5; };
+    const hf = new Float32Array(mw * mh);
+    let lo = Infinity, hi = -Infinity;
+    for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) {
+      // (in the card's height as the unit, so the bloom is round on the card, whatever its shape)
+      const px = ((x + 0.5) / mw) * aspect, py = (y + 0.5) / mh;
+      const wx = 0.16 * fbm(px * 2.2, py * 2.2), wy = 0.16 * fbm(px * 2.2 + 31.7, py * 2.2 + 4.2);
+      const h = Math.hypot(px + wx - cx * aspect, py + wy - cy) + 0.11 * fbm(px * 5.5 + 7.7, py * 5.5);
+      hf[y * mw + x] = h; if (h < lo) lo = h; if (h > hi) hi = h;
+    }
+    const small = el('canvas'); small.width = mw; small.height = mh;
+    const sctx = small.getContext('2d');
+    return { mw, mh, hf, lo, hi, small, sctx, img: sctx.createImageData(mw, mh) };
+  }
+  function inkOf(dir) {
+    // (made once per card and side: desktops cross left or right, phones rise)
+    const k = flow ? 'up' : dir > 0 ? 'r' : 'l';
+    C.inks = C.inks || {};
+    if (!C.inks[k]) C.inks[k] = flow ? inkField(C.iw / C.ih, 0.5, 0.18, 7) : inkField(C.iw / C.ih, dir > 0 ? 0.82 : 0.18, 0.4, dir > 0 ? 3 : 5);
+    return C.inks[k];
+  }
+  function setMix(r, dir) {
+    if (!MIXED) return;
+    const rest = r <= 0 ? 'a' : r >= 1 ? 'b' : 'mix';
+    if (C.todo > 0 && rest !== C.first) paintLater(99);
+    const fade = C.kind === 'fade';
+    if (C.rest !== rest) {
+      C.rest = rest;
+      // ('' inherits: hidden with the layer)
+      C.picA.style.visibility = rest === 'a' || (fade && rest === 'mix') ? '' : 'hidden';
+      C.picB.style.visibility = rest === 'b' || (fade && rest === 'mix') ? '' : 'hidden';
+      if (C.mix) C.mix.style.visibility = rest === 'mix' ? '' : 'hidden';
+      if (rest !== 'mix') C.picB.style.opacity = '';
+    }
+    C.r = r; C.dir = dir;
+    if (rest !== 'mix') return;
+    if (fade) { C.picB.style.opacity = smooth(r).toFixed(3); return; }
+    const M = inkOf(dir), key = `${r.toFixed(4)}|${dir}|${faceKey}|${C.liveN || 0}`;
+    if (key === C.mixKey) return;
+    C.mixKey = key;
+    // the wash's level: from under the lowest point to over the highest (eased, so it starts and settles gently)
+    const t = lerp(M.lo - 1e-3, M.hi + INK.F, smooth(r)), F = INK.F, hf = M.hf, d = M.img.data;
+    for (let i = 0, n = hf.length; i < n; i++) { const a = (t - hf[i]) / F; d[i * 4 + 3] = a <= 0 ? 0 : a >= 1 ? 255 : (a * a * (3 - 2 * a)) * 255; }
+    M.sctx.putImageData(M.img, 0, 0);
+    const mx = C.mix.getContext('2d'), W = C.mix.width, Hc = C.mix.height;
+    // (the mix canvas itself: the next picture cut by the wash, then the last one put under it)
+    mx.save();
+    mx.globalCompositeOperation = 'copy'; mx.drawImage(C.picB, 0, 0);
+    mx.globalCompositeOperation = 'destination-in'; mx.imageSmoothingEnabled = true; mx.imageSmoothingQuality = 'high';
+    mx.drawImage(M.small, 0, 0, W, Hc);
+    mx.globalCompositeOperation = 'destination-over'; mx.drawImage(C.picA, 0, 0);
+    mx.restore();
   }
 
   // ------------------------------------------------------------------------------------------------ desktop: layout
@@ -540,6 +622,7 @@ void main() { vec3 c = texture(t, u).rgb; o = vec4(g > 1.0 ? srgb(pow(c, vec3(g)
       if (liveF === f) liveF = null;
       // (the card goes on with the frame it shows: its board is made again from it)
       if (C?.kind === 'a' && C.later) { for (let i = 0; i < C.N; i++) C.later.push(() => paintRow(i)); C.todo = C.later.length; drain(); }
+      if (C) C.mixKey = '';
     }
   }
   function liveTick() {
@@ -644,6 +727,7 @@ void main() { vec3 c = texture(t, u).rgb; o = vec4(g > 1.0 ? srgb(pow(c, vec3(g)
     const shs = h.ga.sh.map((v, i) => Math.round(lerp(v, h.gb.sh[i], q.e))).join(', ');
     if (layer._sh !== shs) { layer._sh = shs; layer.style.setProperty('--sh', shs); }
     if (C.kind === 'a') setBoard(clamp((q.u - 0.1) / 0.7));
+    else if (MIXED) setMix(clamp((q.u - 0.08) / 0.78), h.dir);
     else setTurn(q.ry);
   }
 
@@ -731,6 +815,7 @@ void main() { vec3 c = texture(t, u).rgb; o = vec4(g > 1.0 ? srgb(pow(c, vec3(g)
     lift.style.transform = `translate3d(${(16 * L).toFixed(2)}px, ${(14 * L).toFixed(2)}px, 0) rotateZ(${rz.toFixed(3)}deg) scale(${wf.toFixed(3)}, 1)`;
     lift.style.opacity = (0.9 * smooth(clamp(L * 1.3))).toFixed(3);
     if (C.kind === 'a') setBoard(clamp((u - 0.3) / 0.52));
+    else if (MIXED) setMix(clamp((u - 0.22) / 0.6), 0);
     else setTurn(ry);
   }
 
@@ -745,6 +830,7 @@ void main() { vec3 c = texture(t, u).rgb; o = vec4(g > 1.0 ? srgb(pow(c, vec3(g)
     if (!f || !f.hidden) return null;
     let key;
     if (C.kind === 'a') key = `a${C.rest}|${C.flaps.map((x) => (x.th < 45 ? 0 : x.th < 135 ? 1 : 2)).join('')}|${faceKey}|${C.liveN || 0}`;
+    else if (MIXED) key = `m${C.rest}|${Math.round((C.r || 0) * 24)}|${faceKey}|${C.liveN || 0}`;
     else key = `b${C.showB ? 1 : 0}|${Math.round(((Math.abs(stats.turn || 0)) % 360) / 90)}|${faceKey}|${C.liveN || 0}`;
     if (C.todo > 0) paintLater(99);
     if (key !== echoKey) {
@@ -758,6 +844,10 @@ void main() { vec3 c = texture(t, u).rgb; o = vec4(g > 1.0 ? srgb(pow(c, vec3(g)
           g.drawImage(top, 0, y0 * sh, C.picA.width, (ym - y0) * sh, 0, y0, W, ym - y0);
           g.drawImage(bot, 0, ym * sh, C.picA.width, (y1 - ym) * sh, 0, ym, W, y1 - ym);
         });
+      } else if (MIXED) {
+        if (C.rest !== 'mix') g.drawImage(C.rest === 'b' ? C.picB : C.picA, 0, 0, W, Hh);
+        else if (C.mix) g.drawImage(C.mix, 0, 0, W, Hh);
+        else { g.drawImage(C.picA, 0, 0, W, Hh); g.save(); g.globalAlpha = smooth(C.r || 0); g.drawImage(C.picB, 0, 0, W, Hh); g.restore(); }
       } else g.drawImage(C.showB ? C.picB : C.picA, 0, 0, W, Hh);
     }
     return { canvas: echoC, key: `fxb:${echoKey}` };
