@@ -271,8 +271,9 @@ void main() { vec3 c = texture(t, u).rgb; o = vec4(g > 1.0 ? srgb(pow(c, vec3(g)
     const fxdOn = !!(fxd && fxd.style.visibility === 'visible' && fxd.width > 2 && live);
     if (fxdOn && /^shared/.test(fxdPath())) return { src: fxd, w: fxd.width, h: fxd.height, fit: 'fill', zoom: 1, how: 'fxd' };
     // (the film's tone, but for the print it leaves while that shows fx-depth's picture. The print it lands on shows the
-    // film itself first: fx-depth's picture comes in frames later. A poster is as it is, unless its act starts on the card)
-    const goes = !live && actOf(fb), film = !fxdOn;
+    // film itself first: fx-depth's picture comes in frames later. A poster is as it is: since 9 Dec the posters are made
+    // in the film's tone (tools/site_cuts/tone_posters.py), so an act that starts on the card no longer needs the pass)
+    const film = !fxdOn;
     const fresh = !v.played?.length && v.currentTime < 0.04;
     if (v.readyState >= 2 && v.videoWidth && !fresh) return frameOf(v, fxdOn ? depthZoom(fb.card) : 1, film);
     const url = v.getAttribute('poster');
@@ -280,7 +281,7 @@ void main() { vec3 c = texture(t, u).rgb; o = vec4(g > 1.0 ? srgb(pow(c, vec3(g)
     const p = poster(url);
     if (p.ok) {
       const w = p.img.naturalWidth, h = p.img.naturalHeight;
-      return { src: (goes && toned(p.img, w, h)) || p.img, w, h, zoom: 1, how: 'poster' };
+      return { src: p.img, w, h, zoom: 1, how: 'poster' };
     }
     return { pending: p.p, src: null };
   }
