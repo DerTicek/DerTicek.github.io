@@ -18,6 +18,7 @@ const root = document.getElementById('vz-help');
 const params = new URLSearchParams(location.search);
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const touch = matchMedia('(hover: none) and (pointer: coarse)');
+const phone = matchMedia('(max-width: 760px)');        // (the phone layout in css/helper.css)
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 const idle = (timeout = 1500) => new Promise((r) => (window.requestIdleCallback ? requestIdleCallback(() => r(), { timeout }) : setTimeout(r, 200)));
 
@@ -234,28 +235,50 @@ function init() {
     // the canvas alone reaches on below the disc, to the foot of the screen (when he stands a step higher, that much
     // further): his elbow swings through there on its way out of the porthole and back, and must never meet the
     // canvas's edge
-    const drop = Math.max(0, Math.min(Math.round(D * 0.3), Math.round(px('--vh-bottom') + px('--vh-lift') - pad)));
+    // (from the highest step he may take, so the canvas need not change as he steps up and down, avoid())
+    const drop = Math.max(0, Math.min(Math.round(D * 0.3), Math.round(px('--vh-bottom') + liftMax - pad)));
     root.style.setProperty('--vh-drop', `${drop}px`);
     layoutBox = { D, rim, pad, w, h: h + drop, cx: w - pad - D / 2, cy: h - pad - D / 2, r: D / 2 - rim };
     man?.layout(layoutBox);
   }
   // the page's own controls near the bottom right (the hero's control row, or anything marked data-helper-avoid):
   // if one would sit under him on the first screen, he stands a step higher (the page's layout is never touched)
+  let under = [], liftMax = 0;
   function avoid(D) {
     const W = innerWidth, H = innerHeight;
     const right = px('--vh-right'), bottom = px('--vh-bottom');
     const box = { l: W - right - D * 1.35, r: W - right, t: H - bottom - D * 1.85, b: H - bottom };
-    let lift = 0;
+    under = [];
     for (const el of document.querySelectorAll('.ring-index > *, [data-helper-avoid]')) {
       if (root.contains(el)) continue;
       const r = el.getBoundingClientRect();
       if (!r.width || !r.height) continue;
       const t = r.top + scrollY, b = r.bottom + scrollY;          // where it is with the page at its top
       if (t > H) continue;
-      if (r.right > box.l - 8 && r.left < box.r + 8 && b > box.t - 8 && t < box.b + 8) lift = Math.max(lift, H - t + 12 - bottom);
+      if (r.right > box.l - 8 && r.left < box.r + 8 && b > box.t - 8 && t < box.b + 8) under.push([el, Math.min(Math.round(H - t + 12 - bottom), 180)]);
     }
-    root.style.setProperty('--vh-lift', `${Math.min(lift, 180)}px`);
+    liftMax = Math.max(0, ...under.map((u) => u[1]));
+    step(D, bottom);
   }
+  // (9 Dec, Adrian: "should he be lower on phones?") On a phone he stands up there only while that control is: once
+  // it has scrolled up past where he stands he steps back down, and up again as it comes back (the step glides, CSS).
+  // On a desktop he keeps the step for the whole page, as before.
+  let lifted = -1, stepping = 0;
+  function step(D = px('--vh-d'), bottom = px('--vh-bottom')) {
+    stepping = 0;
+    let lift = liftMax;
+    if (phone.matches && liftMax) {
+      lift = 0;
+      for (const [el, l] of under) {
+        const r = el.getBoundingClientRect();
+        if (r.top < innerHeight && r.bottom > innerHeight - bottom - l - D * 1.85 - 8) lift = Math.max(lift, l);
+      }
+    }
+    if (lift === lifted) return;
+    lifted = lift;
+    root.style.setProperty('--vh-lift', `${lift}px`);
+  }
+  addEventListener('scroll', () => { if (liftMax && phone.matches && !stepping) stepping = requestAnimationFrame(() => step()); }, { passive: true });
   addEventListener('resize', () => { layout(); if (isOpen) man?.open(true, panelTarget()); }, { passive: true });
   // anchored to what is on screen (the visual viewport): above an on-screen keyboard, in the corner of a phone even
   // if the page is wider than it. Not while pinch-zoomed (then it stays with the page like any fixed element).
@@ -289,7 +312,6 @@ function init() {
   // rests: no frames drawn) and comes back as it goes, holding the panel out again.
   // The keyboard is seen in the visual viewport: it shrinks for one (the layout viewport may not: Chrome on Android,
   // Safari); the tallest it has been at this width is the screen without one (the browser's bars are well under 120 px).
-  const phone = matchMedia('(max-width: 760px)');
   let tallest = 0, wide = 0, kb = false, kbLate = 0;
   function keys(was = null) {
     if (!vv || (kb && !isOpen && !panel.hidden)) return;    // (closing: it stays where it is until it has gone, close())
@@ -332,6 +354,9 @@ function init() {
     const r = panel.getBoundingClientRect(), b = btn.getBoundingClientRect();
     return { ...canvasPoint(r.left + r.width * 0.45, r.top + Math.min(r.height * 0.38, 180)), above: r.bottom < b.top + b.height * 0.35 };
   };
+  // (phones: he steps down to the foot of the screen as the panel opens, css/helper.css; where it is for him, again
+  // once he is there)
+  launch.addEventListener('transitionend', (e) => { if (e.target === launch && e.propertyName === 'bottom' && isOpen && !kb) man?.open(true, panelTarget()); });
   // the greeting stands beside his head, where his hand waves: it waits until his arm is back in the porthole
   let helloTimer = 0, helloWait = 0;
   const say = (text, ms = 0) => {

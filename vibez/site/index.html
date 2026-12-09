@@ -1445,14 +1445,17 @@ h1.hl-v:not(.is-on) { visibility: visible; opacity: 0; user-select: none; }
   .vh {
     --vh-d: 60px; --vh-rim: 2.5px; --vh-right: 14px;
     --vh-bottom: max(14px, calc(env(safe-area-inset-bottom) + 8px));
+    --vh-low: max(8px, calc(env(safe-area-inset-bottom) + 4px));   
   }
   .vh-hello { font-size: 13.5px; padding: 8px 12px 8px 11px; }
   .vh-panel {
     left: auto; right: calc(max(10px, env(safe-area-inset-right)) + var(--vh-vx)); width: calc(var(--vh-vw, 100vw) - 2 * max(10px, env(safe-area-inset-left)));
-    bottom: calc(var(--vh-bottom) + var(--vh-lift) + var(--vh-vy) + var(--vh-d) * 1.78 + 10px);
-    max-height: calc(var(--vh-vh, 100svh) - var(--vh-bottom) - var(--vh-lift) - var(--vh-d) * 1.78 - 10px - max(12px, env(safe-area-inset-top)));
+    bottom: calc(var(--vh-low) + var(--vh-vy) + var(--vh-d) * 1.65 + 8px);
+    max-height: calc(var(--vh-vh, 100svh) - var(--vh-low) - var(--vh-d) * 1.65 - 8px - max(12px, env(safe-area-inset-top)));
     border-radius: 20px;
   }
+  
+  .vh.is-open .vh-launch { bottom: calc(var(--vh-low) - var(--vh-pad) + var(--vh-vy)); }
   .vh-head { padding: 18px 18px 14px; }
   .vh-title { font-size: 22px; }
   .vh-home { padding: 0 18px 16px; }
