@@ -1558,16 +1558,17 @@ html.pt-on::view-transition-old(pt-pin), html.pt-on::view-transition-new(pt-pin)
 .go-env::before {   
   content: ''; position: absolute; inset: 0; z-index: 0; border-radius: 5px; background: linear-gradient(#E3DACA, #D8CDB9);
 }
+
 .go-env-flap {
   position: absolute; left: 0; right: 0; top: 0; height: 56%; z-index: 4; transform-origin: 50% 0; transform-style: preserve-3d;
   background: linear-gradient(#F6F1E7, #E9E1D2); clip-path: polygon(0 0, 100% 0, 50% 100%);
-  transition: transform .7s cubic-bezier(.5, 0, .2, 1), z-index 0s .35s;
+  transition: transform .7s cubic-bezier(.5, 0, .2, 1) .3s, z-index 0s .65s;      
 }
 .go-env-card {
   position: absolute; z-index: 1; left: 7%; right: 7%; top: 8%; height: 84%; border-radius: 4px; padding: 9% 9% 0;
   background: #FBF8F2; color: var(--teal-ink); display: grid; align-content: start; gap: 6px; text-align: center; justify-items: center;
   box-shadow: 0 1px 2px rgba(0, 0, 0, .12);
-  transition: transform .9s cubic-bezier(.2, 1.15, .35, 1) .38s, z-index 0s .6s;
+  transition: transform .45s cubic-bezier(.5, 0, .75, .4);                       
 }
 .go-env-card .mono { font-size: 9px; letter-spacing: .14em; text-transform: uppercase; color: var(--q-ink); }
 .go-env-card b { font: 500 clamp(18px, 1.7vw, 26px)/1.05 var(--display); letter-spacing: -.03em; }
@@ -1583,9 +1584,10 @@ html.pt-on::view-transition-old(pt-pin), html.pt-on::view-transition-new(pt-pin)
 .go-env-seal:hover { transform: scale(1.08); box-shadow: 0 0 0 5px rgba(255, 255, 255, .16), 0 8px 16px -4px rgba(0, 20, 22, .55), inset 0 1px 0 #fff; }
 .go-env-seal:active { transform: scale(.94); }
 .go-env-seal:focus-visible { outline: 2px solid #fff; outline-offset: 4px; }
-.go-env.is-open .go-env-flap { transform: rotateX(178deg); z-index: 0; }
-.go-env.is-open .go-env-card { transform: translateY(-62%); z-index: 3; }
+.go-env.is-open .go-env-flap { transform: rotateX(178deg); z-index: 0; transition: transform .7s cubic-bezier(.5, 0, .2, 1), z-index 0s .35s; }
+.go-env.is-open .go-env-card { transform: translateY(-62%); transition: transform .9s cubic-bezier(.2, 1.15, .35, 1) .38s; }
 .go-env.is-open .go-env-seal { transform: translateY(-120%) scale(.6); opacity: 0; pointer-events: none; }
+.go-env.is-closing .go-env-seal { transition: transform .5s cubic-bezier(.2, 1.5, .4, 1) .8s, opacity .3s .8s, box-shadow .4s; }   
 .go-env-seal::after {   
   content: ''; position: absolute; inset: -6px; border-radius: 50%; box-shadow: 0 0 0 1px rgba(255, 255, 255, .5); animation: goSeal 2.4s ease-out infinite; pointer-events: none;
 }

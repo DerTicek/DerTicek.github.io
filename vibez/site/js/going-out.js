@@ -173,9 +173,14 @@ inView($$('.go-crowd'), 'is-in', '0px 0px -18% 0px');
 (function invite() {
   const env = $('.go-env'); if (!env) return;
   const seal = $('.go-env-seal', env);
+  let closingT = 0;
   const toggle = () => {
     const open = !env.classList.contains('is-open');
     env.classList.toggle('is-open', open);
+    // (9 Dec) closing: the card goes back in, the flap folds over, and only then the seal comes back (css: is-closing)
+    clearTimeout(closingT);
+    env.classList.toggle('is-closing', !open);
+    if (!open) closingT = setTimeout(() => env.classList.remove('is-closing'), 1500);
     seal.setAttribute('aria-pressed', String(open));
     seal.setAttribute('aria-label', open ? 'Close the invitation' : 'Open the invitation');
   };

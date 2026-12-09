@@ -13,16 +13,33 @@
 // only what differs from its nearest keyframe, as horizontal bands packed into a few sheets and drawn 1:1 over the
 // still (the soft shadow away from any object at a quarter of the resolution; tools/fx_laptop/pack.py). Three tiers,
 // by the device pixels the picture takes: 1444, 1156 and 722 px wide (desktop at 2x, phones at 3x and 1280 at 2x, 1x).
-// Loaded by js/site.js when the footer is near; on the token site (the invitation) it does nothing.
+// Loaded by js/site.js when the footer is near.
+//
+// fx-invite (9 Dec, Adrian: "in some subpage/s we have the envelope ... add the same effect as the laptop to that so it
+// opens as we scroll down to the footer"): the token footer's invitation (img/shell/end-invite-*.webp) runs on the same
+// engine. Its frames are the film's own opening of the envelope (r6.py, S22), rendered again in the still's scene
+// (tools/fx_invite/): shut and sealed, the flap swings open (the seal crosses to its open face edge-on, as in the film),
+// then the card slides out over the flap to today's picture. The last frame is the still itself. The swinging flap
+// rises above the open picture and its long shadow falls up and to the right, so that canvas reaches past the still's
+// box (the tier's `top` rows and `right` columns; the still keeps its own box). Touch screens use every other frame
+// (the tier marked for: 'touch').
 
-const DIR = new URL('../img/fx-laptop/', import.meta.url);
+const SUBJECTS = {
+  // the laptop: the lid is open at 84% of the way, the screen lights over the rest; the way starts once the shut
+  // laptop is wholly in view (the picture's 85% line at the screen's bottom)
+  devices: { dir: '../img/fx-laptop/', man: 'lid.json', pLast: 0.84, from: 0.85, to: 0.45 },
+  // the invitation: open (the still) at the end of the way; the shut envelope lies in the picture's lower part, so the
+  // way starts once that is wholly in view (the picture's 94% line); two moves (the flap, then the card), so a little
+  // more way: done once the picture's centre is at 40% of the screen's height
+  invite: { dir: '../img/fx-invite/', man: 'env.json', pLast: 1, from: 0.94, to: 0.40 },
+};
+let CFG, DIR;
 const RM = matchMedia('(prefers-reduced-motion: reduce)');
 const fine = matchMedia('(pointer: fine)').matches;
 // s: the frame follows the scroll this closely (a touch of smoothing: frames blend anyway, and Lenis already smooths
 // the wheel; never enough to trail a fast scroll)
 const TAU = fine ? 0.022 : 0.04;
 const IDLE = 0.14;      // s without scrolling: the frame settles on the nearest whole frame (no blend at rest)
-const P_LID = 0.84;     // the lid is open at 84% of the way; the screen lights over the rest
 
 let film, img, man, T, sheets, cv, g, plate, cache, state = 'idle', raf = 0, near = false, ioNear, ioFar, farT = 0;
 let shown = -1, dDisp = 0, dTarget = 0, lastT = 0, movedAt = 0, prevTarget = -1, loadGen = 0;
@@ -31,7 +48,9 @@ let lastSY = NaN, lastVH = 0, skip = 0, lastTgt = 0;
 export default function mount(el) {
   if (film || !el) return;
   img = el.querySelector('img');
-  if (!img || !/end-devices/.test(img.getAttribute('src') || '')) return;   // the token footer's invitation stays a still
+  const m = /end-(devices|invite)/.exec(img?.getAttribute('src') || '');
+  if (!m) return;
+  CFG = SUBJECTS[m[1]]; DIR = new URL(CFG.dir, import.meta.url);
   film = el;
   if (![...document.styleSheets].some((s) => (s.href || s.ownerNode?.dataset?.href || '').endsWith('css/fx-laptop.css'))) {
     const l = document.createElement('link'); l.rel = 'stylesheet'; l.href = new URL('../css/fx-laptop.css', import.meta.url).href;
@@ -56,20 +75,24 @@ export default function mount(el) {
 // ------------------------------------------------------------------------------------------------ loading
 const want = () => (film.offsetWidth || 1) * Math.min(window.devicePixelRatio || 1, 3);
 function pickTier(m) {
-  const ts = [...m.tiers].sort((a, b) => a.w - b.w), need = want() * 0.96;
-  return ts.find((t) => t.w >= need) || ts[ts.length - 1];
+  // (a tier may be only for touch screens or only for the rest: `for`)
+  const sw = (t) => t.w - (t.right || 0);                 // (the still's own width in the tier)
+  const ts = m.tiers.filter((t) => !t.for || t.for === (fine ? 'fine' : 'touch')).sort((a, b) => sw(a) - sw(b)), need = want() * 0.96;
+  return ts.find((t) => sw(t) >= need) || ts[ts.length - 1];
 }
 async function load() {
   const gen = ++loadGen;
   state = 'loading';
   try {
-    man = man || await fetch(new URL('lid.json', DIR)).then((r) => r.json());
+    man = man || await fetch(new URL(CFG.man, DIR)).then((r) => r.json());
     const tier = pickTier(man);
-    const stillSrc = new URL(img.getAttribute('src').replace(/-1x\.webp/, tier.w > 963 ? '-2x.webp' : '-1x.webp'), img.baseURI).href;
+    // (room past the still's box: rows above it and columns to its right, where the envelope's flap and its shadow go)
+    const top = tier.top || 0, sh = tier.h - top, sw = tier.w - (tier.right || 0);
+    const stillSrc = new URL(img.getAttribute('src').replace(/-1x\.webp/, sw > man.still[0] / 2 ? '-2x.webp' : '-1x.webp'), img.baseURI).href;
     const still = new Image(); still.decoding = 'async'; still.src = stillSrc;
     const fr = import(new URL(`${tier.dir}/frames.js`, DIR).href).then((m) => m.default);
     // (the still, resized to the tier off the main thread where the browser can; else drawn and resized below)
-    const sized = still.decode().then(() => createImageBitmap(still, { resizeWidth: tier.w, resizeHeight: tier.h, resizeQuality: 'high' })
+    const sized = still.decode().then(() => createImageBitmap(still, { resizeWidth: sw, resizeHeight: sh, resizeQuality: 'high' })
       .catch(() => still));
     const bms = await Promise.all([fr, sized, ...tier.sheets.map(async (s) => {
       const r = await fetch(new URL(`${tier.dir}/${s.f}`, DIR), { priority: 'low' });
@@ -85,9 +108,13 @@ async function load() {
     // the canvas: the still's box at this tier, laid over the still (css/fx-laptop.css)
     cv = document.createElement('canvas');
     cv.className = 'fxl-cv'; cv.width = T.w; cv.height = T.h; cv.setAttribute('aria-hidden', 'true');
+    if (top || sw < T.w) {      // the canvas reaches past the still's box; the still's own box stays where the img is
+      cv.style.top = `${-100 * top / sh}%`; cv.style.height = `${100 * T.h / sh}%`; cv.style.width = `${100 * T.w / sw}%`;
+      cv.style.transformOrigin = `${100 * 0.5 * sw / T.w}% ${100 * (top + 0.85 * sh) / T.h}%`;
+    }
     g = cv.getContext('2d');
     g.imageSmoothingQuality = 'high';
-    g.drawImage(bms[1], 0, 0, T.w, T.h);
+    g.drawImage(bms[1], 0, top, sw, sh);
     bms[1].close?.();
     await nextFrame();
     if (gen !== loadGen) return;
@@ -135,10 +162,10 @@ function onResize() {
 // p: 0 until the shut laptop is wholly in view (the picture's 85% line, below the laptop's front edge, at the screen's
 // bottom), 1 once the end card has settled (the picture's centre at 45% of the screen's height; the whole end card is
 // in view by then at every size). Never less than 30% of the screen's height, and at the page's very bottom p reaches
-// 1 whatever the size.
+// 1 whatever the size. (The lines are CFG.from / CFG.to: the invitation's are its own, see SUBJECTS.)
 function progress() {
   const r = film.getBoundingClientRect(), vh = innerHeight, h = r.height || 1;
-  let start = vh - 0.85 * h, end = 0.45 * vh - 0.5 * h;
+  let start = vh - CFG.from * h, end = CFG.to * vh - 0.5 * h;
   const topAtMax = r.top - (document.documentElement.scrollHeight - vh - scrollY);
   if (end < topAtMax + 2) end = topAtMax + 2;
   if (start - end < 0.3 * vh) start = end + 0.3 * vh;
@@ -146,12 +173,13 @@ function progress() {
 }
 // The lid's pace follows the scroll along its path on screen (T.pos: each frame's place on it, 0..1; the renders are
 // spaced evenly along it), eased in and out a little at its ends. Index 0..L = the lid (L = open, the screen dark);
-// L + 1 = the still (the screen lit).
+// L + 1 = the still (the screen lit). The invitation: index 0..n-1 = the frames, n = the still, all on the path (its
+// T.pos has the still's place last).
 const ease = (x) => x + 0.55 * (x * x * (3 - 2 * x) - x);
 function targetNow() {
-  const p = progress(), pos = T.pos, L = T.n - 1;
-  if (p >= P_LID) return L + (p - P_LID) / (1 - P_LID);
-  const q = ease(p / P_LID);
+  const p = progress(), pos = T.pos, L = pos.length - 1, P = CFG.pLast;
+  if (P < 1 && p >= P) return (T.n - 1) + (p - P) / (1 - P);
+  const q = ease(p / P);
   let k = 0;
   while (k < L - 1 && pos[k + 1] <= q) k++;
   return k + Math.min(1, Math.max(0, (q - pos[k]) / (pos[k + 1] - pos[k])));
