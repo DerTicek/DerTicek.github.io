@@ -33,6 +33,9 @@
 //            middle of what differs from its backdrop)
 //   follow   (a selector target) it moves on with the selector: lets go of the print it is on, comes in on the new one
 //   host     a selector, from the print up: the element the layer lies in (default: the plate's parent)
+//   hover    a selector, from the print up (a card): the echo is there only while that card is under the mouse or
+//            has the keyboard's focus; on a touch screen, the first tap on it shows it (the link waits for a second
+//            tap). One at a time: showing one lets go of the others
 //   lens     how far out of focus, as a fraction of the print's width
 //   ext      the farthest it reaches past the print before it has faded into the paper: [left, right, up, down]
 //            (print widths, widths, heights, heights). It is cut back from the layout: a home beat's runs `reach`
@@ -89,7 +92,7 @@ const hexRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
 export const DEFAULTS = {
   zoom: 3, focus: 'auto', lens: 0.045, res: 176, ext: [0.95, 0.95, 0.34, 0.34], reach: null,
   tone: 'auto', enter: 'auto', push: 0.06, par: 1, planes: null, copy: null, flowDown: 0.12, room: null,
-  follow: false, host: null,
+  follow: false, host: null, hover: null,
 };
 
 // the shortlist, on by default (NOTES-fx-echo.md: which were enabled, which were rejected and why). Home beats by their
@@ -97,6 +100,8 @@ export const DEFAULTS = {
 // (focus: the things' middle, measured on each film's frames as the module's 'auto' does, tools/fx_echo)
 // (the accordion's echo lies under the whole section: the closed cards cover it, it shows round the open one)
 const ACCORDION = { follow: true, host: 'section', copy: 'h2, p, .fxa-k.is-open .fxa-copy' };
+// (short below: each caption sits right under its print and stays clear)
+const CITY = { hover: '.ct-film', host: 'section', copy: '.sh', ext: [0.95, 0.95, 0.34, 0.1] };
 export const SHORTLIST = {
   home: {
     clarity: { focus: [0.52, 0.56], zoom: 2.6 },      // favourites: the map and its pins (its postcards stay above)
@@ -122,6 +127,13 @@ export const SHORTLIST = {
     '.fxa-k.is-open .fxa-win': ACCORDION,
   },
   business: { '.fxa-k.is-open .fxa-win': ACCORDION },           // the same five kinds, for venues
+  // (9 Dec, Adrian: "Cities - only reveal one at a time with hover or with phone click": three prints in a row, so each
+  // echo lies under all three, shown only for the card under the mouse or the one tapped)
+  cities: {
+    '.ct-film:nth-child(1) .print': { ...CITY, focus: [0.53, 0.49] },   // Things to do near you
+    '.ct-film:nth-child(2) .print': { ...CITY, focus: [0.49, 0.54] },   // See who's out
+    '.ct-film:nth-child(3) .print': { ...CITY, focus: [0.44, 0.57], zoom: 2.3 },   // Planning a trip (the teal case: less of it)
+  },
   rewards: {},
   app: {},
 };
@@ -250,6 +262,7 @@ function resolve(E) {
     else if (E.leaving) { E.leaving = false; E.trig = false; }
   }
   if (print && !print.isConnected) print = null;
+  if (print && E.o.hover) hoverWire(E, print);
   if (print && !E.card) src = print.matches('video, img') ? print : print.querySelector('video') || print.querySelector('img');
   if (print !== E.print) { E.print = print; E.geoKey = ''; }
   if (src !== E.src) setSource(E, src);
@@ -278,6 +291,37 @@ function resolve(E) {
     if (cs.zIndex === 'auto' && cs.isolation !== 'isolate' && cs.transform === 'none' && !E.beat) host.style.isolation = 'isolate';
     host.prepend(E.box);
     E.geoKey = '';
+  }
+}
+
+// hover: the card under the mouse (or with the keyboard's focus) shows its echo; a touch screen's first tap shows it
+// and keeps the link for a second tap; a tap anywhere else, or the card leaving the screen, lets it go
+let hoverDoc = false;
+function hoverOnly(E, on) {
+  if (on) for (const X of echoes) if (X !== E && X.o.hover && X.hot) X.hot = false;
+  if (E.hot !== on) { E.hot = on; kick(); }
+}
+function hoverWire(E, print) {
+  const el = print.closest(E.o.hover);
+  if (!el || el._fxeHover === E) return;
+  el._fxeHover = E;
+  let touch = false;
+  el.addEventListener('pointerenter', (e) => { if (e.pointerType === 'mouse') hoverOnly(E, true); });
+  el.addEventListener('pointerleave', (e) => { if (e.pointerType === 'mouse') hoverOnly(E, false); });
+  el.addEventListener('focusin', (e) => { if (e.target.matches?.(':focus-visible')) hoverOnly(E, true); });
+  el.addEventListener('focusout', () => { if (!touch) hoverOnly(E, false); });
+  el.addEventListener('pointerdown', (e) => { touch = e.pointerType !== 'mouse'; });
+  el.addEventListener('click', (e) => {
+    if (!touch) return;
+    touch = false;
+    if (!E.hot) { e.preventDefault(); hoverOnly(E, true); }
+  });
+  if (!hoverDoc) {
+    hoverDoc = true;
+    document.addEventListener('pointerdown', (e) => {
+      if (e.pointerType === 'mouse') return;
+      for (const X of echoes) if (X.o.hover && X.hot && !e.target.closest?.(X.o.hover)) hoverOnly(X, false);
+    }, { capture: true, passive: true });
   }
 }
 
@@ -597,6 +641,8 @@ function frame(now) {
     // if the print stands on one), read before anything is written this frame
     E.paper = E.beat ? groundRgb(frameNo) : (paperOf(E) || groundRgb(frameNo));
     E.vis = Math.max(0, Math.min(vh, pr.bottom) - Math.max(0, pr.top)) * Math.max(0, Math.min(vw, pr.right) - Math.max(0, pr.left));
+    // (hover: one shown, or still letting go, draws; the others wait, so they never take its place among the active)
+    if (E.o.hover) { if (E.hot && E.ratio <= 0) E.hot = false; if (!E.hot && E.alpha <= 0.002) E.vis = 0; else if (E.hot) E.vis += 1e9; }
     if (E.limitsAt === undefined || now - E.limitsAt > 1500 || E.limitsFlow !== flow || E.limitsW !== pr.width) { E.limitsAt = now; E.limitsFlow = flow; E.limitsW = pr.width; const tl = performance.now(); limits(E, pr, flow); stats.limMax = Math.max(stats.limMax, performance.now() - tl); }
     near.push(E);
   }
@@ -623,6 +669,15 @@ function frame(now) {
     } else if (E.beat || enter === 'flow') {
       // phones: the print comes up through the screen; the echo is there as it comes in (and it lags the print)
       target = smooth(clamp((vh * 1.05 - pr.top) / (vh * 0.45))) * smooth(clamp((pr.bottom + H * 0.25) / (vh * 0.4)));
+      if (!hover) oy = -(cy - vh / 2) * 0.16;
+      pushK = clamp((vh - cy) / (vh + H));
+    } else if (E.o.hover) {
+      // hover: shown while its card is (one at a time), a focus pull in, out of focus as it lets go
+      const want = E.hot ? 1 : 0;
+      E.pull = (E.pull || 0) + (want - (E.pull || 0)) * Math.min(1, dt * (E.hot ? 2.6 : 5));
+      if (Math.abs(want - E.pull) < 0.002) E.pull = want; else busy = true;
+      target = want * smooth(clamp((pr.bottom + H * 0.25) / (vh * 0.4)));
+      blurK = 1 + 1.6 * (1 - E.pull);
       if (!hover) oy = -(cy - vh / 2) * 0.16;
       pushK = clamp((vh - cy) / (vh + H));
     } else {
