@@ -61,6 +61,11 @@
   // ---------------------------------------------------------------------------------------------- on
   // (this runs before the page's other scripts: they measure the layout this sets)
   R.classList.add('fxt-on');
+  // the phone stays hidden until its first layout has placed it (frame() shows it, through set()): the rail is laid out
+  // from here on with the phone at its top left, and layout() waits for the fonts, so a paint in between showed the phone
+  // in the page's top left corner (Adrian, 9 Dec: "when i click The App on the navbar for the first split second i see
+  // an iphone model in the upper left corner")
+  tv.style.visibility = 'hidden'; tv._fxvisibility = 'hidden';
   const spacer = document.createElement('div');
   spacer.className = 'fxt-spacer'; spacer.setAttribute('aria-hidden', 'true');
   stage.after(spacer);
@@ -135,6 +140,11 @@
     // it reaches the heading's column the heading is above it) and ends just after the stage pins, not 30 % into the hold
     const gA = s1 - Math.round((vh > vw ? 0.12 : 0.23) * vh), gB = s1 + Math.round(0.12 * pinLen);   // (portrait tablets: the heading runs wider, so less early)
     G = { vw, vh, narrow, safe, rS, iRel, stH, T, Ppin, slotTop, pinLen, s0, s1, s2, s3, L0, I, w1, notesRel, J: 0, lie: null, gA, gB };
+    // the rail, now (lieLayout() gives it its full length once #one-app has laid itself out): left for lieLayout() alone,
+    // it stayed at the page's top for the first frames and the phone shown in it with it (9 Dec, the top left corner)
+    setVar(rail, '--fxt-top', `${rS.y.toFixed(1)}px`);
+    setVar(rail, '--fxt-h', `${Math.max(0, s3 + 0.4 * vh + T - rS.y).toFixed(1)}px`);
+    setVar(ride, '--fxt-t', `${T}px`);
     leadersLayout(sr);
     lieLayout();
     for (const n of notes) { n.style.transform = ''; n._fxtransform = undefined; }   // (the next frame sets them again)
