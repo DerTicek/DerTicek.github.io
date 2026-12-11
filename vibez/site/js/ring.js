@@ -228,7 +228,7 @@ const rippleVert = /* glsl */`
 
 // ---------- the ring ----------
 export function initRing(opts) {
-  const { hero, canvas, stage, caption, index, reduced = false, onLand = () => {}, onFront = () => {}, onRoom = () => {} } = opts;
+  const { hero, canvas, stage, caption, index, reduced = false, soft = false, onLand = () => {}, onFront = () => {}, onRoom = () => {} } = opts;   // (soft: WebGL in software only, home.js)
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   canvas.dataset.edge = 'skip';   // (Safari's bars take the paper round the prints, not the prints: edge-tint.js)
   renderer.setClearColor(0x000000, 0);
@@ -1312,10 +1312,47 @@ export function initRing(opts) {
     });
     // index progress
     if (shot && idxSeen) idxBar.style.transform = `scaleX(${clamp((clock - shot.start) / shot.hold).toFixed(4)})`;
+    if (soft) {   // (WebGL in software: the last frame stands while nothing in it changes, below)
+      roomFrame();
+      if (!glReady || !changed()) return;
+      placeCaption(); stageFrame(dt); render(); return;
+    }
     placeCaption();
     roomFrame();
     stageFrame(dt);
     render();
+  }
+  // (11 Dec, the speed pass) where WebGL is drawn in software (no GPU: home.js) every frame of the ring is a long stall of
+  // the page, so it is drawn only when something in it has changed: a print's or the pin's place, a uniform, a picture
+  // that has loaded, the canvas or the camera. The ring is in its reduced-motion form there, so it is still between
+  // touches. (With a GPU every frame is drawn, as always.)
+  let keyA = [], keyB = [];
+  const pushV = (k, v) => {
+    if (typeof v === 'number') k.push(v);
+    else if (typeof v === 'boolean') k.push(+v);
+    else if (!v) k.push(0);
+    else if (v.isTexture) k.push(v.id, v.version);
+    else if (v.isColor) k.push(v.r, v.g, v.b);
+    else if (v.elements) for (const e of v.elements) k.push(e);
+    else if (v.isVector2 || v.isVector3 || v.isVector4) k.push(v.x, v.y, v.z ?? 0, v.w ?? 0);
+    else if (v.length !== undefined) for (const e of v) k.push(+e || 0);
+  };
+  function changed() {
+    const k = keyA; k.length = 0;
+    const cam = cropH ? cropCam : camera;
+    scene.updateMatrixWorld(); cam.updateMatrixWorld();
+    k.push(canvas.width, canvas.height, cropH); pushV(k, cam.matrixWorld); pushV(k, cam.projectionMatrix);
+    scene.traverseVisible((o) => {
+      k.push(o.id); pushV(k, o.matrixWorld);
+      const m = o.material;
+      if (!m) return;
+      k.push(m.opacity ?? 1); if (m.color) pushV(k, m.color); if (m.map) pushV(k, m.map);
+      if (m.uniforms) for (const n in m.uniforms) pushV(k, m.uniforms[n].value);
+    });
+    let same = k.length === keyB.length;
+    for (let i = 0; same && i < k.length; i++) same = Math.abs(k[i] - keyB[i]) < 1e-5;
+    keyA = keyB; keyB = k;
+    return !same;
   }
   function render() { if (glReady) renderer.render(scene, cropH ? cropCam : camera); }   // (until the shaders are linked, the loop's start draws the first frame)
 
@@ -1325,7 +1362,7 @@ export function initRing(opts) {
   // frame no longer waits on them (a 100-2000 ms task measured on the page's first frame). The loader waits for it too
   // (ready, below), so nothing on screen is later.
   let glReady = false, wantRun = false;
-  const compiled = (reduced || !renderer.compileAsync) ? Promise.resolve()
+  const compiled = ((reduced && !soft) || !renderer.compileAsync) ? Promise.resolve()   // (soft: its compile is a task of its own, not the first frame's)
     : Promise.race([renderer.compileAsync(scene, camera).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
   compiled.then(() => { glReady = true; if (wantRun) { wantRun = false; start(); } });
   function start() {

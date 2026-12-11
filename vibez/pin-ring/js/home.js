@@ -18,6 +18,16 @@ const hero = document.querySelector('.hero');
 const h1 = hero.querySelector('.h1');
 const stop = h1.querySelector('.stop');
 const landStop = () => { stop.classList.remove('is-pending'); stop.classList.add('is-landed'); };
+// (11 Dec, the speed pass) where WebGL would be drawn in software (no GPU: PageSpeed's machines, VMs, acceleration switched
+// off) the full show (eight films playing, the stage light, the props) stalls the whole page frame after frame. There the
+// ring takes its reduced-motion form (standing, the front print open on its still) and draws only when something in it
+// changes (ring.js); the page around it is unchanged. The ring's own context is asked for here, with three's attributes:
+// with a GPU it is the context the ring gets, made at the same moment, and nothing changes. Tests: ?ringsoft=1 / 0.
+const softQ = new URLSearchParams(location.search).get('ringsoft');
+const soft = !reduced && (softQ === '1' || (softQ !== '0' && !(() => {
+  try { return hero.querySelector('.hero-gl').getContext('webgl2', { alpha: true, depth: true, stencil: false, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true }); } catch (e) { return null; }
+})()));
+if (soft) hero.classList.add('is-soft');
 
 // the loading screen (assets/loader/): the hero's intro starts as its window opens onto the deck
 const VZ = window.VZLoader;
@@ -25,7 +35,7 @@ const gate = VZ ? VZ.go : Promise.resolve();
 if (reduced) {
   landStop(); h1.classList.add('is-set');
 } else gate.then(() => {
-  gsap.from(h1.querySelectorAll('.line > span'), { yPercent: 108, duration: 1.15, ease: 'expo.out', stagger: 0.12, delay: 0.1, onComplete: () => h1.classList.add('is-set') });
+  gsap.from(h1.querySelectorAll('.line > span'), { yPercent: 108, duration: 1.15, ease: 'expo.out', stagger: 0.12, delay: 0.1, onComplete: () => { h1.classList.add('is-set'); if (soft) landStop(); } });   // (soft: no pin drop, the stop lands with the line)
   gsap.from(['.ledes', '.hero-act'], { opacity: 0, y: 10, duration: 1.1, ease: 'power3.out', stagger: 0.1, delay: 0.6 });
   gsap.from(['.mast-id', '.mast-main', '.mast-more', '.mast-cta', '.mast-menu'], { opacity: 0, duration: 1.2, ease: 'power2.out', stagger: 0.07, delay: 0.25 });
   gsap.from('.ring-index', { opacity: 0, duration: 0.8, ease: 'power2.out', delay: 2.4 });
@@ -69,7 +79,7 @@ try {
     label: hero.querySelector('.hero-label'),
     index: hero.querySelector('.ring-index'),
     ground: embed ? null : document.querySelector('.ground'),   // the paper takes the colour of the film that plays (roomlight.js)
-    reduced,
+    reduced: reduced || soft, soft,
     onLand: landStop,
     onFront,
     onRoom: (id, info) => { if (headlineOn) headline.to(id, info); },
