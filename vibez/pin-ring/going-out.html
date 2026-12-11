@@ -1419,6 +1419,15 @@ html.pt-on::view-transition-old(pt-pin), html.pt-on::view-transition-new(pt-pin)
   background: radial-gradient(closest-side, rgba(var(--sh), .45), rgba(var(--sh), 0)); filter: blur(2px);
 }
 
+.go-door .go-clock-case::after {
+  content: ''; position: absolute; z-index: 5; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(130% 160% at 92% 18%, rgba(255, 230, 188, .9), rgba(255, 216, 166, .42) 46%, rgba(255, 216, 166, 0) 78%);
+  box-shadow: 18px -10px 46px 4px rgba(255, 214, 160, .5);
+  mix-blend-mode: screen;
+}
+.go-door.is-lit .go-clock-case::after { animation: goLit 1.6s cubic-bezier(.25, .6, .3, 1) both; }
+@keyframes goLit { 0% { opacity: 0; } 10% { opacity: 1; } 100% { opacity: 0; } }
+
 
 .go-hours { padding-top: clamp(120px, 16vh, 200px); }
 .go-hours-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); }

@@ -70,41 +70,61 @@ const now = () => { const d = new Date(); return `${String(d.getHours()).padStar
 
   // the film's clock, by its own frames (full clip, 30 fps)
   const FILM_TIME = (t) => t < 14 / 30 ? '19:00' : t < 21 / 30 ? '19:10' : t < 29 / 30 ? '19:20' : '19:30';
-  // after its morph in and after the set's snap at film 1315 (it used to start 4 frames before it: the door jumped a
-  // few px as it began); before its morph out (the camera is in through the door). Poster: film 1316 (films agent)
-  const START = 11 / 30, END = 3.06;
-  // (the door's whole shot re-encoded tagged, the same frames: assets/film/site/venues-full; this device's best encode)
-  const DOOR = '../assets/film/site/venues-full.mp4';
+  // START: after its morph in and after the set's snap at film 1315 (it used to start 4 frames before it: the door
+  // jumped a few px as it began). Poster: film 1316 (films agent).
+  // (11 Dec, Adrian: "it looks weird how the video just gets stuck for 2s and it resets make it cool") It used to stop
+  // at 3.06 s, half way through the doorway (motion blur, the doors flying past), hold there, fade out and cut back to
+  // the door. Now the film has its own way back (assets/film/site/venues-door, tools/door_return/door_return.py): the
+  // camera goes all the way in, the picture fills with the light inside (LIT, frame 97), the clock out here flips to
+  // now and catches that light (css: .go-door.is-lit), the light draws back into the doorway as the camera arrives at
+  // the door again, and the film ends on START's own frame. It stands there, ready, and the next round starts from
+  // START with no jump; fx-echo's copy behind the print is drawn from the same frames, so it glows and settles with it.
+  const START = 11 / 30, LIT = 97 / 30;
+  const DOOR = '../assets/film/site/venues-door.mp4';   // (this device's best encode, and the hd tier, by site.js)
   (window.VZ?.films?.ready || Promise.resolve()).then(() => { film.src = window.VZ?.films?.enc ? window.VZ.films.enc(film, DOOR) : DOOR; });
   film.preload = 'auto';
-  let state = 'rest', vis = true, wait = 0, raf = 0;
+  const door = $('.go-door', sec);
+  let state = 'rest', vis = true, wait = 0, raf = 0, lit = false;
+  const toNow = () => {
+    lit = true;
+    clock.set(now()); caption('Now', 'real time');
+    door.classList.remove('is-lit'); void door.offsetWidth; door.classList.add('is-lit');
+  };
   const tick = () => {
     raf = 0;
     if (state !== 'play') return;
     const t = film.currentTime;
-    if (t >= END) { film.pause(); state = 'out'; setTimeout(rest, 650); return; }
-    clock.set(FILM_TIME(t));
+    if (!lit) { if (t >= LIT) toNow(); else clock.set(FILM_TIME(t)); }
     raf = requestAnimationFrame(tick);
   };
   const play = () => {
     if (!vis || document.hidden || state === 'play') return;
     clearTimeout(wait);
-    state = 'play';
+    state = 'play'; lit = false; door.classList.remove('is-lit');
+    film.style.opacity = '';
     try { film.currentTime = START; } catch (e) { /* not loaded yet */ }
     clock.set('19:00'); caption('Tonight', 'reserved');
     film.play().then(() => { if (!raf) raf = requestAnimationFrame(tick); }).catch(() => { state = 'rest'; });
   };
-  function rest() {
+  // the round's end: the film is back on the door (its last frame is START's)
+  film.addEventListener('ended', () => {
+    if (state !== 'play') return;
     state = 'rest';
-    // (films agent) the camera has gone in through the door: the door comes back through a short fade, not a cut
+    if (!lit) toNow();
+    clearTimeout(wait); wait = setTimeout(play, 6500);
+  });
+  // cut short (off screen, the tab hidden): the door comes back through a short fade, not a cut (films agent)
+  function halt() {
+    if (state !== 'play') return;
+    state = 'rest'; film.pause(); clearTimeout(wait);
+    if (!lit) { clock.set(now()); caption('Now', 'real time'); }
     film.style.transition = 'opacity .45s ease'; film.style.opacity = '0';
     setTimeout(() => {
+      if (state === 'play') return;
       try { film.currentTime = START; } catch (e) { /* */ }
-      const back = () => { film.style.opacity = ''; };
+      const back = () => { if (state !== 'play') film.style.opacity = ''; };
       if (film.seeking) film.addEventListener('seeked', back, { once: true }); else back();
     }, 470);
-    clock.set(now()); caption('Now', 'real time');
-    clearTimeout(wait); wait = setTimeout(play, 6500);
   }
   // the minute turns while you look
   setInterval(() => { if (state === 'rest') clock.set(now()); }, 5000);
@@ -112,10 +132,13 @@ const now = () => { const d = new Date(); return `${String(d.getHours()).padStar
   if (film.readyState >= 2) start(); else film.addEventListener('loadeddata', start, { once: true });
   new IntersectionObserver((en) => {
     vis = en[0].isIntersecting;
-    if (!vis) { clearTimeout(wait); if (state === 'play') { film.pause(); rest(); clearTimeout(wait); } }
+    if (!vis) { clearTimeout(wait); halt(); }
     else if (state === 'rest') { clearTimeout(wait); wait = setTimeout(play, 900); }
-  }, { threshold: 0.25 }).observe($('.go-door', sec));
-  document.addEventListener('visibilitychange', () => { if (document.hidden && state === 'play') { film.pause(); rest(); } });
+  }, { threshold: 0.25 }).observe(door);
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) halt();
+    else if (vis && state === 'rest') { clearTimeout(wait); wait = setTimeout(play, 900); }   // (a round due while hidden was skipped)
+  });
 })();
 
 // =====================================================================================================================
