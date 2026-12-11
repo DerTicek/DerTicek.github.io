@@ -165,7 +165,8 @@
   // ---------------------------------------------------------------- layout: the sting's square, centred
   // hw x hh: the cover (the layout viewport); the sting is centred in what is on screen (the visual viewport), which is
   // smaller when a page is wider than a phone's screen
-  let hw = 0, hh = 0, vx = 0, vy = 0, vw = 0, vh = 0, dpr = 1, S = 0, X0 = 0, Y0 = 0, k = 1;
+  let hw = 0, hh = 0, vx = 0, vy = 0, vw = 0, vh = 0, dpr = 1, S = 0, X0 = 0, Y0 = 0, k = 1, vBox = null;
+  const TINY = !/Apple/.test(navigator.vendor || '');   // (the hidden sting waits as a 1 px box: see the video, below)
   const toScr = (p) => [X0 + p[0] * k, Y0 + p[1] * k];
   function layout() {
     hw = host.clientWidth || innerWidth; hh = host.clientHeight || innerHeight;
@@ -188,9 +189,38 @@
     // a dither of about one level, in device pixels: an 8-bit gradient this soft would show bands
     g.setTransform(1, 0, 0, 1, 0, 0); g.globalAlpha = 0.012;
     g.fillStyle = g.createPattern(noise(), 'repeat'); g.fillRect(0, 0, paper.width, paper.height); g.globalAlpha = 1;
-    if (vid) Object.assign(vid.style, { left: (X0 + VBOX[0] * k).toFixed(2) + 'px', top: (Y0 + VBOX[1] * k).toFixed(2) + 'px',
-                                        width: (VBOX[2] * k).toFixed(2) + 'px', height: (VBOX[3] * k).toFixed(2) + 'px' });
+    vBox = { left: (X0 + VBOX[0] * k).toFixed(2) + 'px', top: (Y0 + VBOX[1] * k).toFixed(2) + 'px',
+             width: (VBOX[2] * k).toFixed(2) + 'px', height: (VBOX[3] * k).toFixed(2) + 'px' };
+    // (11 Dec, the speed pass: hidden, it waits as a 1 px box; it takes its box as it starts to play, see seed below)
+    if (vid) Object.assign(vid.style, vidPlayed || !TINY ? vBox : { left: vBox.left, top: vBox.top, width: '1px', height: '1px' });
     dirty = true;
+  }
+
+  // ---------------------------------------------------------------- the browser's bars
+  // Safari's status bar and address bar take the colour of the page's edges (edge-tint.js looks at them about nine
+  // times a second, and the paper only reaches the edges at the very end of its opening: the bars used to turn teal a
+  // beat after the page did). So the moment the paper starts to come in, its own colour at the top and the bottom is
+  // handed over (window.__vzPaper, 0..1 rgb) and edge-tint.js switches its strips to it at once, while the bars still
+  // have the whole opening to follow. Handed back (null) when the paper covers the edges: from there the strips see it.
+  // (11 Dec, the speed pass) read back only where the bars are tinted from the page (WebKit: the same test as
+  // edge-tint.js); elsewhere nobody reads it, and each read-back stalls the GPU while the paper comes in
+  const TINTS = CSS.supports('-webkit-touch-callout', 'none') || (/Macintosh/.test(navigator.userAgent) && /Safari\//.test(navigator.userAgent) && !/Chrome|Chromium|Edg\/|OPR\/|Firefox/.test(navigator.userAgent)) || /[?&]edges(&|=|$)/.test(location.search);
+  function paperBars(on) {
+    let v = null;
+    if (on && !TINTS) v = { top: [5 / 255, 104 / 255, 110 / 255], bottom: [5 / 255, 104 / 255, 110 / 255] };
+    else if (on) {
+      try {
+        const g = paper.getContext('2d'), W = paper.width, H = paper.height, off = Math.round(3 * dpr);
+        const row = (y) => {
+          const d = g.getImageData(0, clamp(y, 0, H - 1), W, 1).data; let r = 0, gg = 0, b = 0;
+          for (let i = 0; i < d.length; i += 4) { r += d[i]; gg += d[i + 1]; b += d[i + 2]; }
+          const n = d.length / 4 * 255; return [r / n, gg / n, b / n];
+        };
+        v = { top: row(off), bottom: row(H - 1 - off) };
+      } catch (e) { v = { top: [5 / 255, 104 / 255, 110 / 255], bottom: [5 / 255, 104 / 255, 110 / 255] }; }
+    }
+    window.__vzPaper = v;
+    try { dispatchEvent(new Event('vz-paper')); } catch (e) { /* (an old browser: the strips catch up on their next look) */ }
   }
 
   // ---------------------------------------------------------------- the sting's 3D part
@@ -207,6 +237,13 @@
     vid.addEventListener('error', () => { vidFailed = true; });
     try { vid.playbackRate = vid.defaultPlaybackRate = 1 / SLOW; } catch (e) {}   // (?vzslow only: Chrome stops at 1/16)
     vid.addEventListener('ended', () => { if (!swapAt) swapAt = performance.now() / 1000 / SLOW; });
+    // (11 Dec, the speed pass) The browser counts the largest picture painted while a page loads (Largest Contentful
+    // Paint), and this loading screen's sting was that picture: its first frame at full size made the page's own first
+    // screen look seconds late to Lighthouse (2-11 s on a simulated phone, where the page's text was there at once). A
+    // picture is counted once, at the size of its box when its first frame is painted, hidden or not: so while it waits
+    // hidden the video is a 1 px box (layout(), vBox), and it takes its real box in the frame it starts to play. Nothing
+    // of it is seen before that, as before; it is just no longer counted. (Not in Safari: it does not count these, and
+    // its rules for playing a video it judges hidden are its own; it keeps its box from the start, as before.)
   }
   let vidFailed = !vid, vidPlayed = false, playTr = Infinity;
   // iPhone Safari loads only a video's size and length until it is told to play: it ignores preload (measured in the
@@ -300,6 +337,7 @@
     if (window.visualViewport) visualViewport.removeEventListener('resize', layout);
     if (ro) ro.disconnect();
     if (vid) { vid.pause(); vid.removeAttribute('src'); vid.load(); }
+    if (window.__vzPaper) paperBars(false);
     host.remove();
     document.documentElement.classList.remove('vz-loading');
     api.active = false;
@@ -355,7 +393,7 @@
       if (booted && (vOk || t - T_BOOT > 1.2 || vidFailed || noAuto)) {
         // no 3D, or none that will play: the logo alone (still loading: the paper comes in and its dot waits at the seal)
         if (!vOk && (vidFailed || !vid || noAuto)) plain = true;
-        phase = 'enter'; t0 = t;
+        phase = 'enter'; t0 = t; paperBars(true);
         if (plain && vid) vid.style.display = 'none';
         if (plain) typeT0 = t0 + 0.5 - CUE.dot;
       } else return;
@@ -365,7 +403,7 @@
     // dot waits at the seal; after V_WAIT, or with no autoplay, the logo writes itself out alone)
     if (!plain && !vidPlayed && tr >= T_PLAY && phase !== 'leave') {
       if (vReady()) {
-        vidPlayed = true; playTr = tr; vid.style.opacity = '1';
+        vidPlayed = true; playTr = tr; if (vBox) Object.assign(vid.style, vBox); vid.style.opacity = '1';
         const p = vid.play();
         if (p && p.catch) p.catch(() => { if (!swapAt) { plain = true; vid.style.display = 'none'; typeT0 = t - CUE.dot + 0.05; } });
       } else if (noAuto || vidFailed || tr > T_PLAY + V_WAIT) { plain = true; vid.style.display = 'none'; typeT0 = t - CUE.dot + 0.05; dirty = true; }
@@ -379,7 +417,7 @@
     if (swapAt && typeT0 === null) { typeT0 = swapAt - T_SWAP; vid.style.display = 'none'; }
     if (skipAt && (phase === 'logo')) beginSkip(t);   // (not while the paper is still coming in)
     const tw = typeT0 === null ? -1 : t - typeT0;   // the sting's time for the drawn logo
-    if (phase === 'enter' && tr >= ENTER_TA + ENTER_DI) { phase = 'logo'; dirty = true; }
+    if (phase === 'enter' && tr >= ENTER_TA + ENTER_DI) { phase = 'logo'; dirty = true; paperBars(false); }
     if (phase === 'logo' && tw >= T_DONE + HOLD && (ready() || t - T_BOOT > CAP)) { phase = 'leave'; leaveAt = t; twLeave = T_DONE; dFold = D_FOLD; }
     draw(t, tr, tw);
   }

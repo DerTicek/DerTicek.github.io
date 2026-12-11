@@ -168,3 +168,19 @@ html:not(.js) .ct-rail { display: none; }
 @media (max-width: 760px) {
   .ct-lead.is-column .ct-world .ct-poster, html:not(.js) .ct-world .ct-poster { top: 10%; left: 0; width: 100%; height: 96%; object-position: 50% 100%; }
 }
+
+/* (11 Dec, the speed pass) The intro's copy comes up from the page's first paint, and its stop lands 0.7 s on. js/cities.js
+   did both with these keyframes, curve and steps (100 ms + 90 ms a line, 1 s, expo out), once it had loaded, three.js
+   included: the copy was painted, then hidden and brought up again a second or more later on a slow phone. Without
+   script (.js comes off) or with reduced motion: no motion, the copy stands. */
+@media (prefers-reduced-motion: no-preference) {
+  .js .ct-intro-in > * { animation: ctIntroUp 1s cubic-bezier(.16, 1, .3, 1) .1s backwards; }
+  .js .ct-intro-in > :nth-child(2) { animation-delay: .19s; }
+  .js .ct-intro-in > :nth-child(3) { animation-delay: .28s; }
+  .js .ct-intro-in > :nth-child(4) { animation-delay: .37s; }
+  .js .ct-intro-in > :nth-child(5) { animation-delay: .46s; }
+  .js .ct-intro .stop.is-pending::after { animation: stopLand .62s cubic-bezier(.3, 0, .2, 1) .7s both; }
+}
+/* (from 1 %, not 0: nothing to see, but the browser counts the copy as there from the first paint; faded in from 0 it is
+   first counted once the fade has ended, Largest Contentful Paint) */
+@keyframes ctIntroUp { from { transform: translateY(22px); opacity: .01; } to { transform: none; opacity: 1; } }

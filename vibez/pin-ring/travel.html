@@ -7,14 +7,16 @@
 <meta name="description" content="Planning a trip? Book your flight and your stay in one app: 3 million+ hotels, 1,700+ airlines and 100,000+ activities at member prices, the city you land in, and up to 10% back in VIBEZ Tokens on eligible bookings.">
 <meta name="theme-color" content="#ECE6D9">
 <link rel="icon" href="../assets/brand/pin-teal.svg" type="image/svg+xml">
-<link rel="preload" href="../assets/fonts/RedHatDisplay-VF.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="../assets/fonts/RedHatDisplay-VF.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/RedHatText-VF.woff2" as="font" type="font/woff2" crossorigin>   <!-- (11 Dec: the first screen's copy is set in it: with it there at the first paint, the copy is not set twice) -->
+<link rel="preload" href="../assets/film/site/lead-flight.jpg" as="image" fetchpriority="high">   <!-- (11 Dec, the speed pass: the lead print's poster, the first screen's largest picture, asked for with the page) -->
 <style data-href="../assets/fonts/fonts.css">
 
-@font-face { font-family: 'Red Hat Display'; src: url('../assets/fonts/RedHatDisplay-VF.ttf') format('truetype'); font-weight: 300 900; font-display: swap; }
-@font-face { font-family: 'Red Hat Text'; src: url('../assets/fonts/RedHatText-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
-@font-face { font-family: 'Red Hat Mono'; src: url('../assets/fonts/RedHatMono-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
-@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Red Hat Display'; src: url('../assets/fonts/RedHatDisplay-VF.woff2') format('woff2'), url('../assets/fonts/RedHatDisplay-VF.ttf') format('truetype'); font-weight: 300 900; font-display: swap; }
+@font-face { font-family: 'Red Hat Text'; src: url('../assets/fonts/RedHatText-VF.woff2') format('woff2'), url('../assets/fonts/RedHatText-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'Red Hat Mono'; src: url('../assets/fonts/RedHatMono-VF.woff2') format('woff2'), url('../assets/fonts/RedHatMono-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Regular.woff2') format('woff2'), url('../assets/fonts/InstrumentSerif-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Italic.woff2') format('woff2'), url('../assets/fonts/InstrumentSerif-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
 
 </style>
 <style data-href="css/paper.css">
@@ -816,6 +818,8 @@ main h1, main h2, main h3, .site-foot h2 { text-wrap: balance; }
 .js .reveal:not(.is-set) .stop::after { opacity: 0; }
 .js .reveal.is-set .stop::after { animation: stopLand .62s cubic-bezier(.3, 0, .2, 1) both; }
 .js [data-reveal="fade"]:not(.is-in) { opacity: 0; }
+
+.js [data-reveal="fade"][data-first]:not(.is-in) { opacity: .01; }
 .js [data-reveal="fade"] { transition: opacity 1s var(--ease-out) var(--rd, 0s); }
 .js [data-reveal="rule"] { transform-origin: 0 50%; }
 .js [data-reveal="rule"]:not(.is-in) { transform: scaleX(0); }
@@ -921,6 +925,8 @@ html.pt-on::view-transition-old(pt-pin), html.pt-on::view-transition-new(pt-pin)
 .tv-print .print { background: #ECE7DC; }
 .tv-print video { background: #ECE7DC; }
 .tv-flight { margin-left: calc(var(--H) * -9 / 32); }
+
+.js .tv-flight:not(.is-in) .print { opacity: .01; }
 .tv-stay { margin-left: calc(var(--H) * -9 / 32); visibility: hidden; }
 
 
@@ -1264,7 +1270,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
         <div class="tv-set">
           <div class="tv-clouds tv-back"></div>
           <figure class="tv-print tv-flight">
-            <div class="plate"><div class="print"><video class="tv-vid" data-own muted playsinline preload="auto" aria-label="A plane in VIBEZ livery flies over plaster clouds; a boarding pass, London to Dubai, is stamped Booked"></video></div><span class="cast"></span><span class="contact"></span></div>
+            <div class="plate"><div class="print"><video class="tv-vid" data-own muted playsinline preload="auto" poster="../assets/film/site/lead-flight.jpg" aria-label="A plane in VIBEZ livery flies over plaster clouds; a boarding pass, London to Dubai, is stamped Booked"></video></div><span class="cast"></span><span class="contact"></span></div>
           </figure>
           <div class="tv-clouds tv-mid"></div>
           <figure class="tv-print tv-stay">
@@ -1315,7 +1321,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
           <img class="tv-tag-img" src="img/travel/tag.webp" alt="" width="560" height="979" loading="lazy" decoding="async">
           <div class="tv-tag-t">
             <span class="tv-tk">Stay</span>
-            <span class="tv-td" aria-label="3 million plus">3M+</span>
+            <span class="tv-td"><span aria-hidden="true">3M+</span><span class="sr">3 million plus</span></span>
             <span class="tv-tm">hotels and places to stay</span>
             <span class="tv-tf">Worldwide</span>
           </div>
@@ -1339,7 +1345,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
           <img class="tv-tag-img" src="img/travel/tag.webp" alt="" width="560" height="979" loading="lazy" decoding="async">
           <div class="tv-tag-t">
             <span class="tv-tk">Do</span>
-            <span class="tv-td" aria-label="100,000 plus"><span class="tv-long">100,000+</span><span class="tv-short" aria-hidden="true">100K+</span></span>
+            <span class="tv-td"><span class="tv-long" aria-hidden="true">100,000+</span><span class="tv-short" aria-hidden="true">100K+</span><span class="sr">100,000 plus</span></span>
             <span class="tv-tm">activities</span>
             <span class="tv-tf">Worldwide</span>
           </div>
@@ -1394,7 +1400,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
       <div class="tv-cash-copy">
         <p class="label">03 — Cashback</p>
         <h2 class="t-2 reveal">Turn trips into tokens<span class="stop">.</span></h2>
-        <p class="tv-ten" aria-label="Up to 10 percent back"><span class="tv-upto mono">Up to</span><span class="tv-pct"><span class="tv-num">10</span><span class="tv-sign">%</span></span><span class="tv-pct-t">back in VIBEZ Tokens on eligible bookings, including hotel stays, cruises and activities.</span></p>
+        <p class="tv-ten"><span class="tv-upto mono">Up to</span><span class="tv-pct"><span class="tv-num">10</span><span class="tv-sign">%</span></span><span class="tv-pct-t">back in VIBEZ Tokens on eligible bookings, including hotel stays, cruises and activities.</span></p>
         <p class="t-body">One loyalty layer across travel bookings, restaurants, clubs and lifestyle experiences: rewards that work on your trips and in your everyday life alike, and tokens you can use, subject to platform terms, for future travel bookings, experiences in the app and tier upgrades.</p>
         <ul class="pchips tv-chips"><li><a class="pchip" href="rewards.html#cashback"><span class="pc-n">06</span>Cashback</a></li><li><a class="pchip" href="rewards.html#loyalty"><span class="pc-n">05</span>Loyalty</a></li></ul>
         <div class="tv-cash-links">

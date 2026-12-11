@@ -7,14 +7,15 @@
 <meta name="description" content="The VIBEZ Token powers next-gen nightlife and lifestyle loyalty through real-world utility, gamification and blockchain rewards.">
 <meta name="theme-color" content="#C77E69">
 <link rel="icon" href="../assets/brand/pin-teal.svg" type="image/svg+xml">
-<link rel="preload" href="../assets/fonts/RedHatDisplay-VF.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="../assets/fonts/RedHatDisplay-VF.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/RedHatText-VF.woff2" as="font" type="font/woff2" crossorigin>   <!-- (11 Dec: the first screen's copy is set in it: with it there at the first paint, the copy is not set twice) -->
 <style data-href="../assets/fonts/fonts.css">
 
-@font-face { font-family: 'Red Hat Display'; src: url('../assets/fonts/RedHatDisplay-VF.ttf') format('truetype'); font-weight: 300 900; font-display: swap; }
-@font-face { font-family: 'Red Hat Text'; src: url('../assets/fonts/RedHatText-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
-@font-face { font-family: 'Red Hat Mono'; src: url('../assets/fonts/RedHatMono-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
-@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Red Hat Display'; src: url('../assets/fonts/RedHatDisplay-VF.woff2') format('woff2'), url('../assets/fonts/RedHatDisplay-VF.ttf') format('truetype'); font-weight: 300 900; font-display: swap; }
+@font-face { font-family: 'Red Hat Text'; src: url('../assets/fonts/RedHatText-VF.woff2') format('woff2'), url('../assets/fonts/RedHatText-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'Red Hat Mono'; src: url('../assets/fonts/RedHatMono-VF.woff2') format('woff2'), url('../assets/fonts/RedHatMono-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Regular.woff2') format('woff2'), url('../assets/fonts/InstrumentSerif-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Italic.woff2') format('woff2'), url('../assets/fonts/InstrumentSerif-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
 
 </style>
 <style data-href="css/paper.css">
@@ -816,6 +817,8 @@ main h1, main h2, main h3, .site-foot h2 { text-wrap: balance; }
 .js .reveal:not(.is-set) .stop::after { opacity: 0; }
 .js .reveal.is-set .stop::after { animation: stopLand .62s cubic-bezier(.3, 0, .2, 1) both; }
 .js [data-reveal="fade"]:not(.is-in) { opacity: 0; }
+
+.js [data-reveal="fade"][data-first]:not(.is-in) { opacity: .01; }
 .js [data-reveal="fade"] { transition: opacity 1s var(--ease-out) var(--rd, 0s); }
 .js [data-reveal="rule"] { transform-origin: 0 50%; }
 .js [data-reveal="rule"]:not(.is-in) { transform: scaleX(0); }
@@ -1211,6 +1214,8 @@ body.tk[data-sheet="rose"] .tone-bone { --fg: #34180F; --fg-2: rgba(52, 24, 16, 
   .tk-shelf li { font-size: 16px; padding: 13px 0; }
   .tk-shelf li:not(:nth-child(3n + 1)) { padding-left: 10px; }
   .tk-shelf li.is-token:nth-child(3n + 1)::before { left: -9px; }
+  
+  @media (max-width: 359px) { .tk-shelf li { font-size: 14px; } .tk-shelf li:not(:nth-child(3n + 1)) { padding-left: 8px; } }
   .tk-early-in { display: block; }
   .tk-perks { grid-template-columns: 1fr; }
   .tk-early-film { margin-top: 36px; }
@@ -1425,7 +1430,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
           <p data-reveal="fade">The loyalty programme rewards taking part. Through structured cashback and tier-based benefits, members reach more at higher tiers: the more you engage with VIBEZ, the more value you can unlock.</p>
           <a class="link" href="rewards.html#loyalty">How rewards work</a>
         </div>
-        <div class="tk-stacks" aria-label="Three stacks of VIBEZ coins, each taller than the last">
+        <div class="tk-stacks" role="img" aria-label="Three stacks of VIBEZ coins, each taller than the last">
           <figure class="tk-col" style="--n: 4"><div class="tk-pile" data-n="4"></div><figcaption><span class="mono">01</span>Points on every visit</figcaption></figure>
           <figure class="tk-col" style="--n: 8"><div class="tk-pile" data-n="8"></div><figcaption><span class="mono">02</span>Repeat visits rewarded</figcaption></figure>
           <figure class="tk-col" style="--n: 13"><div class="tk-pile" data-n="13"></div><figcaption><span class="mono">03</span>Tier-based benefits</figcaption></figure>

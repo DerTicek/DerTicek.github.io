@@ -7,14 +7,16 @@
 <meta name="description" content="Hours of searching, app after app? VIBEZ brings going out and travel into one app: detailed information and reviews, real-time booking, personalised recommendations, Google Maps and Uber, favourites and lists.">
 <meta name="theme-color" content="#04383D">
 <link rel="icon" href="../assets/brand/pin-teal.svg" type="image/svg+xml">
-<link rel="preload" href="../assets/fonts/RedHatDisplay-VF.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="../assets/fonts/RedHatDisplay-VF.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/RedHatText-VF.woff2" as="font" type="font/woff2" crossorigin>   <!-- (11 Dec: the first screen's copy is set in it: with it there at the first paint, the copy is not set twice) -->
+<link rel="preload" href="../assets/film/site/app-lead.jpg" as="image" fetchpriority="high">   <!-- (11 Dec, the speed pass: the lead print's poster, the first screen's largest picture, asked for with the page) -->
 <style data-href="../assets/fonts/fonts.css">
 
-@font-face { font-family: 'Red Hat Display'; src: url('../assets/fonts/RedHatDisplay-VF.ttf') format('truetype'); font-weight: 300 900; font-display: swap; }
-@font-face { font-family: 'Red Hat Text'; src: url('../assets/fonts/RedHatText-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
-@font-face { font-family: 'Red Hat Mono'; src: url('../assets/fonts/RedHatMono-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
-@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Red Hat Display'; src: url('../assets/fonts/RedHatDisplay-VF.woff2') format('woff2'), url('../assets/fonts/RedHatDisplay-VF.ttf') format('truetype'); font-weight: 300 900; font-display: swap; }
+@font-face { font-family: 'Red Hat Text'; src: url('../assets/fonts/RedHatText-VF.woff2') format('woff2'), url('../assets/fonts/RedHatText-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'Red Hat Mono'; src: url('../assets/fonts/RedHatMono-VF.woff2') format('woff2'), url('../assets/fonts/RedHatMono-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Regular.woff2') format('woff2'), url('../assets/fonts/InstrumentSerif-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Italic.woff2') format('woff2'), url('../assets/fonts/InstrumentSerif-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
 
 </style>
 <style data-href="css/paper.css">
@@ -816,6 +818,8 @@ main h1, main h2, main h3, .site-foot h2 { text-wrap: balance; }
 .js .reveal:not(.is-set) .stop::after { opacity: 0; }
 .js .reveal.is-set .stop::after { animation: stopLand .62s cubic-bezier(.3, 0, .2, 1) both; }
 .js [data-reveal="fade"]:not(.is-in) { opacity: 0; }
+
+.js [data-reveal="fade"][data-first]:not(.is-in) { opacity: .01; }
 .js [data-reveal="fade"] { transition: opacity 1s var(--ease-out) var(--rd, 0s); }
 .js [data-reveal="rule"] { transform-origin: 0 50%; }
 .js [data-reveal="rule"]:not(.is-in) { transform: scaleX(0); }
@@ -2407,7 +2411,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
         <p class="label">From the app</p>
         <h2 class="t-2 fxr-h" id="ap-screens-h"><span class="fxr-line"><span>Screen by screen<span class="stop">.</span></span></span></h2>
       </div>
-      <div class="ap-reel" tabindex="0" aria-label="The VIBEZ app's screens (scroll sideways)">
+      <div class="ap-reel" tabindex="0" role="region" aria-label="The VIBEZ app's screens (scroll sideways)">
         <ol class="ap-reel-track">
           <li class="ap-sc"><div class="ap-phone"><img src="../assets/img/app/scr-home.jpg" alt="Home: important invitations and offers, what's soon, and a quick menu" width="644" height="1400" loading="lazy" decoding="async"></div><p><span class="mono">01</span><b>Home</b>What’s important, what’s soon, and a quick menu.</p></li>
           <li class="ap-sc"><div class="ap-phone"><img src="../assets/img/app/scr-main.jpg" alt="Discover: events, venues and restaurants, with popular places" width="644" height="1400" loading="lazy" decoding="async"></div><p><span class="mono">02</span><b>Discover</b>Events, venues and restaurants, and the popular places.</p></li>

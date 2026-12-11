@@ -155,6 +155,7 @@ export function groundChapters(chapters, base) {
   const ground = document.querySelector('.ground');
   const meta = document.querySelector('meta[name="theme-color"]');
   const mix = gsap.utils.interpolate;
+  let last = '';
   const update = () => {
     let c = typeof base === 'function' ? base() : base;
     const vh = innerHeight;
@@ -164,6 +165,8 @@ export function groundChapters(chapters, base) {
       const e = p * p * (3 - 2 * p);
       if (e > 0) c = mix(c, color, e);
     });
+    if (c === last) return;   // (11 Dec, the speed pass: written when it changes, not on every frame)
+    last = c;
     ground.style.backgroundColor = c;
     if (meta) meta.content = c;
   };

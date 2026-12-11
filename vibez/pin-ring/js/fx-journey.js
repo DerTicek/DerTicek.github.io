@@ -49,14 +49,9 @@
   if (!rail || !ride || !tv || !rPhone || !actH || !stage || !iPhone || !ftrack || !fpin) return;
   if (matchMedia('(prefers-reduced-motion: reduce)').matches || ['fxxstill', 'fxtoff', 'nophone3d'].some((k) => q.has(k))) return;
   if (!P3?.park || !tv.__p3d || !webgl()) return;
-  function webgl() {
-    try {
-      const c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl');
-      if (!g) return false;
-      g.getExtension('WEBGL_lose_context')?.loseContext();
-      return true;
-    } catch { return false; }
-  }
+  // (11 Dec, the speed pass) asked of the browser, not of a throwaway context: making one cost a GPU start-up on the
+  // page's first task (40-1200 ms measured); the phone studio's own context is the real test (js/phone3d-gl.js)
+  function webgl() { return !!(window.WebGL2RenderingContext || window.WebGLRenderingContext); }
 
   // ---------------------------------------------------------------------------------------------- on
   // (this runs before the page's other scripts: they measure the layout this sets)

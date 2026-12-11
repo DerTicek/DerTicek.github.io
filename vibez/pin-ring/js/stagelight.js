@@ -32,7 +32,8 @@
 // film's room), which is how the carpet and the map are drawn (the friends' city is drawn crisp by friends.js).
 // Rendered at most 3/4 of a css pixel, only while a cue is on.
 
-import { EDGES } from './edge-tint.js';   // Safari's bars read these layers at the page's edges (their buffers are kept for them)
+import { EDGES } from './edge-tint.js';
+import { compile } from './settle.js';   // (11 Dec, the speed pass) the shaders link off the main thread   // Safari's bars read these layers at the page's edges (their buffers are kept for them)
 
 const VS = `attribute vec2 aP; void main() { gl_Position = vec4(aP, 0.0, 1.0); }`;
 const FS = `
@@ -468,21 +469,21 @@ function layer(hero, mode) {
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'low-power', preserveDrawingBuffer: EDGES });
   if (!gl) return null;
   if (EDGES) canvas.dataset.edge = 'gl';
-  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
-  const prog = gl.createProgram();
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
-  gl.bindAttribLocation(prog, 0, 'aP'); gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-  gl.useProgram(prog);
-  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
-  const U = {};
-  ['uRes', 'uScale', 'uSize', 'uInvVP', 'uTime', 'uMode', 'uCueA', 'uCueB', 'uFoot', 'uAxes', 'uQ0', 'uQ1', 'uQ2', 'uQ3', 'uQK', 'uFilm',
-    'uRoomA', 'uRoomB', 'uHead', 'uPrint', 'uLeft', 'uKeyA', 'uKeyB', 'uKeyK', 'uCloudSh'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
-  gl.uniform1f(U.uMode, mode);
+  // (11 Dec, the speed pass) the program links off the main thread (KHR_parallel_shader_compile, js/settle.js); the
+  // layers stay hidden and undrawn until both are linked (their first cue is seconds after this, once a film opens)
+  const U = {}, L = { canvas, gl, U, ready: false, failed: false, done: null };
+  L.done = compile(gl, VS, FS, { aP: 0 }).then((prog) => {
+    gl.useProgram(prog);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    ['uRes', 'uScale', 'uSize', 'uInvVP', 'uTime', 'uMode', 'uCueA', 'uCueB', 'uFoot', 'uAxes', 'uQ0', 'uQ1', 'uQ2', 'uQ3', 'uQK', 'uFilm',
+      'uRoomA', 'uRoomB', 'uHead', 'uPrint', 'uLeft', 'uKeyA', 'uKeyB', 'uKeyK', 'uCloudSh'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+    gl.uniform1f(U.uMode, mode);
+    L.ready = true;
+  }, (e) => { console.warn('stage light', e); L.failed = true; });
   hero.appendChild(canvas);
-  return { canvas, gl, U };
+  return L;
 }
 
 export const CUE = { flight: 0, stay: 1, table: 2, venues: 3, favourites: 4, friends: 5, ticket: 6, points: 7 };
@@ -510,12 +511,15 @@ export function createStageLight(hero) {
   resize();
   const show = (on) => { if (on === shown) return; shown = on; layers.forEach((L) => { L.canvas.style.visibility = on ? 'visible' : 'hidden'; }); };
   show(false);
+  // (both linked: the cue that asked meanwhile is drawn; one failed: the layers stay hidden, as with no stage light)
+  Promise.all(layers.map((L) => L.done)).then(() => { if (layers.some((L) => L.failed)) layers.forEach((L) => L.canvas.remove()); else if (prev && api) api.render(prev); });
   return api = {
     // s: { time, invVP, a: [id, k, age], b: [id, k, age], roomA: [3], roomB: [3], foot, axes, quad: [8], qk, film: [3], head: [3], print: [4], left, fade,
     //      stay: { key: [8] css quad, kk: [strength, softness], cloud: [x, z, r, strength] } (stay.js) }
     render(s) {
       const on = (s.a[1] > 0.001 || s.b[1] > 0.001) && s.fade > 0.001;
       prev = s;
+      if (!shade.ready || !light.ready) { show(false); return; }   // (still linking, or failed)
       show(on);
       if (!on) return;
       const op = s.fade.toFixed(3);

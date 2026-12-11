@@ -50,6 +50,8 @@ if (!reduced) {
       },
       onPick: (i) => go(i),
       onReady: () => sec.classList.add('is-ready'),
+      // (its programs link after this returns: one that fails leaves the page as a calendar that never could start did)
+      onFail: () => { st?.kill(true); st = null; cal = null; window.__roadmap = null; still(); ScrollTrigger.refresh(); },
     });
   } catch (e) { console.warn('[roadmap]', e); cal = null; }
 }
@@ -98,7 +100,7 @@ else {
   let snapping = false;
   ScrollTrigger.addEventListener('scrollEnd', () => {
     if (snapping) { snapping = false; return; }
-    if (!st.isActive || /[?&]rmsnap=0/.test(location.search)) return;          // (test hook: ?rmsnap=0)
+    if (!st?.isActive || /[?&]rmsnap=0/.test(location.search)) return;          // (test hook: ?rmsnap=0)
     if (performance.now() < navUntil || window.__lenis?.isScrolling === 'smooth') return;   // a quarter link is on its way
     const p = st.progress * SPAN - 0.25, i = Math.floor(p), f = p - i;
     if (f < 0.24 || f > 0.76 || i < 0 || i >= TURNS) return;
@@ -107,6 +109,6 @@ else {
     if (lenis) lenis.scrollTo(y, { duration: 0.75, easing: (t) => 1 - Math.pow(1 - t, 2.4) });
     else scrollTo({ top: y, behavior: 'smooth' });
   });
-  (window.VZLoader?.go ?? Promise.resolve()).then(() => cal.start());
+  (window.VZLoader?.go ?? Promise.resolve()).then(() => cal?.start());
   window.__roadmap = cal;
 }

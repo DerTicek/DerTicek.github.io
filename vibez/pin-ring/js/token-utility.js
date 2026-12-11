@@ -22,6 +22,7 @@
 // Without WebGL2: the four films as round stills (.ut-still). Test hooks: window.__ut.{state(), go(s)}, ?utfps=1.
 import { initPage, reduced, embed } from './token-pages.js';
 import DEPTH from './fx-depth-data.js';
+import { compile } from './settle.js';
 
 initPage();
 const Q = new URLSearchParams(location.search);
@@ -339,20 +340,18 @@ function setIndex(i) {                 // (i: the stop)
 function setupGL() {
   gl = cv.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
   if (!gl || Q.get('utgl') === '0') return false;
-  const prog = (vs, fs) => {
-    const p = gl.createProgram();
-    for (const [type, src] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
-      const sh = gl.createShader(type); gl.shaderSource(sh, src); gl.compileShader(sh);
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
-      gl.attachShader(p, sh);
-    }
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  // (11 Dec, the speed pass) the three programs link off the main thread (KHR_parallel_shader_compile, js/settle.js):
+  // asking for their status at once held the page's first task for the GPU (0.1-0.6 s measured). Nothing is drawn until
+  // they are linked (G.linked), and the coin fades in only once they are, with its metal and its legend (start())
+  const prog = (vs, fs) => compile(gl, vs, fs).then((p) => {
     const u = {};
     for (let i = 0, n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS); i < n; i++) { const a = gl.getActiveUniform(p, i); u[a.name] = gl.getUniformLocation(p, a.name); }
     return { p, u };
-  };
-  G.coin = prog(VS_COIN, FS_COIN); G.field = prog(VS_FIELD, FS_FIELD); G.floor = prog(VS_FLOOR, FS_FLOOR);
+  });
+  G.linked = false;
+  G.linking = Promise.all([prog(VS_COIN, FS_COIN), prog(VS_FIELD, FS_FIELD), prog(VS_FLOOR, FS_FLOOR)]).then(([c, f, l]) => {
+    G.coin = c; G.field = f; G.floor = l; G.linked = true; S.dirty = true;
+  });
   const buf = (data, target = gl.ARRAY_BUFFER) => { const b = gl.createBuffer(); gl.bindBuffer(target, b); gl.bufferData(target, data, gl.STATIC_DRAW); return b; };
   // the coin
   const m = coinMesh();
@@ -720,7 +719,7 @@ function draw() {
   const base = M4.mul(M4.mul(M4.T(pos[0], 0, pos[2]), M4.RY(YAW)), M4.RX(S.lean));
   const fieldM = M4.mul(base, M4.T(0, 1, 0));
   const coinM = M4.mul(fieldM, M4.RZ(roll));
-  if (live) {
+  if (live && G.linked) {   // (11 Dec: not before its programs are linked; the canvas is not shown before then either)
     gl.viewport(0, 0, cv.width, cv.height);
     gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     // the shadow on the paper
@@ -920,10 +919,13 @@ function start() {
     // the posters: each action's first frame (reduced motion: the rest's, the film's whole scene); the metal; the legend
     FILMS.forEach((f, i) => loadImg(`${SITE}${f.id}-${reduced ? 'rest' : 'act'}.jpg`).then((im) => { upload(G.posters[i], im); S.dirty = true; }).catch(() => {}));
     // (the coin fades in once its metal and its legend are both there)
+    // (11 Dec: and its programs linked; if they fail to link, the stills, as without WebGL2)
+    G.linking.catch((err) => { console.warn('[utility] WebGL:', err.message); live = false; stage.classList.remove('is-gl'); });
     Promise.all([
       Promise.all([loadImg(`${IMG}matcap-rosegold.webp`), loadImg(`${IMG}matcap-rosegold-hi.webp`)]).then(([a, b]) => { upload(G.cap, a); upload(G.capHi, b); }),
       drawLegend(),
-    ]).catch(() => {}).then(() => { S.dirty = true; stage.classList.add('is-ready'); });
+      G.linking,
+    ]).catch(() => {}).then(() => { S.dirty = true; if (live) stage.classList.add('is-ready'); });
     PX.start();
     // the arrival: at the top of the page, the coin rolls in from the right through the four uses and stops on Rewards
     if (!reduced && first === 0 && scrollY < innerHeight * 0.5 && !Q.has('utstill')) {

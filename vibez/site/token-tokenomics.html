@@ -7,16 +7,17 @@
 <meta name="description" content="5,000,000,000 VIBEZ tokens: 10% staking pool, 10% liquidity and reserve, 25% rewards and airdrops. The other 55% is still to be published.">
 <meta name="theme-color" content="#C77E69">
 <link rel="icon" href="../assets/brand/pin-teal.svg" type="image/svg+xml">
-<link rel="preload" href="../assets/fonts/RedHatDisplay-VF.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="../assets/fonts/RedHatDisplay-VF.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/RedHatText-VF.woff2" as="font" type="font/woff2" crossorigin>   <!-- (11 Dec: the first screen's copy is set in it: with it there at the first paint, the copy is not set twice) -->
 <link rel="preload" href="img/token-pages/coin-tumble.webp" as="image">
 <link rel="preload" href="img/token-pages/coin-flat.webp" as="image">
 <style data-href="../assets/fonts/fonts.css">
 
-@font-face { font-family: 'Red Hat Display'; src: url('../assets/fonts/RedHatDisplay-VF.ttf') format('truetype'); font-weight: 300 900; font-display: swap; }
-@font-face { font-family: 'Red Hat Text'; src: url('../assets/fonts/RedHatText-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
-@font-face { font-family: 'Red Hat Mono'; src: url('../assets/fonts/RedHatMono-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
-@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Red Hat Display'; src: url('../assets/fonts/RedHatDisplay-VF.woff2') format('woff2'), url('../assets/fonts/RedHatDisplay-VF.ttf') format('truetype'); font-weight: 300 900; font-display: swap; }
+@font-face { font-family: 'Red Hat Text'; src: url('../assets/fonts/RedHatText-VF.woff2') format('woff2'), url('../assets/fonts/RedHatText-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'Red Hat Mono'; src: url('../assets/fonts/RedHatMono-VF.woff2') format('woff2'), url('../assets/fonts/RedHatMono-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Regular.woff2') format('woff2'), url('../assets/fonts/InstrumentSerif-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Italic.woff2') format('woff2'), url('../assets/fonts/InstrumentSerif-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
 
 </style>
 <style data-href="css/paper.css">
@@ -818,6 +819,8 @@ main h1, main h2, main h3, .site-foot h2 { text-wrap: balance; }
 .js .reveal:not(.is-set) .stop::after { opacity: 0; }
 .js .reveal.is-set .stop::after { animation: stopLand .62s cubic-bezier(.3, 0, .2, 1) both; }
 .js [data-reveal="fade"]:not(.is-in) { opacity: 0; }
+
+.js [data-reveal="fade"][data-first]:not(.is-in) { opacity: .01; }
 .js [data-reveal="fade"] { transition: opacity 1s var(--ease-out) var(--rd, 0s); }
 .js [data-reveal="rule"] { transform-origin: 0 50%; }
 .js [data-reveal="rule"]:not(.is-in) { transform: scaleX(0); }
@@ -1593,7 +1596,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
       <ul class="pchips tp-chips tp-fade" aria-label="The problems it answers"><li><a class="pchip" href="rewards.html#loyalty"><span class="pc-n">05</span>Loyalty</a></li><li><a class="pchip" href="rewards.html#cashback"><span class="pc-n">06</span>Cashback</a></li></ul>
       <dl class="tk-supply tp-fade">
         <dt class="label">Total supply</dt>
-        <dd><span class="tk-num mono" aria-label="5,000,000,000">5<span class="cm">,</span>000<span class="cm">,</span>000<span class="cm">,</span>000</span> <span class="tk-unit">VIBEZ</span></dd>
+        <dd><span class="tk-num mono"><span aria-hidden="true">5<span class="cm">,</span>000<span class="cm">,</span>000<span class="cm">,</span>000</span><span class="sr">5,000,000,000</span></span> <span class="tk-unit">VIBEZ</span></dd>
         <dt class="label">One coin</dt>
         <dd class="tk-one mono">1% <span aria-hidden="true">=</span><span class="sr"> equals </span> 50<span class="cm">,</span>000<span class="cm">,</span>000 VIBEZ</dd>
       </dl>

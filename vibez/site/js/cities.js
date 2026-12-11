@@ -32,12 +32,14 @@ const ground = $('.ground');
 const keyOf = (p) => p.dataset.city || 'intro';
 
 const h1stop = $('.ct-intro .stop');
-setTimeout(() => { h1stop?.classList.remove('is-pending'); h1stop?.classList.add('is-landed'); }, reduced ? 0 : 700);
-if (!reduced) [...$('.ct-intro-in').children].forEach((n, i) => n.animate([{ transform: 'translateY(22px)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 1000, delay: 100 + i * 90, easing: EXPO, fill: 'backwards' }));
+// (11 Dec, the speed pass) the intro's copy comes up, and its stop lands, from the page's first paint: css/cities.css
+// (.ct-intro-in, the same keyframes, curve and steps this did here). Done here, it waited for this script, and so for
+// three.js: the copy was painted, then hidden and brought up again 1.5 s later on a slow phone. Reduced motion: at once.
+if (reduced) { h1stop?.classList.remove('is-pending'); h1stop?.classList.add('is-landed'); }
 
-function canGL() {
-  try { const c = document.createElement('canvas'); return !!(c.getContext('webgl2') || c.getContext('webgl')); } catch (_) { return false; }
-}
+// (11 Dec, the speed pass) asked of the browser, not of a throwaway context (a GPU start-up of its own); the stage's own
+// renderer is the real test, and the column is the fallback if it fails (below)
+function canGL() { return !!(window.WebGL2RenderingContext || window.WebGLRenderingContext); }
 
 // ============================================================================================ the copy arrives
 const fmt = (n) => Math.round(n).toLocaleString('en-GB');
@@ -87,7 +89,9 @@ function columnMode() {
 
   const canvas = $('.ct-gl');
   const small = matchMedia('(max-width: 760px), (max-height: 520px)').matches;      // phones: the half-size lightmaps
-  const stage = createCities3D({ canvas, ids: IDS, small, external: true, onReady: () => { lead.classList.add('is-gl'); measure(); } });
+  let stage;
+  try { stage = createCities3D({ canvas, ids: IDS, small, external: true, onReady: () => { lead.classList.add('is-gl'); measure(); } }); }
+  catch (err) { console.warn('[cities] 3D unavailable', err); lead.classList.remove('is-3d'); columnMode(); return; }
 
   let homes = {}, span = 0, X = 0, F = 0, st = null;
   const spanOf = () => Math.max(0, track.scrollWidth - innerWidth);
@@ -135,7 +139,7 @@ function columnMode() {
   const lenis = () => window.__lenis || null;
   const tw = gsap.to(track, { x: () => -spanOf(), ease: 'none' });
   st = ST.create({
-    trigger: lead, pin: pinEl, start: 'top top', end: () => '+=' + Math.round(spanOf()), scrub: lenis() ? true : 0.45,
+    trigger: lead, pin: pinEl, pinSpacer: pinEl.parentElement.classList.contains('ct-pin-spacer') ? pinEl.parentElement : undefined, start: 'top top', end: () => '+=' + Math.round(spanOf()), scrub: lenis() ? true : 0.45,
     animation: tw, invalidateOnRefresh: true, anticipatePin: 1,
     onRefresh: () => { measure(); update(); },
     onToggle: (self) => { if (self.isActive) stage.start(); },

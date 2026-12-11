@@ -340,6 +340,8 @@ body.tk[data-sheet="rose"] .tone-bone { --fg: #34180F; --fg-2: rgba(52, 24, 16, 
   .tk-shelf li { font-size: 16px; padding: 13px 0; }
   .tk-shelf li:not(:nth-child(3n + 1)) { padding-left: 10px; }
   .tk-shelf li.is-token:nth-child(3n + 1)::before { left: -9px; }
+  /* (11 Dec) the narrowest phones (320): Reservations and Connections ran 10 px out of their thirds */
+  @media (max-width: 359px) { .tk-shelf li { font-size: 14px; } .tk-shelf li:not(:nth-child(3n + 1)) { padding-left: 8px; } }
   .tk-early-in { display: block; }
   .tk-perks { grid-template-columns: 1fr; }
   .tk-early-film { margin-top: 36px; }

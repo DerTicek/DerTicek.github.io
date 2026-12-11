@@ -715,6 +715,11 @@ const how = (() => {
   const bed = svg.querySelector('.route-bed'), ink = svg.querySelector('.route-ink'), pin = sec.querySelector('.route-pin');
   const stops = [...sec.querySelectorAll('.stops li')];
   let len = 1, marks = [], top = 0, h = 1, lastOn = -1, pinS = 0;
+  // (11 Dec, the speed pass) the route is sampled once per layout, 1000 steps along it: the pin reads its place from the
+  // table (a straight step between samples ~3 px apart), not from getPointAtLength on every frame of the page (on a
+  // slow phone the native call cost more than the rest of the home page's scroll), and is only redrawn when it moves
+  const LUT_N = 1000;
+  let lut = null, drawn = -1;
   function layout() {
     const r = route.getBoundingClientRect(); top = r.top + scrollY; h = r.height;
     svg.setAttribute('viewBox', `0 0 ${r.width.toFixed(1)} ${r.height.toFixed(1)}`);
@@ -744,9 +749,17 @@ const how = (() => {
     bed.setAttribute('d', d); ink.setAttribute('d', d);
     len = ink.getTotalLength();
     ink.style.strokeDasharray = `${len} ${len}`;
-    // where along the route each stop's anchor is
-    marks = pts.map((q) => { let best = 0, bd = 1e9; for (let s = 0; s <= 200; s++) { const pt = ink.getPointAtLength(len * s / 200); const dd = (pt.x - q[0]) ** 2 + (pt.y - q[1]) ** 2; if (dd < bd) { bd = dd; best = s / 200; } } return best; });
+    lut = new Float32Array((LUT_N + 1) * 2);
+    for (let i = 0; i <= LUT_N; i++) { const pt = ink.getPointAtLength(len * i / LUT_N); lut[i * 2] = pt.x; lut[i * 2 + 1] = pt.y; }
+    drawn = -1;
+    // where along the route each stop's anchor is (the same 200 steps as ever: every fifth sample)
+    marks = pts.map((q) => { let best = 0, bd = 1e9; for (let s = 0; s <= 200; s++) { const k = s * 10; const dd = (lut[k] - q[0]) ** 2 + (lut[k + 1] - q[1]) ** 2; if (dd < bd) { bd = dd; best = s / 200; } } return best; });
   }
+  const at = (u) => {
+    if (!lut) { const pt = ink.getPointAtLength(len * u); return [pt.x, pt.y]; }
+    const f = clamp(u) * LUT_N, i = Math.min(LUT_N - 1, Math.floor(f)), k = f - i, a = i * 2;
+    return [lut[a] + (lut[a + 2] - lut[a]) * k, lut[a + 1] + (lut[a + 3] - lut[a + 1]) * k];
+  };
   return {
     layout,
     draw(y) {
@@ -754,8 +767,10 @@ const how = (() => {
       const s = reduced ? 1 : clamp((y + vh * 0.72 - top) / (h * 0.92));
       pinS = reduced ? 1 : lerp(pinS, s, 0.16);
       if (Math.abs(pinS - s) < 0.0004) pinS = s;
-      const pt = ink.getPointAtLength(len * pinS);
-      setv(pin, '--px', `${pt.x.toFixed(1)}px`); setv(pin, '--py', `${(pt.y + 6).toFixed(1)}px`);
+      if (pinS === drawn) return;
+      drawn = pinS;
+      const [px, py] = at(pinS);
+      setv(pin, '--px', `${px.toFixed(1)}px`); setv(pin, '--py', `${(py + 6).toFixed(1)}px`);
       ink.style.strokeDashoffset = (len * (1 - pinS)).toFixed(1);
       let on = -1; marks.forEach((m, i) => { if (pinS >= m - 0.01) on = i; });
       if (on !== lastOn) {
@@ -818,8 +833,13 @@ const join = (() => {
   const sec = document.querySelector('.hs-join'); if (!sec) return null;
   const card = sec.querySelector('.invite-card'), set = sec.querySelector('.join-set');
   let top = 0, dx = 0, dy = 0, q = 0;
+  // (11 Dec, the speed pass) the set's height, kept from the layout (and whenever it changes) instead of read on every
+  // frame: read after the frame's writes it made the browser lay the whole page out again, on every frame
+  let setH = set.offsetHeight;
+  new ResizeObserver(() => { setH = set.offsetHeight; }).observe(set);
   return {
     layout() {
+      setH = set.offsetHeight;
       card.style.transform = 'none';
       const r = sec.getBoundingClientRect(), c = card.getBoundingClientRect(), s = set.getBoundingClientRect();
       card.style.transform = '';
@@ -829,7 +849,7 @@ const join = (() => {
       dy = flow ? (s.top + s.height * 0.55) - (c.top + c.height * 0.3) : (s.top + s.height * 0.6) - (c.top + c.height * 0.5);
     },
     draw(y) {
-      const target = reduced ? 1 : clamp((y + vh * 0.78 - (top + (flow ? set.offsetHeight * 0.9 : 0))) / (vh * 0.62));
+      const target = reduced ? 1 : clamp((y + vh * 0.78 - (top + (flow ? setH * 0.9 : 0))) / (vh * 0.62));
       q = reduced ? 1 : lerp(q, target, 0.14);
       const e = outCubic(q), sc = lerp(0.42, 1, outCubic(clamp(q * 1.15)));
       setv(card, '--ix', `${((1 - e) * dx).toFixed(1)}px`);

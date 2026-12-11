@@ -358,7 +358,7 @@ function canvasFit(cv, w, h) {
   const go = () => {
     gsap.to(lines, { yPercent: 0, duration: 1.1, ease: 'expo.out', stagger: .12, onComplete: () => h.classList.add('is-set') });
     gsap.from(['.bz-kicker', '.bz-lede', '.bz-act'], { opacity: 0, y: 14, duration: 1, ease: 'power3.out', stagger: .08, delay: .25 });
-    gsap.from('.bz-lead-plate', { y: 30, opacity: 0, duration: 1.1, ease: 'power3.out', delay: .05 });
+    gsap.from('.bz-lead-plate', { y: 30, opacity: 0.01, duration: 1.1, ease: 'power3.out', delay: .05 });   // (11 Dec, the speed pass: from 1 %: its film's poster is counted from the first paint)
     setTimeout(() => stop && stop.classList.replace('is-pending', 'is-landed'), 700);
   };
   (document.fonts ? document.fonts.ready : Promise.resolve()).then(() => requestAnimationFrame(go));

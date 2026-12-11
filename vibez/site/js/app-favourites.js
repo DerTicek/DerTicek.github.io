@@ -118,17 +118,23 @@ function main(sec) {
   }
 
   // ------------------------------------------------------------------------------------------------ renderer, scene
-  let renderer;
-  try {
-    renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
-  } catch (e) { flat(); return; }
-  renderer.setClearColor(0x000000, 0);
-  renderer.outputColorSpace = THREE.SRGBColorSpace;
-  renderer.sortObjects = true;
+  // (11 Dec, the speed pass) the renderer (a WebGL context: a GPU start-up on the page's first task, 50-900 ms measured)
+  // is made when the section comes near (build(), below), not as the page loads; until then nothing here is drawn
+  let renderer = null, maxAniso = 1;
+  const makeRenderer = () => {
+    try {
+      renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
+    } catch (e) { renderer = null; return false; }
+    renderer.setClearColor(0x000000, 0);
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.sortObjects = true;
+    maxAniso = renderer.capabilities.getMaxAnisotropy();
+    return true;
+  };
+  if (!window.WebGL2RenderingContext && !window.WebGLRenderingContext) { flat(); return; }
   const scene = new THREE.Scene();
   const cam = new THREE.PerspectiveCamera(30, 1, 0.1, 80);
   cam.up.set(0, 0, 1);
-  const maxAniso = renderer.capabilities.getMaxAnisotropy();
 
   function flat() {   // no WebGL: the list full, the film's still in its place
     sec.classList.add('is-flat', 'is-done');
@@ -385,6 +391,7 @@ function main(sec) {
   let built = false;
   async function build() {
     if (built) return; built = true;
+    if (!makeRenderer()) { flat(); return; }
     const names = ['pin', 'palm', 'boat', 'tower'];
     const [mapT, decT, ...rest] = await Promise.all([
       tex('map.webp'), tex('decals.webp'),
@@ -414,6 +421,8 @@ function main(sec) {
     fit();
     // upload every texture now, while the section is still on its way, not on the frame it first shows
     for (const t of [mapT, decT, ...faceT, ...Object.values(sprT), ...Object.values(shT)]) renderer.initTexture(t);
+    // (11 Dec, the speed pass) and its programs linked off the main thread (three's compileAsync), before its first frame
+    if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, cam).catch(() => {}), new Promise((r) => setTimeout(r, 2000))]);
     state.ready = true;
     sec.classList.add('is-ready');
     if (reduced) { state.T = state.target = END; state.intro = true; }
@@ -432,8 +441,7 @@ function main(sec) {
   function fit() {
     W = Math.max(1, stage.clientWidth); H = Math.max(1, stage.clientHeight);
     mode = mqSide.matches ? 'side' : 'stack';
-    renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2));
-    renderer.setSize(W, H, false);
+    if (renderer) { renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setSize(W, H, false); }
     cam.aspect = W / H;
     cam.fov = mode === 'side' ? 27 : 39.6;
     // the open map's first eight panels, its pins standing, the miniatures: the camera frames these into its rect

@@ -51,6 +51,7 @@
 import DEPTH from './fx-depth-data.js';
 import { paintBack } from './backs.js';
 import { scrollTop } from './phone-gate.js';
+import { settled } from './settle.js';
 
 const Q = new URLSearchParams(location.search);
 // (9 Dec, Adrian: "I don't like the transitions of how the videos change": the default is now 'ink', the next film
@@ -209,14 +210,16 @@ function start() {
   const CHROMIUM = !!navigator.userAgentData?.brands?.some((b) => /Chromium/.test(b.brand));   // (Chrome, Edge, Android; not iOS)
   // (done on the GPU: a small WebGL2 pass, made the first time it is needed; reading the frame back on the CPU cost a
   // 47 ms frame as the card took over)
-  let GLX = null;
-  function glx() {
-    if (GLX !== null) return GLX;
-    GLX = false;
+  // (11 Dec, the speed pass) made in two halves: glxStart() makes the context and starts the link, which runs off the
+  // main thread where the browser can (KHR_parallel_shader_compile); glxEnd() asks for the result once it is done.
+  // glx() is as before: what a card needs at once is finished there and then (the same wait the old code had).
+  let GLX = null, GLXP = null;
+  function glxStart() {
+    if (GLX !== null || GLXP) return;
     try {
       const c = el('canvas'), gl = c.getContext('webgl2', { alpha: false, antialias: false, depth: false, preserveDrawingBuffer: true, premultipliedAlpha: false });
-      if (!gl) return GLX;
-      const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
+      if (!gl) { GLX = false; return; }
+      const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return o; };
       const pr = gl.createProgram();
       gl.attachShader(pr, sh(gl.VERTEX_SHADER, `#version 300 es
 out vec2 u; void main() { vec2 p = vec2(float((gl_VertexID << 1) & 2), float(gl_VertexID & 2)); u = vec2(p.x, 1.0 - p.y); gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0); }`));
@@ -226,21 +229,47 @@ vec3 srgb(vec3 l) { return mix(l * 12.92, 1.055 * pow(l, vec3(1.0 / 2.4)) - 0.05
 uniform float g;
 void main() { vec3 c = texture(t, u).rgb; o = vec4(g > 1.0 ? srgb(pow(c, vec3(g))) : c, 1.0); }`));
       gl.linkProgram(pr);
-      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return GLX;
+      GLXP = { c, gl, pr, ext: gl.getExtension('KHR_parallel_shader_compile') };
+    } catch (e) { GLX = false; GLXP = null; }
+  }
+  function glxEnd() {
+    const P = GLXP; GLXP = null;
+    if (!P) return;
+    const { c, gl, pr } = P;
+    GLX = false;
+    try {
+      if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) return;
       gl.useProgram(pr); gl.bindVertexArray(gl.createVertexArray());
       const tx = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tx);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       GLX = { c, gl, g: gl.getUniformLocation(pr, 'g') };
     } catch (e) { GLX = false; }
-    return GLX;
   }
-  // (made while the page is idle, and drawn once, so its pipeline is built before a card needs it)
-  (window.requestIdleCallback || ((f) => setTimeout(f, 800)))(() => {
-    const X = glx(); if (!X) return;
+  function glx() {
+    if (GLX !== null) return GLX;
+    glxStart();
+    if (GLXP) glxEnd();
+    return GLX === null ? false : GLX;
+  }
+  // (made while the page is idle, and drawn once, so its pipeline is built before a card needs it; 11 Dec: once the
+  // page has settled, js/settle.js, and its link waited for off the main thread)
+  const idleGL = (f, timeout) => (window.requestIdleCallback || ((g) => setTimeout(g, 300)))(f, { timeout });
+  settled.then(() => idleGL(() => {
+    glxStart();
+    const done = () => {
+      if (GLX !== null) return warm();
+      if (!GLXP) return;
+      if (GLXP.ext && !GLXP.gl.getProgramParameter(GLXP.pr, GLXP.ext.COMPLETION_STATUS_KHR)) return setTimeout(done, 16);
+      idleGL(() => { if (GLXP) glxEnd(); warm(); }, 1000);
+    };
+    done();
+  }, 3000));
+  const warm = () => {
+    const X = GLX; if (!X) return;
     const t = el('canvas'); t.width = t.height = 2; t.getContext('2d').fillRect(0, 0, 2, 2);
     try { X.gl.texImage2D(X.gl.TEXTURE_2D, 0, X.gl.RGBA, X.gl.RGBA, X.gl.UNSIGNED_BYTE, t); X.gl.drawArrays(X.gl.TRIANGLES, 0, 3); const g = el('canvas'); g.width = g.height = 2; g.getContext('2d').drawImage(X.c, 0, 0); } catch (e) { /* */ }
-  }, { timeout: 3000 });
+  };
   // (drawn into the card at once, from where it is: no copy is made, so a take-over allocates nothing. A full-size copy a
   // grab, 8 MB each, was dropped at once and cost a garbage collection mid-flight, 50 ms with the CPU slowed 4x)
   // (round three: in the tone of what the print shows. The film itself is shown lighter than any canvas has it; fx-depth's

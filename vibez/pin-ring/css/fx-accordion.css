@@ -70,6 +70,20 @@
 }
 .fxa-go svg { width: 14px; height: 9px; transition: transform .45s var(--ease-out); }
 .fxa-k.is-open .fxa-a:hover .fxa-go, .fxa-k.is-open .fxa-a:focus-visible .fxa-go { border-color: currentColor; gap: 13px; }
+/* the countdown to the next strip (js/fx-auto.js, 9 Dec): the link's own underline is the bar. Its faint line is the
+   track and fills, left to right, in the link's ink; the strip changes as it reaches the end. A pointer over the
+   strips (or the keyboard) holds them: the fill goes. Side by side the track is the link's border (which still turns
+   whole on hover); stacked (phones) it is drawn here, under the words only, where their underline was.
+   (The same rules for the bar itself are in css/fx-problems.css.) */
+.fx-auto-bar { position: absolute; left: 0; right: 0; height: 1px; pointer-events: none; }
+.fx-auto-bar::before, .fx-auto-bar > i { content: ''; position: absolute; inset: 0; background: currentColor; }
+.fx-auto-bar::before { opacity: .32; transition: opacity .35s var(--ease-out); }
+.fx-auto-bar > i { transform: scaleX(0); transform-origin: 0 50%; transition: opacity .35s var(--ease-out); }
+.fx-auto-bar.is-held > i { opacity: 0; }
+.fx-auto-bar.is-held::before { opacity: 1; }
+.fxa-list.fx-auto .fxa-go { position: relative; }
+.fxa-go > .fx-auto-bar { bottom: -1px; }   /* (on the border) */
+.fxa-go > .fx-auto-bar::before { display: none; }
 .fxa-copy > * { opacity: 0; transform: translate3d(-14px, 0, 0); transition: opacity .2s, transform .2s; }
 .fxa-k.is-open .fxa-copy > * { opacity: 1; transform: none; transition: opacity .55s var(--ease-out) calc(.3s + var(--d, 0s)), transform .8s var(--ease-out) calc(.3s + var(--d, 0s)); }
 .fxa-copy > :nth-child(2) { --d: .04s; }
@@ -160,6 +174,10 @@
   .fxa-k:not(.is-open) .fxa-t { color: var(--teal-ink); }
   .fxa-l { margin-top: 14px; font-size: 15px; }
   .fxa-go { margin-top: 16px; min-height: 44px; white-space: nowrap; box-sizing: border-box; border-bottom: 0; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 6px; text-decoration-color: rgba(11, 63, 68, .3); }
+  /* the countdown's track replaces the words' underline (same place, same ink), so the bar runs exactly under it */
+  .fxa-list.fx-auto .fxa-go { text-decoration-color: transparent; }
+  .fxa-go > .fx-auto-bar { bottom: auto; top: calc(50% + var(--fxa-ul, .72em)); right: 24px; }   /* (the arrow and its gap) */
+  .fxa-go > .fx-auto-bar::before { display: block; }
   .fxa-k.is-open .fxa-copy > :nth-child(3) { --d: 0s; }
   .fxa-k.is-open .fxa-copy > :nth-child(4) { --d: .06s; }
   .fxa-k:not(.is-open) .fxa-a::after {        /* a closed row says it opens: a small "+" at its right */

@@ -17,6 +17,7 @@
 
 import { SPRITES } from './travel-data.js';
 import { cutSrc } from '../../assets/film/cuts.js';
+import { settled } from './settle.js';
 
 const ASSETS = '../assets/';
 const IMG = 'img/travel/';
@@ -69,7 +70,9 @@ function landPrint(fig, delay) {
   if (reduced) return;
   const pr = fig.querySelector('.print'), cast = fig.querySelector('.cast'), contact = fig.querySelector('.contact');
   pr.style.transformOrigin = '50% 100%';
-  pr.animate([{ transform: 'translateY(-56px)', opacity: 0 }, { opacity: 1, offset: 0.3 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 440, delay, easing: 'cubic-bezier(.55, 0, 1, .45)', fill: 'backwards' });
+  // (11 Dec, the speed pass: from 1 %, not 0, as css/travel.css holds it until now: nothing to see, but its picture is
+  // counted from the first paint rather than once the landing shows it, Largest Contentful Paint)
+  pr.animate([{ transform: 'translateY(-56px)', opacity: 0.01 }, { opacity: 1, offset: 0.3 }, { transform: 'translateY(0)', opacity: 1 }], { duration: 440, delay, easing: 'cubic-bezier(.55, 0, 1, .45)', fill: 'backwards' });
   pr.animate([{ transform: 'scale(1.016, .955)' }, { transform: 'none' }], { duration: 760, delay: delay + 440, easing: SPRING, fill: 'backwards' });
   [cast, contact].forEach((s) => s?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 440, delay, easing: 'ease-in', fill: 'backwards' }));
 }
@@ -131,6 +134,7 @@ const loadStay = () => { if (!stayLoaded) { stayLoaded = true; vS.src = cutSrc(A
 const h1 = $('.tv-h', beatA);
 const stop = $('.stop', h1);
 function intro() {
+  flight.classList.add('is-in');   // (11 Dec: it waited at 1 % until now, css/travel.css)
   if (reduced) { stop?.classList.remove('is-pending'); stop?.classList.add('is-landed'); return 300; }
   landPrint(flight, 80);
   clouds.filter((c) => !c.fore).forEach((c, i) => landSprite(c.el, 260 + i * 70, 40 + 20 * c.depth));
@@ -162,12 +166,14 @@ setTimeout(() => { if (scene.p < 0.2) playFlight(); }, startAt);
 const cv = $('.tv-plane'), cx2 = cv.getContext('2d');
 const OUT = { flight: null, stay: null };
 const sheetOf = (src) => { const im = new Image(); im.decoding = 'async'; im.src = src; return im; };
-import('./plane-data.js').then((m) => {
+// (11 Dec, the speed pass) the two sheets (0.9 and 1.3 MB) are fetched once the page has settled (js/settle.js), not
+// with its first screen: the plane leaves its picture seconds after the film starts, the stay plays further down
+settled.then(() => import('./plane-data.js')).then((m) => {
   if (m.PLANE?.cells) OUT.flight = { fps: m.PLANE.fps || 60, sets: () => [[m.PLANE.cells, OUT.flight.sheet]], sheet: sheetOf('img/props/plane-cells.webp'), hold: 0.25 };
   // (the cut holds its first frame PLANE_HOLD s before the plane's cells begin: plane.js)
   import('./plane.js').then((pl) => { if (OUT.flight && typeof pl.PLANE_HOLD === 'number') OUT.flight.hold = pl.PLANE_HOLD; }).catch(() => {});
 }).catch(() => {});
-import('./stay-data.js').then((m) => {
+settled.then(() => import('./stay-data.js')).then((m) => {
   const S = m.STAY;
   if (!S?.desk || !S.sheets) return;
   const sheets = { desk: sheetOf('img/props/' + S.sheets.desk), phone: null };

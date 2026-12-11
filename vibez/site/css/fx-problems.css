@@ -114,6 +114,18 @@
   transition: gap .35s var(--ease-out);
 }
 .fxp-go span { transition: transform .4s var(--ease-out); }
+/* the countdown to the next strip (js/fx-auto.js, 9 Dec): "See how"'s own underline is the bar. While the strips move on
+   by themselves it is a faint track that fills, left to right, in the link's ink; the strip changes as it reaches the
+   end. A pointer over the strips (or the keyboard) holds them: the fill goes and the line is whole again, as it was.
+   (The same rules for the bar itself are in css/fx-accordion.css.) */
+.fx-auto-bar { position: absolute; left: 0; right: 0; height: 1px; pointer-events: none; }
+.fx-auto-bar::before, .fx-auto-bar > i { content: ''; position: absolute; inset: 0; background: currentColor; }
+.fx-auto-bar::before { opacity: .32; transition: opacity .35s var(--ease-out); }
+.fx-auto-bar > i { transform: scaleX(0); transform-origin: 0 50%; transition: opacity .35s var(--ease-out); }
+.fx-auto-bar.is-held > i { opacity: 0; }
+.fx-auto-bar.is-held::before { opacity: 1; }
+.fxp.fx-auto .fxp-go { position: relative; background-image: none; }
+.fxp-go > .fx-auto-bar { top: calc(50% + .85em - .5px); }   /* (where the link's own line was drawn) */
 .fxp-i.is-open .fxp-s:hover .fxp-go { gap: 12px; }
 .fxp-i.is-open .fxp-s:hover .fxp-go span { transform: translateX(2px); }
 .fxp-label, .fxp-h, .fxp-line, .fxp-go { opacity: 0; transform: translateY(14px); transition: opacity .18s var(--ease-out), transform .18s var(--ease-out); }

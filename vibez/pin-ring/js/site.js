@@ -312,6 +312,16 @@ if (mast) {
   const queue = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
   addEventListener('scroll', queue, { passive: true });
   addEventListener('resize', queue, { passive: true });
+  // (11 Dec) the paper changes colour on its own clock too (a page's chapters, a film's light): read it again then, not
+  // only on scroll. With reduced motion a jump to the top is one scroll event, read before the paper's tick turned it
+  // back, and the token pages kept the bone page's teal ink on their rose paper
+  const repaint = new MutationObserver(queue);
+  if (ground) {
+    repaint.observe(ground, { attributes: true, attributeFilter: ['style', 'class'] });
+    // (and once its colour has eased there: read mid-fade, it still says the colour it left)
+    ground.addEventListener('transitionend', (e) => { if (e.target === ground && !e.pseudoElement) queue(); });
+  }
+  repaint.observe(document.body, { attributes: true, attributeFilter: ['class', 'style', 'data-tone', 'data-ground', 'data-mast-tone'] });
   mast.addEventListener('focusin', () => { if (pinned && !shown) show(true); });
   onMenuClosed = () => { lastY = scrollY; paint(); };
   requestAnimationFrame(update);

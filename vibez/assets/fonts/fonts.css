@@ -1,6 +1,6 @@
-/* Local fonts for every prototype. Link with <link rel="stylesheet" href="../../assets/fonts/fonts.css"> (adjust depth). */
-@font-face { font-family: 'Red Hat Display'; src: url('RedHatDisplay-VF.ttf') format('truetype'); font-weight: 300 900; font-display: swap; }
-@font-face { font-family: 'Red Hat Text'; src: url('RedHatText-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
-@font-face { font-family: 'Red Hat Mono'; src: url('RedHatMono-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
-@font-face { font-family: 'Instrument Serif'; src: url('InstrumentSerif-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Instrument Serif'; src: url('InstrumentSerif-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
+/* Local fonts for every prototype (11 Dec: WOFF2 first, the same fonts losslessly repacked, 20 % smaller than the gzipped TTF; the TTF stays as the fallback). Link with <link rel="stylesheet" href="../../assets/fonts/fonts.css"> (adjust depth). */
+@font-face { font-family: 'Red Hat Display'; src: url('RedHatDisplay-VF.woff2') format('woff2'), url('RedHatDisplay-VF.ttf') format('truetype'); font-weight: 300 900; font-display: swap; }
+@font-face { font-family: 'Red Hat Text'; src: url('RedHatText-VF.woff2') format('woff2'), url('RedHatText-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'Red Hat Mono'; src: url('RedHatMono-VF.woff2') format('woff2'), url('RedHatMono-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url('InstrumentSerif-Regular.woff2') format('woff2'), url('InstrumentSerif-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url('InstrumentSerif-Italic.woff2') format('woff2'), url('InstrumentSerif-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }

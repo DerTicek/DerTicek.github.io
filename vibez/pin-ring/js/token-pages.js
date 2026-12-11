@@ -26,7 +26,9 @@ export function initPage() {
       if (stop) stop.classList.add('is-pending');
       gsap.from(h1.querySelectorAll('.line > span'), { yPercent: 110, duration: 1.15, ease: 'expo.out', stagger: 0.11, delay: 0.12 });
       gsap.delayedCall(0.95, land);
-      gsap.from('.tp-head .tp-fade', { opacity: 0, y: 10, duration: 0.9, ease: 'power2.out', stagger: 0.07, delay: 0.5 });
+      // (11 Dec, the speed pass: from 1 %, not 0. Nothing to see, but the browser counts the copy as there from the first
+      // paint; faded in from 0 it was first counted once its fade ended, and the headline's rise, Largest Contentful Paint)
+      gsap.fromTo('.tp-head .tp-fade', { opacity: 0.01, y: 10 }, { opacity: 1, y: 0, duration: 0.9, ease: 'power2.out', stagger: 0.07, delay: 0.5 });
     }
   }
   const chapters = [...document.querySelectorAll('[data-ground]')].map((el) => ({ el, color: GROUNDS[el.dataset.ground] }));

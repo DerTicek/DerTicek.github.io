@@ -9,14 +9,15 @@
 <meta name="description" content="One app for going out and travel: find what's on, book it, meet your friends and earn as you go. London, Dubai, Istanbul.">
 <meta name="theme-color" content="#ECE6D9">
 <link rel="icon" href="../assets/brand/pin-teal.svg" type="image/svg+xml">
-<link rel="preload" href="../assets/fonts/RedHatDisplay-VF.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="../assets/fonts/RedHatDisplay-VF.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/RedHatText-VF.woff2" as="font" type="font/woff2" crossorigin>   <!-- (11 Dec: the first screen's copy is set in it: with it there at the first paint, the copy is not set twice) -->
 <style data-href="../assets/fonts/fonts.css">
 
-@font-face { font-family: 'Red Hat Display'; src: url('../assets/fonts/RedHatDisplay-VF.ttf') format('truetype'); font-weight: 300 900; font-display: swap; }
-@font-face { font-family: 'Red Hat Text'; src: url('../assets/fonts/RedHatText-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
-@font-face { font-family: 'Red Hat Mono'; src: url('../assets/fonts/RedHatMono-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
-@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Red Hat Display'; src: url('../assets/fonts/RedHatDisplay-VF.woff2') format('woff2'), url('../assets/fonts/RedHatDisplay-VF.ttf') format('truetype'); font-weight: 300 900; font-display: swap; }
+@font-face { font-family: 'Red Hat Text'; src: url('../assets/fonts/RedHatText-VF.woff2') format('woff2'), url('../assets/fonts/RedHatText-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'Red Hat Mono'; src: url('../assets/fonts/RedHatMono-VF.woff2') format('woff2'), url('../assets/fonts/RedHatMono-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Regular.woff2') format('woff2'), url('../assets/fonts/InstrumentSerif-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Italic.woff2') format('woff2'), url('../assets/fonts/InstrumentSerif-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
 
 </style>
 <style data-href="css/paper.css">
@@ -818,6 +819,8 @@ main h1, main h2, main h3, .site-foot h2 { text-wrap: balance; }
 .js .reveal:not(.is-set) .stop::after { opacity: 0; }
 .js .reveal.is-set .stop::after { animation: stopLand .62s cubic-bezier(.3, 0, .2, 1) both; }
 .js [data-reveal="fade"]:not(.is-in) { opacity: 0; }
+
+.js [data-reveal="fade"][data-first]:not(.is-in) { opacity: .01; }
 .js [data-reveal="fade"] { transition: opacity 1s var(--ease-out) var(--rd, 0s); }
 .js [data-reveal="rule"] { transform-origin: 0 50%; }
 .js [data-reveal="rule"]:not(.is-in) { transform: scaleX(0); }
@@ -2414,6 +2417,15 @@ html:not(.js) .beat .bubble, html:not(.js) .beat .beat-facts li { opacity: 1; tr
   transition: gap .35s var(--ease-out);
 }
 .fxp-go span { transition: transform .4s var(--ease-out); }
+
+.fx-auto-bar { position: absolute; left: 0; right: 0; height: 1px; pointer-events: none; }
+.fx-auto-bar::before, .fx-auto-bar > i { content: ''; position: absolute; inset: 0; background: currentColor; }
+.fx-auto-bar::before { opacity: .32; transition: opacity .35s var(--ease-out); }
+.fx-auto-bar > i { transform: scaleX(0); transform-origin: 0 50%; transition: opacity .35s var(--ease-out); }
+.fx-auto-bar.is-held > i { opacity: 0; }
+.fx-auto-bar.is-held::before { opacity: 1; }
+.fxp.fx-auto .fxp-go { position: relative; background-image: none; }
+.fxp-go > .fx-auto-bar { top: calc(50% + .85em - .5px); }   
 .fxp-i.is-open .fxp-s:hover .fxp-go { gap: 12px; }
 .fxp-i.is-open .fxp-s:hover .fxp-go span { transform: translateX(2px); }
 .fxp-label, .fxp-h, .fxp-line, .fxp-go { opacity: 0; transform: translateY(14px); transition: opacity .18s var(--ease-out), transform .18s var(--ease-out); }
@@ -3313,7 +3325,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
 <script type="module" src="js/fx-compare.js"></script>   <!-- 01 Time / Speed: the before/after divider -->
 <script type="module" src="js/fx-problems.js"></script>   <!-- fx-problems: the six problems as an accordion of film strips -->
 <script type="module" src="js/fx-cashback.js"></script>   <!-- 06 Cashback: the film's things out of focus behind its print; ?fxcb=a|b|c|off -->
-<script type="module" src="js/fx-beats.js"></script>   <!-- the six problems: ONE card travels from beat to beat, rebuilt as it goes; ?fxbeat=a|b|off -->
+<script type="module" src="js/fx-beats.js"></script>   <!-- the six problems: ONE card travels from beat to beat, the next film soaks in as it goes; ?fxbeat=ink|fade|a|b|off -->
 <script>/* the hero alone: no link goes anywhere (tools/hero_alone/make.py) */
 (function () {
   var VAULT = "/vibez-hero-old-intro/vault/", PAGE = 'home', self = location.pathname + location.search;

@@ -518,11 +518,14 @@ export function createTokenHero(hero) {
   // ---- load, then the coin drops in ----
   Promise.all([tex('matcap-rosegold.webp'), tex('matcap-rosegold-hi.webp'), tex('matcap-brass.webp'),
     tex('earn-first.webp', false), tex('earn-last.webp', false), tex('spend-first.webp', false), tex('spend-last.webp', false)])
-    .then(([mr, mh, mb, e0, e1, s0, s1]) => {
+    .then(async ([mr, mh, mb, e0, e1, s0, s1]) => {
       matcap.rose.matcap = mr; matcap.roseHi.matcap = mh; matcap.brass.matcap = mb;
       Object.values(matcap).forEach((m) => { m.needsUpdate = true; });
       matcap.brassHi.matcap = mb;
       films[0].first = e0; films[0].last = e1; films[1].first = s0; films[1].last = s1;
+      // (11 Dec, the speed pass) the programs link off the main thread first (three's compileAsync), so the coin's first
+      // frame no longer waits on them in one long task (0.7 s measured on the page's load); nothing is drawn before it
+      if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, camera).catch(() => {}), new Promise((r) => setTimeout(r, 2000))]);
       ready = true;
       hero.classList.add('is-ready');
       layout();

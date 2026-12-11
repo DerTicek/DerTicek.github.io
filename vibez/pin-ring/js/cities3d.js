@@ -15,6 +15,7 @@
 import * as THREE from '../../assets/vendor/three.module.min.js';
 import { C3D } from './cities3d-data.js';
 import { createGlobe } from './cities3d-globe.js';
+import { settled } from './settle.js';
 
 const IMG = 'img/cities3d/';
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
@@ -742,8 +743,11 @@ export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', '
   }
 
   // load the first city, then the rest
+  // (11 Dec, the speed pass) once the page has settled (js/settle.js): London's model and maps are 1.6 MB, and fetched
+  // with the page they held up its first screen (the intro, which is all there is to see until the strip moves)
   (async () => {
     try {
+      await settled;
       await warm(await loadCity(ids[0]));
       ready = true;
       if (layoutInfo) layout(layoutInfo);

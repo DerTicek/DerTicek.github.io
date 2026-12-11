@@ -34,6 +34,8 @@
 // back to the observers. While a phone is driven its CSS shell (under the 3D body) turns with it too, so whatever is
 // still showing of it is never left at an old pose. A phone nobody keeps or drives is drawn exactly as before.
 
+import { settled } from './settle.js';
+
 const ASPECT = 0.715 / 1.486;                                   // G.W / G.H in phone3d-gl.js
 const REST = { rx: 0.035, ry: 0.1 };                            // a hair from above, the lit left band just showing
 const PLACES = [                                                // where the phones are, and how each moves
@@ -216,10 +218,18 @@ function wake() { if (!raf) raf = requestAnimationFrame(tick); }
 // the studio: made once, when the first phone comes near (three.js is fetched then, not with the page)
 function needStudio() {
   if (studio || studioP || q.has('nophone3d')) return;
-  studioP = import('./phone3d-gl.js').then(({ createStudio }) => {
+  // (11 Dec, the speed pass) not before the page has settled (js/settle.js): the studio's WebGL context is a GPU start-up
+  // (50-900 ms of main thread measured on the page's first task). The CSS phones, in the same pose, stand until then.
+  studioP = settled.then(() => import('./phone3d-gl.js')).then(async ({ createStudio }) => {
+    let s;
     try {
-      studio = createStudio({ onLost: lost });
+      s = createStudio({ onLost: lost });
     } catch (e) { console.warn('[phone3d] no WebGL: the CSS phones stay', e); return; }
+    // (11 Dec, the speed pass) taken into use once its programs are linked (off the main thread where the browser can);
+    // the CSS phones, in the same pose, stand until then
+    await s.ready;
+    if (s.lost) return;
+    studio = s;
     for (const p of phones) if (p.near) { pose(p, true); apply(p); draw(p); }
   }).catch((e) => console.warn('[phone3d]', e));
 }

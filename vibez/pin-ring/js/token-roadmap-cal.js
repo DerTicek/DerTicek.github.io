@@ -12,6 +12,8 @@
 //
 // createCalendar(opts) returns null when WebGL2 is missing (the page then lays the sheets out, all ringed).
 
+import { compile as linkAsync } from './settle.js';
+
 const DEG = Math.PI / 180;
 const W = 20, L = 22, A = 0.45;                 // sheet: width, hole line -> bottom edge, top edge above the hole line
 const RW = 0.55;                                // the coil's radius (the hole line sits on it)
@@ -562,7 +564,7 @@ function ringStrip(b, seed) {
 }
 
 // ------------------------------------------------------------------------------------------------- the calendar
-export function createCalendar({ host, box, sheets, logoPaths, onActive, onPick, onReady, camera = {} }) {
+export function createCalendar({ host, box, sheets, logoPaths, onActive, onPick, onReady, onFail, camera = {} }) {
   const cv = document.createElement('canvas');
   cv.className = 'rm-gl'; cv.setAttribute('aria-hidden', 'true');
   const ctxOpts = { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, stencil: false, powerPreference: 'high-performance' };
@@ -573,23 +575,21 @@ export function createCalendar({ host, box, sheets, logoPaths, onActive, onPick,
 
   const N = sheets.length;
   const aniso = gl.getExtension('EXT_texture_filter_anisotropic');
-  const compile = (vs, fs) => {
-    const p = gl.createProgram();
-    for (const [t, s] of [[gl.VERTEX_SHADER, vs], [gl.FRAGMENT_SHADER, fs]]) {
-      const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh);
-      if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(sh));
-      gl.attachShader(p, sh);
-    }
-    gl.linkProgram(p);
-    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(p));
+  // (11 Dec, the speed pass) the three programs link off the main thread where the browser can (KHR_parallel_shader_
+  // compile, js/settle.js): 60-440 ms of a slow phone's first second was spent waiting on them here. The calendar is
+  // first drawn once they are in and its sheets are printed (after the fonts), as it always waited for the print.
+  let pS, pO, pG, linked = false, readied = false;
+  const named = (p) => {
     const u = {};
     const n = gl.getProgramParameter(p, gl.ACTIVE_UNIFORMS);
     for (let i = 0; i < n; i++) { const info = gl.getActiveUniform(p, i); const nm = info.name.replace(/\[0\]$/, ''); u[nm] = gl.getUniformLocation(p, info.name); }
     return { p, u };
   };
-  let pS, pO, pG;
-  try { pS = compile(SHEET_VS, SHEET_FS); pO = compile(SOLID_VS, SOLID_FS); pG = compile(GROUND_VS, GROUND_FS); }
-  catch (e) { console.warn('[roadmap] calendar shaders:', e.message); cv.remove(); return null; }
+  const readyNow = () => { if (linked && printed && !readied) { readied = true; onReady && onReady(); } };
+  Promise.all([linkAsync(gl, SHEET_VS, SHEET_FS), linkAsync(gl, SOLID_VS, SOLID_FS), linkAsync(gl, GROUND_VS, GROUND_FS)]).then(([a, b, c]) => {
+    pS = named(a); pO = named(b); pG = named(c); linked = true;
+    readyNow(); kick();
+  }, (e) => { console.warn('[roadmap] calendar shaders:', e.message); visible = false; cv.remove(); onFail && onFail(); });
 
   const vao = (attrs, idx) => {
     const v = gl.createVertexArray(); gl.bindVertexArray(v);
@@ -649,7 +649,7 @@ export function createCalendar({ host, box, sheets, logoPaths, onActive, onPick,
   profile(pad.prof, FRONT, FRONT, 0.6 * DEG);
 
   // ---------------------------------------------------------------------------------- printing (after the fonts)
-  let texW = 0, printed = false, printedBig = null, wasPrinted = false;
+  let texW = 0, printed = false, printedBig = null;
   const logo = logoPaths ? logoPaths.map(([d, r]) => [new Path2D(d), r || 'nonzero']) : null;
   function print(w) {
     texW = w; printedBig = isPhone();
@@ -664,10 +664,9 @@ export function createCalendar({ host, box, sheets, logoPaths, onActive, onPick,
       inkVAO[i] = vao([[r.P, 3], [r.K, 4]]); inkN[i] = r.n;
       s.ring = b; s.ringFit = r.fit;
     });
-    const first = !printed && !wasPrinted;
-    printed = true; wasPrinted = true;
+    printed = true;
     c.width = c.height = 1;
-    if (first && onReady) onReady();
+    readyNow();
   }
 
   // -------------------------------------------------------------------------------------------------- camera
@@ -770,7 +769,7 @@ export function createCalendar({ host, box, sheets, logoPaths, onActive, onPick,
   const occP = new Float32Array(17 * 4);
   function frame(now) {
     raf = 0;
-    if (!visible || !printed) return;
+    if (!visible || !printed || !linked) return;
     const t = now / 1000, dt = Math.min(1 / 30, lastT ? t - lastT : 1 / 60);
     lastT = t;
     let busy = false;

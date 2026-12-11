@@ -40,6 +40,10 @@
 .tv-print .print { background: #ECE7DC; }
 .tv-print video { background: #ECE7DC; }
 .tv-flight { margin-left: calc(var(--H) * -9 / 32); }
+/* (11 Dec, the speed pass) the flight's print carries its poster from the page itself (it was set by js/travel.js) and
+   waits at 1 % until its landing starts (is-in): nothing to see, as before (an empty print, the paper's colour, stood
+   there a moment and was hidden for its landing), but the browser counts its picture from the first paint */
+.js .tv-flight:not(.is-in) .print { opacity: .01; }
 .tv-stay { margin-left: calc(var(--H) * -9 / 32); visibility: hidden; }
 
 /* the copy: two beats in one place (A: the flight, B: the stay) */

@@ -12,7 +12,8 @@
 // under each pixel comes from the ring's camera (its inverse view-projection), so the bloom lies on the paper the prints
 // stand on. Rendered at about one device pixel per two (it is all soft) and only when something changed.
 
-import { EDGES } from './edge-tint.js';   // Safari's bars read this paper at the page's edges (its buffer is kept for them)
+import { EDGES } from './edge-tint.js';
+import { compile } from './settle.js';   // (11 Dec, the speed pass) the shader links off the main thread   // Safari's bars read this paper at the page's edges (its buffer is kept for them)
 
 const VS = `attribute vec2 aP; void main() { gl_Position = vec4(aP, 0.0, 1.0); }`;
 const FS = `
@@ -100,17 +101,21 @@ export function createRoomLight(ground) {
   const gl = canvas.getContext('webgl', { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, powerPreference: 'low-power', preserveDrawingBuffer: EDGES });
   if (!gl) return null;
   if (EDGES) canvas.dataset.edge = 'gl';
-  const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
-  const prog = gl.createProgram();
-  gl.attachShader(prog, sh(gl.VERTEX_SHADER, VS)); gl.attachShader(prog, sh(gl.FRAGMENT_SHADER, FS));
-  gl.bindAttribLocation(prog, 0, 'aP'); gl.linkProgram(prog);
-  if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
-  gl.useProgram(prog);
-  const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
-  gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
-  gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+  // (11 Dec, the speed pass) The program links off the main thread (KHR_parallel_shader_compile, js/settle.js); asking
+  // for its status at once had the page's first task wait for the GPU. Until it is linked nothing is drawn, and the
+  // canvas is hidden until its first draw anyway (below): the ground's own paper shows, as it does before the first
+  // frame. The first draw is in the ring's intro, seconds after this.
+  let ready = false;
   const U = {};
-  ['uRes', 'uScale', 'uHero', 'uInvVP', 'uBase', 'uB1', 'uF1', 'uS1', 'uB2', 'uF2', 'uS2', 'uFoot', 'uAxes', 'uPoolK', 'uC'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+  compile(gl, VS, FS, { aP: 0 }).then((prog) => {
+    gl.useProgram(prog);
+    const buf = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, buf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
+    gl.enableVertexAttribArray(0); gl.vertexAttribPointer(0, 2, gl.FLOAT, false, 0, 0);
+    ['uRes', 'uScale', 'uHero', 'uInvVP', 'uBase', 'uB1', 'uF1', 'uS1', 'uB2', 'uF2', 'uS2', 'uFoot', 'uAxes', 'uPoolK', 'uC'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+    ready = true;
+    if (prev) draw(prev);
+  }, (e) => { console.warn('room light', e); canvas.remove(); ground.classList.remove('has-gl'); });
   // (9 Dec) An opaque WebGL canvas is black until it is first drawn, and the first draw waits for the ring's first frame
   // (three.js, its shaders). The loading screen hid that; arriving from another page of the site there is none, and the
   // whole page was black for a few frames (Adrian: "when going to the home page from any other subpage (clicking the
@@ -136,6 +141,7 @@ export function createRoomLight(ground) {
   resize();
 
   function draw(s) {
+    if (!ready) return;   // (still linking: drawn as soon as it is, js/settle.js)
     gl.viewport(0, 0, w, h);
     gl.uniform2f(U.uRes, w, h); gl.uniform1f(U.uScale, scale);
     gl.uniform4fv(U.uHero, s.hero); gl.uniformMatrix4fv(U.uInvVP, false, s.invVP);

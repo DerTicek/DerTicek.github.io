@@ -172,9 +172,14 @@ export function createStudio({ onLost } = {}) {
     return true;
   }
   // first frame: compile the programs now, not on the first scroll that needs them
-  renderer.compile(scene, cam);
+  // (11 Dec, the speed pass) and link them off the main thread where the browser can (three's compileAsync,
+  // KHR_parallel_shader_compile): ready resolves once they are done (at the latest 2.5 s on); js/phone3d.js shows the
+  // CSS phones (the same pose) until then, instead of a first draw that waited on the link in one long task
+  const ready = renderer.compileAsync
+    ? Promise.race([renderer.compileAsync(scene, cam).catch(() => {}), new Promise((r) => setTimeout(r, 2500))])
+    : Promise.resolve(renderer.compile(scene, cam));
   return {
-    draw, fit, canvas,
+    draw, fit, canvas, ready,
     get lost() { return st.lost; },
     dispose() { renderer.dispose(); scene.environment?.dispose(); },
   };

@@ -1317,16 +1317,26 @@ export function initRing(opts) {
     stageFrame(dt);
     render();
   }
-  function render() { renderer.render(scene, cropH ? cropCam : camera); }
+  function render() { if (glReady) renderer.render(scene, cropH ? cropCam : camera); }   // (until the shaders are linked, the loop's start draws the first frame)
 
   let held = false;   // the player is open over the page: the show stands still behind it
+  // (11 Dec, the speed pass) The ring's shaders link off the main thread while the loading screen is up (three's
+  // compileAsync, KHR_parallel_shader_compile); the loop starts once they are done (at the latest 2.5 s on), so its first
+  // frame no longer waits on them (a 100-2000 ms task measured on the page's first frame). The loader waits for it too
+  // (ready, below), so nothing on screen is later.
+  let glReady = false, wantRun = false;
+  const compiled = (reduced || !renderer.compileAsync) ? Promise.resolve()
+    : Promise.race([renderer.compileAsync(scene, camera).catch(() => {}), new Promise((r) => setTimeout(r, 2500))]);
+  compiled.then(() => { glReady = true; if (wantRun) { wantRun = false; start(); } });
   function start() {
+    if (!glReady) { wantRun = true; return; }
     if (running || held) return; running = true; last = performance.now();
     atlasVideo?.play().catch(() => {});
     if (shot) shot.pl.v.play().catch(() => {});
     renderer.setAnimationLoop(tick);
   }
   function stop() {
+    wantRun = false;
     if (!running) return; running = false; renderer.setAnimationLoop(null);
     atlasVideo?.pause(); players.forEach((p) => p.v.pause());
   }
@@ -1373,7 +1383,7 @@ export function initRing(opts) {
     stageCue(id, age, end, k) { lights.freeze = id == null ? null : [CUE[id] ?? id, age, k]; lights.props?.freeze(id, age, end); },   // tests: hold a cue at an age (its film closed at end; the light at k of the way up)
     // where the loader's dot lands: the top of the deck, where the pin drops (viewport px)
     focus() { const [x, y] = toScreen(new THREE.Vector3(0, N * DEPTH * 1.1, 0)); const r = canvas.getBoundingClientRect(); return { x: r.left + x, y: r.top + y }; },
-    ready: Promise.all([atlasVideo, reduced ? null : players[0].v].filter(Boolean).map((v) => new Promise((r) => { if (v.readyState >= 3) r(); v.addEventListener('canplay', r, { once: true }); setTimeout(r, 4000); }))),   // the atlas and the first film (for the loader)
+    ready: Promise.all([compiled, ...[atlasVideo, reduced ? null : players[0].v].filter(Boolean).map((v) => new Promise((r) => { if (v.readyState >= 3) r(); v.addEventListener('canplay', r, { once: true }); setTimeout(r, 4000); }))]),   // the shaders, the atlas and the first film (for the loader)
     get state() { return { clock, openS: +openS.toFixed(3), openZ: +openZ.toFixed(3), pinK: +pinK.toFixed(3), pinSize: +pinState.k.toFixed(3), pinYaw: +pinState.yaw.x.toFixed(3), pinScale: [+pinBody.scale.x.toFixed(3), +pinBody.scale.y.toFixed(3)], tilt: [+pinState.tx.x.toFixed(3), +pinState.tz.x.toFixed(3)], ring: ring.x, open: openIdx, pin: pinState.on, folded, introDone, dpr: RING_DPR, cutTier: cutTier || 1080, cropH }; },
   };
   index.querySelector('.prev')?.addEventListener('click', () => step(-1));

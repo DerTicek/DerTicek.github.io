@@ -7,14 +7,15 @@
 <meta name="description" content="The VIBEZ Token’s papers in one place: the whitepaper, tokenomics, litepaper, smart-contract audit, token terms and risk disclosure, roadmap and press kit. Read them here as live documents: real text, and figures that build as you read and answer when you point at them.">
 <meta name="theme-color" content="#C77E69">
 <link rel="icon" href="../assets/brand/pin-teal.svg" type="image/svg+xml">
-<link rel="preload" href="../assets/fonts/RedHatDisplay-VF.ttf" as="font" type="font/ttf" crossorigin>
+<link rel="preload" href="../assets/fonts/RedHatDisplay-VF.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="preload" href="../assets/fonts/RedHatText-VF.woff2" as="font" type="font/woff2" crossorigin>   <!-- (11 Dec: the first screen's copy is set in it: with it there at the first paint, the copy is not set twice) -->
 <style data-href="../assets/fonts/fonts.css">
 
-@font-face { font-family: 'Red Hat Display'; src: url('../assets/fonts/RedHatDisplay-VF.ttf') format('truetype'); font-weight: 300 900; font-display: swap; }
-@font-face { font-family: 'Red Hat Text'; src: url('../assets/fonts/RedHatText-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
-@font-face { font-family: 'Red Hat Mono'; src: url('../assets/fonts/RedHatMono-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
-@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
-@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
+@font-face { font-family: 'Red Hat Display'; src: url('../assets/fonts/RedHatDisplay-VF.woff2') format('woff2'), url('../assets/fonts/RedHatDisplay-VF.ttf') format('truetype'); font-weight: 300 900; font-display: swap; }
+@font-face { font-family: 'Red Hat Text'; src: url('../assets/fonts/RedHatText-VF.woff2') format('woff2'), url('../assets/fonts/RedHatText-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'Red Hat Mono'; src: url('../assets/fonts/RedHatMono-VF.woff2') format('woff2'), url('../assets/fonts/RedHatMono-VF.ttf') format('truetype'); font-weight: 300 700; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Regular.woff2') format('woff2'), url('../assets/fonts/InstrumentSerif-Regular.ttf') format('truetype'); font-weight: 400; font-style: normal; font-display: swap; }
+@font-face { font-family: 'Instrument Serif'; src: url('../assets/fonts/InstrumentSerif-Italic.woff2') format('woff2'), url('../assets/fonts/InstrumentSerif-Italic.ttf') format('truetype'); font-weight: 400; font-style: italic; font-display: swap; }
 
 </style>
 <style data-href="css/paper.css">
@@ -816,6 +817,8 @@ main h1, main h2, main h3, .site-foot h2 { text-wrap: balance; }
 .js .reveal:not(.is-set) .stop::after { opacity: 0; }
 .js .reveal.is-set .stop::after { animation: stopLand .62s cubic-bezier(.3, 0, .2, 1) both; }
 .js [data-reveal="fade"]:not(.is-in) { opacity: 0; }
+
+.js [data-reveal="fade"][data-first]:not(.is-in) { opacity: .01; }
 .js [data-reveal="fade"] { transition: opacity 1s var(--ease-out) var(--rd, 0s); }
 .js [data-reveal="rule"] { transform-origin: 0 50%; }
 .js [data-reveal="rule"]:not(.is-in) { transform: scaleX(0); }
@@ -2020,9 +2023,9 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
   <!-- the lead: the papers lie on the rose paper -->
   <section class="vt-lead wrap" aria-labelledby="vt-title">
     <div class="vt-copy">
-      <p class="vt-kicker" data-reveal="fade"><span class="label">VIBEZ Token</span><span class="bar" aria-hidden="true"></span><span class="label n">The Vault</span></p>
+      <p class="vt-kicker" data-reveal="fade" data-first><span class="label">VIBEZ Token</span><span class="bar" aria-hidden="true"></span><span class="label n">The Vault</span></p>
       <h1 class="t-1 vt-h1 reveal" id="vt-title">The Vault<span class="stop">.</span> <span class="lo">Every paper.</span></h1>
-      <p class="t-lede vt-lede" data-reveal="fade">The whitepaper, the tokenomics, the audit and the terms: the papers behind the VIBEZ Token, written for the screen. Their figures build as you read, and answer when you point at them.</p>
+      <p class="t-lede vt-lede" data-reveal="fade" data-first>The whitepaper, the tokenomics, the audit and the terms: the papers behind the VIBEZ Token, written for the screen. Their figures build as you read, and answer when you point at them.</p>
       <div class="vt-act" data-reveal="fade" style="--rd:.12s">
         <a class="btn" href="#whitepaper" data-open="whitepaper"><span class="roll" data-t="Read the whitepaper"><span>Read the whitepaper</span></span><svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
         <a class="btn ghost" href="#papers"><span class="roll" data-t="All the papers"><span>All the papers</span></span></a>
@@ -2289,7 +2292,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
     <div class="vr-toc-in"><i class="vr-toc-mark" aria-hidden="true"></i><ol></ol></div>
   </nav>
   <i class="vr-toc-veil" aria-hidden="true"></i>
-  <div class="vr-scroll" tabindex="0" aria-label="The paper"><div class="vr-paper"></div></div>
+  <div class="vr-scroll" tabindex="0" role="region" aria-label="The paper"><div class="vr-paper"></div></div>
   <p class="vr-hint mono" aria-hidden="true"></p>
 </div>
 

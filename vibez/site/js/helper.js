@@ -649,8 +649,8 @@ function init() {
     let ok = false;
     try {
       if (params.has('helpnoman')) throw new Error('fallback asked for (?helpnoman)');
-      const gl = document.createElement('canvas').getContext('webgl2');
-      if (!gl) throw new Error('no webgl2');
+      // (11 Dec, the speed pass) no throwaway context: the mascot's own renderer is the test (caught below)
+      if (!window.WebGL2RenderingContext) throw new Error('no webgl2');
       const { createMascot } = await import(MASCOT);
       layout();
       man = await Promise.race([

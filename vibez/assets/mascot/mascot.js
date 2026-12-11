@@ -291,7 +291,8 @@ const REACH_TURN = 12, REACH_LEAN = 0.015, REACH_EL = [15, 30];
 // a phone (a touch screen whose short side is under 760 css px; proto/d1-paper/js/phone-gate.js decides the same way)
 const PHONE = matchMedia('(pointer: coarse) and (hover: none)').matches && Math.min(screen.width, screen.height) < 760;
 // (phones: his start-up runs as a few tasks, not one long one, so the hero's frames go on between them. Nothing of him
-// is on screen until it is done, so it is the same start, spread out. NOTES.md, "Phone hero performance")
+// is on screen until it is done, so it is the same start, spread out. NOTES.md, "Phone hero performance". 11 Dec, the
+// speed pass: on every device, not only phones; on a desktop it was one task of 100-480 ms a few seconds after load)
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 
 export async function createMascot({ canvas, reduced = false, onFirstFrame } = {}) {
@@ -329,9 +330,24 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
   // ------------------------------------------------------------------ him
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const tl = new THREE.TextureLoader();
-  const tex = (n, srgb) => tl.loadAsync(new URL(n, BASE).href).then((t) => {
-    t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; return t;
-  });
+  // (11 Dec, the speed pass) decoded off the main thread (createImageBitmap) where the browser can: an image element is
+  // decoded on the main thread at its upload, 15-55 ms a map. The bitmap is made with what the upload of the element
+  // asked for (not flipped, alpha not premultiplied, colour converted only for the colour map), so his maps are the same
+  // pixels; without createImageBitmap, as before
+  const tex = (n, srgb) => {
+    const url = new URL(n, BASE).href;
+    const plain = () => tl.loadAsync(url).then((t) => {
+      t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; return t;
+    });
+    if (typeof createImageBitmap !== 'function') return plain();
+    return fetch(url).then((r) => (r.ok ? r.blob() : Promise.reject(new Error(n))))
+      .then((b) => createImageBitmap(b, { premultiplyAlpha: 'none', colorSpaceConversion: srgb ? 'default' : 'none' }))
+      .then((bm) => {
+        const t = new THREE.Texture(bm);
+        t.flipY = false; t.colorSpace = srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.anisotropy = 4; t.needsUpdate = true;
+        return t;
+      }).catch(() => plain());
+  };
   const [gltf, map, normalMap, aoMap] = await Promise.all([
     loader.loadAsync(new URL('man.glb', BASE).href), tex('man-color.webp', true), tex('man-normal.webp'), tex('man-ao.webp'),
   ]);
@@ -377,7 +393,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     }
     g.setAttribute('aFlank', new THREE.BufferAttribute(flank, 1));
   }
-  if (PHONE) await breathe();
+  await breathe();
 
   // (his right arm from the shoulder joint down, without his fingers: skin that hangs on nothing else is skinned by
   // dual quaternions, see DQ_BONES; and how far along his upper arm the skin is, see HINGE)
@@ -424,7 +440,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     g.setAttribute('aUw', new THREE.BufferAttribute(uw, 1));
     ptOf = grp; ptNb = nb;
   }
-  if (PHONE) await breathe();
+  await breathe();
 
   // ------------------------------------------------------------------ his hair (see HAIR)
   // Measured once on him as he was modelled, point by point (copies along the seams as one, so the surface never
@@ -498,7 +514,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     const adj = Int32Array.from(adjL);
     const d2AB = (a, b) => { const x = pos[a * 3] - pos[b * 3], y = pos[a * 3 + 1] - pos[b * 3 + 1], z = pos[a * 3 + 2] - pos[b * 3 + 2]; return x * x + y * y + z * z; };
     tm.push(performance.now() - t0);
-    if (PHONE) await breathe();
+    await breathe();
     // its pieces: the hair is the one big piece; small pale specks inside it (a highlight, a texel of scalp) are hair
     const pieces = (on) => {
       const id = new Int32Array(NP).fill(-1), size = [], st = new Int32Array(NP);
@@ -564,7 +580,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     };
     const dist = walk((j) => { for (let e = off[j]; e < off[j + 1]; e++) if (!hair[adj[e]]) return true; return false; });
     tm.push(performance.now() - t0);
-    if (PHONE) await breathe();
+    await breathe();
     // his crown (the hair's top), and the axis up through it the strands stand round; the middle of the hair on it
     const ys = [];
     for (const j of HP) if (hair[j]) ys.push(pos[j * 3 + 1]);
@@ -645,7 +661,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     let done = 0;
     for (const j of HP) {
       if (!hair[j]) continue;
-      if (PHONE && ++done % 900 === 0) await breathe();
+      if (++done % 900 === 0) await breathe();
       // (m: how free of the hairline, the hairline itself stays put; k: as free, and carried by his head alone, not his
       // neck: such points are taken to their place as his head carries it, so where layers meet they meet exactly)
       const o = j * 3, a = th[j], u = sv[j], m = mm[j] = smooth(dist[j] / HAIR.ROOT);
@@ -664,7 +680,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
       nA[o] = nx / l; nA[o + 1] = ny / l; nA[o + 2] = nz / l;
     }
     tm.push(performance.now() - t0);
-    if (PHONE) await breathe();
+    await breathe();
     // how the surface turns on the way: by the sheet's own way out where the hair is free, by its triangles nearer the
     // hairline and beside it
     const near = new Uint8Array(NP);
@@ -710,7 +726,7 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
     g.setAttribute('aHairN', new THREE.BufferAttribute(aN, 3));
     Object.assign(hairDebug, { hair, head, dark, dist, dTop, G, sv, th, pos, pf, ptOf, SR, SY, points: ys.length, ms: performance.now() - t0, tm });
   })();
-  if (PHONE) await breathe();
+  await breathe();
   // the upper arm's roll (see HINGE), and the skin's share of it: all of it at the elbow, none at the shoulder; and the
   // forearm's own turn about its length that comes with it (uForeRoll), taken back off the same skin the same way, so
   // where the upper arm's skin takes none of it, it is drawn as it was, its small share of the forearm too; uArmWeb:
@@ -1774,13 +1790,16 @@ export async function createMascot({ canvas, reduced = false, onFirstFrame } = {
   }
 
   // ------------------------------------------------------------------ first state: hidden under the rim
-  if (PHONE) await breathe();   // (his first draw: his maps decoded and uploaded, his shaders built)
+  await breathe();   // (his first draw: his maps decoded and uploaded, his shaders built)
+  // (11 Dec, the speed pass) his programs link off the page's thread first (three's compileAsync, where the browser
+  // can), so his first draw no longer waits on them in one long task; he is hidden under the rim until he enters anyway
+  if (renderer.compileAsync) await Promise.race([renderer.compileAsync(scene, cam).catch(() => {}), new Promise((r) => setTimeout(r, 2000))]);
   S.rise.snap(RISE_HIDDEN);
   frame(0);
   stillBlinks();
   // (his hair's second program, see hairMat: once he is up and the page is quiet)
   (window.requestIdleCallback ?? ((f) => setTimeout(f, 400)))(buildHair, { timeout: 2500 });
-  if (PHONE) await breathe();   // (the page's layout() draws him again, at his size)
+  await breathe();   // (the page's layout() draws him again, at his size)
 
   return {
     enter, hover, focus, open, pointer, layout, react, see,

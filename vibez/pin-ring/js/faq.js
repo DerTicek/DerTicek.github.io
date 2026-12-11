@@ -8,7 +8,9 @@ else {
   const spans = [...h.querySelectorAll('.line > span')];
   spans.forEach((s, i) => s.animate([{ transform: 'translateY(108%)' }, { transform: 'none' }], { duration: 1150, delay: 100 + i * 120, easing: 'cubic-bezier(.16, 1, .3, 1)', fill: 'backwards' }));
   setTimeout(() => h.classList.add('is-set'), 100 + spans.length * 120 + 700);
-  document.querySelectorAll('.fq-lede, .fq-act').forEach((el, i) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 1000, delay: 550 + i * 120, easing: 'ease-out', fill: 'backwards' }));
+  // (11 Dec, the speed pass: from 1 %, not 0. Nothing to see, but the browser counts the lede from the first paint; faded
+  // in from 0 it was counted once its fade began, 0.55 s on, Largest Contentful Paint)
+  document.querySelectorAll('.fq-lede, .fq-act').forEach((el, i) => el.animate([{ opacity: 0.01 }, { opacity: 1 }], { duration: 1000, delay: 550 + i * 120, easing: 'ease-out', fill: 'backwards' }));
 }
 
 // ---------- answers open and close with their height

@@ -36,6 +36,7 @@
 // [data-fx-depth="off"] is left alone, as are the Pin Ring hero and the sections other agents are rebuilding (OFF).
 
 import DATA from './fx-depth-data.js';
+import { settled, compile } from './settle.js';
 
 const Q = new URLSearchParams(location.search);
 const MODE = Q.get('fxd') || '';
@@ -143,7 +144,8 @@ const GLO = { alpha: false, antialias: false, depth: false, stencil: false, prem
 const start = () => {
   if (Q.has('fxdhud') && MODE === 'off') offHud();
   if (reduced || MODE === 'off') return;
-  if (!document.createElement('canvas').getContext('webgl2')) return;
+  // (11 Dec, the speed pass) asked of the browser: a throwaway context was a GPU start-up on the page's first task
+  if (!window.WebGL2RenderingContext) return;
   const link = document.createElement('link');
   link.rel = 'stylesheet'; link.href = new URL('../css/fx-depth.css', import.meta.url).href;
   document.head.appendChild(link);
@@ -203,9 +205,20 @@ const start = () => {
     gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     return t;
   };
-  const makeCtx = (canvas) => {
+  // (11 Dec, the speed pass) lazy: the shared context (Chromium, Firefox) links its program off the main thread and is
+  // set up once that is done (X.ready); until then nothing is drawn and the prints are their plain videos. The direct
+  // pool (WebKit) is made as before, all at once.
+  const makeCtx = (canvas, lazy = false) => {
     const gl = canvas.getContext('webgl2', GLO);
     if (!gl) return null;
+    if (lazy) {
+      const X = { gl, canvas, U: {}, maps: new Map(), filling: new Set(), col: new Map(), lost: false, P: null, ready: false, failed: false };
+      contexts.push(X); stats.contexts = contexts.length;
+      canvas.addEventListener('webglcontextlost', (e) => { e.preventDefault(); X.lost = true; prints.forEach(hide); kick(); });
+      compile(gl, VS, FS).then((prog) => { if (!X.lost) setUp(X, prog); kick(); },
+        (e) => { console.warn('[fx-depth] off:', e.message); X.failed = true; kick(); });
+      return X;
+    }
     const sh = (type, src) => { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; };
     const prog = gl.createProgram();
     try {
@@ -213,14 +226,7 @@ const start = () => {
       gl.linkProgram(prog);
       if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(prog));
     } catch (e) { console.warn('[fx-depth] off:', e.message); return null; }
-    gl.useProgram(prog);
-    const U = {};
-    ['uCol', 'uDep', 'uTileA', 'uTileB', 'uMix', 'uPivot', 'uZoom', 'uShow', 'uGam', 'uV', 'uFit', 'uSteps'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
-    gl.uniform1i(U.uCol, 0); gl.uniform1i(U.uDep, 1);
-    gl.uniform1f(U.uShow, MODE === 'depth' ? 1 : MODE === 'edges' ? 2 : 0);
-    gl.bindVertexArray(gl.createVertexArray());
-    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
-    const X = { gl, canvas, U, maps: new Map(), filling: new Set(), col: new Map(), lost: false, P: null };
+    const X = { gl, canvas, U: {}, maps: new Map(), filling: new Set(), col: new Map(), lost: false, P: null, ready: false };
     canvas.addEventListener('webglcontextlost', (e) => {
       e.preventDefault(); X.lost = true;
       prints.forEach((P) => { if (P.X === X) { hide(P); P.X = null; P.dep = null; } });
@@ -228,6 +234,18 @@ const start = () => {
       if (canvas.isConnected) canvas.remove();
     });
     contexts.push(X); stats.contexts = contexts.length;
+    setUp(X, prog);
+    return X;
+  };
+  const setUp = (X, prog) => {
+    const gl = X.gl, canvas = X.canvas;
+    gl.useProgram(prog);
+    const U = X.U;
+    ['uCol', 'uDep', 'uTileA', 'uTileB', 'uMix', 'uPivot', 'uZoom', 'uShow', 'uGam', 'uV', 'uFit', 'uSteps'].forEach((n) => { U[n] = gl.getUniformLocation(prog, n); });
+    gl.uniform1i(U.uCol, 0); gl.uniform1i(U.uDep, 1);
+    gl.uniform1f(U.uShow, MODE === 'depth' ? 1 : MODE === 'edges' ? 2 : 0);
+    gl.bindVertexArray(gl.createVertexArray());
+    gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
     // a first draw, so the shader's pipeline is built before a print needs it
     const t1 = tex(X, false), t2 = tex(X, false), px = new Uint8Array(4);
     gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, t1); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, px);
@@ -237,7 +255,7 @@ const start = () => {
     gl.viewport(0, 0, 1, 1); gl.drawArrays(gl.TRIANGLES, 0, 3);
     if (canvas.transferToImageBitmap) canvas.transferToImageBitmap().close?.();
     gl.deleteTexture(t1); gl.deleteTexture(t2);
-    return X;
+    X.ready = true;
   };
   // a depth map in context X: ready, or null (its bytes are on their way, or going up a band a frame)
   const mapIn = (X, url) => {
@@ -294,15 +312,33 @@ const start = () => {
   };
 
   // the shared context, or the direct pool's first two canvases (made while the page settles)
-  let shared = null, HANDOVER = false;
+  // (11 Dec, the speed pass) The shared context is no longer made as the module starts (a GPU start-up and a shader
+  // link in the page's first seconds: 40-400 ms of main thread measured, more on a slow phone). It is made once the
+  // page has settled (js/settle.js) and a print is near the screen, or on its own a moment after that, so it is warm
+  // before the first print is scrolled to. Until then the prints are their plain films, as they are without WebGL.
+  let shared = null, HANDOVER = false, gate = false, sharedFailed = false;
+  const OFFSCREEN = !DIRECT && !!window.OffscreenCanvas && MODE !== 'copy';
   if (!DIRECT) {
-    let glc = null;
-    if (window.OffscreenCanvas && MODE !== 'copy') { try { glc = new OffscreenCanvas(2, 2); shared = makeCtx(glc); } catch (e) { shared = null; } }
-    if (!shared) { glc = document.createElement('canvas'); glc.width = glc.height = 2; shared = makeCtx(glc); }
-    if (!shared) return;
-    HANDOVER = typeof glc.transferToImageBitmap === 'function';
+    HANDOVER = OFFSCREEN && typeof OffscreenCanvas.prototype.transferToImageBitmap === 'function';
     stats.path = HANDOVER ? 'shared' : 'shared-copy';
   }
+  const makeShared = () => {
+    if (shared || sharedFailed) return shared;
+    let glc = null;
+    try {
+      if (OFFSCREEN) glc = new OffscreenCanvas(2, 2);
+      else { glc = document.createElement('canvas'); glc.width = glc.height = 2; }
+      shared = makeCtx(glc, true);
+    } catch (e) { shared = null; }
+    if (!shared) { sharedFailed = true; return null; }
+    prints.forEach((P) => { P.X = shared; });
+    return shared;
+  };
+  if (!DIRECT) settled.then(() => {
+    gate = true; kick();
+    // warm: made in a quiet moment even with no print near yet, so the first one scrolled to does not wait for it
+    setTimeout(() => (window.requestIdleCallback || ((f) => setTimeout(f, 1)))(() => { if (!dead && makeShared()) kick(); }, { timeout: 4000 }), 2500);
+  });
   const newCanvas = () => { const c = document.createElement('canvas'); c.className = 'fxd'; c.setAttribute('aria-hidden', 'true'); return c; };
   const pool = () => contexts.filter((X) => !X.lost && X !== shared);
   if (DIRECT) (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => { while (pool().length < Math.min(2, ACTIVE)) if (!makeCtx(newCanvas())) break; });
@@ -335,7 +371,7 @@ const start = () => {
       v.after(P.c);
       P.ctx = (HANDOVER && P.c.getContext('bitmaprenderer')) || P.c.getContext('2d', { alpha: false });
       if (!P.ctx) { P.c.remove(); return; }
-      P.X = shared;
+      P.X = shared;   // (null until the shared context is made: makeShared() hands it to every print)
     }
     prints.set(v, P);
     v.__fxd = P;                                       // (fx-echo reads the eye, phone drift included)
@@ -509,7 +545,13 @@ const start = () => {
     const dt = Math.min(0.1, tPrev ? (now - tPrev) / 1000 : 1 / 60); tPrev = now;
     const vw = innerWidth, vh = innerHeight;
     let busy = false;
-    if (!DIRECT && (!shared || shared.lost)) { dead = true; prints.forEach(hide); return; }
+    if (!DIRECT && !shared) {
+      if (!gate) return;                                // (the page is still settling: the plain films show)
+      let any = false; for (const P of prints.values()) if (P.near) { any = true; break; }
+      if (!any) return;                                 // (nothing near: the observer kicks again when a print comes)
+      if (!makeShared()) { dead = true; prints.forEach(hide); return; }
+    }
+    if (!DIRECT && (shared.lost || shared.failed)) { dead = true; prints.forEach(hide); return; }
     for (const X of DIRECT ? pool() : [shared]) { if (fill(X)) busy = true; sweep(X, now); }
 
     // reads first (layout, computed style) for every print near the screen; then the writes
@@ -537,6 +579,7 @@ const start = () => {
     for (const P of on) {
       const v = P.v, r = P.rect, X = P.X;
       if (!X || X.lost || P.boxDirty) continue;          // (a canvas just laid: its box is read next frame)
+      if (!X.ready) continue;                           // (its program is still linking: kick() comes when it is done)
       if (!v.paused) watchFrames(P);
       if (P.box) fitWrite(P);
       active++;
