@@ -1507,8 +1507,11 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
           <li data-st="3"><img src="../assets/film/site/flight-rest.jpg" alt="" width="720" height="1280" loading="lazy" decoding="async"><span class="mono">04 Book travel</span></li>
         </ol>
       </div>
-      <script>/* WebGL2 or the stills, decided before the first paint (so nothing jumps when the script arrives) */
-        (function () { var s = document.currentScript.previousElementSibling; if ('WebGL2RenderingContext' in window && !/[?&]utgl=0/.test(location.search)) s.classList.add('is-gl'); })();</script>
+      <script>/* WebGL2 or the stills, decided before the first paint (so nothing jumps when the script arrives). (11 Dec, the speed pass) By asking for the
+         coin's own context on its canvas (js/token-utility.js gets the same one back): where WebGL would be drawn in software (no GPU) it is refused here */
+        (function () { var s = document.currentScript.previousElementSibling, cv = s.querySelector('.ut-gl'), gl = null;
+          try { if (cv && 'WebGL2RenderingContext' in window && !/[?&]utgl=0/.test(location.search)) gl = cv.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true }); } catch (e) {}
+          if (gl) s.classList.add('is-gl'); })();</script>
     </div>
 
     <div class="ut-chapters">

@@ -565,11 +565,16 @@ function ringStrip(b, seed) {
 
 // ------------------------------------------------------------------------------------------------- the calendar
 export function createCalendar({ host, box, sheets, logoPaths, onActive, onPick, onReady, onFail, camera = {} }) {
-  const cv = document.createElement('canvas');
+  // (11 Dec, the speed pass) the page's inline script asks for the context before the first paint (token-roadmap.html),
+  // with these same attributes, so that where it is refused (WebGL drawn in software: no GPU) the sheets are laid out from
+  // the first paint; it is taken here
+  const pre = window.__rmGL; window.__rmGL = null;
+  const cv = pre?.cv || document.createElement('canvas');
   cv.className = 'rm-gl'; cv.setAttribute('aria-hidden', 'true');
-  const ctxOpts = { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, stencil: false, powerPreference: 'high-performance' };
+  const ctxOpts = { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, stencil: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true };
   let gl = null;
-  try { gl = cv.getContext('webgl2', ctxOpts); } catch (_) { gl = null; }
+  if (pre) gl = pre.gl;
+  else try { gl = cv.getContext('webgl2', ctxOpts); } catch (_) { gl = null; }
   if (!gl) return null;
   host.appendChild(cv);
 

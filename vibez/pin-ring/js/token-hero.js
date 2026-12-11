@@ -116,7 +116,11 @@ export function createTokenHero(hero) {
   stage.append(glC, fxC);
   let renderer;
   try {
-    renderer = new THREE.WebGLRenderer({ canvas: glC, alpha: true, antialias: true, powerPreference: 'high-performance' });
+    // (11 Dec, the speed pass) the context is asked for here, with three's own attributes, and handed to three: where it is
+    // refused (WebGL drawn in software: no GPU) the hero shows its still quietly; three would log the refusal as an error
+    const gl = glC.getContext('webgl2', { alpha: true, depth: true, stencil: false, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
+    if (!gl) throw new Error('no WebGL2 here (or only in software)');
+    renderer = new THREE.WebGLRenderer({ canvas: glC, context: gl, alpha: true, antialias: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
   } catch (err) {
     hero.classList.add('no-gl');
     return null;

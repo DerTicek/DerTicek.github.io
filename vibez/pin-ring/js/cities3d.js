@@ -206,7 +206,11 @@ function shadowCode(d, movers, skip = []) {
 
 // ================================================================================================= the stage
 export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', 'next'], small = false, external = false, onReady = () => {}, onLanded = () => {} }) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
+  // (11 Dec, the speed pass) the context is asked for here, with three's own attributes, and handed to three: where it is
+  // refused (WebGL drawn in software: no GPU) the caller's fallback takes over quietly; three would log the refusal as an error
+  const gl = canvas.getContext('webgl2', { alpha: true, depth: true, stencil: false, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
+  if (!gl) throw new Error('no WebGL2 here (or only in software)');
+  const renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true, alpha: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.outputColorSpace = THREE.SRGBColorSpace;

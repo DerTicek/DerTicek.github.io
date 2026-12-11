@@ -296,7 +296,11 @@ const PHONE = matchMedia('(pointer: coarse) and (hover: none)').matches && Math.
 const breathe = () => new Promise((r) => setTimeout(r, 0));
 
 export async function createMascot({ canvas, reduced = false, onFirstFrame } = {}) {
-  const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power' });
+  // (11 Dec, the speed pass) the context is asked for here, with three's own attributes, and handed to three: where it is
+  // refused (WebGL drawn in software: no GPU) the caller's fallback takes over quietly; three would log the refusal as an error
+  const gl = canvas.getContext('webgl2', { alpha: true, depth: true, stencil: false, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
+  if (!gl) throw new Error('no WebGL2 here (or only in software)');
+  const renderer = new THREE.WebGLRenderer({ canvas, context: gl, antialias: true, alpha: true, premultipliedAlpha: true, powerPreference: 'low-power', failIfMajorPerformanceCaveat: true });
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.NeutralToneMapping;
   renderer.toneMappingExposure = 1.02;

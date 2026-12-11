@@ -1467,8 +1467,12 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
 
   <!-- the calendar: the film's desk calendar (S16), one sheet a quarter, turned over the coil as you read (js/token-roadmap-cal.js draws it; this list is its content) -->
   <section class="rm tone-rose wrap" aria-labelledby="rm-title">
-    <script>/* the stage takes the calendar's shape before the first paint, so nothing moves when the scripts arrive (js/token-roadmap.js draws it); reduced motion, no WebGL2 or no script keep the sheets laid out */
-    (() => { const s = document.currentScript.parentElement; if (!matchMedia('(prefers-reduced-motion: reduce)').matches && 'WebGL2RenderingContext' in window) s.classList.add('is-gl'); })();</script>
+    <script>/* the stage takes the calendar's shape before the first paint, so nothing moves when the scripts arrive (js/token-roadmap.js draws it); reduced motion, no WebGL2 or no script keep the sheets laid out.
+       (11 Dec, the speed pass) The calendar's own context is asked for here (js/token-roadmap-cal.js takes it): where WebGL would be drawn in software (no GPU) it is refused, and the sheets lie side by side from the first paint instead of jumping there later */
+    (() => { const s = document.currentScript.parentElement; if (matchMedia('(prefers-reduced-motion: reduce)').matches || !('WebGL2RenderingContext' in window)) return;
+      const cv = document.createElement('canvas'); let gl = null;
+      try { gl = cv.getContext('webgl2', { alpha: true, premultipliedAlpha: true, antialias: true, depth: true, stencil: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true }); } catch (e) {}
+      window.__rmGL = { cv, gl }; if (gl) s.classList.add('is-gl'); })();</script>
     <div class="rm-in">
       <header class="tp-head rm-head">
         <p class="tp-kicker tp-fade"><span class="label">VIBEZ Token</span><span class="bar" aria-hidden="true"></span><span class="n">04 / 04 · Roadmap</span></p>

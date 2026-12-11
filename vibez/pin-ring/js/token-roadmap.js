@@ -39,7 +39,7 @@ const data = sheets.map((s, i) => {
 const logoPaths = [...document.querySelectorAll('.mast .brand svg path')].map((p) => [p.getAttribute('d'), p.getAttribute('fill-rule') === 'evenodd' ? 'evenodd' : 'nonzero']);
 
 let cal = null;
-if (!reduced) {
+if (!reduced && !(window.__rmGL && !window.__rmGL.gl)) {   // (refused by the inline script: WebGL in software only, js/token-roadmap-cal.js)
   sec.classList.add('is-gl');                           // (the inline script in the page has set it already, before the first paint)
   try {
     cal = createCalendar({

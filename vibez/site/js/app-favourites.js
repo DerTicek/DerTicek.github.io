@@ -123,7 +123,11 @@ function main(sec) {
   let renderer = null, maxAniso = 1;
   const makeRenderer = () => {
     try {
-      renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance' });
+      // (11 Dec, the speed pass) the context is asked for here, with three's own attributes, and handed to three: where it is
+      // refused (WebGL drawn in software: no GPU) the cards stay flat quietly; three would log the refusal as an error
+      const gl = cv.getContext('webgl2', { alpha: true, depth: true, stencil: false, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
+      if (!gl) { renderer = null; return false; }
+      renderer = new THREE.WebGLRenderer({ canvas: cv, context: gl, antialias: true, alpha: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
     } catch (e) { renderer = null; return false; }
     renderer.setClearColor(0x000000, 0);
     renderer.outputColorSpace = THREE.SRGBColorSpace;

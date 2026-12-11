@@ -338,7 +338,7 @@ function setIndex(i) {                 // (i: the stop)
 
 // ------------------------------------------------------------------------------------------------ WebGL
 function setupGL() {
-  gl = cv.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance' });
+  gl = cv.getContext('webgl2', { alpha: true, antialias: true, premultipliedAlpha: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
   if (!gl || Q.get('utgl') === '0') return false;
   // (11 Dec, the speed pass) the three programs link off the main thread (KHR_parallel_shader_compile, js/settle.js):
   // asking for their status at once held the page's first task for the GPU (0.1-0.6 s measured). Nothing is drawn until

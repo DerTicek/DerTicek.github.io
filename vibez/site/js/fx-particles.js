@@ -52,7 +52,7 @@ function init(fig) {
   const END = START.map((s, g) => s + SPREAD[g] + DUR[g]);         // when the last grain of each part has landed
   const A0 = -171 * Math.PI / 180;                                 // the wedges start at the lower left and run anticlockwise
 
-  const gl = cv.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: true, depth: true, powerPreference: 'high-performance' });
+  const gl = cv.getContext('webgl2', { antialias: false, alpha: true, premultipliedAlpha: true, depth: true, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
   if (!gl) return;                                                 // the picture fallback stays
 
   // ------------------------------------------------------------------------------------------------ the grains

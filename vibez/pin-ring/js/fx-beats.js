@@ -217,7 +217,7 @@ function start() {
   function glxStart() {
     if (GLX !== null || GLXP) return;
     try {
-      const c = el('canvas'), gl = c.getContext('webgl2', { alpha: false, antialias: false, depth: false, preserveDrawingBuffer: true, premultipliedAlpha: false });
+      const c = el('canvas'), gl = c.getContext('webgl2', { alpha: false, antialias: false, depth: false, preserveDrawingBuffer: true, premultipliedAlpha: false, failIfMajorPerformanceCaveat: true });
       if (!gl) { GLX = false; return; }
       const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); return o; };
       const pr = gl.createProgram();

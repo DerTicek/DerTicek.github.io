@@ -139,7 +139,9 @@ void main() {
   else if (uShow > 0.5) c = vec3(D(s));                                                                          // ?fxd=depth
   o = vec4(c, 1.0);
 }`;
-const GLO = { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'default' };
+// (11 Dec, the speed pass) failIfMajorPerformanceCaveat: where WebGL would be drawn in software (no GPU: SwiftShader on a
+// server or a VM, a blocked GPU) there is no context and the prints stay flat, as without WebGL; on a GPU nothing changes
+const GLO = { alpha: false, antialias: false, depth: false, stencil: false, premultipliedAlpha: false, preserveDrawingBuffer: false, powerPreference: 'default', failIfMajorPerformanceCaveat: true };
 
 const start = () => {
   if (Q.has('fxdhud') && MODE === 'off') offHud();
