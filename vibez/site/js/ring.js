@@ -13,6 +13,7 @@ import { createProps } from './props.js';   // and the films' own things, carrie
 import { PIN_D as pinD, MINT_D as mintD, paintBack, paintBackFx } from './backs.js';   // the prints' backs, one per film
 import { Flip, touchTime } from './flip.js';   // how a print stands up and lies down: authored moves with weight
 import { PHONE, scrollTop, scrollLeft } from './phone-gate.js';   // phones: the same picture, cheaper (NOTES.md, "Phone hero performance")
+import { settled } from './settle.js';   // (soft: the prints' backs wait for the page to settle)
 
 const ASSETS = '../assets/';
 export const CLIPS = [
@@ -229,6 +230,7 @@ const rippleVert = /* glsl */`
 // ---------- the ring ----------
 export function initRing(opts) {
   const { hero, canvas, stage, caption, index, reduced = false, soft = false, onLand = () => {}, onFront = () => {}, onRoom = () => {} } = opts;   // (soft: WebGL in software only, home.js)
+  const FADE = soft ? 1e-3 : 0.6;   // (reduced motion: the room's colour comes in over 0.6 s; soft: at once, each frame of a fade being a whole redraw in software)
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   canvas.dataset.edge = 'skip';   // (Safari's bars take the paper round the prints, not the prints: edge-tint.js)
   renderer.setClearColor(0x000000, 0);
@@ -320,16 +322,19 @@ export function initRing(opts) {
   {
     const idle = (fn) => (window.requestIdleCallback ? requestIdleCallback(fn, { timeout: 300 }) : setTimeout(fn, 16));
     const fonts = document.fonts ? Promise.all(['500 20px "Red Hat Mono"', '500 40px "Red Hat Display"'].map((f) => document.fonts.load(f))).catch(() => {}) : Promise.resolve();
-    fonts.then(() => {
+    // (11 Dec, the speed pass) soft (WebGL in software, home.js): the backs only show while the ring is turned, so they
+    // are painted once the page has settled, and given to the prints all together: one redraw, not eight
+    (soft ? fonts.then(() => settled) : fonts).then(() => {
       const fx = backTex(paintBackFx());
       renderer.initTexture(fx);
-      let k = 0;
+      let k = 0; const held = [];
       const next = () => {
-        const c = cards[k++]; if (!c) return;
+        const c = cards[k++];
+        if (!c) { held.forEach(([hc, ht]) => { hc.uniforms.uBack.value = ht; hc.uniforms.uBackFx.value = fx; }); if (held.length && !running) render(); return; }
         const t = backTex(paintBack(c.clip.id, c.i, N, c.clip.title, c.clip.line));
         renderer.initTexture(t);   // upload now, a print at a time, not all in one frame later
-        c.uniforms.uBack.value = t; c.uniforms.uBackFx.value = fx;
-        if (!running) render();
+        if (soft) held.push([c, t]);
+        else { c.uniforms.uBack.value = t; c.uniforms.uBackFx.value = fx; if (!running) render(); }
         idle(next);
       };
       idle(next);
@@ -449,7 +454,7 @@ export function initRing(opts) {
     let c = room.base;
     for (const b of room.blooms) {
       const t = clock - b.t0, r = reduced ? 1e4 : bloomR(t), soft = 0.018 * r + 0.012;
-      const k = (reduced ? smooth(clamp(t / 0.6)) : 1) * (1 - clamp((Math.hypot(x - b.x, z - b.z) - (r - soft)) / (2 * soft)));
+      const k = (reduced ? smooth(clamp(t / FADE)) : 1) * (1 - clamp((Math.hypot(x - b.x, z - b.z) - (r - soft)) / (2 * soft)));
       if (k > 0) c = c.map((v, i) => lerp(v, b.col[i], k));
     }
     return c;
@@ -466,10 +471,10 @@ export function initRing(opts) {
   if (room.light) window.addEventListener('scroll', roomFade, { passive: true });
   function roomFrame() {
     // a bloom that has reached the far edge becomes the room
-    while (room.blooms.length && clock - room.blooms[0].t0 >= (reduced ? 0.6 : BLOOM_T)) { const b = room.blooms.shift(); room.base = b.col; room.ink = b.ink; }
+    while (room.blooms.length && clock - room.blooms[0].t0 >= (reduced ? FADE : BLOOM_T)) { const b = room.blooms.shift(); room.base = b.col; room.ink = b.ink; }
     // the page's quiet type and the ripples: the newest room's ink, as it spreads
     const nb = room.blooms[room.blooms.length - 1];
-    const prog = nb ? smooth(clamp((clock - nb.t0) / (reduced ? 0.6 : 1.5))) : 1;
+    const prog = nb ? smooth(clamp((clock - nb.t0) / (reduced ? FADE : 1.5))) : 1;
     const ink0 = room.blooms.length > 1 ? room.blooms[0].ink : room.ink;
     room.inkNow = nb ? ink0.map((v, i) => lerp(v, nb.ink[i], prog)) : room.ink;
     const ink255 = room.inkNow.map((v) => Math.round(v * 255)).join(', ');
@@ -494,7 +499,7 @@ export function initRing(opts) {
     if (roomFade() <= 0) return;
     const bl = room.blooms.map((b) => {
       const t = clock - b.t0;
-      return { col: b.col, f: [b.x, b.z, reduced ? 1e4 : bloomR(t), reduced ? smooth(clamp(t / 0.6)) : 1], s: [b.seed, 0.4 * (1 - smooth(clamp((t - 0.4) / 1.4)))] };
+      return { col: b.col, f: [b.x, b.z, reduced ? 1e4 : bloomR(t), reduced ? smooth(clamp(t / FADE)) : 1], s: [b.seed, 0.4 * (1 - smooth(clamp((t - 0.4) / 1.4)))] };
     });
     // the open print's light: its picture now (its cut's frame, else the rest pose its tile shows)
     let poolK = 0, foot = [0, 0, 1, 1], axes = [1, 0, 0, 1];
@@ -754,7 +759,7 @@ export function initRing(opts) {
     else { c.openT = 0; c.zoom += (1 - c.zoom) * (1 - Math.exp(-frameDt * 5)); }
     c.uniforms.uZoom.value = c.zoom;
     // full-shot crossfade
-    c.fullMix += (c.fullTarget - c.fullMix) * (1 - Math.exp(-frameDt * 16));
+    c.fullMix = soft ? c.fullTarget : c.fullMix + (c.fullTarget - c.fullMix) * (1 - Math.exp(-frameDt * 16));   // (soft: at once, see FADE)
     c.uniforms.uFullMix.value = c.fullMix;
     // shadow on the paper
     const pos = c.sg.attributes.position.array, hh = c.sg.attributes.aH.array;
@@ -934,8 +939,9 @@ export function initRing(opts) {
   let playerIdx = 0;
   async function playShot(c, my, clip = c.clip) {
     if (reduced) {
-      c.uniforms.uFull.value = new THREE.TextureLoader().load(ASSETS + 'film/posters/' + clip.id + '.jpg', (t) => { t.colorSpace = THREE.NoColorSpace; });
-      c.fullTarget = 1; return true;
+      c.uniforms.uFull.value = new THREE.TextureLoader().load(ASSETS + 'film/posters/' + clip.id + '.jpg', (t) => { t.colorSpace = THREE.NoColorSpace; if (soft) c.fullTarget = 1; });
+      if (!soft) c.fullTarget = 1;   // (soft: once its still is in, as it shows at once)
+      return true;
     }
     const pl = players[playerIdx];
     preload(clip, playerIdx);
@@ -1350,7 +1356,7 @@ export function initRing(opts) {
       if (m.uniforms) for (const n in m.uniforms) pushV(k, m.uniforms[n].value);
     });
     let same = k.length === keyB.length;
-    for (let i = 0; same && i < k.length; i++) same = Math.abs(k[i] - keyB[i]) < 1e-5;
+    for (let i = 0; same && i < k.length; i++) same = Math.abs(k[i] - keyB[i]) < 5e-4;   // (a tenth of a pixel; 1/500 of a colour step)
     keyA = keyB; keyB = k;
     return !same;
   }
