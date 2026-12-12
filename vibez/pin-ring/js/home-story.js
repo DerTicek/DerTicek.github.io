@@ -731,6 +731,34 @@ const how = (() => {
   // slow phone the native call cost more than the rest of the home page's scroll), and is only redrawn when it moves
   const LUT_N = 1000;
   let lut = null, drawn = -1;
+  // (12 Dec) on phones the route runs straight down, through the pin: the pin is an open outline, so the teal line showed
+  // through it and the pin looked as if it hung behind its own line. In the flow the line stops a little above the pin's
+  // head and the dotted way on starts a little under its tip (paper all round the pin), and the gap rides the pin's hop.
+  // The hop is drawn here too in the flow, on the same frame as the line (the css hop runs on the compositor: on a busy
+  // frame the line and the pin's head parted company). pinUp / pinDown: the pin's head and tip from its point on the
+  // route (css: margin-top -32px; draw: +LIFT)
+  const LIFT = 6, HALO = 3, DOT = 9, HOP_MS = 620;   // (DOT: the bed's dash period, css .route-bed 2 7)
+  const pinImg = pin.querySelector('img');
+  let pinUp = 26, pinDown = 6.4, pinH = 32.4, flowV = null, flowL = null, bedD = null, hopT = 0;
+  const HOP = [[0, 0, 1, 1], [0.3, -9, 0.94, 1.06], [0.62, 0, 1.18, 0.8], [0.8, -1, 0.96, 1.04], [1, 0, 1, 1]];   // css sbHop: [at, translateY, scale x, y]
+  const hopEase = (x) => {   // cubic-bezier(.3, 0, .2, 1), the hop's timing between its keys
+    let lo = 0, hi = 1, t = 0.5;
+    for (let i = 0; i < 14; i++) { const b = 3 * (1 - t) ** 2 * t * 0.3 + 3 * (1 - t) * t * t * 0.2 + t ** 3; if (b < x) lo = t; else hi = t; t = (lo + hi) / 2; }
+    return 3 * (1 - t) * t * t + t ** 3;
+  };
+  const hopPose = (k) => {   // [translateY, scale x, scale y] k of the way through the hop (scaled from the pin's tip)
+    let i = 0; while (i < HOP.length - 2 && k >= HOP[i + 1][0]) i++;
+    const a = HOP[i], b = HOP[i + 1], e = hopEase(clamp((k - a[0]) / (b[0] - a[0])));
+    return [a[1] + (b[1] - a[1]) * e, a[2] + (b[2] - a[2]) * e, a[3] + (b[3] - a[3]) * e];
+  };
+  const bedFrom = (L) => {   // the flow's route from length L to its end (the dotted way on)
+    const end = flowL[flowL.length - 1]; if (L >= end) return '';
+    let i = 1; while (flowL[i] <= L) i++;
+    const a = flowV[i - 1], b = flowV[i], k = (L - flowL[i - 1]) / Math.max(1e-6, flowL[i] - flowL[i - 1]);
+    let d = `M${(a[0] + (b[0] - a[0]) * k).toFixed(1)} ${(a[1] + (b[1] - a[1]) * k).toFixed(1)}`;
+    for (; i < flowV.length; i++) d += ` L${flowV[i][0].toFixed(1)} ${flowV[i][1].toFixed(1)}`;
+    return d;
+  };
   function layout() {
     const r = route.getBoundingClientRect(); top = r.top + scrollY; h = r.height;
     svg.setAttribute('viewBox', `0 0 ${r.width.toFixed(1)} ${r.height.toFixed(1)}`);
@@ -749,7 +777,13 @@ const how = (() => {
       d = `M${f(first[0])} ${f(first[1] - 90)}`;
       pts.forEach((q) => { d += ` L${f(q[0])} ${f(q[1])}`; });
       d += ` L${f(lastP[0])} ${f(lastP[1] + 200)}`;
+      flowV = [[first[0], first[1] - 90], ...pts, [lastP[0], lastP[1] + 200]].map(([x, y]) => [+f(x), +f(y)]);
+      flowL = [0]; for (let i = 1; i < flowV.length; i++) flowL.push(flowL[i - 1] + Math.hypot(flowV[i][0] - flowV[i - 1][0], flowV[i][1] - flowV[i - 1][1]));
+      const mt = parseFloat(getComputedStyle(pin).marginTop) || -32;
+      pinH = pin.getBoundingClientRect().height || pinH;
+      pinUp = -(mt + LIFT); pinDown = mt + LIFT + pinH;
     } else {
+      flowV = flowL = null; hopT = 0; pinImg.style.transform = '';
       d = `M${f(first[0] - 110)} ${f(first[1])} L${f(first[0])} ${f(first[1])}`;
       for (let i = 0; i < pts.length - 1; i++) {
         const [x0, y0] = pts[i], [x1, y1] = pts[i + 1], gap = Math.min(90, (x1 - x0) * 0.3);
@@ -759,7 +793,8 @@ const how = (() => {
     }
     // Repeated font, load and observer notifications often have identical geometry.
     if (lut && ink.getAttribute('d') === d) return;
-    bed.setAttribute('d', d); ink.setAttribute('d', d);
+    bed.setAttribute('d', d); ink.setAttribute('d', d); bedD = null;
+    bed.style.strokeDashoffset = '';
     len = ink.getTotalLength();
     ink.style.strokeDasharray = `${len} ${len}`;
     lut = new Float32Array((LUT_N + 1) * 2);
@@ -780,15 +815,29 @@ const how = (() => {
       const s = reduced ? 1 : clamp((y + vh * 0.72 - top) / (h * 0.92));
       pinS = reduced ? 1 : lerp(pinS, s, 0.16);
       if (Math.abs(pinS - s) < 0.0004) pinS = s;
-      if (pinS === drawn) return;
+      let hopK = 0;
+      if (hopT) { hopK = (performance.now() - hopT) / HOP_MS; if (hopK >= 1) { hopT = 0; hopK = 1; } }
+      if (pinS === drawn && !hopT && hopK < 1) return;
       drawn = pinS;
       const [px, py] = at(pinS);
-      setv(pin, '--px', `${px.toFixed(1)}px`); setv(pin, '--py', `${(py + 6).toFixed(1)}px`);
-      ink.style.strokeDashoffset = (len * (1 - pinS)).toFixed(1);
+      setv(pin, '--px', `${px.toFixed(1)}px`); setv(pin, '--py', `${(py + LIFT).toFixed(1)}px`);
+      if (flow && flowL) {
+        // the line up to just above the pin's head (raised with it while it hops), the dots on from just under its tip
+        const [ty, sx, sy] = hopT ? hopPose(hopK) : [0, 1, 1];
+        pinImg.style.transform = hopT ? `translateY(${ty.toFixed(2)}px) scale(${sx.toFixed(3)}, ${sy.toFixed(3)})` : '';
+        const L = pinS * len, rise = Math.max(0, pinH * (sy - 1) - ty);
+        ink.style.strokeDashoffset = (len - Math.max(0, L - pinUp - HALO - rise)).toFixed(1);
+        const Lb = L + pinDown + HALO, bd = bedFrom(Lb);
+        if (bd !== bedD) { bed.setAttribute('d', bd); bedD = bd; }
+        bed.style.strokeDashoffset = (Lb % DOT).toFixed(2);
+      } else ink.style.strokeDashoffset = (len * (1 - pinS)).toFixed(1);
       let on = -1; marks.forEach((m, i) => { if (pinS >= m - 0.01) on = i; });
       if (on !== lastOn) {
         stops.forEach((li, i) => li.classList.toggle('is-on', i <= on));
-        if (on > lastOn && on >= 0 && !reduced) { pin.classList.remove('is-hop'); void pin.offsetWidth; pin.classList.add('is-hop'); }
+        if (on > lastOn && on >= 0 && !reduced) {
+          if (flow && flowL) hopT = performance.now();
+          else { pin.classList.remove('is-hop'); void pin.offsetWidth; pin.classList.add('is-hop'); }
+        }
         lastOn = on;
       }
     },
@@ -949,7 +998,9 @@ function frame(still = false) {
   if (time && B.time && !B.time.visible) time.hide();
   // the bar
   if (story) {
-    const on = y > storyTop - vh * 0.2 && y < storyTop + storyH - vh * 0.7;
+    // (12 Dec) in the flow the bar is fixed to the screen (css): it comes on as the story's top reaches the bar, where
+    // the sticky bar began to stick, not a fifth of a screen early (it would sit over the section before)
+    const on = y > storyTop - (flow ? 60 : vh * 0.2) && y < storyTop + storyH - vh * 0.7;
     story.classList.toggle('is-on', on);
     if (barProgress) setv(barProgress, '--story-p', clamp((y - storyTop) / Math.max(1, storyH - vh)).toFixed(4));
     setBar(current, still);

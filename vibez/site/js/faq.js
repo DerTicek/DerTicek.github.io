@@ -114,3 +114,21 @@ document.querySelectorAll('.fq-ask').forEach((b) => b.addEventListener('click', 
   const t0 = Date.now();
   const iv = setInterval(() => { if (go() || Date.now() - t0 > 8000) { clearInterval(iv); b.removeAttribute('aria-busy'); } }, 150);
 }));
+
+// (12 Dec) phones: the index (a row of chips) sticks under the masthead; then its paper runs on up behind the masthead to the top of the screen
+// (css: .fq-index.is-stuck), so no strip of the page shows round it. Stuck = at (or past) its sticky top
+{
+  const el = document.querySelector('.fq-index');
+  if (el) {
+    let q = 0;
+    const check = () => {
+      q = 0;
+      const cs = getComputedStyle(el);
+      el.classList.toggle('is-stuck', cs.position === 'sticky' && el.getBoundingClientRect().top <= (parseFloat(cs.top) || 0) + 1);
+    };
+    const queue = () => { if (!q) q = requestAnimationFrame(check); };
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue, { passive: true });
+    queue();
+  }
+}

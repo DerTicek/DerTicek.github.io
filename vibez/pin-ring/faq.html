@@ -1016,6 +1016,13 @@ html.pt-on::view-transition-old(pt-pin), html.pt-on::view-transition-new(pt-pin)
     transition: top .5s var(--ease-out);
     background: var(--bone); box-shadow: 0 1px 0 var(--rule);
   }
+  
+  .fq-index::before { content: ''; position: absolute; z-index: -1; left: 0; right: 0; top: 0; bottom: 0; pointer-events: none; background: var(--bone); transition: top .3s var(--ease-out); }
+  .fq-index.is-stuck::before { top: calc(0px - var(--mp-top) - var(--mp-h)); }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .fq-index { background: none; }
+    .fq-index::before { background: color-mix(in srgb, var(--bone) 82%, transparent); -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px); }
+  }
   .fq-index .label { display: none; }
   .fq-index ol { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--gut) * -1); padding: 0 var(--gut); }
   .fq-index ol::-webkit-scrollbar { display: none; }

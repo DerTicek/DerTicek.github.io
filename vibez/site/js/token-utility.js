@@ -1063,3 +1063,21 @@ if (!reduced) {
   },{threshold:.27});
   cover.observe(service);
 }
+
+// (12 Dec) phones: the coin's window sticks under the masthead; then its paper runs on up behind the masthead to the top of the screen
+// (css: .ut-stage-wrap.is-stuck), so no strip of the page shows round it. Stuck = at (or past) its sticky top
+{
+  const el = document.querySelector('.ut-stage-wrap');
+  if (el) {
+    let q = 0;
+    const check = () => {
+      q = 0;
+      const cs = getComputedStyle(el);
+      el.classList.toggle('is-stuck', cs.position === 'sticky' && el.getBoundingClientRect().top <= (parseFloat(cs.top) || 0) + 1);
+    };
+    const queue = () => { if (!q) q = requestAnimationFrame(check); };
+    addEventListener('scroll', queue, { passive: true });
+    addEventListener('resize', queue, { passive: true });
+    queue();
+  }
+}

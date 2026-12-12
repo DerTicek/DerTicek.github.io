@@ -304,7 +304,11 @@ html:not(.js) .ut-still, .js .ut-stage:not(.is-gl) .ut-still {
     content: ''; position: absolute; inset: 0 0 -30px; background: var(--rose); pointer-events: none;
     -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 46px), transparent);
     mask-image: linear-gradient(to bottom, #000 calc(100% - 46px), transparent);
+    transition: top .3s var(--ease-out);
   }
+  /* (12 Dec, Adrian: no "thin unblurred strip" round the masthead, as on the home page's story bar) once the coin's
+     window sticks (js/token-utility.js: .is-stuck) its rose paper runs on up behind the masthead to the top of the screen */
+  .ut-stage-wrap.is-stuck::before { top: calc(0px - var(--mp-top) - var(--mp-h)); }
   .ut-stage { position: relative; height: 100%; min-height: 0; }
   html:not(.js) .ut-stage-wrap, .js .ut-stage-wrap:has(.ut-stage:not(.is-gl)) { position: relative; height: auto; }
   html:not(.js) .ut-still, .js .ut-stage:not(.is-gl) .ut-still { padding: 16px var(--gut) 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }

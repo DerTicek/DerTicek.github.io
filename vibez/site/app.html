@@ -2010,14 +2010,14 @@ html.fxt-on .fxx:not(.is-in) .fxx-head .label { opacity: 0; }
 
 .fxex-cell.is-out .fxex-mv, .fxex-cell.is-out .fxex-shade { visibility: hidden; }
 
-.fxex-cell::after { content: ''; position: absolute; inset: 0; background: rgba(58, 42, 28, .13); opacity: 0; transition: opacity .55s var(--ease-out); }
-.fxex.has-on .fxex-cell:not(.is-on)::after { opacity: 1; transition-duration: .4s; }
+.fxex-cell::after { content: ''; position: absolute; inset: 0; background-color: rgba(58, 42, 28, 0); transition: background-color .55s var(--ease-out); }
+.fxex.has-on .fxex-cell:not(.is-on)::after { background-color: rgba(58, 42, 28, .13); transition-duration: .4s; }
 
 
 .fxex-lifts, .fxex-lsh, .fxex-lth { position: absolute; inset: 0; }   
 .fxex-lw { position: absolute; overflow: hidden; }
 .fxex-lw canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.fxex-lw-sh { mix-blend-mode: multiply; visibility: hidden; }
+.fxex-lw-sh { mix-blend-mode: multiply; }   
 .fxex-bob { position: absolute; inset: 0; visibility: hidden; }
 .fxex-lw-sh.is-live, .fxex-bob.is-live { visibility: visible; }
 .fxex-bob.is-up { animation: fxexBob 3.4s ease-in-out infinite; }

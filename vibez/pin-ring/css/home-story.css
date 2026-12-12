@@ -466,8 +466,15 @@ html:not(.js) .beat .bubble, html:not(.js) .beat .beat-facts li { opacity: 1; tr
     --sb-label-space: 100px;
     height: 58px; margin-bottom: -58px; top: 0;
     translate: 0 var(--mast-y, 0px);
-    transition: opacity .5s var(--ease-out), translate .5s var(--ease-out);
+    transition: opacity .5s var(--ease-out), translate .5s var(--ease-out), visibility 0s .5s;
+    /* (12 Dec, Adrian on his iPhone: "the tab on the top of my screen ... moves up and down in a jittery way when i
+       scroll but the navbar doesnt") fixed to the screen like the masthead, no longer sticky in the story. iPhone Safari
+       moved the sticky bar a frame behind the finger (it set its place on the page's own thread: html, body and the story
+       clip sideways); a fixed layer goes with the scroll itself, as the masthead does. It is only seen while the story
+       runs (.is-on: home-story.js now lights it as the story reaches the top, where the sticky one began to stick) */
+    position: fixed; left: 0; right: 0; visibility: hidden;
   }
+  .story.is-on .story-bar { visibility: visible; transition-delay: 0s; }
   /* The same surface goes behind the floating masthead and covers the gap as the two bars move. */
   .hs-flow .story-bar::before {
     top: calc(0px - var(--mp-top) - var(--mp-h)); bottom: -26px; height: auto;
@@ -490,7 +497,7 @@ html:not(.js) .beat .bubble, html:not(.js) .beat .beat-facts li { opacity: 1; tr
   }
   .story-bar li.is-now .sb-t { opacity: 1; pointer-events: auto; transition-delay: .44s; }
   @media (prefers-reduced-motion: reduce) {
-    .story-bar { transition: opacity .5s var(--ease-out); }
+    .story-bar { transition: opacity .5s var(--ease-out), visibility 0s .5s; }
     .story-bar li, .story-bar .sb-t { transition: none; }
   }
   .sb-line { bottom: 6px; }

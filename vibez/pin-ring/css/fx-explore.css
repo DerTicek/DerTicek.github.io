@@ -61,15 +61,17 @@
 .js .fxex.is-armed .fxex-cell:not(.is-in) .fxex-shade { opacity: 0; }
 /* while its thing is out, its shelf shows the lift's own frames instead (they carry its shadow too) */
 .fxex-cell.is-out .fxex-mv, .fxex-cell.is-out .fxex-shade { visibility: hidden; }
-/* the other shelves fall a shade quieter, as if the window's light had gone to the one that is out */
-.fxex-cell::after { content: ''; position: absolute; inset: 0; background: rgba(58, 42, 28, .13); opacity: 0; transition: opacity .55s var(--ease-out); }
-.fxex.has-on .fxex-cell:not(.is-on)::after { opacity: 1; transition-duration: .4s; }
+/* the other shelves fall a shade quieter, as if the window's light had gone to the one that is out. (12 Dec: its colour
+   fades, not its opacity. An opacity fade gave eight shades layers of their own on iPhone Safari the moment a shelf was
+   tapped, and the shop's multiplied shadows had to be laid out again over them: the white under them flashed through) */
+.fxex-cell::after { content: ''; position: absolute; inset: 0; background-color: rgba(58, 42, 28, 0); transition: background-color .55s var(--ease-out); }
+.fxex.has-on .fxex-cell:not(.is-on)::after { background-color: rgba(58, 42, 28, .13); transition-duration: .4s; }
 
 /* a thing out of its shelf: two windows on its sprite sheets (its shadows on the shop, multiplied; the thing) */
 .fxex-lifts, .fxex-lsh, .fxex-lth { position: absolute; inset: 0; }   /* (no z-index here: the shadows blend with the shop) */
 .fxex-lw { position: absolute; overflow: hidden; }
 .fxex-lw canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.fxex-lw-sh { mix-blend-mode: multiply; visibility: hidden; }
+.fxex-lw-sh { mix-blend-mode: multiply; }   /* (always shown, clear while its thing is home: js/fx-explore.js show) */
 .fxex-bob { position: absolute; inset: 0; visibility: hidden; }
 .fxex-lw-sh.is-live, .fxex-bob.is-live { visibility: visible; }
 .fxex-bob.is-up { animation: fxexBob 3.4s ease-in-out infinite; }

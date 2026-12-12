@@ -1972,8 +1972,11 @@ html:not(.js) .beat .bubble, html:not(.js) .beat .beat-facts li { opacity: 1; tr
     --sb-label-space: 100px;
     height: 58px; margin-bottom: -58px; top: 0;
     translate: 0 var(--mast-y, 0px);
-    transition: opacity .5s var(--ease-out), translate .5s var(--ease-out);
+    transition: opacity .5s var(--ease-out), translate .5s var(--ease-out), visibility 0s .5s;
+    
+    position: fixed; left: 0; right: 0; visibility: hidden;
   }
+  .story.is-on .story-bar { visibility: visible; transition-delay: 0s; }
   
   .hs-flow .story-bar::before {
     top: calc(0px - var(--mp-top) - var(--mp-h)); bottom: -26px; height: auto;
@@ -1996,7 +1999,7 @@ html:not(.js) .beat .bubble, html:not(.js) .beat .beat-facts li { opacity: 1; tr
   }
   .story-bar li.is-now .sb-t { opacity: 1; pointer-events: auto; transition-delay: .44s; }
   @media (prefers-reduced-motion: reduce) {
-    .story-bar { transition: opacity .5s var(--ease-out); }
+    .story-bar { transition: opacity .5s var(--ease-out), visibility 0s .5s; }
     .story-bar li, .story-bar .sb-t { transition: none; }
   }
   .sb-line { bottom: 6px; }

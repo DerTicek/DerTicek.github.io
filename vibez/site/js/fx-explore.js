@@ -132,7 +132,7 @@ function explore(sec) {
     if (L.loading) return L.loading;
     L.set = sheetSet();
     L.loading = Promise.all([bitmap(L.m.th[L.set].src), bitmap(L.m.sh[L.set].src)])
-      .then(([a, b]) => { L.thB = a; L.shB = b; L.ready = true; draw(L, 0); L.idx = 0; return L; })   // (sized and drawn while hidden)
+      .then(([a, b]) => { L.thB = a; L.shB = b; L.ready = true; draw(L, 0); L.idx = 0; if (!L.live) clearSh(L); return L; })   // (sized and drawn while hidden)
       .catch(() => null);
     return L.loading;
   }
@@ -146,6 +146,12 @@ function explore(sec) {
     near.observe(stage);
   }
 
+  // (12 Dec) the shadow window stays shown and is cleared while its thing is home: a tap no longer turns a multiplied
+  // layer on (on iPhone Safari a frame could go by before its blend took, and the sheet's white flashed)
+  function clearSh(L) {
+    const c = L.shC; c.getContext('2d').clearRect(0, 0, c.width, c.height);
+    L.idx = -1;                                                        // (the next frame out draws both again)
+  }
   function show(L, u) {
     L.u = u;
     const i = Math.max(0, Math.min(N - 1, Math.round(u * (N - 1))));
@@ -155,6 +161,7 @@ function explore(sec) {
       L.live = live;
       L.el.classList.toggle('is-live', live);
       L.sh.classList.toggle('is-live', live);
+      if (!live) clearSh(L);
       cellOf.get(L.k).classList.toggle('is-out', live);
     }
   }
