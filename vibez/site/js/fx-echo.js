@@ -68,7 +68,6 @@
 //
 // Hooks: window.__fxe (counters, tests); ?fxehud puts them on the page; window.__fxcb is Cashback's (its old tests).
 
-import { scrollTop } from './phone-gate.js';
 
 const Q = new URLSearchParams(location.search);
 const OFF = Q.get('fxecho') === 'off';
@@ -538,11 +537,21 @@ function place(E, pr, hr, vw, flow) {
   const focus = Array.isArray(E.o.focus) ? E.o.focus : (E.focus || [0.5, 0.55]);
   // (fixed: in the screen's coordinates)
   const ox = E.fixed ? 0 : hr.left, oy = E.fixed ? 0 : hr.top, vh = E.fixed ? innerHeight : 0;
-  const key = [pr.left, pr.top - oy, ox, W, H, cw, vh, flow ? 1 : 0, focus[0], focus[1], E.clipKey || ''].map((x) => (typeof x === 'number' ? x.toFixed(1) : x)).join('|');
+  // Move the existing mask as a unit. Vertical travel alone should not
+  // resize the canvas, rebuild its scroll animation or relayout the host.
+  const shift = (pr.top - oy - H).toFixed(2);
+  if (E.shift !== shift) {
+    E.shift = shift;
+    E.box.style.transform = `translate3d(0, ${shift}px, 0)`;
+  }
+  const clip = E.fixed ? E.planes.map(({ ext }) =>
+    [clamp(pr.top, 0, H * ext[2]), clamp(vh - pr.bottom, 0, H * ext[3])].map(v => v.toFixed(1)).join(',')
+  ).join('/') : '';
+  const key = [pr.left, clip, ox, W, H, cw, vh, flow ? 1 : 0, focus[0], focus[1], E.clipKey || ''].map((x) => (typeof x === 'number' ? x.toFixed(1) : x)).join('|');
   if (key === E.geoKey) return;
   E.geoKey = key; E.W = W; E.H = H; E.cw = cw; E.ax = focus[0]; E.ay = focus[1];
   // the clip: the page's width, a print's height above and below (in the host's coordinates)
-  Object.assign(E.box.style, { left: `${-ox}px`, width: `${cw}px`, top: `${pr.top - oy - H}px`, height: `${H * 3}px` });
+  Object.assign(E.box.style, { left: `${-ox}px`, width: `${cw}px`, top: '0px', height: `${H * 3}px` });
   const lim = E.limits || {};
   E.planes.forEach((p) => {
     let [el, er, eu, ed] = p.ext;
@@ -633,7 +642,7 @@ function frame(now) {
   const t0 = performance.now();
   const dt = Math.min(0.1, tPrev ? (now - tPrev) / 1000 : 1 / 60); tPrev = now;
   frameNo++;
-  const flow = flowQ.matches, vw = innerWidth, vh = innerHeight, y = scrollTop();
+  const flow = flowQ.matches, vw = innerWidth, vh = innerHeight;
   let busy = false;
   // read: each echo near the screen, where its print is and how far it should be on
   const near = [];
@@ -644,6 +653,8 @@ function frame(now) {
     if (!E.print || !E.host) { hideAll(E); continue; }
     const pr = E.print.getBoundingClientRect();
     if (pr.width < 8 || pr.height < 8) { E.vis = 0; E.pr = null; E.alpha = E.arrive = 0; hideAll(E); continue; }
+    // Check the previous animation during layout reads, before any mask writes.
+    E.scrollProgress = E.sda?.anims[0]?.effect.getComputedTiming().progress;
     E.pr = pr; E.hr = E.host.getBoundingClientRect();
     E.sb = E.beat ? E.beat.getBoundingClientRect() : null;
     E.vr = !E.card && E.src && E.src !== E.print && E.src.tagName === 'VIDEO' ? E.src.getBoundingClientRect() : pr;
@@ -718,7 +729,21 @@ function frame(now) {
     if (!E.active || E.waitTone) target = 0;
     if (reduced) { blurK = 1; pushK = 0.5; oy = 0; }   // (reduced motion: no focus pull, push-in or parallax; it still fades in and out)
     // touch: the scroll parallax and push-in on the scroll timeline (see SDA); the script's transform keeps the rest
-    if (scrollPar(E, scrolly && SDA && !E.fixed && !E.card && !E.noSDA, pr, vh)) { oy = 0; pushK = 0.5; }
+    if (scrollPar(E, scrolly && SDA && !E.fixed && !E.card && !E.noSDA, pr, vh)) {
+      E.motion = null;
+      oy = 0; pushK = 0.5;
+    } else if (!reduced && !E.fixed && E.active) {
+      // Moving cards and browsers without ViewTimeline use sampled scroll
+      // positions. Ease only the extra parallax, never the card's anchor.
+      const m = E.motion ||= { oy, pushK };
+      const gain = 1 - Math.exp(-dt / 0.065);
+      m.oy += (oy - m.oy) * gain;
+      m.pushK += (pushK - m.pushK) * gain;
+      if (Math.abs(oy - m.oy) > 0.05 || Math.abs(pushK - m.pushK) > 0.0005) {
+        busy = true;
+        oy = m.oy; pushK = m.pushK;
+      } else { m.oy = oy; m.pushK = pushK; }
+    } else E.motion = null;
     fade(E, target, dt);
     if (E.arrive !== target) busy = true;
     // the eye: as the card's things move (fx-depth's eye, the other way; out while the card plays its action)
@@ -813,7 +838,7 @@ function scrollPar(E, on, pr, vh) {
     // not where the timeline thinks: three frames off by more than 8 % and the script takes it back)
     const pj = (vh - pr.top) / (vh + H);
     if (pj > 0.05 && pj < 0.95) {
-      const pc = S.anims[0]?.effect.getComputedTiming().progress;
+      const pc = E.scrollProgress;
       E.stats.sdaP = [+pj.toFixed(3), typeof pc === 'number' ? +pc.toFixed(3) : pc];
       if (typeof pc === 'number' && Math.abs(pc - pj) > 0.08) { if (++S.bad >= 3) { E.noSDA = true; stats.sdaOff = (stats.sdaOff || 0) + 1; return scrollPar(E, false); } }
       else S.bad = 0;
@@ -832,6 +857,7 @@ function fade(E, target, dt) {
   E.alpha = E.arrive;
 }
 function hideAll(E) {
+  E.motion = null;
   for (const p of E.planes) if (p.m._op !== '0.000') { p.m._op = '0.000'; p.m.style.opacity = '0'; p.m.style.visibility = 'hidden'; }
   E.stats.on = false; E.stats.alpha = 0;
 }

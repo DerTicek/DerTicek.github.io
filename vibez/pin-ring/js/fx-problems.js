@@ -152,9 +152,23 @@ function start() {
     const s = S[open], v = s.v, f = films();
     if (!v || !f || !on()) return;
     if (!s.card) {
+      // The chat starts on empty teal. Keep its full, matching still above the
+      // video while the browser replaces the action with the typing loop.
+      if (s.li.dataset.film === 'night') {
+        const cover = s.li.querySelector('.fxp-poster');
+        s.cover = () => { cover.style.zIndex = '1'; };
+        v.addEventListener('ended', () => {
+          if (v.dataset.phase === 'act' && s.k === open) s.cover();
+        });
+        s.uncover = () => cover.style.removeProperty('z-index');
+      }
       s.card = f.act(v, () => s.k === open && on());   // site.js's player: the action once, then the rest on a loop, handed over with no flash
       // shown once it has put a frame on the screen ('playing' can come a few frames before the first one is drawn)
-      const shown = () => { if (s.k === open && v.getAttribute('src')) s.li.classList.add('is-playing'); };
+      const shown = () => {
+        if (s.k !== open || !v.getAttribute('src') || v.ended) return;
+        s.li.classList.add('is-playing');
+        if (v.loop && v.readyState >= 2) s.uncover?.();
+      };
       v.addEventListener('playing', () => {
         if (v.requestVideoFrameCallback) v.requestVideoFrameCallback(shown);
         else requestAnimationFrame(() => requestAnimationFrame(shown));
@@ -168,6 +182,12 @@ function start() {
       const fw = flowQ.matches ? list.clientWidth * 0.44 : list.clientHeight * 9 / 16;
       if (fw * Math.min(2, devicePixelRatio || 1) <= 800) v._hd = false;
     }
+    // A quick reopen may have cancelled the swap before the loop loaded.
+    if (v.ended && v.dataset.phase === 'rest' && s.interrupted) {
+      s.cover?.();
+      s.card.toRest(true);
+    }
+    s.interrupted = false;
     if (!v.getAttribute('src')) { v.preload = 'auto'; s.card.toAct(); }
     // (an action that has ended stands on its last frame while its rest is fetched: play() would run it again)
     if (v.paused && !(v.ended && v.dataset.phase === 'rest')) v.play().catch(() => {});
@@ -177,6 +197,8 @@ function start() {
   function release(s, delay = 340) {
     const v = s.v; if (!v) return;
     pause(s);
+    s.interrupted = v.ended && v.dataset.phase === 'rest';
+    s.uncover?.();
     s.li.classList.remove('is-playing');
     v._swap = (v._swap || 0) + 1;            // (cancels a hand-over to the rest that is on its way: site.js's swap)
     clearTimeout(s.unT);
