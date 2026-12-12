@@ -29,7 +29,7 @@ inView($$('.ap-shelves'));
 (function lead() {
   const sec = $('.ap-lead'); if (!sec) return;
   const pin = $('.ap-lead-pin', sec), night = $('.ap-night', sec), sky = $('.ap-sky', sec);
-  const scrub = $('.ap-scrub', sec), loop = $('.ap-loop', sec), print = $('.ap-plate .print', sec);
+  const scrub = $('.ap-scrub', sec), loop = $('.ap-loop', sec), print = $('.ap-handset', sec);
   const sayN = $('.ap-say-n', sec), sayD = $('.ap-say-d', sec);
   const linesN = $$('.ap-ln > span', sayN), linesD = $$('.ap-ln > span', sayD);
   const cue = $('.ap-cue-line', sec), ground = $('.ground');
@@ -130,6 +130,8 @@ inView($$('.ap-shelves'));
   };
 
   const draw = (now) => {
+    // When the 3D tiles are up, leave the original night sky as a fallback.
+    if (print.parentElement.classList.contains('has-stage')) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, W, H);
     if (!sheets.night || !tiles.length) return;
@@ -159,6 +161,7 @@ inView($$('.ap-shelves'));
 
   const update = (prog) => {
     p = prog;
+    sec.stageProgress = prog;
     const f = frameAt(p);
     seek((f + 0.5) / FPS);
     loop.classList.toggle('is-off', p > 0.025);
@@ -202,8 +205,8 @@ inView($$('.ap-shelves'));
   gsap.fromTo(pass, { xPercent: -46, yPercent: -10, rotate: 2, opacity: 0 }, { xPercent: 0, yPercent: 0, rotate: -4, opacity: 1, ease: 'none',
     scrollTrigger: { trigger: st, start: 'top 80%', end: 'top 30%', scrub: 0.6 } });
   gsap.fromTo(key, { xPercent: 40, yPercent: 8, rotate: -3, opacity: 0 }, { xPercent: 0, yPercent: 0, rotate: 5, opacity: 1, ease: 'none',
-    scrollTrigger: { trigger: st, start: 'top 65%', end: 'top 15%', scrub: 0.6 } });
-  gsap.fromTo($$('.plate', st), { y: (i) => 40 + i * 40 }, { y: 0, ease: 'none', scrollTrigger: { trigger: st, start: 'top bottom', end: 'bottom top', scrub: true } });
+    scrollTrigger: { trigger: st, start: 'top 77%', end: 'top 31%', scrub: 0.6 } });
+  gsap.fromTo($$('.ap-bk', st), { y: (i) => 40 + i * 40 }, { y: 0, ease: 'none', scrollTrigger: { trigger: st, start: 'top bottom', end: 'bottom top', scrub: true } });
 })();
 
 // =====================================================================================================================
@@ -212,12 +215,12 @@ inView($$('.ap-shelves'));
 (function route() {
   const st = $('.ap-route-stage'); if (!st) return;
   const svg = $('.ap-route-path', st), base = $('.ap-rp-base', st), draw = $('.ap-rp-draw', st), pinEl = $('.ap-route-pin', st);
-  const stops = $$('.ap-stop', st);
+  const stops = $$('.ap-stop', st), cab = $('.ap-cab', st), timeline = $('.ap-stops', st);
   const PTS = 'M20 210 C 170 210, 210 70, 360 70 S 560 230, 690 200 S 860 70, 980 90';
   const STOPS = [0.0, 0.31, 0.66, 1.0];   // where each stop lies along the path (fraction of its length)
   let len = 1, w = 1, h = 1, prog = 0;
   const fit = () => {
-    w = svg.clientWidth; h = svg.clientHeight; if (!w || !h) return;
+    w = svg.clientWidth; h = svg.clientHeight; if (!w || !h) { set(prog); return; }
     svg.setAttribute('viewBox', `0 0 ${w} ${h}`);
     const d = PTS.replace(/(-?[\d.]+)[ ,]+(-?[\d.]+)/g, (m, x, y) => `${(x / 1000 * w).toFixed(1)} ${(y / 300 * h).toFixed(1)}`);
     base.setAttribute('d', d); draw.setAttribute('d', d);
@@ -227,13 +230,30 @@ inView($$('.ap-shelves'));
   };
   const set = (p) => {
     prog = p;
+    stops.forEach((s, i) => s.classList.toggle('is-past', p >= STOPS[i] - 0.005));
+    if (!w || !h) {
+      // The narrow layout has four stops of different heights. Follow
+      // their real centres, including the last stop when its text wraps.
+      let i=0;
+      while (i<2 && p>STOPS[i+1]) i++;
+      const top=lerp(stops[i].offsetTop,stops[i+1].offsetTop,range(p,STOPS[i],STOPS[i+1]));
+      timeline.style.setProperty('--route-y',top+'px');
+      return;
+    }
     draw.style.strokeDashoffset = String(len * (1 - p));
     const pt = draw.getPointAtLength(len * p), ahead = draw.getPointAtLength(Math.min(len, len * p + 2));
     const sr = svg.getBoundingClientRect(), tr = st.getBoundingClientRect();
     const ox = sr.left - tr.left, oy = sr.top - tr.top;
     const tilt = Math.atan2(ahead.y - pt.y, ahead.x - pt.x) * 0.25;
     pinEl.style.transform = `translate(${ox + pt.x}px, ${oy + pt.y}px) rotate(${tilt}rad)`;
-    stops.forEach((s, i) => s.classList.toggle('is-past', p >= STOPS[i] - 0.005));
+    // Leave room for both bumpers and keep the wheels on the route.
+    const inset = Math.min(.13, cab.clientWidth*.44/len);
+    const dist = len*lerp(inset,1-inset,p);
+    const centre = draw.getPointAtLength(dist);
+    const next = draw.getPointAtLength(dist+3);
+    const angle = Math.atan2(next.y-centre.y,next.x-centre.x);
+    cab.style.transform = `translate(${ox+centre.x}px,${oy+centre.y}px) translate(-50%,-74%) rotate(${angle}rad)`;
+    cab.distance = dist;
   };
   addEventListener('resize', fit);
   fit();

@@ -15,6 +15,7 @@
   mask-image: linear-gradient(to right, var(--ramp-l), var(--ramp-r)), linear-gradient(to bottom, var(--ramp-t), var(--ramp-b));
   -webkit-mask-composite: source-in; mask-composite: intersect;
 }
+.fxe-s { position: absolute; inset: 0; will-change: transform; }   /* (the scroll parallax on touch: js/fx-echo.js SDA) */
 .fxe-c { position: absolute; left: 0; top: 0; display: block; will-change: transform; }
 /* the paper's grain (paper.css .ground::after) over the copy, so the paper reads as paper through it too */
 .fxe-m::after { content: ''; position: absolute; inset: 0; background: url(../img/grain.png) repeat; background-size: 256px 256px; opacity: .32; }

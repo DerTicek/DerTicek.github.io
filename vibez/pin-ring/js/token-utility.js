@@ -1,7 +1,7 @@
 // VIBEZ · Paper Studio · token-utility.html, the lead: the token rolls.
 //
-// The film's rose-gold VIBEZ coin (the token home's metal: the matcaps rendered from the film's materials under S19's
-// light, img/token/matcap-rosegold*.webp) stands on its edge on the rose paper, big. Round its rim, raised like a coin's
+// The brass and teal enamel coin (matcaps rendered from the film’s materials under S19’s
+// light, img/token/matcap-brass*.webp) stands on its edge on the rose paper, big. Round its rim, raised like a coin's
 // legend, are the token's four uses: REWARDS at the top, APP, AI and BOOK TRAVEL a quarter turn apart. As the chapters
 // are read the coin rolls along the paper, and a quarter turn of a coin of radius 1 is exactly pi/2 of paper: so each
 // chapter rolls it one quarter turn, and the next use rolls up to the top as the coin reaches that use's mark. Its field
@@ -198,6 +198,19 @@ void main() {
   }
   vec3 n = normalize(uNM * nb);
   vec3 c = mix(cap(uCap, n), cap(uCapHi, n) * 1.04, hi) * ao;
+  // A cut brass scale and gilded lettering surround the film. Evaluate the
+  // engraving in the coin’s local coordinates so it rolls with the rim.
+  if (vLocal.z > 0.0 && r > .653 && r < .917) {
+    float a = atan(vLocal.y,vLocal.x);
+    float wave = .5+.5*cos(a*128.+sin(r*96.)*1.6);
+    float index = smoothstep(.47,.49,abs(fract(a*22.9183)-.5));
+    float track = step(.867,r)*step(r,.901)*index;
+    float gilt = 1.-smoothstep(.002,.005,min(abs(r-.67),abs(r-.906)));
+    vec3 lacquer = vec3(.022,.268,.275)*(.75+.6*n.y+.54*c.g+.039*wave+.15*vLocal.y);
+    lacquer += vec3(.045,.15,.142)*pow(max(0.,dot(n,normalize(vec3(.1,.45,1.)))),12.);
+    vec3 letters = mix(vec3(1.,.79,.52),vec3(1.,.925,.76),c.g);
+    c = mix(lacquer*ao,letters,max(hi,max(track,gilt)));
+  }
   o = vec4(c, 1.0);
 }`;
 const VS_FIELD = `#version 300 es
@@ -671,7 +684,7 @@ function layout() {
   G.dpr = Math.min(2, devicePixelRatio || 1);
   cv.width = Math.round(G.W * G.dpr); cv.height = Math.round(G.H * G.dpr);
   // the coin as big as the stage holds, a little above the middle; the paper's marks under it
-  G.R = G.phone ? Math.min(G.W * 0.27, G.H * 0.34) : Math.min(G.W * 0.3, G.H * 0.29, 330);
+  G.R = G.phone ? Math.min(G.W * 0.326, G.H * 0.366) : Math.min(G.W * 0.337, G.H * 0.318, 376);
   G.cx = G.W * (G.phone ? 0.5 : 0.44);
   G.cy = G.phone ? G.H * 0.43 : G.H * 0.45;
   CAM = camera();
@@ -922,7 +935,7 @@ function start() {
     // (11 Dec: and its programs linked; if they fail to link, the stills, as without WebGL2)
     G.linking.catch((err) => { console.warn('[utility] WebGL:', err.message); live = false; stage.classList.remove('is-gl'); });
     Promise.all([
-      Promise.all([loadImg(`${IMG}matcap-rosegold.webp`), loadImg(`${IMG}matcap-rosegold-hi.webp`)]).then(([a, b]) => { upload(G.cap, a); upload(G.capHi, b); }),
+      Promise.all([loadImg(`${IMG}matcap-brass.webp`), loadImg(`${IMG}matcap-brass-hi.webp`)]).then(([a, b]) => { upload(G.cap, a); upload(G.capHi, b); }),
       drawLegend(),
       G.linking,
     ]).catch(() => {}).then(() => { S.dirty = true; if (live) stage.classList.add('is-ready'); });
@@ -953,7 +966,25 @@ function overCoin(e) {
   const c = project([along(d)[0], 1, along(d)[2]]);
   return Math.hypot(e.clientX - r.left - c[0], e.clientY - r.top - c[1]) < G.R * 1.02;
 }
-const go = (i) => { const t = targets[i]; if (window.VZ?.scrollTo) window.VZ.scrollTo(t); else t.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth' }); };
+// A phone has a sticky coin between the masthead and the article. Land its
+// numbered heading below that coin, whether reached by the index, mark or URL.
+function go(i) {
+  const t=targets[i];
+  const sticky=innerWidth<=900 && stage.classList.contains('is-gl');
+  let offset=sticky ? -stage.offsetHeight-30+parseFloat(getComputedStyle(t).paddingTop) : -76;
+  // Going back a chapter also brings the masthead back above the coin.
+  if(sticky && t.getBoundingClientRect().top + offset < 0) offset-=document.querySelector('.mast').offsetHeight;
+  if(window.VZ?.scrollTo)window.VZ.scrollTo(t,{offset});
+  else t.scrollIntoView({behavior:reduced?'auto':'smooth'});
+}
+section.querySelectorAll('.ut-index a, .ut-pass').forEach(a=>a.addEventListener('click',e=>{
+  if(e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey)return;
+  const i=chapters.findIndex(c=>'#'+c.id===a.hash);
+  if(i<0)return;
+  e.preventDefault();
+  history.replaceState(null,'',a.hash);
+  go(i);
+}));
 cv.addEventListener('pointermove', (e) => { if (e.pointerType === 'mouse') stage.classList.toggle('is-over', overCoin(e)); });
 cv.addEventListener('pointerleave', () => stage.classList.remove('is-over'));
 cv.addEventListener('click', (e) => { if (overCoin(e)) go((Math.round(S.goal) + 1) % NS); });
@@ -979,3 +1010,43 @@ window.__ut = {
   trace: (on) => { const t = S.trace; S.trace = on ? [] : null; return t; },
   fps: () => fpsLog,
 };
+
+// The serving dome shuts over a change of object. A fast second selection
+// reverses the lift from its current height, without queueing the old reveal.
+const service = document.querySelector('.reward-service');
+const choices = [...service.querySelectorAll('.us-choices button')];
+const answers = [...service.querySelectorAll('.us-answers p')];
+let chosen = 0, swap;
+function choose(i) {
+  if (chosen === i) return;
+  chosen = i;
+  choices.forEach((b,j) => {
+    b.setAttribute('aria-pressed',String(i===j));
+    answers[j].hidden = i!==j;
+  });
+  const lift = () => {
+    service.dataset.choice = String(i);
+    service.classList.remove('covered');
+  };
+  clearTimeout(swap);
+  if (reduced) return lift();
+  service.classList.add('covered');
+  swap = setTimeout(lift,330);
+}
+choices.forEach((b,i) => {
+  b.addEventListener('click',()=>choose(i));
+  b.addEventListener('keydown',e=>{
+    if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    e.preventDefault();
+    choose((i+(e.key==='ArrowRight'?1:2))%3);
+    choices[chosen].focus();
+  });
+});
+service.querySelector('.us-tray').addEventListener('click',()=>choose((chosen+1)%3));
+if (!reduced) {
+  service.classList.add('covered');
+  const cover = new IntersectionObserver(([entry])=>{
+    if(entry.isIntersecting) { service.classList.remove('covered');cover.disconnect(); }
+  },{threshold:.27});
+  cover.observe(service);
+}

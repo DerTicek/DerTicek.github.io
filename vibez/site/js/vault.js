@@ -38,6 +38,108 @@ if (still) {
   }
 }
 
+// Turn the covers already printed for the desk into a seven-paper carousel.
+// Keep the original three on display until the first gesture. Only those
+// currently on the desk can take focus or launch the reader.
+const books = [...document.querySelectorAll('.vt-doc[data-id]')];
+const stack = still.querySelector('.vs-stack');
+const [before,after] = still.querySelectorAll('.vs-shuffle button');
+const title = still.querySelector('.vs-shuffle a');
+const order = [...books.map(li=>li.dataset.id).filter(id=>id!=='litepaper'),'litepaper'];
+const covers = order.map(id=>{
+  const original=stack.querySelector('[data-open="'+id+'"]');
+  if(original)return original;
+  const entry=books.find(li=>li.dataset.id===id);
+  const a=entry.querySelector('.vt-cover').cloneNode(true);
+  a.className='vs-doc';
+  a.style.setProperty('--depth',entry.style.getPropertyValue('--depth'));
+  a.removeAttribute('tabindex');
+  a.removeAttribute('aria-hidden');
+  a.setAttribute('aria-label','Read '+DOCS.get(id).title+' (sample)');
+  a.inert=true;
+  a.querySelectorAll('img').forEach(im=>im.draggable=false);
+  stack.appendChild(a);
+  return a;
+});
+let centre=0;
+function shuffle(direction) {
+  const count=covers.length;
+  centre=(centre+direction+count)%count;
+  still.classList.remove('is-dealt');
+  still.classList.add('is-still','is-browsing');
+  covers.forEach((a,i)=>{
+    const place=(i-centre+count)%count;
+    const slot = place===count-1?2:place<2?place:null;
+    a.inert=slot===null;
+    a.className='vs-doc'+(slot===null?'':' vs-'+slot);
+  });
+  const doc=DOCS.get(order[centre]);
+  title.href='#'+doc.id;
+  title.dataset.open=doc.id;
+  title.querySelector('span').textContent=doc.title;
+  title.querySelector('small').textContent=books.find(li=>li.dataset.id===doc.id).querySelector('.vt-facts span:nth-child(2)').textContent;
+}
+before.addEventListener('click',()=>shuffle(-1));
+after.addEventListener('click',()=>shuffle(1));
+still.addEventListener('keydown',e=>{
+  if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+  e.preventDefault();
+  const onCover=stack.contains(e.target);
+  shuffle(e.key==='ArrowRight'?1:-1);
+  if(onCover)covers[centre].focus({preventScroll:true});
+});
+let down=null, suppressUntil=0;
+stack.addEventListener('dragstart',e=>e.preventDefault());
+stack.addEventListener('pointerdown',e=>{ if(e.isPrimary && !e.button) down=[e.clientX,e.clientY]; });
+stack.addEventListener('pointercancel',()=>down=null);
+stack.addEventListener('pointerup',e=>{
+  if(!down)return;
+  const dx=e.clientX-down[0], dy=e.clientY-down[1];
+  down=null;
+  if(Math.abs(dx)<32 || Math.abs(dy)>.66*Math.abs(dx))return;
+  shuffle(-Math.sign(dx));
+  suppressUntil=performance.now()+360;
+});
+
+// Search also indexes the chapter names inside the papers. Show a matching
+// section link alongside the cover when a reader searches for one.
+const finder = document.querySelector('.vt-find');
+const query = finder.querySelector('input'), clear = finder.querySelector('button');
+const normalize=s=>s.toLowerCase().replace(/[^a-z0-9]+/g,' ').trim();
+const catalogue=books.map(li=>{
+  const d=DOCS.get(li.dataset.id);
+  const chapters=d.sections.map(([key,label])=>({key,label,text:normalize(label)}));
+  const terms=normalize([d.title,d.type,li.querySelector('.vt-about').textContent,...chapters.map(c=>c.text)].join(' '));
+  const jump=document.createElement('a');
+  jump.className='vt-hit';jump.dataset.open=d.id;jump.hidden=true;
+  li.querySelector('.vt-meta').appendChild(jump);
+  return {li,d,chapters,terms,jump};
+});
+function findPapers(){
+  const raw=query.value.trim(), words=normalize(raw).split(' ');
+  const match=s=>words.every(w=>s.includes(w));
+  let n=0;
+  catalogue.forEach(({li,d,chapters,terms,jump})=>{
+    li.hidden=!!raw && (!normalize(raw)||!match(terms));
+    if(!li.hidden)n++;
+    const hit=raw && !li.hidden && chapters.find(c=>match(c.text));
+    jump.hidden=!hit;
+    if(hit){
+      jump.textContent='Read “'+hit.label+'” →';
+      jump.href='#'+d.id+'/'+hit.key;
+      jump.dataset.sec=hit.key;
+    }
+  });
+  clear.hidden=!raw;
+  finder.querySelector('output').textContent=n+(n===1?' paper':' papers');
+  document.querySelector('.vt-empty').hidden=!!n;
+  document.querySelector('.vt-docs').classList.toggle('is-filtered',!!raw);
+  window.ScrollTrigger?.refresh();
+}
+query.addEventListener('input',findPapers);
+clear.addEventListener('click',()=>{query.value='';findPapers();query.focus({preventScroll:true});});
+if(query.value)findPapers();
+
 // ---------------------------------------------------------------------------------------------------- the desk
 // the whole card answers the pointer (cover, title and button together)
 if (fine) {
@@ -189,7 +291,7 @@ const lock = (on) => {
 const coverOf = (id) => {
   // where the paper lies on the page right now: the card on the desk, or the lead's paper, whichever you can see
   const els = [...document.querySelectorAll(`main [data-open="${id}"] .vt-book`)];
-  const vis = els.filter((b) => { const r = b.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.width > 0; });
+  const vis = els.filter((b) => { const r = b.getBoundingClientRect(); return !b.closest('[inert]') && r.bottom > 0 && r.top < innerHeight && r.width > 0; });
   return vis.sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0] || null;
 };
 const ready = (im) => new Promise((r) => {
@@ -320,7 +422,7 @@ const close = async ({ fromHistory = false } = {}) => {
   // the paper goes back to its place on the desk if you can see it from here; otherwise the room simply lightens. If you
   // have read on past the cover, the paper closes up into its cover at the top of the room first
   const book = reduced ? null : (fromEl && document.contains(fromEl) ? fromEl : coverOf(id));
-  const vis = book && (() => { const r = book.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight && r.width > 0; })();
+  const vis = book && (() => { const r = book.getBoundingClientRect(); return !book.closest('[inert]') && r.bottom > 0 && r.top < innerHeight && r.width > 0; })();
   vr.classList.add('is-closing');
   if (vis && art) {
     const cov = art.querySelector('.vl-cover'), sr = sc.getBoundingClientRect();
@@ -376,6 +478,7 @@ const parse = (h) => {
 };
 document.addEventListener('click', (e) => {
   if (e.defaultPrevented || e.button || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+  if (e.detail && performance.now()<suppressUntil && stack.contains(e.target)) {e.preventDefault();return;}
   const a = e.target.closest('[data-open]'); if (!a) return;
   e.preventDefault();
   const id = a.dataset.open;

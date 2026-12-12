@@ -13,7 +13,7 @@ document.documentElement.classList.add('js');
 gsap.registerPlugin(ScrollTrigger);
 if (window.SplitText) gsap.registerPlugin(window.SplitText);
 
-export const GROUNDS = { rose: '#C77E69', bone: '#ECE6D9', teal: '#076D72' };
+export const GROUNDS = { rose: getComputedStyle(document.body).getPropertyValue('--rose').trim(), bone: '#F5EEE1', teal: '#076D72' };
 
 export function initPage() {
   // the page's head: lines rise out of their baselines, then the stop lands
@@ -31,21 +31,9 @@ export function initPage() {
       gsap.fromTo('.tp-head .tp-fade', { opacity: 0.01, y: 10 }, { opacity: 1, y: 0, duration: 0.9, ease: 'power2.out', stagger: 0.07, delay: 0.5 });
     }
   }
-  const chapters = [...document.querySelectorAll('[data-ground]')].map((el) => ({ el, color: GROUNDS[el.dataset.ground] }));
+  const chapters = [...document.querySelectorAll('main [data-ground]')].map((el) => ({ el, color: GROUNDS[el.dataset.ground] }));
   groundChapters(chapters, GROUNDS[document.body.dataset.ground || 'rose']);
-  // while the paper turns from rose to bone, the rose sections' light type would be left on a light ground: past half
-  // way it darkens with the paper (and lightens again on the way back up)
-  const turn = chapters.find((c) => c.el.dataset.ground === 'bone');
-  if (turn) {
-    let light = null;
-    const check = () => {
-      const top = turn.el.getBoundingClientRect().top, vh = innerHeight;
-      const p = Math.min(1, Math.max(0, (vh * 0.62 - top) / (vh * 0.42)));
-      const on = p > 0.45;
-      if (on !== light) { light = on; document.body.classList.toggle('is-paper', on); }
-    };
-    gsap.ticker.add(check); check();
-  }
+
 }
 
 // ---------------------------------------------------------------------------------------------------- the coin

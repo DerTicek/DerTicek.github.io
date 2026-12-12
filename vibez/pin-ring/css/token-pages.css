@@ -1,19 +1,18 @@
 /* VIBEZ · Paper Studio · the token site's four pages (token-utility, token-tokenomics, token-buy, token-roadmap).
-   The rewards room: each page opens on the film's rose paper (S19, where the coins are), turns to the bone paper to be
-   read, and ends on the teal ground (the shop, S21) with the way on. Rose gold, brass and teal; mint only on the pin and
-   the headline's full stop. The ground is one fixed sheet (paper.css .ground); js/token-pages.js turns its colour. */
+   The original scene names remain in the markup. Each page specifies its opening
+   stock and uses dark teal type throughout the transition to unprinted paper. */
 
 body.tp { --ground: var(--rose); background: var(--rose); }
 
 /* the three tones a section can stand on: type colours for each ground */
 .tone-rose {
-  --fg: #FFF8F1; --fg-2: rgba(255, 248, 241, .7); --body: rgba(46, 20, 12, .84); --rule: rgba(52, 24, 16, .2);
-  --lab: rgba(46, 20, 12, .84); --sh: 92, 38, 24; --ink-2: #34180F; --pencil: rgba(52, 24, 16, .42);
-  --pc-ink: #34180F; --pc-rule: rgba(52, 24, 16, .3); --pc-q: rgba(52, 24, 16, .8); --pc-on: #FFF8F1;
+  --fg: #093e43; --fg-2: #426968; --body: #304d4c; --rule: #133f432e;
+  --lab: #345656; --sh: 86, 51, 30; --ink-2: #103e41; --pencil: #164b4b73;
+  --pc-ink: #0b3f44; --pc-rule: #0b3f445c; --pc-q: #325655; --pc-on: #fffaf0;
   color: var(--body);
 }
 .tone-bone {
-  --fg: var(--teal-ink); --fg-2: rgba(11, 63, 68, .52); --body: rgba(40, 40, 40, .8); --rule: rgba(11, 63, 68, .14);
+  --fg: var(--teal-ink); --fg-2: #486867; --body: rgba(40, 40, 40, .8); --rule: rgba(11, 63, 68, .14);
   --lab: var(--q-ink, #416768); --sh: 96, 76, 56; --ink-2: var(--teal-ink); --pencil: rgba(11, 63, 68, .4);
   color: var(--body);
 }
@@ -23,9 +22,6 @@ body.tp { --ground: var(--rose); background: var(--rose); }
   color: var(--body);
 }
 .tp .label { color: var(--lab); }
-/* the paper has turned bone under a rose section (js/token-pages.js): its light type goes dark with it */
-body.tp.is-paper .tone-rose { --fg: #34180F; --fg-2: rgba(52, 24, 16, .62); --ink-2: #34180F; }
-.tp .tone-rose h1, .tp .tone-rose h2, .tp .tone-rose h3, .tp .tone-rose .tk-num, .tp .tone-rose .tk-lab .pct, .tp .tone-rose .ut-figs dd { transition: color .6s var(--ease-out); }
 .tp :focus-visible { outline-color: currentColor; }
 .tone-rose .lo, .tone-teal .lo { color: var(--fg-2); }
 

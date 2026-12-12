@@ -3,9 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>The VIBEZ Token · A new loyalty era</title>
-<meta name="description" content="The VIBEZ Token powers next-gen nightlife and lifestyle loyalty through real-world utility, gamification and blockchain rewards.">
-<meta name="theme-color" content="#C77E69">
+<title>The VIBEZ Token · Go places. Get rewarded.</title>
+<meta name="description" content="Earn VIBEZ Tokens on eligible bookings and use them for travel, nights out and membership upgrades.">
+<meta name="theme-color" content="#042e33">
 <link rel="icon" href="../assets/brand/pin-teal.svg" type="image/svg+xml">
 <link rel="preload" href="../assets/fonts/RedHatDisplay-VF.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="../assets/fonts/RedHatText-VF.woff2" as="font" type="font/woff2" crossorigin>   <!-- (11 Dec: the first screen's copy is set in it: with it there at the first paint, the copy is not set twice) -->
@@ -887,365 +887,727 @@ html.pt-on::view-transition-old(pt-pin), html.pt-on::view-transition-new(pt-pin)
 </style>
 <style data-href="css/token.css">
 
-
-body.tk { --ground: var(--rose); background: var(--rose); }
+body.tk { --ground: #f5eee1; background: var(--ground); }
 .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 
-
-.tone-rose {
-  --fg: #FFF8F1; --fg-2: rgba(255, 248, 241, .74); --body: rgba(46, 20, 12, .86); --q: rgba(46, 20, 12, .7);
-  --rule: rgba(52, 24, 16, .22); --sh: 92, 38, 24; --q-ink: #3B1B11; --ink-strong: #34180F;
-  --pc-ink: #34180F; --pc-rule: rgba(52, 24, 16, .3); --pc-q: rgba(52, 24, 16, .72); --pc-on: #FFF8F1;
-  color: var(--body);
-}
-.tone-bone {
-  --fg: var(--teal-ink); --fg-2: rgba(11, 63, 68, .52); --body: rgba(40, 40, 40, .82); --q: #416768;
-  --rule: rgba(11, 63, 68, .14); --sh: 96, 76, 56; --ink-strong: var(--teal-ink);
-  color: var(--body);
-}
 .tone-teal {
   --fg: #F7F3EB; --fg-2: rgba(247, 243, 235, .62); --body: rgba(247, 243, 235, .86); --q: rgba(247, 243, 235, .72);
   --rule: rgba(247, 243, 235, .2); --sh: 0, 28, 30; --q-ink: rgba(247, 243, 235, .76); --ink-strong: #F7F3EB;
   color: var(--body);
 }
-
-body.tk[data-sheet="bone"] .tone-rose { --fg: #34180F; --fg-2: rgba(52, 24, 16, .62); }
-body.tk[data-sheet="bone"] .tone-rose .tk-band-line { color: rgba(52, 24, 16, .86); }
-body.tk[data-sheet="rose"] .tone-bone { --fg: #34180F; --fg-2: rgba(52, 24, 16, .5); --q: rgba(46, 20, 12, .7); --rule: rgba(52, 24, 16, .22); --ink-strong: #34180F; }
-.tk main h2, .tk-band-line, .tk main .sh-label { transition: color .7s cubic-bezier(.4, 0, .2, 1); }
-.tone-rose .label, .tone-teal .label { color: var(--q); }
-.tone-rose .link { color: var(--ink-strong); border-color: rgba(52, 24, 16, .34); }
-.tone-rose .btn.ghost { --c: #FFF8F1; box-shadow: inset 0 0 0 1px rgba(255, 248, 241, .55); }
-.tone-rose .btn.ghost:hover { background: rgba(255, 248, 241, .1); box-shadow: inset 0 0 0 1px rgba(255, 248, 241, .9); }
-.tone-rose .filmframe figcaption, .tone-rose .filmframe figcaption .mono { color: var(--q); }
-.tone-rose :focus-visible { outline-color: #FFF8F1; }
 .tk-risk { margin: 0; font: 400 12px/1.5 var(--mono); letter-spacing: .01em; color: var(--q); max-width: 46em; }
 .tk-ctas { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; }
 
 
-.tk-hero { position: relative; min-height: max(660px, 100svh); overflow: hidden; }
-.tk-stage { position: absolute; inset: 0; z-index: 1; pointer-events: none; }
-.tk-stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
-
+.tk-hero {
+  position: relative; isolation: isolate; overflow: hidden;
+  --fg: #fff9ef; --sh: 0, 25, 29;
+  background-color: #042e33;
+  background-image:
+    radial-gradient(ellipse 52% 66% at 73% 44%, #167678 0%, #0a5054 45%, transparent 92%),
+    linear-gradient(118deg, #09474a 0%, #043438 48%, #02272d 100%);
+}
 .tk-hero::before {
-  content: ''; position: absolute; inset: 0; z-index: 0; pointer-events: none;
-  background:
-    radial-gradient(46% 62% at var(--glow-x, 70%) var(--glow-y, 52%), rgba(255, 214, 196, .34), rgba(255, 214, 196, 0) 70%),
-    linear-gradient(to bottom, rgba(120, 52, 36, .1), rgba(120, 52, 36, 0) 34%);
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background: url(img/grain.png) 0 0 / 220px; opacity: .14;
 }
 .tk-hero-grid {
-  position: relative; z-index: 2; min-height: inherit;
-  display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.06fr); grid-template-rows: 1fr auto auto;
-  column-gap: clamp(24px, 3vw, 56px);
-  padding-top: clamp(104px, 13svh, 150px); padding-bottom: clamp(22px, 3.4svh, 40px);
+  min-height: max(624px, 100svh); max-width: 2100px; margin-inline: auto;
+  display: grid; grid-template-columns: 44% 56%; grid-template-rows: 1fr auto auto auto 1fr auto;
+  padding-block: var(--mast-h) clamp(24px, 4.5svh, 60px);
 }
-.tk-copy { grid-column: 1; grid-row: 1; align-self: center; padding-bottom: 6svh; }
-.tk-kicker { margin: 0 0 clamp(18px, 2.4svh, 28px); }
-.tk-h1 { margin: 0; font-weight: 500; }
-.tk-h1 .ln { display: block; overflow: hidden; padding: 0 .1em .14em 0; margin-bottom: -.14em; }
-.tk-h1 .ln > span { display: inline-block; }
-.tk-h1.is-set .ln { overflow: visible; }
-.tk-h1-a { display: block; font-size: clamp(21px, 2.15vw, 36px); line-height: 1.12; letter-spacing: -.024em; color: var(--ink-strong); }
-.tk-h1-b { display: block; margin-top: .08em; font-size: clamp(42px, 5.5vw, 106px); line-height: .96; letter-spacing: -.04em; color: var(--fg); }
-@media (min-width: 1101px) { .tk-h1-b .ln { white-space: nowrap; } }
-.tk-lede { margin: clamp(22px, 3.2svh, 34px) 0 0; max-width: 25em; font-size: clamp(16px, 1.22vw, 19px); line-height: 1.52; color: var(--body); text-wrap: pretty; }
-.tk-copy .tk-ctas { margin-top: clamp(24px, 3.4svh, 36px); }
-
-
-.tk-slot {
-  grid-column: 2; grid-row: 1; align-self: center; justify-self: center;
-  width: min(100%, 64svh, 660px); aspect-ratio: 1; touch-action: pan-y; cursor: grab;
-  -webkit-tap-highlight-color: transparent; user-select: none;
+.tk-h1, .tk-hero .tk-lede, .tk-hero .tk-ctas, .tk-hero .tk-risk { grid-column: 1; position: relative; z-index: 1; }
+.tk-h1 { grid-row: 2; font-size: min(6.58vw, 11svh, 136px); line-height: .99; letter-spacing: -.049em; font-weight: 500; width: max-content; }
+.tk-h1 .ln { display: block; white-space: nowrap; overflow: clip; padding: 0 .1em .14em .04em; margin: 0 0 -.14em -.04em; }
+.tk-h1 .ln > span { display: block; }
+.tk-h1 .ln + .ln { color: #f3c6a9; }
+.tk-h1 .stop { width: .22em; }
+.tk-h1 .stop::after { left: .04em; bottom: .1em; width: .145em; height: .145em; }
+.tk-lede {
+  grid-row: 3; margin: clamp(20px, 3.2svh, 38px) 0 0; max-width: min(22em, 96%);
+  font-size: clamp(17px, 1.38vw, 24px); line-height: 1.48; letter-spacing: -.012em; color: #e2edeb; text-wrap: balance;
 }
-.tk-slot:active { cursor: grabbing; }
-.tk-faces {
-  grid-column: 2; grid-row: 2; justify-self: center; display: flex; align-items: center; gap: 6px;
-  margin-top: clamp(30px, 6svh, 64px); position: relative; z-index: 3;
+.tk-hero .tk-ctas { grid-row: 4; margin-top: clamp(26px, 4.4svh, 48px); gap: 14px; }
+.tk-hero .btn { font-size: 16px; height: 52px; padding-inline: 25px; gap: 18px; }
+.tk-hero .btn.ghost { --c: var(--fg); box-shadow: inset 0 0 0 1px #fff9ef70; }
+.tk-hero .btn.ghost:hover { background: #fff9ef14; box-shadow: inset 0 0 0 1px var(--fg); }
+.tk-hero :focus-visible { outline-color: var(--fg); }
+.tk-hero .tk-risk { grid-row: 6; max-width: 43em; color: #b4ccca; font: 400 clamp(12px, .92vw, 15px)/1.5 var(--text); letter-spacing: 0; text-wrap: pretty; }
+.tk-show {
+  grid-column: 2; grid-row: 1 / -1; min-width: 0; display: grid; grid-template-rows: 1fr auto;
+  justify-items: center; align-items: center; margin-inline: -3vw -3.8vw;
 }
-.tk-face {
-  position: relative; display: inline-flex; align-items: baseline; gap: 9px; min-height: 44px; padding: 0 14px 0 30px; border: 0;
-  background: none; color: var(--ink-strong); cursor: pointer; font: 500 15px/44px var(--text); letter-spacing: -.005em;
-  opacity: .58; transition: opacity .35s;
+.tk-stage {
+  width: min(100%, max(590px, 88svh)); aspect-ratio: 6 / 5; position: relative;
+  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; touch-action: pan-y pinch-zoom;
 }
-
-.tk-face::before {
-  content: ''; position: absolute; left: 10px; top: 50%; width: 11px; height: 11px; margin-top: -5.5px; border-radius: 50%;
-  box-shadow: inset 0 0 0 1.2px currentColor; transition: background .35s, box-shadow .35s, transform .5s cubic-bezier(.2, 1.6, .4, 1);
+.tk-stage::after {
+  content: ''; position: absolute; bottom: 1%; left: 18%; width: 65%; height: 8%; z-index: -1;
+  background: radial-gradient(ellipse closest-side, #001c20ad, transparent);
 }
-.tk-face .n { font: 400 10.5px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--q); }
-.tk-face:hover { opacity: .85; }
-.tk-face.is-on { opacity: 1; }
-.tk-face.is-on::before { background: radial-gradient(circle at 35% 30%, #FFE3D4, #E9A88E 45%, #A9573E 100%); box-shadow: 0 1px 2px rgba(92, 38, 24, .5); transform: scale(1.18); }
-.tk-hint { margin: 0 14px 0 0; color: var(--q); }
-.tk-foot { grid-column: 1; grid-row: 2 / span 2; align-self: end; display: grid; gap: 14px; max-width: 36em; }
-.tk-chips .pchip { text-decoration: none; }
-.tk-hero.no-gl .tk-slot { border-radius: 50%; background: center / 128% auto no-repeat url(img/token/earn-last.webp); box-shadow: 0 0 0 clamp(10px, 2.4vw, 26px) #D9937A, 18px 30px 60px -20px rgba(92, 38, 24, .7); }
-
-@media (max-width: 1100px) {
-  .tk-hero-grid { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto auto auto auto auto; padding-top: clamp(96px, 11svh, 130px); }
-  .tk-copy { grid-column: 1; grid-row: 1; padding-bottom: 0; max-width: 40em; }
-  .tk-slot { grid-column: 1; grid-row: 2; width: min(78vw, 46svh, 560px); margin-top: clamp(24px, 4svh, 48px); }
-  .tk-faces { grid-column: 1; grid-row: 3; margin-top: clamp(28px, 4.6svh, 52px); }
-  .tk-foot { grid-column: 1; grid-row: 4; margin-top: clamp(26px, 4svh, 44px); }
-  .tk-lede { max-width: 32em; }
-  .tk-h1-a { font-size: clamp(20px, 3vw, 30px); }
-  .tk-h1-b { font-size: clamp(42px, 8.2vw, 84px); }
+.tk-stage img, .tk-stage canvas { pointer-events: none; position: absolute; inset: 0; width: 100%; height: 100%; }
+.tk-stage canvas { visibility: hidden; }
+.tk-show.is-live .tk-stage canvas { visibility: visible; }
+.tk-show.is-live .tk-poster { visibility: hidden; }
+.tk-show.is-live .tk-stage { cursor: grab; }
+.tk-show.is-live .tk-stage:active { cursor: grabbing; }
+.tk-controls { display: flex; align-items: center; gap: 20px; color: var(--fg); margin-right: 1%; }
+.tk-controls[hidden] { visibility: hidden; }
+.tk-play[hidden] { display: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .tk-show:not(.is-still) .tk-play[hidden] { display: block; visibility: hidden; }
 }
-@media (max-width: 760px) {
-  .tk-hero { min-height: 0; }
-  .tk-hero-grid { padding-top: 86px; padding-bottom: 30px; }
-  .tk-h1-a { font-size: clamp(17px, 4.6vw, 22px); }
-  .tk-h1-b { font-size: clamp(36px, 10.2vw, 52px); letter-spacing: -.042em; }
-  
-  .tk-copy { display: contents; }
-  .tk-h1 { grid-row: 1; }
-  .tk-slot { grid-row: 2; width: min(76vw, 44svh, 420px); margin-top: 14px; }
-  .tk-faces { grid-row: 3; margin-top: 22px; gap: 0; }
-  .tk-copy .tk-ctas { grid-row: 4; margin-top: 18px; justify-self: center; justify-content: center; }
-  .tk-lede { grid-row: 5; margin-top: 34px; }
-  .tk-foot { grid-row: 6; margin-top: 26px; }
-  .tk-hint, .tk-face .n { display: none; }
-  .tk-face { padding: 0 10px 0 26px; font-size: 14px; white-space: nowrap; }
-  .tk-face::before { left: 8px; }
+.tk-controls button {
+  position: relative; padding: 0; margin: 0; border: 0; min-height: 44px; min-width: 44px;
+  background: transparent; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
-
-
-.tk main > section:not(.tk-hero) { position: relative; padding-top: clamp(96px, 13vw, 190px); }
-.tk-sh .sh-label { color: var(--q); }
-
-
-.tk-about-body { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); margin-top: clamp(30px, 4vw, 56px); }
-.tk-about-lead { grid-column: 3 / span 5; margin: 0; font: 500 clamp(20px, 1.75vw, 27px)/1.3 var(--display); letter-spacing: -.016em; color: var(--ink-strong); text-wrap: pretty; }
-.tk-gives { grid-column: 9 / span 4; list-style: none; margin: 4px 0 0; padding: 0; }
-.tk-gives li { display: grid; grid-template-columns: 34px 1fr; padding: 12px 0; border-top: 1px solid var(--rule); font-size: 16px; color: var(--body); }
-.tk-gives li:last-child { border-bottom: 1px solid var(--rule); }
-.tk-gives .mono { color: var(--q); padding-top: 3px; }
-.tk-row {
-  position: relative; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(16px, 3vw, 52px);
-  margin-top: clamp(56px, 7vw, 104px); padding-bottom: clamp(70px, 7vw, 110px);
+.tk-scenes { display: flex; }
+.tk-scenes button {
+  font: 500 15px/1 var(--text); color: #b3cecc; padding-inline: clamp(16px, 1.65vw, 32px);
+  transition: color .25s;
 }
-.tk-place:nth-child(2) { margin-top: clamp(30px, 4vw, 64px); }
-.tk-place:nth-child(3) { margin-top: clamp(12px, 1.6vw, 26px); }
-.tk-place:nth-child(4) { margin-top: clamp(44px, 5.6vw, 88px); }
-.tk-place figcaption { display: flex; gap: 10px; align-items: baseline; font: 500 clamp(17px, 1.4vw, 21px)/1.2 var(--display); letter-spacing: -.016em; color: var(--ink-strong) !important; }
-.tk-place figcaption .mono { font-size: 11.5px; color: var(--q) !important; }
+.tk-scenes button::before, .tk-scenes button::after {
+  content: ''; position: absolute; left: 2px; right: 2px; bottom: 0; height: 1px; background: #f7f3eb4d;
+}
+.tk-scenes button::after { height: 2px; background: #f3c6a9; transform: scaleX(0); transition: transform .45s var(--ease-out); }
+.tk-scenes button[aria-pressed="true"], .tk-scenes button:hover { color: var(--fg); }
+.tk-scenes button[aria-pressed="true"]::after { transform: scaleX(1); }
+.tk-play svg { width: 36px; margin: auto; fill: currentColor; }
+.tk-play circle { fill: none; stroke: #f7f3eb4d; stroke-width: 1.2; }
+.tk-play .tk-progress { stroke: #f3c6a9; stroke-dasharray: 1; stroke-dashoffset: 1; }
+.tk-play.is-paused .tk-pause-icon, .tk-play:not(.is-paused) .tk-play-icon { display: none; }
 
-.tk-roll { position: absolute; left: 0; bottom: 6px; width: clamp(48px, 5vw, 76px); pointer-events: none; z-index: 3; will-change: transform; }
-.tk-roll img { width: 100%; height: auto; position: relative; z-index: 1; }
-.tk-roll .sh { position: absolute; left: 6%; right: -22%; bottom: -5px; height: 12px; border-radius: 50%; background: radial-gradient(closest-side, rgba(92, 38, 24, .5), rgba(92, 38, 24, 0)); filter: blur(1px); transform-origin: 30% 50%; }
-
-
-.tk-answers-head { margin-bottom: clamp(48px, 6vw, 96px); }
-.tk-answer { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: end; padding: clamp(40px, 5vw, 72px) 0; border-top: 1px solid var(--rule); }
-.tk-answer-copy { grid-column: 1 / span 5; align-self: center; }
-.tk-answer-copy .pchips { margin-bottom: 26px; }
-.tk-answer-copy h3 { max-width: 15em; }
-.tk-answer-copy p { margin: 18px 0 22px; max-width: 30em; font-size: 16.5px; line-height: 1.58; color: var(--body); text-wrap: pretty; }
-.tk-answers .pchip.is-on { --pc-ink: var(--teal-ink); }
-
-.tk-stacks { grid-column: 7 / span 6; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(10px, 2vw, 32px); align-items: end; }
-.tk-col { margin: 0; display: flex; flex-direction: column; align-items: center; }
-.tk-col figcaption { margin-top: 18px; text-align: center; font: 500 clamp(14px, 1.1vw, 16.5px)/1.3 var(--text); color: var(--ink-strong); max-width: 11em; }
-.tk-col figcaption .mono { display: block; margin-bottom: 6px; font-size: 11px; color: var(--q); }
-
-.tk-pile { --cw: clamp(84px, 9vw, 150px); position: relative; width: var(--cw); height: calc(var(--cw) * .5 + var(--n, 4) * var(--cw) * .118); }
-.tk-pile .c { position: absolute; left: 0; width: var(--cw); aspect-ratio: 640 / 400; background: url(img/token/coin-flat.webp) center / 155% auto no-repeat; transform: translate(var(--jx, 0), 0); }
-.tk-pile .c { height: calc(var(--cw) * .496); aspect-ratio: auto; background: url(img/token/coin-flat.webp) 49.9% 51.6% / 129.6% auto no-repeat; }
-.tk-pile .c.sh { bottom: calc(var(--cw) * -.035); left: 4%; background-image: url(img/token/coin-flat-sh.webp); background-position: 52% 64%; background-size: 108% auto; opacity: .2; filter: blur(2px); }
-
-.tk-pile .pile-cast {
-  position: absolute; left: 40%; bottom: calc(var(--cw) * .08); width: calc(var(--cw) * .7); height: calc(var(--cw) * (.2 + var(--h, 4) * .075));
-  background: linear-gradient(to top, rgba(var(--sh), .3), rgba(var(--sh), .08) 60%, rgba(var(--sh), 0));
-  transform-origin: 0 100%; transform: skewX(-52deg) scaleY(.55); filter: blur(10px); mix-blend-mode: multiply; border-radius: 40% 40% 0 0;
-  transition: opacity .3s;
+@media (min-width: 701px) and (max-width: 1179px) {
+  .tk-show { margin-left: -1vw; }
+  .tk-h1 { font-size: min(6.36vw, 11svh); }
+  .tk-lede { max-width: 94%; }
+  .tk-hero .btn { padding-inline: 20px; font-size: 15px; gap: 12px; }
+}
+@media (max-width: 1100px) and (orientation: portrait), (max-width: 700px) {
+  .tk-hero {
+    background-image:
+      radial-gradient(ellipse 82% 39% at 52% 50%, #147174, #094e52 56%, transparent 100%),
+      linear-gradient(145deg, #064144, #02272d);
+  }
+  .tk-hero-grid {
+    min-height: 100svh; grid-template-columns: 100%; grid-template-rows: auto auto 1fr auto auto;
+    padding-block: calc(var(--mast-h) + clamp(8px, 2svh, 28px)) max(18px, env(safe-area-inset-bottom));
+  }
+  .tk-h1 { grid-row: 1; font-size: min(13.45vw, 7.65svh, 92px); }
+  .tk-lede { grid-row: 2; font-size: clamp(15px, 3.9vw, 20px); max-width: 27em; margin-top: clamp(12px, 1.8svh, 22px); line-height: 1.4; }
+  .tk-show { grid-column: 1; grid-row: 3; align-self: center; margin: 0 calc(-1 * var(--gut)); }
+  .tk-stage { width: min(100vw, max(305px, 49svh), 720px); }
+  .tk-controls { gap: 12px; margin: 0; }
+  .tk-scenes button { padding-inline: clamp(16px, 5vw, 32px); }
+  .tk-hero .tk-ctas { justify-self: start; margin-top: clamp(22px, 3.3svh, 38px); gap: 12px; }
+  .tk-hero .btn { height: 48px; font-size: 15px; padding-inline: clamp(15px, 4.65vw, 24px); gap: 12px; }
+  .tk-hero .tk-risk { grid-row: 5; margin-top: clamp(18px, 2.8svh, 34px); font-size: clamp(11.5px, 2.95vw, 14px); line-height: 1.42; padding-right: 68px; }
 }
 
-.tk-tagwrap { grid-column: 7 / span 6; display: flex; flex-direction: column; align-items: center; padding-top: 10px; }
-.tk-tag { position: relative; width: clamp(240px, 27vw, 390px); padding-top: clamp(90px, 9vw, 130px); transform-origin: 50% 0; }
-.tk-tag-string { position: absolute; z-index: 2; left: 50%; top: 0; width: 1.5px; height: calc(clamp(90px, 9vw, 130px) + 25px); margin-left: -1px; background: linear-gradient(#B89A72, #9E7D57); border-radius: 1px; }
-.tk-tag-string::after { content: ''; position: absolute; left: -3px; bottom: -3px; width: 7.5px; height: 7.5px; border-radius: 50%; background: #A7845C; }
-.tk-tag-card {
-  position: relative; display: grid; justify-items: center; padding: clamp(46px, 4.4vw, 60px) 22px clamp(26px, 2.6vw, 36px);
-  background: linear-gradient(170deg, #FBF8F2, #F2ECE2); border-radius: 10px;
-  box-shadow: 0 0 0 .5px rgba(96, 76, 56, .18), 0 1px 0 rgba(255, 255, 255, .7) inset, 14px 24px 34px -18px rgba(96, 76, 56, .55), 4px 6px 10px -6px rgba(96, 76, 56, .35);
-  color: var(--ink);
+
+@media (max-width: 1179px) {
+  body.tk:has(.tk-show.in-view) .vh-hello { visibility: hidden; }
 }
-.tk-tag-hole { position: absolute; top: 18px; left: 50%; width: 14px; height: 14px; margin-left: -7px; border-radius: 50%; background: var(--bone); box-shadow: inset 1px 2px 3px rgba(96, 76, 56, .45), 0 0 0 4px #EFE6D6; }
-.tk-tag-k { font: 400 clamp(16px, 1.4vw, 20px)/1 var(--display); color: #514a43; letter-spacing: -.01em; }
-.tk-tag-big { display: flex; align-items: baseline; gap: 8px; margin-top: 12px; font: 400 clamp(56px, 6vw, 88px)/.92 var(--display); letter-spacing: -.045em; color: #1f1b18; }
-.tk-tag-big small { font: 400 clamp(13px, 1vw, 15px)/1 var(--mono); letter-spacing: .02em; color: #6a625a; }
-.tk-tag-rule { width: 62%; height: 1px; margin: 18px 0 14px; background: rgba(40, 40, 40, .16); }
-.tk-tag-s { font: 500 clamp(14px, 1.1vw, 16px)/1.2 var(--text); color: var(--teal); }
-.tk-tag-note { margin: 30px 0 0; color: var(--q); text-align: center; max-width: 30em; }
-
-
-
-.tk main > section.tk-app {
-  margin: clamp(80px, 9vw, 140px) clamp(8px, 1.2vw, 18px) 0; padding: clamp(80px, 9vw, 140px) 0 clamp(80px, 9vw, 130px);
-  background: #076D72; border-radius: clamp(18px, 2.2vw, 32px); isolation: isolate;
-  box-shadow: 0 1px 0 rgba(255, 255, 255, .14) inset, 0 30px 60px -40px rgba(0, 28, 30, .55);
+@media (max-width: 366px) {
+  .tk-hero .btn { padding-inline: 12px; gap: 8px; font-size: 14px; }
+  .tk-hero .btn.ghost { box-shadow: none; padding-inline: 4px; }
+  .tk-hero .btn.ghost .roll { border-bottom: 1px solid #fff9ef80; }
+  .tk-hero .tk-ctas { gap: 10px; }
+  .tk-hero .tk-risk { padding-right: 60px; }
 }
-.tk-app::before { content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none;
-  background: radial-gradient(90% 70% at 6% -8%, rgba(255, 253, 247, .3), rgba(255, 253, 247, 0) 60%), radial-gradient(70% 60% at 100% 110%, rgba(0, 20, 22, .3), rgba(0, 20, 22, 0) 70%); }
-.tk-app::after { content: ''; position: absolute; inset: 0; border-radius: inherit; z-index: -1; pointer-events: none;
-  background: url(img/grain.png) repeat; background-size: 256px 256px; mix-blend-mode: overlay; opacity: .5; }
-.tk-app-in { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center; }
-.tk-app-film { grid-column: 1 / span 4; }
-.tk-app-film .plate { width: min(100%, 360px); }
-.tk-app-copy { grid-column: 6 / span 7; }
-.tk-app-copy .sh > * { grid-column: 1 / -1; }
-.tk-shelf {
-  list-style: none; margin: clamp(36px, 4vw, 56px) 0 clamp(34px, 3.6vw, 48px); padding: 0;
-  display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); border-top: 1px solid var(--rule);
+@media (max-width: 700px) and (max-height: 730px) {
+  .tk-hero-grid { padding-top: calc(var(--mast-h) + 5px); padding-bottom: max(12px, env(safe-area-inset-bottom)); }
+  .tk-h1 { font-size: min(13.45vw, 7.35svh); }
+  .tk-lede { font-size: 14.5px; margin-top: 10px; }
+  .tk-stage { width: min(100vw, 48svh); }
+  .tk-hero .tk-ctas { margin-top: 16px; }
+  .tk-hero .btn { height: 44px; }
+  .tk-hero .tk-risk { margin-top: 16px; }
 }
-.tk-shelf li { position: relative; padding: 16px 0 16px; border-bottom: 1px solid var(--rule); font: 500 clamp(17px, 1.5vw, 23px)/1.15 var(--display); letter-spacing: -.016em; color: var(--fg); }
-.tk-shelf li:not(:nth-child(3n + 1)) { padding-left: 18px; border-left: 1px solid var(--rule); }
-.tk-shelf li.is-token { color: #FFF8F1; }
-.tk-shelf li.is-token .mono { display: block; margin-top: 6px; font-size: 11px; color: #E8B8A4; letter-spacing: .08em; text-transform: uppercase; }
-.tk-shelf li.is-token::before { content: ''; position: absolute; inset: 6px 6px 6px 8px; border-radius: 10px; background: rgba(199, 126, 105, .26); z-index: -1; }
-
-.tk-shelf li.is-token:nth-child(3n + 1)::before { left: -12px; }
-
-
-.tk-early { padding-top: 0 !important; overflow: hidden; }
-.tk-band { padding: clamp(80px, 10vw, 150px) 0 clamp(50px, 6vw, 90px); white-space: nowrap; }
-.tk-band-line { margin: 0; display: inline-flex; align-items: center; gap: .32em; font: 500 clamp(64px, 11vw, 190px)/.9 var(--display); letter-spacing: -.045em; color: rgba(255, 248, 241, .9); will-change: transform; }
-.tk-band-line i { display: inline-block; width: .16em; height: .16em; border-radius: 50%; background: rgba(52, 24, 16, .5); }
-.tk-band-line span:nth-of-type(even) { color: transparent; -webkit-text-stroke: 0; color: rgba(52, 24, 16, .2); }
-.tk-early-in { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: end; }
-.tk-early-copy { grid-column: 1 / span 7; }
-.tk-early-copy .sh > * { grid-column: 1 / -1; }
-.tk-perks { list-style: none; margin: clamp(30px, 3.6vw, 50px) 0 30px; padding: 0; display: grid; grid-template-columns: 1fr 1fr; column-gap: clamp(20px, 3vw, 44px); }
-.tk-perks li { display: grid; grid-template-columns: 34px 1fr; row-gap: 6px; padding: 18px 0; border-top: 1px solid var(--rule); }
-.tk-perks .mono { grid-row: 1 / span 2; color: var(--q); padding-top: 4px; }
-.tk-perks b { font: 500 clamp(18px, 1.5vw, 22px)/1.2 var(--display); letter-spacing: -.016em; color: var(--ink-strong); }
-.tk-perks span:not(.mono) { font-size: 15px; line-height: 1.5; color: var(--body); }
-.tk-early-film { grid-column: 9 / span 4; }
-.tk-early-film .plate { width: min(100%, 330px); margin-left: auto; }
-.tk-early-film figcaption { text-align: right; }
-
-
-.tk-doors { list-style: none; margin: clamp(48px, 6vw, 88px) 0 0; padding: 0; border-top: 1px solid var(--rule); }
-.tk-door a {
-  position: relative; display: grid; grid-template-columns: 1fr 3fr 4fr 4fr 40px; align-items: center; column-gap: var(--col-gap);
-  padding: clamp(24px, 2.8vw, 40px) 0; border-bottom: 1px solid var(--rule); text-decoration: none; color: inherit;
-  transition: background-color .4s;
+@media (max-width: 385px) and (max-height: 650px) {
+  .tk-stage { width: min(100%,45svh); }
+  .tk-hero .tk-ctas, .tk-hero .tk-risk { margin-top: 12px; }
+  .tk-lede { margin-top: 8px; line-height: 1.32; }
 }
-.tk-door a::before { content: ''; position: absolute; inset: 0 calc(var(--gut) * -1); background: rgba(199, 126, 105, .08); opacity: 0; transition: opacity .4s; z-index: -1; }
-.tk-door a:hover::before, .tk-door a:focus-visible::before { opacity: 1; }
-.tk-door .dn { color: var(--q); align-self: start; padding-top: .7em; }
-.tk-door .dt { font: 500 clamp(30px, 3.3vw, 54px)/1 var(--display); letter-spacing: -.034em; color: var(--fg); transition: transform .5s var(--ease-out); }
-.tk-door a:hover .dt { transform: translateX(8px); }
-.tk-door .dd { font-size: 15.5px; line-height: 1.5; color: var(--body); max-width: 26em; text-wrap: pretty; }
-.tk-door .dv { font: 400 12px/1.3 var(--mono); color: var(--q); }
-.tk-door .dgo { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; box-shadow: inset 0 0 0 1px var(--rule); color: var(--fg); transition: background-color .35s, color .35s, transform .45s var(--ease-out); }
-.tk-door .dgo svg { width: 15px; height: 10px; }
-.tk-door a:hover .dgo { background: var(--teal); color: #fff; box-shadow: none; transform: translateX(3px); }
-.dv-figs { display: grid; grid-template-columns: auto 1fr; gap: 4px 12px; align-items: baseline; }
-.dv-figs b { font: 500 clamp(18px, 1.5vw, 23px)/1 var(--display); letter-spacing: -.02em; color: var(--fg); }
-.dv-figs i { font-style: normal; }
-.dv-bar { display: flex; height: 14px; border-radius: 7px; overflow: hidden; gap: 2px; }
-.dv-bar i { flex: var(--p) 0 0; background: #C77E69; }
-.dv-bar i:nth-child(2) { background: #B8925A; }
-.dv-bar i:nth-child(3) { background: var(--teal); }
-.dv-bar i.tbp { background: repeating-linear-gradient(135deg, rgba(11, 63, 68, .2) 0 1.5px, transparent 1.5px 6px); box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .22); border-radius: 0 7px 7px 0; }
-.dv-key { display: grid; grid-template-columns: 1fr 1fr; gap: 4px 12px; margin-top: 12px; }
-.dv-key span::before { content: ''; display: inline-block; width: 7px; height: 7px; margin-right: 6px; border-radius: 2px; background: #C77E69; }
-.dv-key span:nth-child(2)::before { background: #B8925A; }
-.dv-key span:nth-child(3)::before { background: var(--teal); }
-.dv-key span:nth-child(4)::before { background: none; box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .4); }
-.dv-steps, .dv-q { display: flex; align-items: center; gap: 0; }
-.dv-steps i, .dv-q i { font-style: normal; position: relative; flex: 1; padding-top: 18px; }
-.dv-steps i::before, .dv-q i::before { content: ''; position: absolute; left: 0; top: 4px; width: 7px; height: 7px; border-radius: 50%; box-shadow: inset 0 0 0 1.2px var(--teal); background: var(--bone-lt); z-index: 1; }
-.dv-steps i::after, .dv-q i::after { content: ''; position: absolute; left: 0; right: 0; top: 7px; height: 1px; background: rgba(0, 121, 129, .35); }
-.dv-steps i:last-child::after, .dv-q i:last-child::after { right: auto; width: 0; }
-
-
-.tk-partners-in { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); }
-.tk-partners-in > .sh { grid-column: 1 / span 12; }
-.tk-kinds { grid-column: 1 / span 8; list-style: none; margin: clamp(46px, 5vw, 80px) 0 0; padding: 0; }
-.tk-kinds li { position: relative; padding: clamp(6px, .8vw, 12px) 0; border-bottom: 1px solid var(--rule); cursor: default; }
-.tk-kinds .k { display: inline-block; font: 500 clamp(46px, 7.2vw, 128px)/1 var(--display); letter-spacing: -.045em; color: rgba(11, 63, 68, .2); transition: color .5s var(--ease-out), transform .6s var(--ease-out); }
-.tk-kinds li.is-on .k { color: var(--teal-ink); transform: translateX(clamp(8px, 1.2vw, 18px)); }
-.tk-kinds-film { grid-column: 10 / span 3; align-self: center; position: sticky; top: 18vh; margin-top: clamp(46px, 5vw, 80px); }
-.tk-kinds-film .plate { width: min(100%, 300px); margin-left: auto; }
-.tk-kinds-film video { transition: opacity .35s; }
-.tk-partners-foot { grid-column: 1 / span 12; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 30px; margin-top: clamp(40px, 4vw, 60px); }
-.tk-logos { flex: 1 1 420px; min-height: 92px; display: grid; place-items: center; color: var(--q); }
-
-
-.tk-join { padding-bottom: clamp(30px, 5vw, 70px); }
-.tk-join-in { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: end; }
-.tk-join-copy { grid-column: 1 / span 8; }
-.tk-join-copy .t-1 { color: var(--fg); }
-.tk-join-text { margin: clamp(22px, 2.6vw, 34px) 0 clamp(26px, 3vw, 38px); font: 500 clamp(19px, 1.6vw, 25px)/1.3 var(--display); letter-spacing: -.014em; color: var(--ink-strong); }
-.tk-join-copy .tk-risk { margin-top: 26px; }
-.tk-join-more { display: flex; flex-wrap: wrap; gap: 10px 26px; margin: 26px 0 0; }
-.tk-join-pile { grid-column: 10 / span 3; display: flex; justify-content: center; padding-bottom: 10px; }
-.tk-join-pile .tk-pile { --cw: clamp(110px, 12vw, 190px); }
-
-
-@media (max-width: 1100px) {
-  .tk-about-lead { grid-column: 1 / span 7; }
-  .tk-gives { grid-column: 8 / span 5; }
-  .tk-door a { grid-template-columns: 1fr 4fr 6fr 40px; }
-  .tk-door .dv { grid-column: 2 / span 2; grid-row: 2; margin-top: 18px; }
-  .tk-door .dgo { grid-column: 4; grid-row: 1; }
-  .tk-app-film { grid-column: 1 / span 5; }
-  .tk-app-copy { grid-column: 6 / span 7; }
-  .tk-early-copy { grid-column: 1 / span 8; }
-  .tk-early-film { grid-column: 9 / span 4; }
+@media (max-width: 360px) and (max-height: 600px), (max-width: 410px) and (max-height: 590px) {
+  .tk-hero-grid { padding-top: 60px; padding-bottom: 8px; }
+  .tk-h1 { font-size: 6.8svh; }
+  .tk-lede { font-size: 14px; }
+  .tk-stage { width: min(100%,40svh); }
+  .tk-hero .tk-risk { font-size: 11px; line-height: 1.35; }
 }
-@media (max-width: 760px) {
-  .tk main > section:not(.tk-hero) { padding-top: 88px; }
-  .tk-about-body { display: block; margin-top: 26px; }
-  .tk-gives { margin-top: 26px; }
-  .tk-row { grid-template-columns: 1fr 1fr; row-gap: 40px; padding-bottom: 80px; }
-  .tk-place:nth-child(n) { margin-top: 0; }
-  .tk-place:nth-child(even) { margin-top: 36px; }
-  .tk-answer { display: block; padding: 40px 0 48px; }
-  .tk-stacks { margin-top: 36px; gap: 8px; }
-  .tk-pile { --cw: clamp(72px, 25vw, 110px); }
-  .tk-col figcaption { font-size: 13.5px; }
-  .tk-tagwrap { margin-top: 30px; }
-  .tk-app-in { display: flex; flex-direction: column-reverse; align-items: stretch; }
-  .tk-app-film { margin-top: 44px; }
-  .tk-app-film .plate { width: min(64vw, 280px); margin: 0 auto; }
-  .tk-shelf li { font-size: 16px; padding: 13px 0; }
-  .tk-shelf li:not(:nth-child(3n + 1)) { padding-left: 10px; }
-  .tk-shelf li.is-token:nth-child(3n + 1)::before { left: -9px; }
-  
-  @media (max-width: 359px) { .tk-shelf li { font-size: 14px; } .tk-shelf li:not(:nth-child(3n + 1)) { padding-left: 8px; } }
-  .tk-early-in { display: block; }
-  .tk-perks { grid-template-columns: 1fr; }
-  .tk-early-film { margin-top: 36px; }
-  .tk-early-film .plate { width: min(62vw, 270px); margin: 0 auto; }
-  .tk-early-film figcaption { text-align: center; }
-  .tk-door a { grid-template-columns: 34px 1fr 40px; row-gap: 10px; }
-  .tk-door .dn { grid-column: 1; grid-row: 1; padding-top: .5em; }
-  .tk-door .dt { grid-column: 2; grid-row: 1; }
-  .tk-door .dgo { grid-column: 3; grid-row: 1; }
-  .tk-door .dd { grid-column: 2 / span 2; grid-row: 2; }
-  .tk-door .dv { grid-column: 2 / span 2; grid-row: 3; margin-top: 8px; }
-  .tk-kinds { grid-column: 1 / -1; }
-  .tk-kinds-film { display: none; }
-  .tk-join-in { display: block; }
-  .tk-join-pile { justify-content: flex-start; margin-top: 40px; }
+@media (max-width: 385px) and (max-height: 640px) {
+  .tk-controls { justify-self: start; margin-left: var(--gut); gap: 6px; }
+  .tk-scenes button { padding-inline: 10px; font-size: 14px; }
+}
+@media (min-width: 550px) and (max-width: 1100px) and (orientation: portrait) {
+  .tk-hero .tk-ctas { justify-self: center; }
+  .tk-lede { max-width: 34em; font-size: clamp(18px, 2.45vw, 24px); }
+  .tk-stage { width: min(94vw, 54svh, 790px); }
+  .tk-hero .tk-risk { max-width: 100%; padding-right: 110px; }
 }
 
+@media (max-height: 640px) and (orientation: landscape) and (min-width: 540px) {
+  .tk-hero-grid {
+    min-height: max(365px,100svh); padding-block: calc(var(--mast-h) - 10px) 12px;
+    grid-template-columns: 44% 56%; grid-template-rows: 1fr auto auto auto 1fr auto;
+  }
+  .tk-h1 { grid-row: 2; font-size: min(6.5vw, 11svh, 56px); }
+  .tk-lede { grid-row: 3; margin-top: 12px; font-size: 15px; }
+  .tk-hero .tk-ctas { margin-top: 16px; gap: 10px; }
+  .tk-hero .btn { padding-inline: 17px; height: 44px; font-size: 14px; gap: 10px; }
+  .tk-hero .tk-risk { grid-row: 6; margin: 0; padding: 12px 0 0; font-size: 11.5px; }
+  .tk-show { grid-column: 2; grid-row: 1 / -1; margin: 0 3vw 0 -3vw; }
+  .tk-stage { width: min(100%, max(292px, 78svh), 448px); }
+  .tk-scenes button { padding-inline: 14px; }
+  .tk-controls { gap: 8px; }
+}
+@media (min-width: 540px) and (max-width: 760px) and (orientation: landscape) and (max-height: 640px) {
+  .tk-hero .tk-ctas { gap: 5px; }
+  .tk-hero .btn { font-size: 13px; padding-inline: 11px; }
+  .tk-hero .btn.ghost { box-shadow: none; padding-inline: 4px; }
+  .tk-hero .btn.ghost .roll { border-bottom: 1px solid #fff9ef80; }
+  .tk-lede { font-size: 14px; }
+  .tk-scenes button { padding-inline: 8px; font-size: 13px; }
+  .tk-show { margin-right: 5vw; }
+  .tk-stage { width: min(100%, 73svh); }
+  .tk-controls { margin-right: 20px; }
+}
+@media (min-width: 540px) and (max-width: 760px) and (max-height: 364px) {
+  .tk-hero-grid { min-height: 100svh; padding-block: 54px 8px; }
+  .tk-h1 { font-size: 9.6svh; }
+  .tk-lede { margin-top: 8px; line-height: 1.29; }
+  .tk-hero .tk-ctas { margin-top: 10px; }
+  .tk-hero .tk-risk { font-size: 11px; line-height: 1.3; padding-top: 8px; }
+  .tk-stage { width: min(100%,70svh); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .tk-h1 .ln > span { animation: tk-line .85s var(--ease-out) both; }
+  .tk-h1 .ln + .ln > span { animation-delay: .1s; }
+  .tk-h1 .stop::after { animation: stopLand .62s cubic-bezier(.3, 0, .2, 1) .65s both; }
+  @keyframes tk-line { from { transform: translateY(110%); } to { transform: none; } }
+}
 @media (prefers-reduced-motion: reduce) {
-  .tk-band-line { transform: none !important; }
-  .tk-hint { display: none; }
-  .tk-slot { cursor: default; }
+  .tk-scenes button, .tk-scenes button::after { transition: none; }
+}
+
+
+.story-width { max-width: 1800px; margin-inline: auto; }
+.tk .story-heading { font: 500 clamp(43px, 5.38vw, 99px)/.998 var(--display); letter-spacing: -.05em; text-wrap: balance; }
+.story-heading .stop { width: .22em; }
+.story-heading .stop::after { width: .145em; height: .145em; }
+.story-text, .reward-details p, .partners p, .day-notes p {
+  margin: clamp(18px, 2vw, 34px) 0 0; max-width: 26em; font-size: clamp(17px, 1.37vw, 23px);
+  letter-spacing: -.012em; line-height: 1.5; text-wrap: pretty; color: var(--ink-body);
+}
+.edition { display: flex; align-items: center; gap: 14px; margin: 0 0 clamp(24px, 3.2vw, 56px); color: var(--ink-body); font: 500 12px/1.3 var(--mono); letter-spacing: .095em; text-transform: uppercase; }
+.edition i { width: 40px; height: 1px; background: currentColor; opacity: .48; }
+.story-link {
+  display: inline-flex; gap: 14px; justify-content: space-between; align-items: center; min-height: 44px;
+  color: var(--fg); text-decoration: none; font-size: clamp(16px,1.27vw,21px); font-weight: 550; letter-spacing: -.018em;
+  background: linear-gradient(currentColor,currentColor) left bottom / 100% 1px no-repeat;
+}
+.story-link span { display: inline-block; font: 400 1.4em/1 var(--text); transition: transform .35s var(--ease-out); }
+.story-link:hover span, .story-link:focus-visible span { transform: translateX(4px); }
+.day, .rewards-print, .night { position: relative; isolation: isolate; overflow: clip; }
+.day::before, .rewards-print::before, .night::before {
+  content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none; background: url(img/grain.png) 0 0 / 220px; opacity: .22;
+}
+.day, .guide { --ink-body: #345759; color: var(--fg); }
+.day {
+  background-color: #f5eee1; transition: background-color .7s ease, color .6s; --horizon: #f8d1a7; --sky: #fffcf0;
+  --hours: -102deg;
+}
+.day[data-stop="1"] { background-color: #f5d2b9; --horizon: #e48d62; --sky: #fff3da; --hours: -30deg; --ink-body: #354e4a; }
+.day[data-stop="2"] { background-color: #093e46; --fg: #fff9ee; --ink-body: #dae8e4; --horizon: #156569; --sky: #04282f; --hours: 46deg; }
+.day-in {
+  display: grid; grid-template-columns: 41% 59%; grid-template-rows: 1fr auto auto 1fr;
+  min-height: min(1050px,94svh); padding-block: clamp(76px,7vw,128px);
+}
+.day-copy { grid-area: 2 / 1; position: relative; z-index: 1; }
+.day-plan { grid-area: 3 / 1; max-width: 31rem; position: relative; z-index: 1; }
+.day-model {
+  grid-area: 1 / 2 / -1; width: min(100%, max(68svh, 42vw), 810px); align-self: center; justify-self: center;
+  aspect-ratio: 1; position: relative; touch-action: pan-y pinch-zoom; user-select: none; -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent; isolation: isolate;
+}
+.day-model.is-ready { cursor: grab; }
+.day-model.is-ready:active { cursor: grabbing; }
+.day-model > * { pointer-events: none; }
+.day-model::before {
+  content: ''; position: absolute; left: 10%; right: 3%; height: 13%; bottom: -3%;
+  background: radial-gradient(ellipse closest-side, #3c241d55, #3c241d26 50%, transparent);
+  mix-blend-mode: multiply;
+}
+.day-clock { position: absolute; inset: -2% 2% 6%; color: #b87842; transition: color .7s; }
+.day-sky { position: absolute; inset: 3%; border-radius: 50%; overflow: hidden; background-color: var(--sky); }
+
+.day-sky::before {
+  content: ''; position: absolute; inset: 0; background-color: var(--horizon);
+  mask-image: linear-gradient(transparent, black 82%);
+}
+.day-sky::after { content: ''; position: absolute; inset: 0; opacity: .25; background: url(img/grain.png) 0 0 / 220px; }
+.day-clock::before, .day-clock::after {
+  content: ''; position: absolute; inset: 0; border-radius: 50%; border: 1px solid currentColor; opacity: .55;
+}
+.day-clock::after {
+  inset: .6%; border: 0; background: repeating-conic-gradient(currentColor 0 .22deg, transparent .22deg 3deg);
+  mask-image: radial-gradient(closest-side, transparent 96.5%,#000 97%);
+}
+.day-dial { position: absolute; inset: 0; transform: rotate(var(--hours)); transition: transform 1.2s cubic-bezier(.27,.75,.19,1); }
+.day-dial i {
+  position: absolute; top: -1%; left: 49%; width: 2%; height: 2%; border-radius: 50%;
+  background: radial-gradient(circle at 30% 27%, #fff7c8, #df9959 47%, #885229);
+  box-shadow: 1px 3px 4px #47311045;
+}
+.day-sun {
+  position: absolute; width: 15%; height: 15%; border-radius: 50%; top: 17%; right: 18%;
+  background: linear-gradient(#fbaa61,#eb7446); box-shadow: 0 0 30px #f3985a40;
+  transition: transform 1.2s var(--ease-out);
+}
+[data-stop="1"] .day-sun { transform: translate(22%,115%) scale(1.33); background: #ffe6a3; }
+[data-stop="2"] .day-sun { background: #ffe8bf; box-shadow: 0 0 28px #ffe8bf30; transform: translate(-9%,-5%) scale(.8); }
+[data-stop="2"] .day-clock { color: #f7c895; }
+.day-stars { opacity: 0; transition: opacity .65s; }
+.day-stars i {
+  position: absolute; top: 18%; left: 23%; width: 3%; height: 4%; background: #ffecca;
+  clip-path: polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);
+}
+.day-stars i:nth-child(2) { top: 12%; left: 33%; transform: scale(.64); }
+.day-stars i:nth-child(3) { top: 8%; left: 65%; }
+.day-stars i:nth-child(4) { top: 40%; left: 9%; }
+.day-stars i:nth-child(5) { top: 35%; left: 87%; transform: scale(.7); }
+.day-stars i:nth-child(6) { top: 51%; left: 85%; }
+[data-stop="2"] .day-stars { opacity: 1; }
+.day-cloud { position: absolute; width: 27%; transition: transform 1.1s var(--ease-out), opacity .7s; }
+.dc-one { top: 23%; left: 0; }
+.dc-two { top: 39%; width: 23%; right: -3%; }
+[data-stop="1"] .dc-one { transform: translate(-16%,30%); }
+[data-stop="1"] .dc-two { transform: translate(16%,58%); }
+[data-stop="2"] .dc-one { opacity: 0; transform: translate(-50%,56%); }
+[data-stop="2"] .dc-two { opacity: 0; transform: translate(50%,87%); }
+.day-table { position: absolute; left: 3%; width: 94%; bottom: -1%; aspect-ratio: 11 / 10; }
+.day-table img, .day-table canvas { display: block; position: absolute; inset: 0; width: 100%; height: 100%; }
+.day-table canvas, .is-ready .day-table img { visibility: hidden; }
+.is-ready .day-table canvas { visibility: visible; }
+.day-choices:not([hidden]) { display: grid; grid-template-columns: repeat(3,1fr); gap: 6px; margin-top: clamp(32px,3.8vw,60px); }
+.day-choices button {
+  position: relative; background: none; text-align: left; font: 500 clamp(19px,1.65vw,29px)/1.2 var(--display); letter-spacing: -.03em;
+  cursor: pointer; border: 0; color: inherit; padding: 6px 0 18px; -webkit-tap-highlight-color: transparent;
+}
+.day-choices button span { display: block; margin-bottom: 7px; color: var(--ink-body); font: 500 12px/1.3 var(--mono); letter-spacing: .05em; }
+.day-choices button::before, .day-choices button::after { content: ''; position: absolute; inset: auto 0 0; height: 1px; background: currentColor; opacity: .3; }
+.day-choices button::after { transform-origin: left center; transform: scaleX(0); opacity: 1; height: 3px; transition: transform .55s var(--ease-out); }
+.day-choices button[aria-pressed="true"]::after { transform: scaleX(1); }
+@media (hover: hover) {
+  .day-choices button[aria-pressed="false"]:hover::after { transform: scaleX(.24); }
+}
+.day-notes { display: grid; margin: 22px 0 10px; }
+.day-notes p { grid-area: 1/1; margin: 0; font-size: clamp(16px,1.18vw,20px); }
+.day-notes p[hidden] { display: block; visibility: hidden; }
+.day:focus-within :focus-visible { outline-color: currentColor; }
+@media (prefers-reduced-motion:no-preference) {
+  .day-notes p:not([hidden]) { animation: day-note .51s var(--ease-out) both; }
+  .day :is(.story-heading, .day-choices span,.story-text,.story-link, .edition) { transition: color .5s; }
+}
+@keyframes day-note { from { opacity:.15; transform: translateY(8px); } }
+
+
+.rewards-print { background-color: #efbf9e; --fg: #123e40; --ink-body: #303e3b; }
+.reward-in, .night-in {
+  display: grid; grid-template-columns: 54% 46%; grid-template-rows: 1fr auto auto 1fr;
+  padding-block: clamp(88px,9vw,164px); min-height: min(1020px,89svh);
+}
+.reward-copy { grid-area: 2/2; }
+.reward-details { grid-area: 3/2; }
+.reward-details > div { max-width: 30em; margin-top: clamp(23px,2.4vw,36px); }
+.reward-details h3, .partners h3 { font: 550 clamp(21px,1.8vw,32px)/1.18 var(--display); letter-spacing: -.026em; }
+.reward-details p, .partners p { margin: 7px 0 0; font-size: clamp(16px,1.2vw,20px); max-width: 28em; }
+.reward-details .story-link { margin-top: 21px; }
+.voucher { grid-area: 1/1/-1; width: 86%; align-self: center; container-type: inline-size; perspective: 1300px; text-align: center; }
+.voucher-board {
+  width: 100%; aspect-ratio: 1.93; position: relative; transform-style: preserve-3d;
+  transform: rotateX(10deg) rotateY(8deg) rotateZ(-11deg);
+  transition: transform 1.12s cubic-bezier(.63,-.12,.18,1.17);
+}
+.voucher[data-flipped="home"] .voucher-board { transform: rotateX(-7deg) rotateY(187deg) rotateZ(-8deg); }
+.voucher::before {
+  content: ''; position: absolute; width: 95%; height: 52%; top: 26%; left: 6%;
+  background: #70281766; filter: blur(2.5cqw); transform: rotateZ(-9deg) skewX(-5deg);
+  border-radius: 12%; transition: transform 1.12s var(--ease-out);
+}
+.voucher[data-flipped="home"]::before { transform: rotate(7deg); }
+.voucher-face {
+  --pass-bg: #fff5dd; --pass-fg: #093f45; --pass-gold: #b07e50;
+  position: absolute; inset: 0; overflow: hidden; border-radius: 2.4cqw; backface-visibility: hidden;
+  color: var(--pass-fg); background-color: var(--pass-bg); text-align: left; display: flex;
+  box-shadow: inset 0 2px 0 #fff8, inset 0 -3px 0 #32170e35;
+  mask: radial-gradient(circle at 78% top,transparent 2.6cqw,#000 2.76cqw),
+        radial-gradient(circle at 78% bottom,transparent 2.6cqw,#000 2.76cqw);
+  mask-composite: intersect;
+}
+.voucher-face::before, .voucher-face::after { content: ''; position: absolute; inset: 0; pointer-events: none; }
+.voucher-face::before { opacity:.42; background: url(img/grain.png) 0 0 / 50cqw; }
+.voucher-face::after { background: linear-gradient(110deg, transparent 21%,#fff5 39%,transparent 55%); transform: translateX(-99%); }
+.voucher[data-flipped="home"] .homeward::after, .voucher[data-flipped="away"] .outward::after { transition: transform 1s .45s; transform: translateX(88%); }
+.vo-ink { margin: 2.3cqw; width: 73.4%; position: relative; border: .22cqw solid var(--pass-gold); border-radius: 1.4cqw; }
+.vo-top, .vo-base {
+  position: absolute; inset: 0 4cqw auto; height: 12cqw; display: flex; align-items: center; justify-content: space-between;
+  text-transform: uppercase; font: 600 1.82cqw/1 var(--mono); letter-spacing: .08em;
+}
+.vo-top img { width: 15cqw; }
+.vo-base { bottom: 0; top: auto; height: 8.6cqw; border-top: .18cqw solid var(--pass-gold); font-size: 1.66cqw; }
+.vo-base i { flex: 1; height: .18cqw; background: var(--pass-gold); margin: 0 2cqw; }
+.vo-window, .vo-seal {
+  position: absolute; width: 24cqw; aspect-ratio: 1; top: 12.5cqw; right: 4cqw;
+  border: .16cqw solid var(--pass-gold); border-radius: 50%; transform: rotate(0);
+}
+.vo-window img { position: absolute; width: 122%; max-width: none; top: 26%; left: -9%; filter: drop-shadow(0 1.4cqw 1cqw #621b0e42); }
+.vo-bonus { position: absolute; left: 4cqw; top: 12.7cqw; }
+.vo-bonus span { display:block; font: 550 2.58cqw/1.2 var(--text); letter-spacing: -.02em; }
+.vo-bonus strong { display: block; font: 500 16cqw/.99 var(--display); letter-spacing: -.075em; margin: -.1cqw 0 1cqw -.47cqw; }
+.vo-stub { position: relative; width: 22%; border-left: .28cqw dashed var(--pass-gold); text-align: center; font: 600 2.04cqw/1 var(--mono); display: grid; align-content: center; justify-items: center; gap: 3cqw; }
+.vo-stub i { display: block; width: 13cqw; height: 27cqw; background: repeating-linear-gradient(currentColor 0 .24cqw,transparent .24cqw .47cqw,currentColor .47cqw 1cqw,transparent 1cqw 1.63cqw,currentColor 1.63cqw 1.82cqw,transparent 1.82cqw 2.35cqw,currentColor 2.35cqw 3.2cqw,transparent 3.2cqw 3.61cqw); }
+.vo-stub b { letter-spacing: .15em; }
+.homeward { transform: rotateY(180deg); --pass-bg: #06464a; --pass-fg: #fff2d6; --pass-gold: #eabd7e; }
+.vo-seal { color:#734629; background: linear-gradient(135deg,#d6975b,#ffe4aa 43%,#dd9b62 65%,#fcd391); box-shadow: inset 0 0 0 .36cqw #fff0c1; transform: rotate(13deg); }
+.vo-seal text { font: 650 14px var(--mono); }
+.vo-seal img { position: absolute; width: 37%; left: 31.5%; top: 22%; }
+.vo-seal::before { content:''; position: absolute; inset: 14%; border: .22cqw solid #915a36; border-radius: 50%; }
+.homeward .vo-bonus strong { font-size: 8.3cqw; margin-top: 1cqw; line-height: .96; letter-spacing: -.045em; }
+.vo-turn:not([hidden]) {
+  position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 10px; margin: 11cqw auto 0;
+  font: 550 clamp(15px,1.1vw,18px)/1 var(--text); min-height: 46px; color: var(--fg);
+  border-radius: 32px; border: 1px solid #133e4066; padding-inline: 20px; background: transparent; cursor: pointer;
+  transition: background-color .35s;
+}
+.vo-turn svg { width: 19px; transition: transform .55s var(--ease-out); }
+.vo-turn:hover { background-color: #fff3; }
+.vo-turn[aria-pressed="true"] svg { transform: rotate(-180deg); }
+.voucher:has(.vo-turn:not([hidden])) .voucher-board { cursor: pointer; -webkit-tap-highlight-color: transparent; }
+
+
+.night { background-color:#093e43; --fg:#fff9ed; --ink-body:#cee1df; }
+.night-in { grid-template-columns: 45% 55%; grid-template-rows: 1fr auto auto 1fr auto; padding-bottom: clamp(54px,6vw,108px); }
+.night-intro { grid-area: 2/1; }
+.night-act { grid-area: 3/1; margin-top: clamp(26px,3vw,48px); display: flex; align-items: center; gap: 16px 30px; flex-wrap: wrap; }
+.night-act .btn span { font-size: 1.36em; line-height: 1; }
+.night a:focus-visible { outline-color: var(--fg); }
+.night-gallery { grid-area: 1/2/5; position: relative; align-self: center; aspect-ratio: 1.32; width: 100%; }
+.night-print { width: 34%; position: absolute; left: 33%; top: 4%; transform-origin: center 86%; transform: translate(var(--offset),var(--drop)) rotate(var(--tilt)); }
+.night-print .print { border: 0; box-shadow: 0 3px 0 #ccbb9e, 3px 18px 24px #00181cc9, 6px 38px 48px #00181c68; }
+.night-print .cast, .night-print .contact { display: none; }
+.partners { grid-area: 5/1/6/-1; margin-top: clamp(60px,8vw,138px); border-top: 1px solid #fbf5e443; padding-top: clamp(30px,3vw,48px); display: grid; grid-template-columns: 33% 44% 23%; align-items: center; }
+.partners h3 { font-size: clamp(24px,2.55vw,45px); letter-spacing: -.038em; color: #f6caaa; }
+.partners p { margin: 0; }
+.partners .story-link { justify-self: end; }
+@media (prefers-reduced-motion:no-preference) {
+  .js .night-gallery:not(.dealt) .night-print { transform: translate(0,8%) rotate(0deg); }
+  .night-print { transition: transform 1.15s cubic-bezier(.19,.92,.21,1.09); }
+}
+
+.guide { padding-block: clamp(80px,9vw,165px) clamp(30px,5vw,90px); }
+.guide-head { display:flex; flex-direction: column; align-items: flex-start; }
+.guide-pages { padding: 0; margin: clamp(36px,5vw,85px) 0 0; list-style: none; border-bottom: 1px solid #0b3f443d; }
+.guide-pages li { border-top: 1px solid #0b3f443d; }
+.guide-pages a {
+  display: grid; position: relative; grid-template-columns: 14% 40% 1fr 10%; align-items: center;
+  padding-block: clamp(26px, 2.35vw, 46px); text-decoration: none;
+}
+.guide-pages img { width: min(76%,128px); height: auto; transform: rotate(-7deg); transition: transform .6s cubic-bezier(.19,.85,.2,1.18); filter: drop-shadow(2px 4px 3px #49372136); }
+.guide-pages li:nth-child(even) img { transform: rotate(6deg); }
+.guide-title { font: 500 clamp(35px, 4vw, 70px)/1.05 var(--display); letter-spacing: -.046em; transition: transform .5s var(--ease-out); }
+.guide-title + span { font-size: clamp(16px, 1.27vw, 21px); max-width: 22em; color: var(--ink-body); text-wrap: pretty; }
+.guide-arr { width: clamp(46px,4vw,68px); aspect-ratio:1; border-radius:50%; justify-self:end; display:grid; place-items:center; box-shadow: inset 0 0 0 1px #0b3f4466; font: 400 clamp(24px,2.8vw,44px)/1 var(--text); transition: color .35s, background-color .35s; }
+.guide-pages a:is(:hover,:focus-visible) .guide-arr { background:var(--fg); color:var(--ivory); }
+.guide-pages a:is(:hover,:focus-visible) img { transform: scale(1.13) rotate(0); }
+.guide-pages a:is(:hover,:focus-visible) .guide-title { transform:translateX(.11em); }
+.guide-bottom { display:flex; gap:15px 44px; margin-top: clamp(36px,5vw,72px); flex-wrap: wrap; }
+@media (max-width:980px) {
+  .day-in { min-height: auto; grid-template-columns: 46% 54%; }
+  .reward-in, .night-in { min-height: auto; }
+  .day-plan { max-width: 100%; }
+  .day-model { width: 100%; }
+  .night-act { gap: 14px 18px; }
+  .night-act .btn { padding-inline: 18px; }
+  .partners { grid-template-columns: 32% 40% 28%; }
+}
+@media (max-width:760px) {
+  .day-in,.reward-in,.night-in { display: flex; flex-direction: column; padding-block: clamp(64px,14vw,90px); }
+  .tk .story-heading { font-size: clamp(35px,10.7vw,64px); }
+  .edition { font-size: 11px; gap: 12px; margin-bottom: 21px; }
+  .story-text, .reward-details p,.partners p, .day-notes p { font-size: 16px; max-width: 34em; line-height: 1.45; }
+  .day-model { width: min(94%, 420px); margin-block: 36px 0; }
+  .day-choices:not([hidden]) { margin-top: 17px; }
+  .day-choices button { font-size: clamp(18px,5vw,24px); padding-bottom:13px; }
+  .day-choices button span { margin-bottom: 5px; }
+  .day-notes { margin-top:18px; }
+  .voucher { margin-top: clamp(56px,13vw,95px); width: min(94%,510px); }
+  .reward-details { margin-top: 10px; }
+  .reward-details h3 { font-size: 22px; }
+  .night-gallery { width: min(95%,520px); margin-block: 32px 12px; }
+  .night-act { margin-top: 20px; gap: 14px 22px; }
+  .partners { display:flex; flex-direction:column; align-items:flex-start; margin-top: 52px; padding-top: 34px; gap: 15px; }
+  .partners h3 { font-size: 30px; }
+  .guide-pages a { grid-template-columns: 24% minmax(0,1fr) 40px; row-gap: 9px; }
+  .guide-pages img { grid-area: 1 / 1 / 3; width: 82%; max-width: 92px; }
+  .guide-title { grid-area: 1/2; font-size: clamp(27px,7.22vw,40px); }
+  .guide-title + span { grid-area: 2/2/3/4; font-size: 15px; padding-right: 1em; }
+  .guide-arr { width: 35px; font-size: 24px; }
+  .guide-bottom { gap:10px 24px; }
+}
+@media (max-width:365px) {
+  .guide-pages a { grid-template-columns: 23% 1fr 27px; }
+  .guide-arr { width: 27px; font-size: 20px; }
+  .night-act { gap:12px; }
+  .night-act .btn { padding-inline: 13px; font-size: 14px; }
+  .night-act .story-link { font-size: 14px; gap: 6px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .day, .day *, .rewards-print *, .night *, .guide *, .day *::after, .voucher::before, .voucher-face::after { transition: none !important; }
+  .guide-pages a:is(:hover,:focus-visible) img, .guide-pages a:is(:hover,:focus-visible) .guide-title { transform: none; }
+}
+
+.night-watch {
+  position: absolute; inset: 0; z-index: 3; width: 100%; background: transparent; padding: 0; border: 0;
+  color: #fffaf0; cursor: pointer; border-radius: 12px; -webkit-tap-highlight-color: transparent;
+}
+.night-watch svg {
+  position: absolute; width: clamp(32px,24%,52px); aspect-ratio: 1; bottom: 6%; left: 50%; translate: -50%;
+  border-radius: 50%; background-color: #083f44f0; box-shadow: 0 2px 6px #11313244; transition: transform .42s var(--ease-out);
+}
+.night-print img { width:100%; border-radius: 12px; }
+@media (hover:hover) and (prefers-reduced-motion:no-preference) {
+  .night-print:is(:hover,:focus-within) { transform: translate(var(--offset),calc(var(--drop) - 5%)) rotate(calc(var(--tilt)*.78)); }
+  .night-watch:hover svg { transform: scale(1.13); }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .voucher.presented { animation: receive-ticket 1.28s cubic-bezier(.15,.83,.26,1) both; }
+  .voucher.presented .outward::after { animation: foil-run 1.15s ease-out .12s; }
+  .day-sky, .day-sky::before { transition: background-color .7s; }
+  .day-stars i { transition: transform .8s cubic-bezier(.22,1.7,.24,1); }
+  [data-stop="2"] .day-stars i:nth-child(even) { transform:scale(1.12); }
+}
+@keyframes receive-ticket {
+  from { transform: translate(-12%,8%) rotate(-9deg); }
+  60% { transform: translate(.3%,-1%) rotate(1.3deg); }
+  to { transform: none; }
+}
+@keyframes foil-run { from { transform: translateX(-99%); } to { transform: translateX(88%); } }
+
+</style>
+<link rel="modulepreload" href="../assets/vendor/three.module.min.js" media="(prefers-reduced-motion: no-preference)">
+<link rel="preload" href="img/token/orbit-0.webp" as="image" fetchpriority="high">
+<style data-href="css/token-edition.css">
+
+.msheet--token {
+  --ms-ink: #0b3f44; --ms-paper: #f5eee1; --rule: #103f432e;
+  --q-ink: #325355; --sh: 80, 52, 33;
+}
+.mast--token[data-tone="warm"] { --m-ink: #0b3f44; --m-ink-2: #244849; --m-wm: #0b3f44; }
+.msheet--token .msheet-risk { font: 400 13px/1.45 var(--text); color: var(--q-ink); }
+.msheet--token .msheet-more a { min-height: 36px; }
+.site-foot--token { --sf-ground: #042e33; margin-top: clamp(42px,6vw,104px); }
+.site-foot--token .sf-sheet {
+  background: radial-gradient(ellipse 52% 56% at 75% 22%, #106568, transparent), linear-gradient(120deg, #074448, #02272d);
+  background-color: var(--sf-ground); border-radius: 0;
+}
+.site-foot--token #join { position: absolute; top: 0; }
+.site-foot--token .sf-end { padding-top: clamp(60px,7vw,125px); }
+.site-foot--token .sf-end-copy h2 { font-size: clamp(48px,5.6vw,104px); letter-spacing: -.05em; line-height: .99; }
+.site-foot--token .sf-end-copy > p:not(.label,.risk-line) { font-size: clamp(17px,1.35vw,22px); letter-spacing: -.012em; }
+.site-foot--token .sf-end-copy .risk-line { font: 400 clamp(13px,1vw,16px)/1.52 var(--text); color: #b7cecc; letter-spacing: 0; }
+.site-foot--token .sf-problems { padding: 0; border-bottom: 1px solid var(--rule); }
+.site-foot--token .sf-problems-head { cursor: pointer; list-style: none; padding-block: 24px; font: 500 clamp(21px,2.1vw,37px)/1.2 var(--display); letter-spacing: -.025em; align-items: center; }
+.site-foot--token .sf-problems-head::-webkit-details-marker { display:none; }
+.site-foot--token .sf-cross { position: relative; width: 22px; height: 22px; }
+.sf-cross::after, .sf-cross::before { content:''; position:absolute; top:10px; height:2px; left:0; width:100%; background:#f6cbad; }
+.sf-cross::after { transform: rotate(90deg); transition: transform .38s var(--ease-out); }
+[open] .sf-cross::after { transform: none; }
+.site-foot--token .sf-problems nav { padding-bottom: 32px; }
+.site-foot--token .sf-map { margin-top: 0; border: 0; padding-top: clamp(40px,5.4vw,82px); }
+.site-foot--token .sf-col .sf-sample { margin: 12px 0 0; color: #c1d9d4; font-size: 13px; }
+.site-foot--token .sf-legal { padding-right: 68px; }
+.site-foot--token .sf-top { min-height:44px; }
+@media (max-width:760px) {
+  
+  body #vz-help { --vh-right: 10px; --vh-d: 48px; }
+  body #vz-help .vh-hello { visibility: hidden; }
+  .site-foot--token .sf-end-copy h2 { font-size: clamp(40px,11vw,62px); }
+  .site-foot--token .sf-end-copy .risk-line { padding-right: 48px; }
+  .site-foot--token .sf-col a { min-height: 36px; }
+  .site-foot--token .sf-end-act { gap: 10px; }
+  .site-foot--token .sf-end-act .btn { padding-inline: 16px; }
+  .site-foot--token .sf-legal { padding-right: 0; }
+  .site-foot--token .sf-problems-head { padding-right: 12px; }
+  .site-foot--token .sf-col.sf-brand p { margin-top: 14px; }
+}
+
+
+.tp :is(.tp-h1, .tp-h2), .vt-lead h1.vt-h1 { letter-spacing: -.046em; }
+.tp-h1, .vt-lead h1.vt-h1 { font-size: clamp(44px,5.85vw,108px); line-height: 1.005; }
+.tp :is(.tp-kicker,.vt-kicker) { gap: clamp(10px,1.25vw,18px); }
+.tp-kicker .n { font-weight: 500; letter-spacing: .045em; text-transform: uppercase; }
+.tp-post { width: clamp(58px,5.2vw,88px); height: auto; filter: drop-shadow(2px 3px 2px #492c182e); transform: rotate(-8deg); }
+.tp-kicker .label, .tp-kicker .bar { display: none; }
+.tp-lede, .vt-body .vt-lede { font-size: clamp(17px,1.37vw,23px); line-height: 1.48; letter-spacing: -.012em; text-wrap: pretty; }
+.tp .tp-on, .vt-body .vt-on { padding-block: clamp(84px,10.5vw,176px) clamp(32px,3vw,60px); }
+.tp :is(.tp-next, .tp-pages), .vt-body :is(.vt-next, .vt-pages) { --fg: #0b3f44; --lab:#305657; }
+.tp .tp-pages a, .vt-body .vt-pages a { display:inline-flex; min-height: 44px; align-items:center; }
+.tp .tp-pages a:hover, .vt-body .vt-pages a:hover { text-decoration:underline; text-underline-offset:5px; }
+.tp .tp-pages a[aria-current="page"] { font-weight:700; }
+.tp :is(.by-index,.ut-index,.rm-index) a { min-height: 42px; align-items: center; }
+.tp :is(.tk-read,.ut-sum,.by-facts) { padding-top: clamp(86px,11vw,185px); }
+.tp .ut-items h3 { font-weight: 550; font-size: clamp(23px,2.05vw,32px); }
+.tp .ut-items p:not(.label) { font-size: clamp(16px,1.2vw,20px); max-width: 39ch; text-wrap: pretty; }
+.tp .ut-items li { padding-block: 22px; }
+.tp .ut-pass { font-size: 14px; }
+.tp .tk-lab .pct, .tp .tk-num, .tp .ut-figs dd { font-weight: 450; }
+.tp .tk-lab .nm { text-wrap: pretty; }
+.by-act p { flex: 0 0 100%; max-width: 36em; margin: 0 0 8px; text-wrap: pretty; }
+.tp .by-act { border-top: 1px solid var(--rule); padding-top: 36px; }
+.tp .by-risk { font: 400 14px/1.52 var(--text); }
+.tp .by-text h2 { text-wrap: balance; }
+.vt-body .vt-h1 .lo { display: block; }
+.vt-body .vt-act .btn.ghost { --c:var(--fg); box-shadow:inset 0 0 0 1px #0b3f4477; }
+.vt-body .vt-act .btn.ghost:hover { background:#fff3; }
+.vt-body .vt-read { background:var(--teal-ink); color:#fff; min-height:44px; }
+.vt-body main :focus-visible { outline-color: var(--teal-ink); }
+.vt-body .vt-note { font-size: 14px; line-height:1.45; color: var(--lab); }
+.vt-body .vt-slot { display:none; }
+@media (min-width:1101px) {
+  .tp .by-step:nth-child(n) .by-print { width: 116%; }
+  .tp .by-step:first-child .by-print { margin-top: min(-42svh, -263px); }
+  .tp .by-step:first-child { padding-bottom: 10vh; }
+}
+@media (max-width:1100px) and (min-width:761px) {
+  .tp .by-head { max-width: 55%; }
+  .tp .by-head .tp-h1 { font-size: 5.38vw; }
+}
+@media (max-width:900px) {
+  .tp-h1, .vt-lead h1.vt-h1 { font-size: clamp(37px,11.8vw,72px); }
+  .tp .rm-head .tp-h1 { font-size: clamp(38px, 5.6vw, 58px); }
+  .tp .tk-stage { overflow: clip; overflow-clip-margin: 48px; }
+  .tk-copy .tk-supply { column-gap: 12px; }
+  .tk-supply .tk-num { font-size: clamp(21px,6.45vw,32px); }
+  .tk-supply .tk-unit { font-size: 11px; }
+}
+@media (max-width:760px) {
+  .tp .tp-head, .tp .tk-lead { padding-top: 84px; }
+  .tp .rm.is-gl .rm-head { padding-top: 0; }
+  .tp .rm.is-gl .rm-in { padding-top: 79px; }
+  .tp .tp-kicker { margin-bottom: 19px; gap: 15px; }
+  .tp .tp-post { width: 49px; }
+  .tp .tp-lede, .vt-body .vt-lede { font-size:16px; margin-top: 18px; }
+  .tp .rm-head .tp-h1 { font-size: clamp(36px,10vw,62px); }
+  .tp .rm-index { gap: 3px 15px; margin-top: 17px; }
+  .tp .rm-index a { flex-direction:column; gap: 5px; font-size: 11px; padding: 8px 4px; }
+  .tp .ut-uses { margin-top: 21px; }
+  .tp .ut-uses .label { display: none; }
+  .tp .ut-index { display: grid; grid-template-columns: repeat(2,1fr); gap: 0 16px; }
+  .tp .ut-index a { width: 100%; padding: 7px 0; }
+  .tp .by-index { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 2px 16px; margin-top: 19px; }
+  .tp .by-index a { width:100%; }
+  .tp .by-head { padding-bottom: 62px; }
+  .tp .by { padding-bottom: 0; }
+  .tp .by-step { padding-block: 18px 96px; }
+  .tp .by-step .by-print { align-self: end; }
+  .tp .by-step .by-coins { width: 72%; left: 55%; bottom: -70px; }
+  .tp .by-text h2.tp-h2 { font-size: clamp(23px,6.2vw,34px); }
+  .tp .by-tags { gap: 5px; }
+  .tp .tk-supply { row-gap: 14px; }
+  .tp .tk-table .r { padding-left: 6px; }
+  .tp .tk-table tfoot td { font-size: 13px; }
+  .tp .tk-table tbody th .nm { overflow-wrap: anywhere; }
+  .tp .tk-stacks { column-gap: 8px; }
+  .tp .tk-lab .nm { max-width:100%; }
+  .tp :is(.tp-pages,.vt-pages) { gap: 2px 20px; }
+  .vt-body .vt-act .btn { padding-inline: 15px; }
+}
+@media (max-width:365px) {
+  .tp-kicker .n { font-size: 11px; }
+  .tp .tk-supply .label { font-size: 10px; }
+  .tp .tk-supply .tk-one { font-size: 11px; }
+  .tp .tk-supply .tk-unit { margin-left:3px; font-size:10px; }
+  .tp .tk-table td.mono { font-size: 11px; }
+  .tp .tk-table tfoot td { font-size: 11px; }
+  .tp .tk-lab .nm { font-size: 11px; }
+  .tp .rm-index { gap: 2px 9px; }
+  .tp .by-tags li { font-size: 11px; padding-inline: 20px 10px; }
+}
+@media (prefers-reduced-motion:no-preference) {
+  .tp-post { animation: tp-stamp .82s cubic-bezier(.15,.83,.26,1) .18s both; }
+}
+@keyframes tp-stamp {
+  from { transform: translate(2px,-10px) scale(1.37) rotate(-21deg); opacity:0; }
+  52% { transform: scale(.967) rotate(-6deg); opacity:1; }
+  to { transform: rotate(-8deg); }
+}
+
+@media(max-width:760px) {
+  .vt-body .vt-lede { margin-top: 54px; }
+  .tp .rm.is-gl .rm-index { display:flex; gap:0; justify-content:space-between; max-width: 430px; }
+  .tp .rm-index a { min-width: 44px; }
+  .tp .rm.is-gl .rm-stage { --cal-w: min(94vw,440px,51svh,calc((100svh - 306px) * .99)); }
+}
+@media (max-width:760px) and (max-height:665px) {
+  .tp .rm.is-gl .rm-in { padding-top: 65px; }
+  .tp .rm.is-gl .tp-kicker { display:none; }
+  .tp .rm.is-gl .tp-h1 { font-size: min(10vw,6.6svh); }
+  .tp .rm.is-gl .rm-index { margin-top:10px; }
+  .tp .rm.is-gl .rm-stage { --cal-w: min(92vw,53svh); }
+}
+@media (max-height:500px) and (max-width:760px) {
+  .tp .rm.is-gl .rm-in { display: grid; padding-top: 66px; }
+  .tp .rm.is-gl .rm-head { grid-area: 1/1/2/7; align-self:center; }
+  .tp .rm.is-gl .rm-stage { grid-area: 1/7/2/-1; --cal-w: min(43vw,57svh); }
+  .tp .rm.is-gl .rm-note { display:none; }
+  .tp .rm.is-gl .rm-index a { min-width: 36px; }
+}
+.tp .by, .tp .tk-lead { overflow: clip; }
+.tp .tk-read { overflow-x: clip; overflow-clip-margin: var(--gut); }
+@media (min-width:1101px) {
+  .tp .rm-head .tp-h1 { font-size: min(5.62vw,104px); }
+}
+@media (min-width:761px) and (max-height:550px) {
+  .tp .rm.is-gl .rm-in { padding-top: 68px; }
+  .tp .rm.is-gl .rm-stage { min-height: calc(100svh - 68px); }
+  .tp .rm.is-gl .rm-head { align-self:center; }
+  .tp .rm.is-gl .rm-head .tp-lede, .tp .rm.is-gl .rm-film { display: none; }
+  .tp .rm.is-gl .rm-head .tp-h1 { font-size: min(5.4vw,11svh); }
+  .tp .rm.is-gl .rm-index { gap: 5px 12px; margin-top: 16px; }
+  .tp .rm.is-gl .rm-index a { flex-direction:column; font-size:11px; }
+  .tp .rm.is-gl .rm-note { font-size: 11px; }
+}
+.tp .tk-cap { flex-wrap: wrap; align-items: center; gap: 5px 12px; }
+.tp .tk-measure span { font-size: clamp(10px,1vw,14px); }
+.tp .tk-lab[aria-pressed="true"] .nm { text-decoration: underline; text-underline-offset:4px; }
+@media (max-width:760px) {
+  .tp .tk-count { white-space: nowrap; }
+  .tp .tk-hint { display:block; font-size:11px; }
+  .tp .tk-cap { font-size:11px; }
+}
+@media (max-width:365px) {
+  .tp .tk-cap { font-size:10px; }
+  .tp .tk-hint { font-size:10px; }
+  .tp .tk-stacks { bottom: 42px; }
+}
+.tp .by-head .tp-h1 { width: fit-content; }
+
+@media(max-width:900px) {
+  .ut:has(.ut-stage.is-gl) .ut-ch { scroll-margin-top: calc(clamp(240px,40svh,420px) - 34px); }
+  .ut:has(.ut-stage.is-gl) .ut-ch:first-child { scroll-margin-top: clamp(240px,40svh,420px); }
+}
+@media(max-width:900px) and (max-height:500px) and (orientation:landscape) {
+  .ut .ut-stage-wrap { height: 34svh; }
+  .ut .ut-stage-wrap::before { bottom:-16px; }
+  .ut:has(.ut-stage.is-gl) .ut-ch { scroll-margin-top: calc(34svh - 28px); }
 }
 
 </style>
-<link rel="modulepreload" href="../assets/vendor/three.module.min.js">
-<link rel="preload" href="img/token/matcap-rosegold.webp" as="image" crossorigin>
-<link rel="preload" href="img/token/earn-first.webp" as="image" crossorigin>
 <meta name="robots" content="noindex, nofollow">
 </head>
-<body class="tk" data-mast-tone="warm">
+<body class="tk" data-mast-tone="dark">
 <div class="ground" aria-hidden="true"></div>
 <a class="skip" href="#main">Skip to content</a>
 <!-- site:token-header -->
@@ -1292,7 +1654,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
 })();
 </script>
 <script type="speculationrules">{"prefetch":[{"where":{"and":[{"href_matches":"/*"},{"not":{"selector_matches":"[target],[download],[data-no-pt]"}}]},"eagerness":"moderate"}]}</script>
-<header class="mast mast--token" data-tone="warm">
+<header class="mast mast--token" data-tone="dark">
   <div class="mast-id">
     <a class="brand" href="token.html" aria-label="The VIBEZ Token, home"><svg viewBox="0 0 565 245" aria-hidden="true" focusable="false"><path class="wm-ink" d="M164.413 80.844C164.413 51.171 142.612 15.1393 109.911 3.63344C107.792 2.72508 105.672 2.11951 103.553 1.51393C98.1028 0.302787 93.8638 0 93.8638 0V23.0118L97.4972 23.9202C101.131 24.8285 106.884 27.2508 108.7 28.1592C128.684 38.1511 141.704 58.4378 141.704 80.844C141.704 86.2942 140.796 91.1388 139.585 95.9834C138.071 102.039 141.704 108.398 148.063 110.214C148.971 110.517 149.879 110.517 150.788 110.517C155.935 110.517 160.78 107.187 161.991 102.039C163.505 95.075 164.413 88.1109 164.413 80.844Z"/><path class="wm-ink" d="M512.315 207.712L565 126.565H537.446L462.961 242.229H562.275V218.915H518.674C512.618 218.915 508.984 212.556 512.315 207.712Z"/><path class="wm-ink" fill-rule="evenodd" d="M398.77 125.959C366.372 125.959 343.966 152.907 343.966 185.305C343.966 219.823 367.886 244.349 399.981 244.349C423.599 244.349 442.068 230.723 449.941 208.923H425.415C419.965 217.401 410.579 221.337 399.981 221.337C383.328 221.337 370.611 209.831 367.886 194.086H451.152C451.758 190.453 451.758 188.031 451.758 184.397C451.758 152.907 431.168 125.959 398.77 125.959Z M427.535 173.8H368.189C370.611 158.66 383.025 148.365 398.77 148.365C414.515 148.365 424.81 158.66 427.535 173.8Z"/><path class="wm-ink" fill-rule="evenodd" d="M275.839 125.959C262.213 125.959 248.891 130.804 241.926 139.585V80.844H218.612V242.229H241.926V231.632C249.193 240.11 261.608 244.349 275.839 244.349C310.053 244.349 329.432 216.795 329.432 185.608C329.432 154.421 310.053 125.959 275.839 125.959Z M274.022 221.337C258.277 221.337 241.018 209.831 241.018 185.608C241.018 161.385 258.277 148.365 274.022 148.365C293.097 148.365 306.117 166.23 306.117 185.608C306.117 204.987 293.097 221.337 274.022 221.337Z"/><path class="wm-ink" d="M472.65 149.879C472.65 149.879 472.347 149.879 500.506 149.879C506.865 149.577 512.315 144.429 512.315 138.071C512.315 131.712 506.865 126.565 500.506 126.565H472.65C466.291 126.565 461.144 131.712 461.144 138.071C461.144 144.429 466.291 149.577 472.65 149.879Z"/><path class="wm-ink" d="M125.959 126.565L69.6408 242.229H95.0749L151.696 126.565H125.959Z"/><path class="wm-ink" d="M71.1548 192.27L39.0594 126.565H13.3225L50.2625 202.564C52.9876 208.014 60.2544 210.437 65.7046 207.712C71.7603 204.684 74.1826 198.325 71.1548 192.27Z"/><path class="wm-ink" d="M171.377 126.565V242.229H194.692V126.565H171.377Z"/><path class="wm-arc" d="M25.1313 95.9834C26.6452 102.039 23.0118 108.398 16.6533 110.214C15.7449 110.517 14.8365 110.517 13.9282 110.517C8.78081 110.517 3.93623 107.187 2.72508 102.039C0.90836 95.075 0 88.1109 0 80.844C0 46.0236 22.1034 15.1393 54.8044 3.63344C56.9239 2.72508 59.0434 2.11951 61.1629 1.51393C67.5214 5.96046e-07 73.88 3.63344 75.3939 9.99196C77.2106 16.0477 73.2744 22.4062 67.2187 23.9202C65.7047 24.5257 64.1908 24.8285 62.6768 25.4341C39.0595 33.6093 23.0118 56.0155 23.0118 80.844C23.0118 86.2942 23.9201 91.1388 25.1313 95.9834Z"/><path class="wm-dot" d="M82.0552 97.8001C72.9716 97.8001 65.0991 90.2304 65.0991 80.844C65.0991 71.1549 72.9716 63.2824 82.0552 63.2824C91.7444 63.2824 99.6168 71.4577 99.6168 80.844C99.6168 90.2304 91.7444 97.8001 82.0552 97.8001Z"/></svg></a>
     <p class="mast-where">The VIBEZ Token</p>
@@ -1344,261 +1706,212 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
 <main id="main" data-page="token">
 
   <!-- ============================================================ the token: the hero -->
-  <section class="tk-hero tone-rose" id="top" data-ground="rose" aria-labelledby="tk-h1">
-    <div class="tk-stage" aria-hidden="true"></div>
+  <section class="tk-hero tone-teal" id="top" aria-labelledby="tk-h1">
     <div class="tk-hero-grid wrap">
-      <div class="tk-copy">
-        <h1 class="tk-h1" id="tk-h1" data-rv="token">
-          <span class="tk-h1-a"><span class="ln"><span>A digital asset enabling</span></span></span>
-          <span class="tk-h1-b"><span class="ln"><span>a new loyalty era<span class="stop is-pending">.</span></span></span></span>
-        </h1>
-        <p class="tk-lede">The VIBEZ Token powers next-gen nightlife and lifestyle loyalty through real-world utility, gamification and blockchain rewards.</p>
-        <div class="tk-ctas">
-          <a class="btn" href="token-buy.html"><span class="roll" data-t="Buy tokens"><span>Buy tokens</span></span><svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-          <a class="btn ghost" href="token-utility.html"><span class="roll" data-t="What it does"><span>What it does</span></span></a>
+      <h1 class="tk-h1" id="tk-h1" data-rv="token">
+        <span class="ln"><span>Go places.</span></span>
+        <span class="ln"><span>Get rewarded<span class="stop">.</span></span></span>
+      </h1>
+      <p class="tk-lede">Earn VIBEZ Tokens on eligible bookings. Spend them on travel, nights out and upgrades.</p>
+      <div class="tk-ctas">
+        <a class="btn light" href="token-buy.html"><span class="roll" data-t="Buy tokens"><span>Buy tokens</span></span><svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+        <a class="btn ghost" href="token-utility.html"><span class="roll" data-t="How it works"><span>How it works</span></span></a>
+      </div>
+
+      <div class="tk-show" role="group" aria-label="Explore the VIBEZ Token" aria-roledescription="carousel">
+        <div class="tk-stage" aria-hidden="true">
+          <img class="tk-poster" src="img/token/orbit-0.webp" width="1440" height="1200" fetchpriority="high" alt="" draggable="false">
         </div>
-      </div>
-
-      <div class="tk-slot" aria-hidden="true"></div>
-
-      <div class="tk-faces" role="group" aria-label="The token’s two sides" data-helper-avoid>
-        <p class="tk-hint mono" aria-hidden="true">Drag to spin</p>
-        <button class="tk-face is-on" type="button" data-face="0" aria-pressed="true"><span class="n">Heads</span><span class="t">Earn points and cashback</span></button>
-        <button class="tk-face" type="button" data-face="1" aria-pressed="false"><span class="n">Tails</span><span class="t">Spend them</span></button>
-      </div>
-
-      <div class="tk-foot">
-        <ul class="pchips tk-chips" aria-label="The problems the token answers">
-          <li><a class="pchip" href="rewards.html#loyalty"><span class="pc-n">05</span>Loyalty</a></li>
-          <li><a class="pchip" href="rewards.html#cashback"><span class="pc-n">06</span>Cashback</a></li>
-        </ul>
-        <p class="tk-risk">Crypto-assets are high-risk and their value can go down as well as up. Not available in all countries. This is not financial advice.</p>
-      </div>
-    </div>
-    <p class="sr-only">The token’s two faces are two shots of the VIBEZ film: on one, rose-gold coins fall on to a stack beside a jar of brass pound coins tagged “Cashback”; on the other, three coins become the stands for a free drink, a dish under a cloche and a gift box.</p>
-  </section>
-
-  <!-- ============================================================ about -->
-  <section class="tk-about tone-rose" id="about" data-ground="rose" aria-labelledby="about-h">
-    <div class="wrap tk-about-in">
-      <header class="sh is-split tk-sh">
-        <p class="sh-label label">01 — About</p>
-        <h2 class="sh-title t-2 reveal" id="about-h">Real utility from day one<span class="stop">.</span> <span class="lo">Every interaction has value.</span></h2>
-      </header>
-      <div class="tk-about-body">
-        <p class="tk-about-lead" data-reveal="fade">A blockchain-based loyalty token that connects clubs, restaurants, cafes and events into one ecosystem.</p>
-        <ul class="tk-gives" data-reveal="fade" style="--rd: .15s">
-          <li><span class="mono">i</span>Access to exclusive events</li>
-          <li><span class="mono">ii</span>Rewards for taking part</li>
-          <li><span class="mono">iii</span>Staking</li>
-        </ul>
-      </div>
-      <div class="tk-row" data-land>
-        <figure class="tk-place filmframe">
-          <div class="plate on-rose" data-film="venues" data-alt="An arched door, a split-flap clock at 19:30 and a red carpet"></div>
-          <figcaption><span class="mono">01</span> Clubs</figcaption>
-        </figure>
-        <figure class="tk-place filmframe">
-          <div class="plate on-rose" data-film="table" data-alt="A laid table, reserved for three at 20:30, with glasses of rosé"></div>
-          <figcaption><span class="mono">02</span> Restaurants</figcaption>
-        </figure>
-        <figure class="tk-place filmframe">
-          <div class="plate on-rose" data-film="nearby" data-alt="A brass compass with the pin as its needle, a coffee, a guitar and a palm around it"></div>
-          <figcaption><span class="mono">03</span> Cafes</figcaption>
-        </figure>
-        <figure class="tk-place filmframe">
-          <div class="plate on-rose" data-film="ticket" data-alt="A phone holding a concert ticket, a card and a padlock"></div>
-          <figcaption><span class="mono">04</span> Events</figcaption>
-        </figure>
-        <div class="tk-roll" aria-hidden="true"><img src="img/token/coin-face.webp" alt="" width="188" height="194"><span class="sh"></span></div>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============================================================ the two problems the token answers -->
-  <section class="tk-answers tone-bone" id="answers" data-ground="bone" aria-labelledby="answers-h">
-    <div class="wrap">
-      <header class="sh tk-sh tk-answers-head">
-        <p class="sh-label label">02 — What it answers</p>
-        <h2 class="sh-title t-2 reveal" id="answers-h">Loyalty you can see<span class="stop">.</span> <span class="lo">Cashback you can spend.</span></h2>
-      </header>
-
-      <article class="tk-answer tk-loyalty" id="tk-loyalty" aria-labelledby="loy-h">
-        <div class="tk-answer-copy">
-          <ul class="pchips"><li><a class="pchip is-on" href="rewards.html#loyalty"><span class="pc-n">05</span>Loyalty</a></li></ul>
-          <h3 class="t-3" id="loy-h">Grow your status, tier by tier.</h3>
-          <p data-reveal="fade">The loyalty programme rewards taking part. Through structured cashback and tier-based benefits, members reach more at higher tiers: the more you engage with VIBEZ, the more value you can unlock.</p>
-          <a class="link" href="rewards.html#loyalty">How rewards work</a>
-        </div>
-        <div class="tk-stacks" role="img" aria-label="Three stacks of VIBEZ coins, each taller than the last">
-          <figure class="tk-col" style="--n: 4"><div class="tk-pile" data-n="4"></div><figcaption><span class="mono">01</span>Points on every visit</figcaption></figure>
-          <figure class="tk-col" style="--n: 8"><div class="tk-pile" data-n="8"></div><figcaption><span class="mono">02</span>Repeat visits rewarded</figcaption></figure>
-          <figure class="tk-col" style="--n: 13"><div class="tk-pile" data-n="13"></div><figcaption><span class="mono">03</span>Tier-based benefits</figcaption></figure>
-        </div>
-      </article>
-
-      <article class="tk-answer tk-cashback" id="tk-cashback" aria-labelledby="cb-h">
-        <div class="tk-answer-copy">
-          <ul class="pchips"><li><a class="pchip is-on" href="rewards.html#cashback"><span class="pc-n">06</span>Cashback</a></li></ul>
-          <h3 class="t-3" id="cb-h">Transparent cashback, not upfront discounts.</h3>
-          <p data-reveal="fade">Eligible bookings and lifestyle experiences earn cash back in VIBEZ Tokens, credited under the reward structure in place when you book. You see exactly what you spend and exactly what you earn.</p>
-          <a class="link" href="rewards.html#cashback">Earn it, spend it</a>
-        </div>
-        <div class="tk-tagwrap">
-          <div class="tk-tag" role="img" aria-label="A paper tag on a string: cashback, up to 10% back in VIBEZ Tokens on eligible bookings">
-            <span class="tk-tag-string" aria-hidden="true"></span>
-            <div class="tk-tag-card" aria-hidden="true">
-              <span class="tk-tag-hole"></span>
-              <span class="tk-tag-k">Cashback</span>
-              <span class="tk-tag-big"><small>up to</small>10%</span>
-              <span class="tk-tag-rule"></span>
-              <span class="tk-tag-s">back in VIBEZ Tokens</span>
-            </div>
+        <div class="tk-controls" hidden>
+          <div class="tk-scenes">
+            <button type="button" aria-pressed="true" aria-label="Show the VIBEZ Token">Token</button>
+            <button type="button" aria-pressed="false" aria-label="Show how to earn tokens">Earn</button>
+            <button type="button" aria-pressed="false" aria-label="Show how to spend tokens">Spend</button>
           </div>
-          <p class="tk-tag-note mono">On eligible bookings, including hotel stays, cruises and activities.</p>
+          <button type="button" class="tk-play" aria-label="Pause animation" hidden>
+            <svg viewBox="0 0 36 36" aria-hidden="true"><circle cx="18" cy="18" r="16.5"/><circle class="tk-progress" cx="18" cy="18" r="16.5" pathLength="1" transform="rotate(-90 18 18)"/><path class="tk-pause-icon" d="M14 13h2.7v10H14zm5.3 0H22v10h-2.7z"/><path class="tk-play-icon" d="M15 12.5 24 18l-9 5.5Z"/></svg>
+          </button>
         </div>
-      </article>
+        <p class="sr-only tk-description">A minted VIBEZ pin surrounded by a jet, a concert ticket, a gift and coins.</p>
+      </div>
+
+      <p class="tk-risk">Crypto-assets are high-risk and their value can go down as well as up. Not available in all countries. This is not financial advice.</p>
     </div>
   </section>
 
-  <!-- ============================================================ the app -->
-  <section class="tk-app tone-teal" id="app" data-ground="bone" aria-labelledby="app-h">
-    <div class="wrap tk-app-in">
-      <div class="tk-app-film" data-land>
-        <div class="plate on-teal" data-film="shop" data-act data-alt="The VIBEZ shop: shelves of cubbies for venues, events, attractions, planning, ticketing, connections, loyalty, reservations and much more"></div>
+  <!-- A clockwork itinerary. The dial below the city changes the time of day. -->
+  <section id="about" class="day" data-stop="0" aria-labelledby="day-heading">
+    <div class="wrap story-width day-in">
+      <div class="day-copy">
+        <p class="edition">01 <i></i> About the token</p>
+        <h2 class="story-heading reveal" id="day-heading">From check-in<br>to last call<span class="stop">.</span></h2>
+        <p class="story-text">VIBEZ is a blockchain-based loyalty token. Earn it on eligible bookings and use it across trips, nights out and membership upgrades.</p>
       </div>
-      <div class="tk-app-copy">
-        <header class="sh tk-sh">
-          <p class="sh-label label">03 — The app</p>
-          <h2 class="sh-title t-2 reveal" id="app-h">The VIBEZ app<span class="stop">.</span> <span class="lo">All in one place.</span></h2>
-          <p class="sh-text" data-reveal="fade">An all-in-one platform for discovering and engaging with restaurants, clubs, cafes, events and top attractions. The token is earned and spent inside it.</p>
-        </header>
-        <ol class="tk-shelf" aria-label="What is in the app">
-          <li>Venues</li><li>Events</li><li>Attractions</li>
-          <li>Planning</li><li>Ticketing</li><li>Connections</li>
-          <li class="is-token">Loyalty<span class="mono">the token</span></li><li>Reservations</li><li>Much more</li>
-        </ol>
-        <div class="tk-ctas">
-          <a class="btn light" href="index.html"><span class="roll" data-t="Get the app"><span>Get the app</span></span><svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-          <a class="link on-dark" href="app.html">What the app does</a>
+      <div class="day-model" aria-hidden="true">
+        <div class="day-clock">
+          <div class="day-sky"></div>
+          <div class="day-dial"><i></i></div>
+          <div class="day-sun"></div>
+          <div class="day-stars"><i></i><i></i><i></i><i></i><i></i><i></i></div>
+        </div>
+        <img class="day-cloud dc-one" src="img/travel/c0.webp" loading="lazy" alt="" draggable="false">
+        <img class="day-cloud dc-two" src="img/travel/c2.webp" loading="lazy" alt="" draggable="false">
+        <div class="day-table">
+          <img src="img/district/stop-0.webp" width="1440" height="1309" loading="lazy" decoding="async" alt="" draggable="false">
         </div>
       </div>
-    </div>
-  </section>
-
-  <!-- ============================================================ get in early -->
-  <section class="tk-early tone-rose" id="early" data-ground="rose" aria-labelledby="early-h">
-    <div class="tk-band" aria-hidden="true"><p class="tk-band-line"><span>Discover VIBEZ</span><i></i><span>Own your night</span><i></i><span>Discover VIBEZ</span><i></i><span>Own your night</span><i></i><span>Discover VIBEZ</span><i></i><span>Own your night</span><i></i></p></div>
-    <div class="wrap tk-early-in">
-      <div class="tk-early-copy">
-        <header class="sh tk-sh">
-          <p class="sh-label label">04 — Holders</p>
-          <h2 class="sh-title t-2 reveal" id="early-h">Get in early on rare opportunities<span class="stop">.</span></h2>
-          <p class="sh-text" data-reveal="fade">VIBEZ Token holders enjoy exclusive perks.</p>
-        </header>
-        <ol class="tk-perks">
-          <li><span class="mono">01</span><b>Exclusive events</b><span>Access to exclusive events, from day one.</span></li>
-          <li><span class="mono">02</span><b>Participation rewards</b><span>Rewards for taking part in the VIBEZ ecosystem.</span></li>
-          <li><span class="mono">03</span><b>Staking</b><span>A staking pool that supports long-term holders.</span></li>
-          <li><span class="mono">04</span><b>Real-world use</b><span>Subject to platform terms: future travel bookings, experiences in the app and membership tier upgrades.</span></li>
-        </ol>
-        <p class="tk-risk">Crypto-assets are high-risk and their value can go down as well as up. Not available in all countries. This is not financial advice.</p>
-      </div>
-      <figure class="tk-early-film filmframe" data-land>
-        <div class="plate on-rose" data-film="offers" data-act data-alt="A net catching falling offer tags"></div>
-        <figcaption class="mono">Catch the best offers</figcaption>
-      </figure>
-    </div>
-  </section>
-
-  <!-- ============================================================ the token, page by page -->
-  <section class="tk-more tone-bone" id="more" data-ground="bone" aria-labelledby="more-h">
-    <div class="wrap">
-      <header class="sh is-split tk-sh">
-        <p class="sh-label label">05 — The token, page by page</p>
-        <h2 class="sh-title t-2 reveal" id="more-h">Everything else, one page each<span class="stop">.</span></h2>
-      </header>
-      <ol class="tk-doors">
-        <li class="tk-door d-utility">
-          <a href="token-utility.html">
-            <span class="dn mono">01</span>
-            <span class="dt">Utility</span>
-            <span class="dd">Twelve ways the token works, in four parts: rewards, the app, AI and travel.</span>
-            <span class="dv" aria-hidden="true"><span class="dv-figs"><b>3M+</b><i>hotels</i><b>1,700+</b><i>airlines</i><b>100,000+</b><i>activities</i></span></span>
-            <span class="dgo" aria-hidden="true"><svg viewBox="0 0 16 10"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-          </a>
-        </li>
-        <li class="tk-door d-tokenomics">
-          <a href="token-tokenomics.html">
-            <span class="dn mono">02</span>
-            <span class="dt">Tokenomics</span>
-            <span class="dd">5,000,000,000 VIBEZ in total. Three allocations are published; the rest is still to be published.</span>
-            <span class="dv" aria-hidden="true">
-              <span class="dv-bar"><i style="--p: 10"></i><i style="--p: 10"></i><i style="--p: 25"></i><i class="tbp" style="--p: 55"></i></span>
-              <span class="dv-key"><span>10% staking pool</span><span>10% liquidity and reserve</span><span>25% rewards and airdrops</span><span>55% to be published</span></span>
-            </span>
-            <span class="dgo" aria-hidden="true"><svg viewBox="0 0 16 10"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-          </a>
-        </li>
-        <li class="tk-door d-buy">
-          <a href="token-buy.html">
-            <span class="dn mono">03</span>
-            <span class="dt">How to buy</span>
-            <span class="dd">Four steps: your account and identity check, how you pay, the placement price, then confirm and receive.</span>
-            <span class="dv" aria-hidden="true"><span class="dv-steps"><i>Account</i><i>Payment</i><i>Price</i><i>Receive</i></span></span>
-            <span class="dgo" aria-hidden="true"><svg viewBox="0 0 16 10"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-          </a>
-        </li>
-        <li class="tk-door d-roadmap">
-          <a href="token-roadmap.html">
-            <span class="dn mono">04</span>
-            <span class="dt">Roadmap</span>
-            <span class="dd">From the token launch to App 2.0, quarter by quarter, as VIBEZ has published it.</span>
-            <span class="dv" aria-hidden="true"><span class="dv-q"><i>Q3 ’25</i><i>Q4 ’25</i><i>Q1 ’26</i><i>Q2 ’26</i><i>Q3 ’26</i></span></span>
-            <span class="dgo" aria-hidden="true"><svg viewBox="0 0 16 10"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span>
-          </a>
-        </li>
-      </ol>
-      <p class="tk-papers" style="display:flex;flex-wrap:wrap;gap:10px 28px;margin:clamp(36px,4vw,56px) 0 0"><a class="link" href="vault.html#whitepaper">Read the whitepaper <svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a><a class="link" href="vault.html">Every paper behind the token, in the Vault <svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a></p>
-    </div>
-  </section>
-
-  <!-- ============================================================ who we work with -->
-  <section class="tk-partners tone-bone" id="partners" data-ground="bone" aria-labelledby="partners-h">
-    <div class="wrap tk-partners-in">
-      <header class="sh tk-sh">
-        <p class="sh-label label">06 — Who we work with</p>
-        <h2 class="sh-title t-2 reveal" id="partners-h">The places that make a night<span class="stop">.</span></h2>
-        <p class="sh-text" data-reveal="fade">VIBEZ works with restaurants, clubs, events and attractions to deliver top experiences, while helping venues boost visibility, engagement and growth.</p>
-      </header>
-      <ul class="tk-kinds">
-        <li data-film="table"><span class="k">Restaurants</span></li>
-        <li data-film="venues"><span class="k">Clubs</span></li>
-        <li data-film="ticket"><span class="k">Events</span></li>
-        <li data-film="favourites"><span class="k">Attractions</span></li>
-      </ul>
-      <div class="tk-kinds-film" aria-hidden="true"><div class="plate"><div class="print"><video muted loop playsinline preload="none" data-own></video></div><span class="cast"></span><span class="contact"></span></div></div>
-      <div class="tk-partners-foot">
-        <div class="slot tk-logos"><span class="slot-tag">Partner names to come from VIBEZ</span></div>
-        <a class="link" href="business.html">For venues: work with VIBEZ</a>
-      </div>
-    </div>
-  </section>
-
-  <!-- ============================================================ invest -->
-  <section class="tk-join tone-rose" id="join" data-ground="rose" aria-labelledby="join-h">
-    <div class="wrap tk-join-in">
-      <div class="tk-join-copy">
-        <h2 class="t-1 reveal" id="join-h">Invest in the future<br>of social life<span class="stop">.</span></h2>
-        <p class="tk-join-text" data-reveal="fade">Join early and unlock exclusive rewards.</p>
-        <div class="tk-ctas">
-          <a class="btn" href="token-buy.html"><span class="roll" data-t="Buy tokens"><span>Buy tokens</span></span><svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-          <a class="btn ghost" href="index.html#get-app"><span class="roll" data-t="Get the app"><span>Get the app</span></span></a>
+      <div class="day-plan">
+        <div class="day-choices" role="group" aria-label="Choose a stop on your day" hidden>
+          <button type="button" aria-pressed="true"><span>10:00</span>Hotel</button>
+          <button type="button" aria-pressed="false"><span>16:00</span>Café</button>
+          <button type="button" aria-pressed="false"><span>21:00</span>Live show</button>
         </div>
-        <p class="tk-risk">Crypto-assets are high-risk and their value can go down as well as up. Not available in all countries. This is not financial advice.</p>
-        <p class="tk-join-more"><a class="link" href="about.html#team">The team</a><a class="link" href="faq.html#token">Questions about the token</a></p>
+        <div class="day-notes" aria-live="polite">
+          <p>Book an eligible stay in the app and earn VIBEZ Tokens for your next plan.</p>
+          <p hidden>Meet a friend for coffee. Discover nearby cafés and restaurants in the app.</p>
+          <p hidden>Find a show and use your tokens on eligible experiences. Members can also get access to exclusive events.</p>
+        </div>
+        <a class="story-link" href="token-utility.html">Explore token utility <span aria-hidden="true">→</span></a>
       </div>
-      <div class="tk-join-pile" aria-hidden="true"><div class="tk-pile" data-n="9" data-drop="1"></div></div>
+    </div>
+  </section>
+
+  <!-- Front and back of a die-cut travel ticket. Both explanations are always readable. -->
+  <section class="rewards-print" id="answers" aria-labelledby="rewards-heading">
+    <div class="wrap story-width reward-in">
+      <div class="reward-copy">
+        <p class="edition">02 <i></i> Member rewards</p>
+        <h2 class="story-heading reveal" id="rewards-heading">A little back<br>for the next one<span class="stop">.</span></h2>
+      </div>
+      <div class="voucher" data-flipped="away">
+        <div class="voucher-board" aria-hidden="true">
+          <div class="voucher-face outward">
+            <div class="vo-ink">
+              <div class="vo-top"><img src="../assets/brand/wordmark-ink.svg" alt="" loading="lazy"><span>Travel rewards</span></div>
+              <div class="vo-window">
+                <svg viewBox="0 0 180 180" aria-hidden="true">
+                  <circle cx="90" cy="90" r="85" fill="#e88f69"/>
+                  <path fill="#f3b387" d="M5 90a85 85 0 0 1 170 0Z"/>
+                  <circle cx="113" cy="63" r="33" fill="#fff1cd"/>
+                  <path fill="#136467" d="M13 126Q81 65 159 131L142 153Q73 167 26 146Z"/>
+                  <path fill="#073d43" d="M22 141Q90 148 174 104A85 85 0 0 1 22 141Z"/>
+                  <path d="M20 111h145M23 118h123M35 126h87M55 135h37" fill="none" stroke="#f8e9be" stroke-width="1.3"/>
+                </svg>
+                <img src="img/travel/plane-p0.webp" alt="" loading="lazy">
+              </div>
+              <div class="vo-bonus"><span>Up to</span><strong>10%</strong><span>back in VIBEZ Tokens</span></div>
+              <div class="vo-base">Eligible bookings <i></i> Cashback</div>
+            </div>
+            <div class="vo-stub"><span>VZ · 021</span><i></i><b>VIBEZ</b></div>
+          </div>
+          <div class="voucher-face homeward">
+            <div class="vo-ink">
+              <div class="vo-top"><img src="../assets/brand/wordmark-white.svg" alt="" loading="lazy"><span>Member benefits</span></div>
+              <div class="vo-seal">
+                <svg viewBox="0 0 200 200" aria-hidden="true"><defs><path id="vo-ring" d="M100 100m-80 0a80 80 0 1 1 160 0a80 80 0 1 1 -160 0"/></defs>
+                <text fill="currentColor"><textPath href="#vo-ring" textLength="500">V I B E Z   ✦   M E M B E R   ✦   V I B E Z   ✦   M E M B E R   ✦   </textPath></text></svg>
+                <img src="../assets/brand/pin-ink.svg" loading="lazy" alt="">
+              </div>
+              <div class="vo-bonus"><span>VIBEZ Loyalty</span><strong>Member<br>pass</strong></div>
+              <div class="vo-base">Experiences <i></i> Tier upgrades</div>
+            </div>
+            <div class="vo-stub"><span>VZ · 022</span><i></i><b>VIBEZ</b></div>
+          </div>
+        </div>
+        <button type="button" class="vo-turn" hidden aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.6 8a8.6 8.6 0 1 1-.7 6M4 3v6h6"/></svg> Flip the ticket</button>
+      </div>
+      <div class="reward-details">
+        <div id="tk-cashback">
+          <h3>Earn on a trip</h3>
+          <p>Get up to 10% back in VIBEZ Tokens on eligible hotel stays, cruises and activities. The reward terms at the time of booking apply.</p>
+        </div>
+        <div id="tk-loyalty">
+          <h3>Choose what’s next</h3>
+          <p>Use your tokens for another booking, an in-app experience or a membership upgrade, subject to platform terms. Higher tiers unlock more benefits.</p>
+        </div>
+        <a class="story-link" href="rewards.html#cashback">How rewards work <span aria-hidden="true">→</span></a>
+      </div>
+    </div>
+  </section>
+
+  <!-- The launch film's original sets, gathered like prints on a light table. -->
+  <section class="night" id="app" aria-labelledby="night-heading">
+    <div class="wrap story-width night-in">
+      <div class="night-intro">
+        <p class="edition">03 <i></i> The VIBEZ app</p>
+        <h2 class="story-heading reveal" id="night-heading">Your night,<br>all in one place<span class="stop">.</span></h2>
+        <p class="story-text">Find a spot, bring your friends and keep the tickets on your phone. The app is where you earn and spend your VIBEZ Tokens.</p>
+      </div>
+      <div class="night-gallery" role="group" aria-label="Watch scenes from the launch film">
+        <div class="night-print" style="--tilt:-12deg;--offset:-68%;--drop:12%">
+          <div class="plate" data-film="table" data-act></div>
+          <noscript><img src="../assets/film/site/table-rest.jpg" loading="lazy" alt=""></noscript>
+          <button type="button" class="night-watch" hidden aria-label="Play the film from the dinner reservation scene">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 9 23 16 12 23Z" fill="currentColor"/></svg>
+          </button>
+        </div>
+        <div class="night-print" style="--tilt:13deg;--offset:68%;--drop:14%">
+          <div class="plate" data-film="ticket" data-act></div>
+          <noscript><img src="../assets/film/site/ticket-rest.jpg" loading="lazy" alt=""></noscript>
+          <button type="button" class="night-watch" hidden aria-label="Play the film from the concert ticket scene">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 9 23 16 12 23Z" fill="currentColor"/></svg>
+          </button>
+        </div>
+        <div class="night-print" style="--tilt:1deg;--offset:0%;--drop:0%">
+          <div class="plate" data-film="venues" data-act></div>
+          <noscript><img src="../assets/film/site/venues-rest.jpg" loading="lazy" alt=""></noscript>
+          <button type="button" class="night-watch" hidden aria-label="Play the film from the night out scene">
+            <svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 9 23 16 12 23Z" fill="currentColor"/></svg>
+          </button>
+        </div>
+      </div>
+      <div class="night-act">
+        <a class="btn light" href="app.html">Explore the app <span aria-hidden="true">↗</span></a>
+        <a class="story-link" href="index.html#get-app">Get the app <span aria-hidden="true">→</span></a>
+      </div>
+      <aside class="partners" id="partners">
+        <h3>Hosting the night?</h3>
+        <p>VIBEZ helps restaurants, clubs, event organisers and attractions reach new guests and bring regulars back.</p>
+        <a class="story-link" href="business.html">Partner with VIBEZ <span aria-hidden="true">→</span></a>
+      </aside>
+    </div>
+  </section>
+
+  <!-- Four engraved stamps lead to the guide. -->
+  <section id="more" class="guide wrap story-width" aria-labelledby="guide-heading">
+    <div class="guide-head">
+      <p class="edition">04 <i></i> The guide</p>
+      <h2 class="story-heading reveal" id="guide-heading">Inside the token<span class="stop">.</span></h2>
+    </div>
+    <ol class="guide-pages">
+      <li id="early"><a href="token-utility.html">
+        <img loading="lazy" src="img/district/utility.svg" alt="" width="144" height="116">
+        <span class="guide-title">Utility</span>
+        <span>Explore member perks, travel and the tools that help plan a trip.</span>
+        <span class="guide-arr" aria-hidden="true">↗</span>
+      </a></li>
+      <li><a href="token-tokenomics.html">
+        <img loading="lazy" src="img/district/supply.svg" alt="" width="144" height="116">
+        <span class="guide-title">Tokenomics</span>
+        <span>See how the five billion tokens are allocated, including the staking pool.</span>
+        <span class="guide-arr" aria-hidden="true">↗</span>
+      </a></li>
+      <li><a href="token-buy.html">
+        <img loading="lazy" src="img/district/wallet.svg" alt="" width="144" height="116">
+        <span class="guide-title">How to buy</span>
+        <span>Review the four steps from account verification to your wallet.</span>
+        <span class="guide-arr" aria-hidden="true">↗</span>
+      </a></li>
+      <li><a href="token-roadmap.html">
+        <img loading="lazy" src="img/district/roadmap.svg" alt="" width="144" height="116">
+        <span class="guide-title">Roadmap</span>
+        <span>Follow the published plans from the token launch through App 2.0.</span>
+        <span class="guide-arr" aria-hidden="true">↗</span>
+      </a></li>
+    </ol>
+    <div class="guide-bottom">
+      <a class="story-link" href="vault.html#whitepaper">Read the sample whitepaper <span aria-hidden="true">→</span></a>
+      <a class="story-link" href="vault.html">Browse the Vault <span aria-hidden="true">→</span></a>
     </div>
   </section>
 
@@ -1607,13 +1920,14 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
 <footer class="site-foot site-foot--token" id="site-foot">
   <div class="sf-sheet">
     <div class="sf-end" id="get-tokens">
+      <span id="join" aria-hidden="true"></span>
       <div class="sf-end-copy">
         <p class="label">The VIBEZ Token</p>
-        <h2 class="reveal">Join the VIBEZ economy<span class="stop">.</span></h2>
-        <p data-reveal="fade">The VIBEZ Token connects people, places and experiences into one ecosystem, where every interaction has value.</p>
+        <h2 class="reveal">Your next plan<br>starts here<span class="stop">.</span></h2>
+        <p data-reveal="fade">See how to get VIBEZ Tokens or find answers about bookings, rewards and using your balance.</p>
         <div class="sf-end-act">
           <a class="btn on-dark" href="token-buy.html"><span class="roll" data-t="How to buy"><span>How to buy</span></span><svg class="arr" viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
-          <a class="btn ghost on-dark" href="token-tokenomics.html"><span class="roll" data-t="Tokenomics"><span>Tokenomics</span></span></a>
+          <a class="btn ghost on-dark" href="faq.html#token"><span class="roll" data-t="Token FAQ"><span>Token FAQ</span></span></a>
         </div>
         <p class="risk-line" id="risk"><b>Risk.</b> Crypto-assets are high-risk and their value can go down as well as up. Not available in all countries. This is not financial advice.</p>
       </div>
@@ -1622,12 +1936,12 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
       </div>
     </div>
 
-    <nav class="sf-problems" aria-labelledby="sf-problems-h">
-      <div class="sf-problems-head">
-        <p class="label" id="sf-problems-h">Six problems, one app</p>
-        <p>The VIBEZ app, where the token is earned and spent.</p>
-      </div>
-      <ol class="pindex">
+    <details class="sf-problems">
+      <summary class="sf-problems-head">
+        <span>Explore the app</span><span class="sf-cross" aria-hidden="true"></span>
+      </summary>
+      <nav aria-label="The six problems the app solves">
+        <ol class="pindex">
   <li><a href="app.html#time" data-nav="p-time"><span class="pi-n">01</span><span class="pi-t">Time / Speed</span><span class="pi-a">It can be easier and faster: one app, from planning to arriving.</span><span class="pi-go">The app<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-box.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
   <li><a href="app.html#clarity" data-nav="p-clarity"><span class="pi-n">02</span><span class="pi-t">Clarity</span><span class="pi-a">Photos, reviews, ratings and tips from people who’ve been there.</span><span class="pi-go">The app<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-favourites.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
   <li><a href="going-out.html#certainty" data-nav="p-certainty"><span class="pi-n">03</span><span class="pi-t">Certainty</span><span class="pi-a">Real-time availability. Reserved, paid, and your phone is your ticket.</span><span class="pi-go">Going out<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-venues.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
@@ -1635,13 +1949,13 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
   <li><a href="rewards.html#loyalty" data-nav="p-loyalty"><span class="pi-n">05</span><span class="pi-t">Loyalty</span><span class="pi-a">Points on every visit. Grow your status, tier by tier.</span><span class="pi-go">Rewards<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-points.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
   <li><a href="rewards.html#cashback" data-nav="p-cashback"><span class="pi-n">06</span><span class="pi-t">Cashback</span><span class="pi-a">Spend it on free drinks, meals and more. Up to 10% back in VIBEZ Tokens.</span><span class="pi-go">Rewards<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-spend.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
 </ol>
-    </nav>
+      </nav>
+    </details>
 
     <nav class="sf-map" aria-label="Sitemap">
       <div class="sf-col sf-brand">
         <a class="sf-mark" href="token.html" aria-label="The VIBEZ Token, home"><svg viewBox="0 0 565 245" aria-hidden="true" focusable="false"><path class="wm-ink" d="M164.413 80.844C164.413 51.171 142.612 15.1393 109.911 3.63344C107.792 2.72508 105.672 2.11951 103.553 1.51393C98.1028 0.302787 93.8638 0 93.8638 0V23.0118L97.4972 23.9202C101.131 24.8285 106.884 27.2508 108.7 28.1592C128.684 38.1511 141.704 58.4378 141.704 80.844C141.704 86.2942 140.796 91.1388 139.585 95.9834C138.071 102.039 141.704 108.398 148.063 110.214C148.971 110.517 149.879 110.517 150.788 110.517C155.935 110.517 160.78 107.187 161.991 102.039C163.505 95.075 164.413 88.1109 164.413 80.844Z"/><path class="wm-ink" d="M512.315 207.712L565 126.565H537.446L462.961 242.229H562.275V218.915H518.674C512.618 218.915 508.984 212.556 512.315 207.712Z"/><path class="wm-ink" fill-rule="evenodd" d="M398.77 125.959C366.372 125.959 343.966 152.907 343.966 185.305C343.966 219.823 367.886 244.349 399.981 244.349C423.599 244.349 442.068 230.723 449.941 208.923H425.415C419.965 217.401 410.579 221.337 399.981 221.337C383.328 221.337 370.611 209.831 367.886 194.086H451.152C451.758 190.453 451.758 188.031 451.758 184.397C451.758 152.907 431.168 125.959 398.77 125.959Z M427.535 173.8H368.189C370.611 158.66 383.025 148.365 398.77 148.365C414.515 148.365 424.81 158.66 427.535 173.8Z"/><path class="wm-ink" fill-rule="evenodd" d="M275.839 125.959C262.213 125.959 248.891 130.804 241.926 139.585V80.844H218.612V242.229H241.926V231.632C249.193 240.11 261.608 244.349 275.839 244.349C310.053 244.349 329.432 216.795 329.432 185.608C329.432 154.421 310.053 125.959 275.839 125.959Z M274.022 221.337C258.277 221.337 241.018 209.831 241.018 185.608C241.018 161.385 258.277 148.365 274.022 148.365C293.097 148.365 306.117 166.23 306.117 185.608C306.117 204.987 293.097 221.337 274.022 221.337Z"/><path class="wm-ink" d="M472.65 149.879C472.65 149.879 472.347 149.879 500.506 149.879C506.865 149.577 512.315 144.429 512.315 138.071C512.315 131.712 506.865 126.565 500.506 126.565H472.65C466.291 126.565 461.144 131.712 461.144 138.071C461.144 144.429 466.291 149.577 472.65 149.879Z"/><path class="wm-ink" d="M125.959 126.565L69.6408 242.229H95.0749L151.696 126.565H125.959Z"/><path class="wm-ink" d="M71.1548 192.27L39.0594 126.565H13.3225L50.2625 202.564C52.9876 208.014 60.2544 210.437 65.7046 207.712C71.7603 204.684 74.1826 198.325 71.1548 192.27Z"/><path class="wm-ink" d="M171.377 126.565V242.229H194.692V126.565H171.377Z"/><path class="wm-arc" d="M25.1313 95.9834C26.6452 102.039 23.0118 108.398 16.6533 110.214C15.7449 110.517 14.8365 110.517 13.9282 110.517C8.78081 110.517 3.93623 107.187 2.72508 102.039C0.90836 95.075 0 88.1109 0 80.844C0 46.0236 22.1034 15.1393 54.8044 3.63344C56.9239 2.72508 59.0434 2.11951 61.1629 1.51393C67.5214 5.96046e-07 73.88 3.63344 75.3939 9.99196C77.2106 16.0477 73.2744 22.4062 67.2187 23.9202C65.7047 24.5257 64.1908 24.8285 62.6768 25.4341C39.0595 33.6093 23.0118 56.0155 23.0118 80.844C23.0118 86.2942 23.9201 91.1388 25.1313 95.9834Z"/><path class="wm-dot" d="M82.0552 97.8001C72.9716 97.8001 65.0991 90.2304 65.0991 80.844C65.0991 71.1549 72.9716 63.2824 82.0552 63.2824C91.7444 63.2824 99.6168 71.4577 99.6168 80.844C99.6168 90.2304 91.7444 97.8001 82.0552 97.8001Z"/></svg></a>
-        <p>A digital asset enabling a new loyalty era: real-world utility, gamification and blockchain rewards.</p>
-        <p class="sf-contact"><span class="slot-tag">Contact details to come</span></p>
+        <p>One loyalty token for travel, nights out and membership upgrades.</p>
       </div>
       <div class="sf-col">
         <p class="label">Token</p>
@@ -1674,18 +1988,17 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
           <li><a href="business.html">For venues</a></li>
         </ul>
       </div>
-      <div class="sf-col sf-follow">
-  <p class="label">Follow</p>
-  <ul>
-    <li><span class="slot-link">Instagram</span></li>
-    <li><span class="slot-link">TikTok</span></li>
-    <li><span class="slot-link">YouTube</span></li>
-    <li><span class="slot-link">X</span></li>
-    <li><span class="slot-link">Telegram</span></li>
-    <li><span class="slot-link">Facebook</span></li>
-  </ul>
-  <p class="slot-tag sf-slot">Links to come</p>
-</div>
+      <div class="sf-col">
+        <p class="label">Reading room</p>
+        <ul>
+          <li><a href="vault.html#litepaper">Litepaper</a></li>
+          <li><a href="vault.html#tokenomics">Token model</a></li>
+          <li><a href="vault.html#audit">Audit</a></li>
+          <li><a href="vault.html#terms">Token terms</a></li>
+          <li><a href="vault.html#press-kit">Press kit</a></li>
+        </ul>
+        <p class="sf-sample">Sample documents</p>
+      </div>
     </nav>
 
     <div class="sf-legal">

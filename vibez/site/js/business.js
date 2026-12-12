@@ -97,7 +97,9 @@ function canvasFit(cv, w, h) {
   }
 
   function layout() {
-    const r = el.getBoundingClientRect(), pr = print.getBoundingClientRect();
+    // Read the stationary figure. The plate slides up 30px on entry and
+    // sampling it during that move leaves a gap at the top of the carpet.
+    const r = el.getBoundingClientRect(), pr = print.closest('figure').getBoundingClientRect();
     W = r.width; H = r.height;
     c = canvasFit(cv, W, H);
     if (!pattern) pattern = c.createPattern(weave(), 'repeat');
@@ -416,7 +418,7 @@ function paintAt(k, fn) {
   if (!rows.length) return;
   const st = rows.map((row, i) => {
     const card = $('.bz-card', row), inner = $('.bz-card-in', card), cast = $('.bz-card-cast', card), video = $('video', card);
-    return { i, row, card, inner, cast, video, back: $('.bz-face.is-back', card), foil: null, flip: 0, flipA: 0, flipV: 0, angle: -1, on: false };
+    return { i, row, card, inner, cast, video, back: $('.bz-face.is-back', card), foil: null, backUp: false, flip: 0, flipA: 0, flipV: 0, angle: -1, on: false };
   });
 
   // ---- the backs: painted once each, a card or so before it comes into view, one a frame
@@ -486,21 +488,23 @@ function paintAt(k, fn) {
     let busy = false;
     const vh = innerHeight;
     st.forEach((s) => {
-      // the hand's turn: a spring, a little under-damped (half a second over, one small overshoot of about 8 deg, still)
-      if (RM) { s.flipA = s.flip; s.flipV = 0; }
-      else {
-        const w = 9, z = .7;
-        s.flipV += (-(s.flipA - s.flip) * w * w - 2 * z * w * s.flipV) * dt;
-        s.flipA += s.flipV * dt;
-        if (Math.abs(s.flipA - s.flip) < 1e-4 && Math.abs(s.flipV) < 1e-3) { s.flipA = s.flip; s.flipV = 0; } else busy = true;
-      }
-      const r = s.inner.getBoundingClientRect();
+      // Use the stationary footprint. A scroll threshold starts a complete
+      // turn, even if the reader pauses exactly at the middle of the card.
+      const r = s.card.getBoundingClientRect();
       if (r.bottom < -200 || r.top > vh + 200) { s.on = false; if (s.video && !s.video.paused) s.video.pause(); return; }
-      s.on = true;
       const mid = r.top + r.height / 2;
-      // it turns as its middle crosses from 68 % to 34 % of the screen
-      const q = RM ? (mid < vh * .5 ? 1 : 0) : easeIO(clamp((vh * .68 - mid) / (vh * .34)));
-      const a = (q + s.flipA) * 180;
+      if (mid < vh * .61) s.backUp = true;
+      else if (mid > vh * .69) s.backUp = false;
+      const target = Number(s.backUp) + s.flip;
+      if (RM || (!s.on && r.bottom < 0)) { s.flipA = target; s.flipV = 0; }
+      else {
+        const w = 10, z = .72;
+        s.flipV += (-(s.flipA - target) * w * w - 2 * z * w * s.flipV) * dt;
+        s.flipA += s.flipV * dt;
+        if (Math.abs(s.flipA - target) < 1e-4 && Math.abs(s.flipV) < 1e-3) { s.flipA = target; s.flipV = 0; } else busy = true;
+      }
+      s.on = true;
+      const a = s.flipA * 180;
       const lift = Math.abs(Math.sin(a * Math.PI / 180));
       if (Math.abs(a - s.angle) > .05) {
         s.angle = a;

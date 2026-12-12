@@ -42,11 +42,11 @@ export const PICS = {
   "height": 0.2597
  },
  "friends": {
-  "w": 427,
-  "h": 295,
-  "ox": 199.5,
-  "oy": 176.5,
-  "top": 3,
+  "w": 426,
+  "h": 291,
+  "ox": 198.5,
+  "oy": 172.5,
+  "top": 2,
   "height": 0.31
  },
  "coins": {

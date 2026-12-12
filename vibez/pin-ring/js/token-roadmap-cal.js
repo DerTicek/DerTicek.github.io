@@ -414,6 +414,61 @@ function spaced(g, text, x, y, track) {
   return box;
 }
 
+// Two-colour calendar illustrations. Draw into the paper itself, before
+// upload, so the ink bends, catches the light and shows through on the back.
+function vignette(g,x,y,w,i) {
+  g.save(); g.translate(x,y); g.scale(w/100,w/100);
+  const teal='#086b70', sea='#8ac1bc', sunset='#d77b52', paper='#fff1db', ink='#0b4345';
+  const path=(p,fill,stroke,width=1.65)=>{
+    const q=new Path2D(p);
+    if(fill){g.fillStyle=fill;g.fill(q);}
+    if(stroke){g.strokeStyle=stroke;g.lineWidth=width;g.stroke(q);}
+  };
+  const circle=(a,b,r,col)=>{g.fillStyle=col;g.beginPath();g.arc(a,b,r,0,Math.PI*2);g.fill();};
+  const rect=(a,b,w,h,col)=>{g.fillStyle=col;g.fillRect(a,b,w,h);};
+  g.lineCap='round';g.lineJoin='round';
+  circle(50,49,44,'#f8d7af');
+  for(let n=0;n<16;n++){
+    const v=n*5-37, b=Math.sqrt(44*44-v*v);
+    rect(50-b,49+v,b*2,1.3,paper);
+  }
+  circle(68,31,15,sunset);
+  if(i===0) {
+    // Dubai and Istanbul
+    path('M7 72H93M10 80H90M25 86H76',null,teal,2);
+    path('M16 70V54H20V43L23 34L26 43V54H30Q40 30 50 54H55V69ZM59 70V53H62V38H66V25H69V14L72 25V35H76V47H80V70Z',teal,ink);
+    for(let n=0;n<4;n++)rect(65,49+n*5,10,1.4,'#fee2ba');
+    for(let n=0;n<3;n++)rect(32+6*n,57,3,11,paper);
+  } else if(i===1) {
+    g.translate(48,52);g.rotate(-.29);
+    path('M-42 -24H42V-6Q29 0 42 6V24H-42V6Q-29 0 -42 -6Z',teal,ink);
+    for(let n=-20;n<22;n+=6)rect(17,n,1.5,3,paper);
+    path('M-10 -15L-6 -5L5 -5L-4 2L-1 13L-10 6L-19 13L-16 2L-25 -5L-14 -5Z',paper);
+    for(let n=0;n<4;n++)rect(23+n*3,-15,1.5,30,paper);
+  } else if(i===2) {
+    rect(18,43,64,35,teal);rect(21,46,58,27,paper);
+    rect(54,48,18,30,ink);rect(26,49,22,17,sea);
+    for(let j=0;j<7;j++){
+      const left=10+j*11.4;
+      path('M'+left+' 41h11.4v4a5.7 5.7 0 0 1 -11.4 0Z',j%2?paper:teal);
+      path('M'+left+' 41h11.4L'+(21.4+j*9.5+5)+' 26h-9.5Z',j%2?paper:teal);
+    }
+    path('M9 79H92M23 84H76',null,ink);
+  } else if(i===3) {
+    path('M8 62H92M15 73H85M26 80H74M6 48Q24 47 28 24Q49 70 72 24Q76 47 94 48',null,teal,3);
+    for(const a of [25,69])rect(a,21,6,51,ink);
+    for(let j=0;j<7;j++){
+      const h=14+.94*(j-3)**2;
+      rect(32+6*j,62-h,1.7,h,teal);
+    }
+  } else {
+    circle(48,51,35,teal);
+    path('M13 51H83M18 34H78M18 68H78M48 16V86M48 16C22 23 22 80 48 86C74 80 74 23 48 16Z',null,paper);
+    path('M12 61C-13 104 85 48 91 29M73 33L98 21L86 46L83 35Z',null,sunset,3.8);
+  }
+  g.restore();
+}
+
 function drawSheet(cv, d, logo, big) {
   const g = cv.getContext('2d');
   const k = cv.width / W;                           // px a cm
@@ -458,6 +513,7 @@ function drawSheet(cv, d, logo, big) {
   // the year beside it, clear of the ring
   g.font = `500 ${0.64 * k}px ${MONO}`; g.fillStyle = INK;
   spaced(g, d.year, qb.r + 1.08 * k, Y(6.05), 0.04 * 0.64 * k);
+  vignette(g,X(13),Y(1.75),5.65*k,d.scene);
   // the months
   g.font = `500 ${0.42 * k}px ${MONO}`; g.fillStyle = 'rgba(11, 63, 68, .55)';
   spaced(g, d.months.toUpperCase(), X(ML), Y(7.55), 0.1 * 0.42 * k);
@@ -470,7 +526,7 @@ function drawSheet(cv, d, logo, big) {
     const top = 8.45 + RH * i;
     g.strokeStyle = TEAL; g.lineWidth = 0.05 * k;
     g.beginPath(); g.arc(X(ML + 0.19), Y(top + RH * 0.5), (big ? 0.2 : 0.165) * k, 0, Math.PI * 2); g.stroke();
-    let size = big ? 0.94 : 0.74;
+    let size = big ? 0.96 : 0.82;
     g.font = `500 ${size * k}px ${DISPLAY}`;
     const room = X(MR) - X(ML + (big ? 0.98 : 0.88));
     const w = g.measureText(t).width;

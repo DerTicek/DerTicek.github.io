@@ -7,9 +7,9 @@
    markers is written by tools/vault/build.py from docs/manifest.toml. */
 
 body.vt-body {
-  --ground: var(--rose); background: var(--rose);
-  --fg: #FFF8F1; --fg-2: rgba(255, 248, 241, .72); --body: rgba(46, 20, 12, .86); --rule: rgba(52, 24, 16, .2);
-  --lab: rgba(46, 20, 12, .8); --sh: 92, 38, 24; --ink-2: #34180F;
+  --ground: #F0E7D7; background: var(--ground);
+  --fg: #0b3f44; --fg-2: #446766; --body: #304d4c; --rule: #123e4036;
+  --lab: #345655; --sh: 86, 51, 30; --ink-2: #103e41;
   color: var(--body);
 }
 .vt-body .label { color: var(--lab); }

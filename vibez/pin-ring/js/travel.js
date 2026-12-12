@@ -68,7 +68,8 @@ function landSprite(el, delay, drop = 46) {
 }
 function landPrint(fig, delay) {
   if (reduced) return;
-  const pr = fig.querySelector('.print'), cast = fig.querySelector('.cast'), contact = fig.querySelector('.contact');
+  // Land the glass and its 3D rim together, including during the spring.
+  const pr = fig.querySelector('.plate'), cast = fig.querySelector('.cast'), contact = fig.querySelector('.contact');
   pr.style.transformOrigin = '50% 100%';
   // (11 Dec, the speed pass: from 1 %, not 0, as css/travel.css holds it until now: nothing to see, but its picture is
   // counted from the first paint rather than once the landing shows it, Largest Contentful Paint)
@@ -161,14 +162,15 @@ setTimeout(() => { if (scene.p < 0.2) playFlight(); }, startAt);
 // js/stay-data.js: the flight's clouds coming in from the page to be the pillows; desktops see them come down from
 // above the page, phones from the left edge). Both were rendered by the film's camera for these same cuts, one cell per
 // 60 fps frame: [x, y, w, h] in the sheet, the cell's top left in the cut's film pixels (1080 x 1920), film px per cell
-// px. Mapped through each print's picture, drawn only outside it: inside is the film's, outside the page's, never two.
+// px. Map through the film's full rectangle, then draw only outside the visible opening.
 // If the data is missing or its shape has changed, the page draws nothing (the films still have their own).
 const cv = $('.tv-plane'), cx2 = cv.getContext('2d');
+const windowPlate = $('.plate', flight);
 const OUT = { flight: null, stay: null };
 const sheetOf = (src) => { const im = new Image(); im.decoding = 'async'; im.src = src; return im; };
-// (11 Dec, the speed pass) the two sheets (0.9 and 1.3 MB) are fetched once the page has settled (js/settle.js), not
-// with its first screen: the plane leaves its picture seconds after the film starts, the stay plays further down
-settled.then(() => import('./plane-data.js')).then((m) => {
+// The tail already crosses the left rim as the jet arrives. Start the
+// plane sheet with the film and defer the hotel's sheet until the page settles.
+import('./plane-data.js').then((m) => {
   if (m.PLANE?.cells) OUT.flight = { fps: m.PLANE.fps || 60, sets: () => [[m.PLANE.cells, OUT.flight.sheet]], sheet: sheetOf('img/props/plane-cells.webp'), hold: 0.25 };
   // (the cut holds its first frame PLANE_HOLD s before the plane's cells begin: plane.js)
   import('./plane.js').then((pl) => { if (OUT.flight && typeof pl.PLANE_HOLD === 'number') OUT.flight.hold = pl.PLANE_HOLD; }).catch(() => {});
@@ -208,7 +210,16 @@ function drawOne(id, video, a, sr) {
     if (!c || !sheet?.complete || !sheet.naturalWidth) continue;
     if (!clipped) {
       cx2.save(); cx2.setTransform(dpr, 0, 0, dpr, 0, 0);
-      cx2.beginPath(); cx2.rect(-10, -10, cw + 20, ch + 20); cx2.rect(ox, oy, vr.width, vr.height); cx2.clip('evenodd');
+      cx2.beginPath(); cx2.rect(-10, -10, cw + 20, ch + 20);
+      if (id === 'flight' && windowPlate.classList.contains('has-stage')) {
+        // The gasket covers .030 half-widths of the film including its bevel.
+        // Overlap by one pixel to keep the fuselage continuous across the rim.
+        const inset = vr.width * .015 + 1;
+        const inner = [ox + inset, oy + inset, vr.width - 2*inset, vr.height - 2*inset];
+        if (cx2.roundRect) cx2.roundRect(...inner, vr.width * .415 - inset);
+        else cx2.rect(...inner);
+      } else cx2.rect(ox, oy, vr.width, vr.height);
+      cx2.clip('evenodd');
       cx2.globalAlpha = a; clipped = true;
     }
     const [sx, sy, sw, sh, X, Y, s] = c;

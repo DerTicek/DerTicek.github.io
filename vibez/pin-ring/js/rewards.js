@@ -222,7 +222,7 @@ const lead = (() => {
   const el = $('.rw-lead');
   if (!el) return null;
   const back = $('.rw-coins.is-back', el), front = $('.rw-coins.is-front', el);
-  const video = $('.rw-lead-video', el), print = $('.rw-lead-plate .print', el);
+  const video = $('.rw-lead-video', el), print = $('.rw-lead-film', el);
   const hint = $('.rw-hint', el);
   // the towers round the print, in the print's own measures: dx (print widths from its middle), dy (print heights
   // from its foot: up is back), s (a coin's width as a share of the print's width, by nearness), n0 -> n coins
@@ -247,7 +247,10 @@ const lead = (() => {
   function layout() {
     const r = el.getBoundingClientRect(), pr = print.getBoundingClientRect();
     W = r.width; H = r.height;
-    P = { x: pr.left - r.left + pr.width / 2, foot: pr.bottom - r.top, w: pr.width, h: pr.height };
+    const title = $('.rw-h1', el).getBoundingClientRect();
+    const stacked = title.bottom <= pr.top;
+    P = { x: pr.left - r.left + pr.width / 2, foot: pr.bottom - r.top, w: pr.width, h: pr.height,
+      copyRight: stacked ? W : pr.left - r.left - 10, copyBottom: (stacked ? title : $('.rw-lead-copy', el).getBoundingClientRect()).bottom - r.top };
     // the canvases run on a little below the section, so the nearest tower is never cut by its edge as you scroll
     CH = H + Math.round(P.h * .2 + 40);
     cb = canvasFit(back, W, CH); cf = canvasFit(front, W, CH);
@@ -363,7 +366,10 @@ const lead = (() => {
       const y = lerp(f.y0, t.centre(f.slot), u * u);                      // gravity: it gathers speed
       const x = t.x + f.x0 * (1 - easeOut(u));
       const fr = TUMBLE.flat - f.spin * f.fall * (1 - u);
-      drawTumble(t.layer === 'back' ? cb : cf, x, y, t.cw, fr, t.blur);
+      // Clear the headline before fading in coins on its side of the set.
+      const clear = Math.max(x - P.copyRight, y - P.copyBottom);
+      const alpha = smooth(t.cw * .4, t.cw * .84, clear);
+      if (alpha) drawTumble(t.layer === 'back' ? cb : cf, x, y, t.cw, fr, t.blur, alpha);
     }
     if (glintT >= 0 && glintT < 1) {
       const gx = lerp(-W * .25, W * 1.25, easeIO(glintT)), bw = W * .16;
@@ -476,7 +482,12 @@ const lead = (() => {
   // the pile: its coins (bottom first), the paper (Y0) and the column (X0), the room (CEIL, SIDE), the scroll's pull
   let coins = [], Y0 = 0, X0 = 0, CEIL = 0, SIDE = 0, w = 0, up = 0, vs = 0, lastY = null, lastT = 0, T = 0, rattles = [], shade = null;
 
-  const clockOn = (k) => { if (k !== shown) { shown = k; hours.forEach((h, i) => h.classList.toggle('is-on', i < k)); } };
+  const clockOn = (k) => {
+    if (k === shown) return;
+    shown = k;
+    hours.forEach((h, i) => h.classList.toggle('is-on', i < k));
+    visits.forEach((visit, i) => visit.classList.toggle('is-collected', i < k));
+  };
   const want = (i) => (reached[i] ? M[i] : 0);
 
   // ---------------------------------------------------------------- the pile's coins
@@ -913,6 +924,22 @@ const lead = (() => {
       if (!h.drop) fr = B.x > A.x ? 2 : 1;
       if (h.drop) { floorY = B.y; up = clamp((B.y - y) / (H * .5)); }
     }
+    // A landing sends a ring across the top coin and a few small foil
+    // flecks up either side. Use the same clock as the pin's recoil.
+    if (!RM && !h && pin.land < .49) {
+      const t = pin.land / .49, size = stacks[0].cw;
+      c.save();
+      c.globalAlpha = (1 - t) ** 2;
+      c.strokeStyle = '#fff0bd'; c.lineWidth = Math.max(1, size * .028);
+      c.beginPath(); c.ellipse(x, y, (.21 + t * .61) * size, (.059 + t * .16) * size, 0, 0, Math.PI * 2); c.stroke();
+      for (let i=0; i<10; i++) {
+        const a = (i+.5) * Math.PI / 10;
+        c.save(); c.translate(x + Math.cos(a) * size * (.22 + t*.6), y - size * (Math.sin(a)*t*1.6 - t*t*.55));
+        c.rotate(a+t*4); c.fillStyle = i % 2 ? '#faffe7' : '#ffca76';
+        c.fillRect(-size*.017, -size*.037, size*.034, size*.074); c.restore();
+      }
+      c.restore();
+    }
     // it lands with a squash and a little recoil
     let sy = 1, sx = 1;
     if (!h && pin.land < .5) { const a = pin.land; sy = 1 - .16 * Math.exp(-a / .07) * Math.cos(a * 30); sx = 1 + (1 - sy) * .6; }
@@ -981,28 +1008,45 @@ const lead = (() => {
 // ================================================================ 03 · cashback: the film's tag turns round
 (() => {
   const sec = $('.rw-tagsec'); if (!sec) return;
-  const tag = $('.rw-tag', sec), card = $('.rw-tag-card', sec);
+  const tag = $('.rw-tag', sec), card = $('.rw-tag-card', sec), button = $('.rw-tag-control', sec);
   const shadow = document.createElement('span'); shadow.className = 'rw-tag-shadow'; tag.appendChild(shadow);
-  let sway = 0, vel = 0, lastY = scrollY, raf = 0, on = false;
-  function frame() {
-    raf = 0;
-    const r = sec.getBoundingClientRect();
-    const p = clamp((innerHeight - r.top) / (innerHeight + r.height));
-    // it turns from the film's face (Cashback £102, +£10) to its back (up to 10%) through the middle of the section
-    const turn = RM ? (p > .5 ? 180 : 0) : easeIO(clamp((p - .36) / .26)) * 180;
-    // and swings on its twine with the scroll's speed, a damped pendulum
+  let sway = 0, vel = 0, lastY = scrollY, on = false, back = false, manual = false, phase = 0;
+  const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const kick = loop((dt) => {
+    // Once the tag has crossed the reading line let the turn finish on its
+    // own. Ignore small changes of direction while the reader is stationary.
+    const r = tag.getBoundingClientRect();
+    const middle = r.top + r.height * .58;
+    if (middle < innerHeight * .63) back = true;
+    else if (middle > innerHeight * .74) back = false;
+    const target = Number(back !== manual);
+    const still = motion.matches || !on;
+    phase = still ? target : phase + clamp(target - phase, -dt/.69, dt/.69);
+    // Swap the printed face at the edge, so neither side relies on the
+    // browser compositing backface-visibility through the foil and shadow.
+    const turn = easeIO(phase) * 180;
+    const reverse = turn >= 90;
+    if (card.classList.contains('back-up') !== reverse || !button.dataset.side) {
+      card.classList.toggle('back-up', reverse);
+      button.dataset.side = reverse ? 'back' : 'front';
+      const text = $(reverse ? '.is-back' : '.is-front', card).textContent.trim().replace(/\s+/g,' ');
+      button.setAttribute('aria-label', text + '. Turn the tag over');
+    }
     const dy = scrollY - lastY; lastY = scrollY;
-    if (!RM) { vel += (-dy * .06 - sway) * .08; vel *= .9; sway += vel; sway = clamp(sway, -9, 9); }
+    if (still) vel = sway = 0;
+    else { vel += (-dy * .06 - sway) * .08; vel *= .9; sway = clamp(sway + vel, -9, 9); }
     tag.style.transform = `rotate(${sway.toFixed(3)}deg)`;
-    card.style.transform = `rotateY(${turn.toFixed(2)}deg) rotateX(${(sway * -.4).toFixed(2)}deg)`;
-    const k = Math.abs(Math.cos(turn * Math.PI / 180));
-    shadow.style.transform = `translate(${(sway * 1.6).toFixed(1)}px, 0) scaleX(${(.15 + .85 * k).toFixed(3)})`;
-    if (on && (Math.abs(vel) > .002 || Math.abs(sway) > .01)) raf = requestAnimationFrame(frame);
-  }
-  const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
-  new IntersectionObserver(([e]) => { on = e.isIntersecting; if (on) kick(); }, { threshold: 0 }).observe(sec);
+    card.style.transform = `perspective(1200px) rotateY(${(reverse ? turn-180 : turn).toFixed(2)}deg)`;
+    const k = .15 + .85 * Math.abs(Math.cos(turn * Math.PI / 180));
+    shadow.style.transform = `translateX(${(sway * 1.6).toFixed(1)}px) scaleX(${k.toFixed(3)})`;
+    return on && (phase !== target || Math.abs(vel) > .002 || Math.abs(sway) > .01);
+  });
+  new IntersectionObserver(([e]) => { on = e.isIntersecting; lastY = scrollY; if (on) kick(); }).observe(sec);
   addEventListener('scroll', () => { if (on) kick(); }, { passive: true });
-  frame();
+  button.addEventListener('click', () => { manual = !manual; vel += 1.95; kick(); });
+  addEventListener('resize', kick);
+  motion.addEventListener('change', kick);
+  kick();
 })();
 
 // ================================================================ 04 · spend them

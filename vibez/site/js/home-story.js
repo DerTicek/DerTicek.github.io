@@ -655,7 +655,7 @@ function paintGround(y) {
   if (key === groundKey) return c;
   groundKey = key;
   ground.style.backgroundColor = cssc(c);
-  story?.style.setProperty('--bar-bg', cssc(c));
+  if (bar) setv(bar, '--bar-bg', cssc(c));
   if (meta) meta.content = cssc(c);
   return c;
 }
@@ -678,7 +678,7 @@ function paintInk(c) {
     setv(bt, '--bubble', cssc(mixc(rgb('#0F4A50'), rgb('#F4EEE2'), d)));
     setv(bt, '--bubble-ink', cssc(mixc(rgb('#F4EEE2'), INK, d)));
   }
-  story?.style.setProperty('--bar-ink', cssc(fg));
+  if (bar) setv(bar, '--bar-ink', cssc(fg));
 }
 
 // ------------------------------------------------------------------------------------------------ the story's bar
@@ -686,24 +686,27 @@ const story = document.querySelector('.story');
 const bar = story?.querySelector('.story-bar');
 const barItems = bar ? [...bar.querySelectorAll('li')] : [];
 const barPin = bar?.querySelector('.sb-pin');
+const barProgress = bar?.querySelector('.sb-line i');
 let barNow = -1;
-function setBar(k) {
-  if (k === barNow || !bar) return;
+function setBar(k, remeasure) {
+  const changed = k !== barNow;
+  if (!bar || (!changed && !remeasure)) return;
   const first = barNow < 0;
   barNow = k;
-  barItems.forEach((li, i) => { li.classList.toggle('is-now', i === k); li.classList.toggle('is-done', i < k); li.querySelector('a').toggleAttribute('aria-current', i === k); });
+  if (changed) barItems.forEach((li, i) => {
+    li.classList.toggle('is-now', i === k);
+    li.classList.toggle('is-done', i < k);
+    const link = li.querySelector('a');
+    if (i === k) link.setAttribute('aria-current', 'location');
+    else link.removeAttribute('aria-current');
+  });
   if (k < 0) return;
-  const a = barItems[k].querySelector('a'), ol = a.closest('ol');
-  // (the audit) on phones the names fold and unfold with a transition (css: --sb-fold), so the layout read now is still
-  // the old one: the pin goes to where the number will be once every name before it has folded
-  let left = a.offsetLeft;
-  if (getComputedStyle(bar).getPropertyValue('--sb-fold').trim() === '1') {
-    const gap = parseFloat(getComputedStyle(ol).columnGap) || 0;
-    left = 0;
-    for (let i = 0; i < k; i++) left += Math.max(parseFloat(getComputedStyle(barItems[i].querySelector('a')).minWidth) || 0, barItems[i].querySelector('.sb-n').offsetWidth) + gap;
-  }
-  const x = ol.offsetLeft + left + (a.querySelector('.sb-n').offsetWidth / 2) - 6;
+  const item = barItems[k];
+  // The active number settles at its layout position. Only the items after it are translated.
+  const x = item.parentElement.offsetLeft + item.offsetLeft + item.querySelector('.sb-n').offsetWidth / 2 - 6;
+  if (flow) setv(bar, '--sb-label-shift', `${item.querySelector('.sb-t').offsetWidth}px`);
   setv(barPin, '--pin-x', `${x}px`);
+  if (!changed) return;
   barPin.style.transition = first || reduced ? 'none' : 'transform .62s cubic-bezier(.65, 0, .35, 1)';
   if (!first && !reduced) { barPin.classList.remove('is-hop'); void barPin.offsetWidth; barPin.classList.add('is-hop'); }
 }
@@ -938,9 +941,8 @@ function frame(still = false) {
   if (story) {
     const on = y > storyTop - vh * 0.2 && y < storyTop + storyH - vh * 0.7;
     story.classList.toggle('is-on', on);
-    setv(story, '--story-p', clamp((y - storyTop) / Math.max(1, storyH - vh)).toFixed(4));
-    setBar(current);
-    // (under the masthead when it comes back down: css, site.js's --mast-y)
+    if (barProgress) setv(barProgress, '--story-p', clamp((y - storyTop) / Math.max(1, storyH - vh)).toFixed(4));
+    setBar(current, still);
   }
   fxBeats()?.frame(beats);
   films(y);

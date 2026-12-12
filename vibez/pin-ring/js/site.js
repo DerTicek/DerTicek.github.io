@@ -296,7 +296,10 @@ if (mast) {
     else if (!pinned && y > h * 2.2) setPinned(true);
     if (pinned) {
       const dy = y - lastY;
-      if (!fine) {
+      // (11 Dec) a page part that scrolls the page itself to keep something under the finger (js/fx-accordion.js: a
+      // row that opens) sets window.__vzQuiet: that scroll is not the visitor's, the masthead stays as it is
+      if (performance.now() < (window.__vzQuiet || 0)) run = 0;
+      else if (!fine) {
         // touch (9 Dec: "the six problems move weirdly on scroll, jittery"): a finger wobbles. Any back-step of 5 px
         // used to drop the masthead, and the story's bar (sticky under it, its top animates) slid down and up again with
         // it. Now the masthead comes on a real scroll up (48 px in one direction) and goes on a real scroll down (24 px).

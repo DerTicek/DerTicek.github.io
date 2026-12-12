@@ -1,12 +1,9 @@
-// VIBEZ · token-tokenomics.html: one coin for every 1% of the supply. The film's coins fall out of the page's sky on to
-// the rose paper and stack up, the three published allocations together (each stack fills at its own rate, so all three
-// finish on the same beat: 10, 10 and 25 coins); the unpublished 55% is a pencil outline 55 coins high, drawn on the
-// paper once the coins have landed. Every coin is the same height, so the stacks are exact. Hover (or tap) a label to
-// measure its stack. Below, the same hundred coins laid out ten to a row, by the table.
+// One mark or coin per percentage point. The dial and stacks share the same
+// selection. The unpublished 55% is hatched on the dial and outlined on the table.
 import { initPage, reduced, loadCoins, coinScale, coinStep, liftPx, drawCoin, drawShadow, shadowSheet, fitCanvas, rng, COIN } from './token-pages.js';
 
 initPage();
-const { gsap, ScrollTrigger } = window;
+const { gsap } = window;
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 const smooth = (x) => { x = clamp(x, 0, 1); return x * x * (3 - 2 * x); };
 const SIN_E = Math.sin(COIN.elev * Math.PI / 180);
@@ -18,11 +15,10 @@ const shade = fitCanvas(shadeCv), front = fitCanvas(coinCv);
 const items = [...stage.querySelectorAll('.tk-stacks li')];
 const countEl = stage.querySelector('.tk-count b');
 const hint = stage.querySelector('.tk-hint');
-if (hint && matchMedia('(hover: none)').matches) hint.textContent = 'Tap a stack to measure it';
 
 const G = 3400;                 // px/s²: a coin falls from the top of the screen in about three quarters of a second
 const SETTLE = 0.3;             // s: the rattle as a coin comes to rest (six tipped frames)
-const SPAN = 2.4;               // s: from the first coin landing to the last (all three stacks finish together)
+const SPAN = 1.65;               // s: from the first coin landing to the last (all three stacks finish together)
 const TURNS = 1.25;             // turns a coin makes on its way down
 let geo = null, plan = null, t0 = null, measured = -1, im = null, shSheet = null, running = false;
 
@@ -88,8 +84,7 @@ function draw(t) {
       }
     }
   });
-  if (countEl) countEl.textContent = landed;
-  if (measured >= 0) measure(measured);
+  if (countEl && !dialMode() && countEl.textContent!==String(landed)) countEl.textContent = landed;
 }
 
 // the unpublished 55%: a pencil outline of a stack 55 coins high, drawn up from the paper after the coins land
@@ -114,34 +109,50 @@ function ghost(ctx, x, y, n, t) {
 }
 
 // measuring: a pencil line from a stack's top across the stage
+let pinned = -1;
 const meter = document.createElement('div');
-meter.className = 'tk-measure'; meter.setAttribute('aria-hidden', 'true');
+meter.className = 'tk-measure'; meter.setAttribute('role', 'status');
 meter.innerHTML = '<span class="mono"></span>';
 stage.appendChild(meter);
 function measure(j) {
+  if(measured !== j) setDial(j);
   measured = j;
   items.forEach((li, k) => li.classList.toggle('is-measured', k === j));
-  if (j < 0 || !geo) { meter.classList.remove('is-on'); return; }
-  const n = +items[j].dataset.n, cvr = coinCv.getBoundingClientRect(), sr = stage.getBoundingClientRect();
-  const y = cvr.top - sr.top + geo.baseY - n * geo.step - geo.ry * 0.0;
-  meter.style.transform = `translateY(${y.toFixed(1)}px)`;
-  meter.style.left = `${geo.x[j] + geo.coinW / 2 + 6}px`;
-  meter.querySelector('span').textContent = `${n} coins · ${n}% · ${(n * 50).toLocaleString('en-GB')},000,000 VIBEZ`;
+  if (j < 0 || (!geo && !dialMode())) { meter.classList.remove('is-on'); meter.querySelector('span').textContent=''; return; }
+  const n = +items[j].dataset.n;
+  if (!dialMode()) {
+    const cvr = coinCv.getBoundingClientRect(), sr = stage.getBoundingClientRect();
+    const y = cvr.top - sr.top + geo.baseY - n * geo.step;
+    meter.style.transform = `translateY(${y.toFixed(1)}px)`;
+    meter.style.left = `${geo.x[j] + geo.coinW / 2 + 6}px`;
+  }
+  const label = meter.querySelector('span');
+  const text = `${n}% · ${(n * 50000000).toLocaleString('en-GB')} VIBEZ`;
+  if(label.textContent!==text)label.textContent=text;
   meter.classList.add('is-on');
 }
 items.forEach((li, j) => {
   const b = li.querySelector('button');
-  b.addEventListener('mouseenter', () => measure(j));
-  b.addEventListener('mouseleave', () => measure(-1));
-  b.addEventListener('focus', () => measure(j));
-  b.addEventListener('blur', () => measure(-1));
-  b.addEventListener('click', () => measure(measured === j ? -1 : j));
+  b.setAttribute('aria-pressed','false');
+  b.addEventListener('pointerenter',e=>{ if(e.pointerType==='mouse')measure(j); });
+  b.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse')measure(pinned); });
+  b.addEventListener('focus',()=>{ if(b.matches(':focus-visible'))measure(j); });
+  b.addEventListener('blur',()=>measure(pinned));
+  b.addEventListener('click',()=>{
+    pinned = pinned===j ? -1 : j;
+    items.forEach((item,i)=>item.querySelector('button').setAttribute('aria-pressed',String(i===pinned)));
+    measure(pinned);
+  });
 });
 
 function frame() {
   const t = t0 === null ? -1 : (performance.now() - t0) / 1000;
   draw(t);
-  if (t > plan.end + 1.8) { gsap.ticker.remove(frame); running = false; }
+  if (t > plan.end + 1.8 || dialMode()) {
+    t0=performance.now()-1e7;
+    gsap.ticker.remove(frame);
+    running=false;
+  }
 }
 function start() {
   if (t0 !== null) return;
@@ -149,86 +160,87 @@ function start() {
   if (!running) { running = true; gsap.ticker.add(frame); }
 }
 
-loadCoins().then((sheets) => {
-  im = sheets; shSheet = shadowSheet(sheets.shadow, '92,38,24');
-  layout(); plan = makePlan();
-  if (reduced) { t0 = performance.now() - 1e7; draw(1e4); return; }
-  draw(-1);
-  ScrollTrigger.create({ trigger: stage, start: 'top 82%', once: true, onEnter: () => gsap.delayedCall(scrollY < 40 ? 0.9 : 0.15, start) });
-});
+// The alternate view needs four sprite sheets. Keep them out of the
+// opening request path until the reader actually chooses the stacks.
+async function buildStacks() {
+  if(im) return;
+  const sheets=await loadCoins();
+  im=sheets;
+  shSheet=shadowSheet(sheets.shadow,'0,20,27');
+  layout(); plan=makePlan();
+  measure(pinned);
+  if(reduced || dialMode()) { t0=performance.now()-1e7; draw(1e4); }
+  else start();
+}
 let rz = 0;
 addEventListener('resize', () => {
   cancelAnimationFrame(rz);
   rz = requestAnimationFrame(() => {
     if (!im) return;
     layout(); plan = makePlan();
+    measure(pinned);
     draw(t0 === null ? -1 : (performance.now() - t0) / 1000);
-    if (tray) { tray.layout(); tray.draw(); }
   });
 });
 
-// ------------------------------------------------------------------------------------------------ the tray: 100 coins
-const tray = (() => {
-  const box = document.querySelector('.tk-tray');
-  if (!box) return null;                         // (fx-particles, 7 Dec: the coin of grains, js/fx-particles.js, took the tray's place)
-  const [tsCv, tcCv] = box.querySelectorAll('.tk-tray-cv');
-  const ts = fitCanvas(tsCv), tc = fitCanvas(tcCv);
-  const table = document.querySelector('.tk-table');
-  const KIND = (i) => (i < 10 ? 'staking' : i < 20 ? 'liquidity' : i < 45 ? 'rewards' : 'tbp');
-  const r = rng(100);
-  const yaw = Array.from({ length: 100 }, () => Math.floor(r() * 8));
-  let g = null, pick = null, tStart = null, live = false;
-  const o = {};
-  o.layout = () => {
-    const w = box.getBoundingClientRect().width;
-    const pitch = w / 10, coinW = pitch * 0.78, s = coinScale(coinW);
-    const ry = COIN.r * SIN_E * COIN.flat.ppm * s, rowDy = pitch * 0.6;
-    const h = Math.ceil(9 * rowDy + ry * 2 + coinStep(s) + 26);
-    box.style.aspectRatio = 'auto'; box.style.height = `${h}px`;
-    ts.fit(); tc.fit();
-    g = { pitch, coinW, s, ry, rowDy, top: ry + coinStep(s) + 8 };
-  };
-  o.draw = () => {
-    if (!g) return;
-    const t = tStart === null ? (reduced ? 99 : -1) : (performance.now() - tStart) / 1000;
-    ts.ctx.clearRect(0, 0, ts.w, ts.h); tc.ctx.clearRect(0, 0, tc.w, tc.h);
-    const pencil = getComputedStyle(box).getPropertyValue('--pencil') || 'rgba(11,63,68,.4)';
-    for (let i = 0; i < 100; i++) {
-      const row = Math.floor(i / 10), col = i % 10;
-      const x = (col + 0.5) * g.pitch, y = g.top + row * g.rowDy;
-      const k = KIND(i), dim = pick && pick !== k ? 0.28 : 1;
-      if (k === 'tbp') {
-        const a = reduced ? 1 : smooth((t - 1.2 - (i - 45) * 0.008) / 0.4);
-        if (a <= 0) continue;
-        tc.ctx.save(); tc.ctx.globalAlpha = a * dim; tc.ctx.strokeStyle = pencil; tc.ctx.setLineDash([2.5, 3]); tc.ctx.lineWidth = 1;
-        tc.ctx.beginPath(); tc.ctx.ellipse(x, y, g.coinW / 2 - 1, g.ry, 0, 0, Math.PI * 2); tc.ctx.stroke(); tc.ctx.restore();
-        continue;
-      }
-      const at = i * 0.026, a = t - at;                      // each coin drops a short way into its place, in reading order
-      if (a < 0) continue;
-      const k2 = smooth(a / 0.22);
-      const dy = (1 - k2) * -26;
-      if (a >= 0.22) drawShadow(ts.ctx, shSheet, 1, x, y, g.s, 0.42 * dim);
-      if (a < 0.22) drawCoin(tc.ctx, im, 'tumble', Math.round((1 - k2) * 10), x, y + dy - liftPx(COIN.thick / 2, g.s), g.s, k2 * dim);
-      else if (a < 0.22 + SETTLE) drawCoin(tc.ctx, im, 'wobble', Math.min(5, Math.floor((a - 0.22) / SETTLE * 6)), x, y, g.s, dim);
-      else drawCoin(tc.ctx, im, 'flat', yaw[i], x, y, g.s, dim);
-    }
-    if (live && t > 2.6) { live = false; gsap.ticker.remove(o.draw); }
-  };
-  o.start = () => { if (tStart !== null) return; tStart = performance.now(); live = true; gsap.ticker.add(o.draw); };
-  o.pick = (k) => {
-    pick = k;
-    table.classList.toggle('is-pick', !!k);
-    table.querySelectorAll('tbody tr').forEach((tr) => tr.classList.toggle('is-on', tr.dataset.k === k));
-    if (!live) o.draw();
-  };
-  table.querySelectorAll('tbody tr').forEach((tr) => {
-    tr.addEventListener('mouseenter', () => o.pick(tr.dataset.k));
-    tr.addEventListener('mouseleave', () => o.pick(null));
-  });
-  return o;
-})();
-if (tray) loadCoins().then(() => {
-  tray.layout(); tray.draw();
-  ScrollTrigger.create({ trigger: '.tk-tray', start: 'top 85%', once: true, onEnter: () => (reduced ? tray.draw() : tray.start()) });
+
+// A watchmaker’s scale. One sector for each published allocation and one
+// hatched sector for the unpublished balance. The legend is the data source.
+const lead = stage.closest('.tk-lead');
+const scale = stage.querySelector('.tk-scale');
+const modes = [...lead.querySelectorAll('.tk-mode button')];
+const dialMode = () => lead.dataset.view === 'dial';
+const turn = Math.PI/50;
+const pt = (r,a) => [r*Math.sin(a*turn),-r*Math.cos(a*turn)].map(t=>t.toFixed(3)).join(' ');
+function arc(inner,outer,start,end){
+  const large = +(end-start>50);
+  return 'M'+pt(outer,start)+' A'+outer+' '+outer+' 0 '+large+' 1 '+pt(outer,end)+
+         ' L'+pt(inner,end)+' A'+inner+' '+inner+' 0 '+large+' 0 '+pt(inner,start)+' Z';
+}
+let cells='<defs><pattern id="flute" width="5.6" height="5.6" patternUnits="userSpaceOnUse" patternTransform="rotate(32)"><path d="M1 0v6" stroke="#96c7c1" stroke-width="1.5" opacity=".65"/></pattern>';
+const palettes=[['#ffefcc','#e2a966','#ffce97'],['#dc704b','#ffd2ae','#c2674c'],['#54b7b4','#08777e','#61c2bd']];
+palettes.forEach(([a,b,c],i)=>{
+  cells+='<linearGradient id="arc'+i+'" x2="95%" y2="60%"><stop stop-color="'+a+'"/><stop offset=".54" stop-color="'+b+'"/><stop offset="1" stop-color="'+c+'"/></linearGradient>';
 });
+cells+='</defs>';
+for(let i=0;i<100;i++){
+  cells+='<path d="M'+pt(i%5?275:266,i)+'L'+pt(282,i)+'" stroke="'+(i%5?'#b98c67':'#ffdbab')+'" stroke-width="'+(i%5?1.45:2.4)+'"/>';
+}
+let pct=0;
+items.forEach((item,i)=>{
+  const end=pct+Number(item.dataset.n);
+  const path=arc(191,254,pct+.32,end-.32);
+  cells+='<g data-wedge="'+i+'"><path d="'+path+'" stroke="#021f24" stroke-width="4" fill="#083e42"/><path d="'+path+'" fill="url(#'+(i===3?'flute':'arc'+i)+')" stroke="'+(i===3?'#aabbb0':'#ffe6c0')+'" stroke-width="1.35"/>';
+  for(let n=pct+1;n<end && i<3;n++)cells+='<path d="M'+pt(192,n)+'L'+pt(253,n)+'" stroke="#063034" stroke-width="1.1" opacity=".56"/>';
+  cells+='<path fill="none" stroke="#fff4cc" stroke-width="1.6" opacity=".7" d="M'+pt(249,pct+.53)+'A249 249 0 '+ +(end-pct>51)+' 1 '+pt(249,end-.53)+'"/>';
+  cells+='<path fill="transparent" d="'+arc(171,290,pct,end)+'"/></g>';
+  pct=end;
+});
+scale.innerHTML=cells;
+const wedges=[...scale.querySelectorAll('g[data-wedge]')];
+const shown=items.slice(0,-1).reduce((n,li)=>n+Number(li.dataset.n),0);
+function setDial(j){
+  const value = j<0 ? shown : Number(items[j].dataset.n);
+  stage.querySelector('.tk-value').textContent=value+'%';
+  stage.querySelector('.tk-name').textContent=j<0?'Published':items[j].querySelector('.nm').textContent;
+  stage.querySelector('.tk-amount').textContent=(value*50000000).toLocaleString('en-GB')+' VIBEZ';
+  wedges.forEach((w,i)=>{w.classList.toggle('is-muted',j!==-1 && i!==j);w.classList.toggle('is-lit',i===j);});
+}
+function selectView(mode){
+  lead.dataset.view=mode;
+  modes.forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.view===mode)));
+  countEl.textContent = dialMode()?shown:0;
+  hint.textContent=dialMode()?'Select a share':'1 coin = 50M VIBEZ';
+  if(!dialMode()) {
+    if(!im)buildStacks().catch(()=>selectView('dial'));
+    else {layout(); draw(1e4);}
+  }
+  measure(pinned);
+}
+modes.forEach(b=>b.addEventListener('click',()=>selectView(b.dataset.view)));
+wedges.forEach((w,i)=>{
+  w.addEventListener('pointerenter',e=>{ if(e.pointerType==='mouse')measure(i); });
+  w.addEventListener('pointerleave',e=>{ if(e.pointerType==='mouse')measure(pinned); });
+  w.addEventListener('click',()=>items[i].querySelector('button').click());
+});
+setDial(-1); selectView('dial');

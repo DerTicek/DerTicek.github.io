@@ -92,14 +92,16 @@
 
 .ap-lead-film { grid-column: 7 / span 5; grid-row: 1 / span 2; position: relative; margin: 0; align-self: center; justify-self: center; z-index: 2; }
 .ap-plate { --pw: calc(min(76svh, 840px) * 9 / 16); width: var(--pw); margin-top: 1svh; }
-.ap-plate .print { border-radius: 16px; padding: 4px; background: #E9E1D1; transition: background-color .6s; }
-.ap-lead:not(.is-lit) .ap-plate .print { background: #0C4A50; box-shadow: 0 0 0 .5px rgba(0, 0, 0, .3), 0 30px 60px -30px rgba(0, 0, 0, .55); }
-.ap-plate .print video, .ap-plate .print img { position: absolute; inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); border-radius: 12.5px; object-fit: cover; background: #0C3F44; }
+/* Keep the film's height and centre in the orbit. The shared iPhone owns the
+   glass, screen crop, rim, buttons and island for both lighting states. */
+.ap-handset { position: relative; margin: auto; width: calc(100% * 16 / 9 * 715 / 1486); }
+/* The open box sits just left of centre in the wider 9:16 source. */
+.ap-handset :is(video, img) { object-position: 35% 50%; }
 .ap-plate .ap-loop { transition: opacity .5s; }
 .ap-plate .ap-loop.is-off { opacity: 0; }
 .ap-plate .ap-still { display: none; }
-.ap-lead:not(.is-lit) .ap-plate .cast, .ap-lead:not(.is-lit) .ap-plate .contact { opacity: .25; }
-.ap-plate .cast, .ap-plate .contact { transition: opacity .8s; }
+.ap-lead:not(.is-lit) .ap-handset :is(.p3d-cast, .p3d-contact) { opacity: .25; }
+.ap-handset :is(.p3d-cast, .p3d-contact) { transition: opacity .8s; }
 .ap-box-tag {
   position: absolute; left: calc(100% + 26px); bottom: 22%; margin: 0; width: max-content; max-width: 14em;
   opacity: 0; transform: translateX(-10px); transition: opacity .6s var(--ease-out), transform .8s var(--ease-out);

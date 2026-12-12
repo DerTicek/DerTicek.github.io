@@ -1,7 +1,7 @@
 // VIBEZ · token-roadmap.html: the film's desk calendar (S16's, stood up as a tent on the rose paper), one sheet a
 // quarter. The section holds still while you read on, and each sheet is turned over the coil (it lifts from the bottom,
 // arcs over towards you, falls behind and settles), the next quarter's label ringed in teal pen as it shows, the way the
-// film rings its dates. The film's own calendar print stands beside it. The quarters above the headline turn the
+// film rings its dates. The controls under the headline turn the
 // calendar to their sheet (the sheets in between riffle over); so does a click or tap on the sheet (the next one), and
 // a hovered sheet lifts its corner. The calendar itself is js/token-roadmap-cal.js (one WebGL2 canvas).
 // Reduced motion, no WebGL2 or no script: the five sheets lie side by side, every ring drawn.
@@ -20,7 +20,18 @@ const N = sheets.length;
 const TURNS = N - 1;
 const SPAN = TURNS + 0.5;                 // scroll progress -> p in [-0.25, TURNS + 0.25]; sheet i rests at p = i
 
-const still = () => { sec.classList.remove('is-gl', 'is-ready'); sec.classList.add('is-still'); sheets.forEach((s) => s.classList.add('is-on')); };
+const schedule= document.querySelector('.rm-schedule');
+const register=schedule.querySelector('.rm-register');
+const [prev,next]=sec.querySelectorAll('.rm-turns button');
+const [range,caption]=sec.querySelectorAll('.rm-selected p');
+const labels=['Launch plans','Member benefits','Marketplace and events','Bridge and governance','New markets'];
+function still() {
+  sec.classList.remove('is-gl','is-ready');
+  sec.classList.add('is-still');
+  schedule.hidden=true;
+  sheets.forEach(s=>s.classList.add('is-on'));
+  links.forEach(l=>{l.removeAttribute('aria-current');l.classList.remove('is-on');});
+}
 
 // what each sheet prints, read from the page (the list stays the content)
 const data = sheets.map((s, i) => {
@@ -29,7 +40,7 @@ const data = sheets.map((s, i) => {
   const year = s.querySelector('.rm-y').textContent.trim();
   const qn = parseInt(q.slice(1), 10);
   return {
-    q, year, y: parseInt(year, 10),
+    q, year, scene:i, y: parseInt(year, 10),
     months: s.querySelector('.rm-m').textContent.trim(),
     mi: [0, 1, 2].map((j) => (qn - 1) * 3 + j),
     items: [...s.querySelectorAll('.rm-items li')].map((li) => li.textContent.trim()),
@@ -38,16 +49,27 @@ const data = sheets.map((s, i) => {
 });
 const logoPaths = [...document.querySelectorAll('.mast .brand svg path')].map((p) => [p.getAttribute('d'), p.getAttribute('fill-rule') === 'evenodd' ? 'evenodd' : 'nonzero']);
 
+let current=0;
+function activeQuarter(a) {
+  current=a;
+  sheets.forEach((s, i) => s.classList.toggle('is-on', i === a));
+  links.forEach((l,i)=>{
+    l.classList.toggle('is-on',i===a);
+    if(i===a) l.setAttribute('aria-current','step');
+    else l.removeAttribute('aria-current');
+  });
+  const d=data[a], months=d.months.split(' · ');
+  range.textContent=months[0]+' – '+months[2]+' '+d.year;
+  caption.textContent=labels[a];
+  prev.disabled=a===0; next.disabled=a===N-1;
+}
 let cal = null;
 if (!reduced && !(window.__rmGL && !window.__rmGL.gl)) {   // (refused by the inline script: WebGL in software only, js/token-roadmap-cal.js)
   sec.classList.add('is-gl');                           // (the inline script in the page has set it already, before the first paint)
   try {
     cal = createCalendar({
       host: inner, box, sheets: data, logoPaths,
-      onActive: (a) => {
-        sheets.forEach((s, i) => s.classList.toggle('is-on', i === a));
-        links.forEach((l, i) => { l.classList.toggle('is-on', i === a); if (i === a) l.setAttribute('aria-current', 'step'); else l.removeAttribute('aria-current'); });
-      },
+      onActive: activeQuarter,
       onPick: (i) => go(i),
       onReady: () => sec.classList.add('is-ready'),
       // (its programs link after this returns: one that fails leaves the page as a calendar that never could start did)
@@ -72,6 +94,47 @@ function go(i, instant) {
 
 if (!cal) still();
 else {
+  activeQuarter(0);
+  prev.addEventListener('click',()=>go(Math.max(0,current-1)));
+  next.addEventListener('click',()=>go(Math.min(current+1,N-1)));
+  // A single list of planned items feeds the print and the flat index.
+  data.forEach((d,i)=>{
+    const row=document.createElement('li');
+    const a=document.createElement('a');
+    a.href='#'+sheets[i].id;
+    const when=document.createElement('span');
+    when.className='mono';when.textContent=d.q+' · '+d.year;
+    const what=document.createElement('b');what.textContent=labels[i];
+    const plans=document.createElement('span');plans.textContent=d.items.join(' · ');
+    a.append(when,what,plans);
+    a.addEventListener('click',e=>{
+      if(e.button||e.ctrlKey||e.metaKey||e.shiftKey||!st)return;
+      e.preventDefault();e.stopPropagation();go(i);
+      links[i].focus({preventScroll:true});
+    });
+    row.appendChild(a);register.appendChild(row);
+  });
+  schedule.hidden=false;
+  // Leave native vertical scrolling entirely to the browser.
+  let start=null;
+  box.addEventListener('pointerdown',e=>{ if(e.isPrimary && e.pointerType!=='mouse') start=[e.clientX,e.clientY]; });
+  box.addEventListener('pointercancel',()=>start=null);
+  box.addEventListener('pointerup',e=>{
+    if(!start)return;
+    const dx=e.clientX-start[0],dy=e.clientY-start[1];
+    start=null;
+    if(Math.abs(dx)<38 || Math.abs(dy)>.66*Math.abs(dx))return;
+    go(Math.max(0,Math.min(N-1,current-Math.sign(dx))));
+    const suppress=e=>{e.preventDefault();e.stopImmediatePropagation();};
+    box.addEventListener('click',suppress,{once:true,capture:true});
+    setTimeout(()=>box.removeEventListener('click',suppress,true),360);
+  });
+  sec.querySelector('.rm-index').addEventListener('keydown',e=>{
+    if(!['ArrowLeft','ArrowRight'].includes(e.key))return;
+    e.preventDefault();
+    const i=Math.max(0,Math.min(N-1,links.indexOf(e.target)+(e.key==='ArrowRight'?1:-1)));
+    links[i].focus({preventScroll:true});go(i);
+  });
   st = ScrollTrigger.create({
     trigger: sec, start: 'top top', end: () => `+=${Math.round(innerHeight * 0.75 * SPAN)}`,
     pin: inner, anticipatePin: 1,
@@ -82,6 +145,7 @@ else {
   links.forEach((l, i) => l.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); go(i); }, true));
   // arriving on #rm-q3 etc.: the calendar opens at that quarter
   const at = sheets.findIndex((s) => '#' + s.id === location.hash);
+  if (location.hash==='#schedule') requestAnimationFrame(()=>schedule.scrollIntoView());
   if (at > 0) {
     // (after the browser's own jump to the anchor, and once the smooth scroller is up: it keeps its own position)
     if ('scrollRestoration' in history) history.scrollRestoration = 'manual';

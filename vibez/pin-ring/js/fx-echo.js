@@ -80,6 +80,15 @@ const ACTIVE = hover ? 2 : 1;           // echoes drawing at once (the most visi
 // how far the echo moves at a full turn of the eye, as a fraction of the print's width (the card's things move about
 // 1.5 % of it at a full turn; the echo is those things three times their size, a little further back: 4 %)
 const EYE_K = 0.04;
+// touch: the echo's scroll parallax (it lags the print as the page scrolls, and pushes in) runs on the browser's own
+// scroll timeline (11 Dec, Adrian: "the parallax effect on phones of the blurred out bg of the video cards is cool but
+// also jittery"). It was a transform written each frame from where the print was: on a phone the page scrolls on its
+// own thread, the script a frame or more behind it, so the echo shook against the print it lies under. A ViewTimeline
+// animation (Safari 26.4+, Chrome) is worked out with the scroll itself. No ViewTimeline, or ?fxesda=off: the script,
+// as before. Each echo checks the timeline against the print's place; a print the timeline cannot see right (sticky,
+// moved by a transform) goes back to the script.
+const PAR = 0.16;                       // (the echo moves this fraction of the print's distance from the screen's middle)
+const SDA = !hover && !reduced && typeof window.ViewTimeline === 'function' && Q.get('fxesda') !== 'off';
 // a film card's file (fx-depth's test): .../film/site/[hd/]<id>-act|rest[.av1|.hevc].mp4|jpg
 const CARD = /\/film\/site\/(?:hd\/)?([a-z]+(?:-[a-z]+)*?)-(act|rest)(?:\.av1|\.hevc)?\.(?:mp4|jpg)(?:[?#]|$)/;
 
@@ -211,7 +220,9 @@ function make(spec) {
     const m = document.createElement('div'); m.className = `fxe-m ${spec.mcls || ''}`.trim();
     m.style.visibility = 'hidden';
     const c = document.createElement('canvas'); c.className = `fxe-c ${spec.ccls || ''}`.trim(); c.width = q.res; c.height = Math.round(q.res * 16 / 9);
-    m.append(c); box.append(m);
+    // (.fxe-s: the scroll parallax, on the scroll timeline on touch; the canvas inside it keeps the script's transform)
+    const sw = document.createElement('div'); sw.className = 'fxe-s';
+    sw.append(c); m.append(sw); box.append(m);
     const ctx = c.getContext('2d', { alpha: false });
     ctx.imageSmoothingEnabled = true; ctx.imageSmoothingQuality = 'high';
     // the lens: a disc of taps (the middle, a ring at half the radius, a ring at the radius), r in this canvas's pixels
@@ -221,7 +232,7 @@ function make(spec) {
       for (let k = 0; k < 6; k++) taps.push([0.5 * r * Math.cos(k * Math.PI / 3 + 0.5), 0.5 * r * Math.sin(k * Math.PI / 3 + 0.5)]);
       for (let k = 0; k < 12; k++) taps.push([r * Math.cos(k * Math.PI / 6), r * Math.sin(k * Math.PI / 6)]);
     } else if (r > 0.3) for (let k = 0; k < 8; k++) taps.push([0.8 * r * Math.cos(k * Math.PI / 4 + 0.4), 0.8 * r * Math.sin(k * Math.PI / 4 + 0.4)]);
-    return { ...q, ext: q.ext.length === 3 ? [q.ext[0], q.ext[1], q.ext[2], q.ext[2]] : q.ext, m, c, ctx, taps };
+    return { ...q, ext: q.ext.length === 3 ? [q.ext[0], q.ext[1], q.ext[2], q.ext[2]] : q.ext, m, c, s: sw, ctx, taps };
   });
   E.box = box; E.planes = planes;
   // the source, small (192 x 341, smoothed on the way down, so a moving highlight does not sparkle), toned here
@@ -655,7 +666,7 @@ function frame(now) {
     const pr = E.pr, W = pr.width, H = pr.height;
     place(E, pr, E.hr, vw, flow);
     // where it is: arriving, holding, leaving
-    let target, blurK = 1, pushK = 0, oy = 0;
+    let target, blurK = 1, pushK = 0, oy = 0, scrolly = false;
     const cy = pr.top + H / 2;
     const enter = E.o.enter === 'auto' ? (E.beat ? 'stage' : 'trigger') : E.o.enter;
     if (enter === 'stage' && E.beat && !flow) {
@@ -669,7 +680,7 @@ function frame(now) {
     } else if (E.beat || enter === 'flow') {
       // phones: the print comes up through the screen; the echo is there as it comes in (and it lags the print)
       target = smooth(clamp((vh * 1.05 - pr.top) / (vh * 0.45))) * smooth(clamp((pr.bottom + H * 0.25) / (vh * 0.4)));
-      if (!hover) oy = -(cy - vh / 2) * 0.16;
+      if (!hover) { oy = -(cy - vh / 2) * PAR; scrolly = true; }
       pushK = clamp((vh - cy) / (vh + H));
     } else if (E.o.hover) {
       // hover: shown while its card is (one at a time), a focus pull in, out of focus as it lets go
@@ -678,7 +689,7 @@ function frame(now) {
       if (Math.abs(want - E.pull) < 0.002) E.pull = want; else busy = true;
       target = want * smooth(clamp((pr.bottom + H * 0.25) / (vh * 0.4)));
       blurK = 1 + 1.6 * (1 - E.pull);
-      if (!hover) oy = -(cy - vh / 2) * 0.16;
+      if (!hover) { oy = -(cy - vh / 2) * PAR; scrolly = true; }
       pushK = clamp((vh - cy) / (vh + H));
     } else {
       // elsewhere: on screen, a focus pull (once 40 % of the print is in view; off screen, it is set to come again)
@@ -689,7 +700,7 @@ function frame(now) {
       target = E.leaving ? 0 : smooth(u) * smooth(clamp((pr.bottom + H * 0.25) / (vh * 0.4)));
       if (E.leaving) busy = true;
       blurK = 1 + 1.6 * (1 - outCubic(u));
-      if (!hover) oy = -(cy - vh / 2) * 0.16;
+      if (!hover) { oy = -(cy - vh / 2) * PAR; scrolly = true; }
       pushK = clamp((vh - cy) / (vh + H));
     }
     // (fx-beats: the beat the card is leaving lets go of it at once: that beat's stage is drawn over the arriving one,
@@ -706,6 +717,8 @@ function frame(now) {
     target *= E.toneOk;
     if (!E.active || E.waitTone) target = 0;
     if (reduced) { blurK = 1; pushK = 0.5; oy = 0; }   // (reduced motion: no focus pull, push-in or parallax; it still fades in and out)
+    // touch: the scroll parallax and push-in on the scroll timeline (see SDA); the script's transform keeps the rest
+    if (scrollPar(E, scrolly && SDA && !E.fixed && !E.card && !E.noSDA, pr, vh)) { oy = 0; pushK = 0.5; }
     fade(E, target, dt);
     if (E.arrive !== target) busy = true;
     // the eye: as the card's things move (fx-depth's eye, the other way; out while the card plays its action)
@@ -764,6 +777,53 @@ function frame(now) {
   stats.frames++; stats.ms += ms; if (ms > stats.msMax) stats.msMax = ms;
   for (const E of near) { E.stats.ms += ms / Math.max(1, near.length); if (ms > E.stats.msMax) E.stats.msMax = ms; }
   if (busy) kick();   // (otherwise the next scroll, pointer move or video frame asks again)
+}
+// the echo's scroll parallax on a ViewTimeline of its print: one animation per plane on its .fxe-s, linear in the
+// print's way through the screen (cover 0 %: its top at the screen's foot; 100 %: its foot at the screen's top), the
+// same numbers the script used: dy = PAR * (cy - vh / 2), push-in from the print's middle at the screen's foot. Built
+// again when the print or its size changes; checked against the print's place each frame. Returns whether it is on.
+function scrollPar(E, on, pr, vh) {
+  if (!on) {
+    if (E.sda) { E.sda.anims.forEach((a) => a.cancel()); E.sda = null; }
+    return false;
+  }
+  const H = pr.height, c = H / (2 * (vh + H));
+  const key = [E.geoKey, H.toFixed(1), vh, E.o.push].join('|');
+  try {
+    if (!E.sda || E.sda.subject !== E.print) {
+      if (E.sda) E.sda.anims.forEach((a) => a.cancel());
+      E.sda = { subject: E.print, key: '', bad: 0, timeline: new window.ViewTimeline({ subject: E.print, axis: 'block' }), anims: [] };
+    }
+    const S = E.sda;
+    if (S.key !== key) {
+      S.key = key;
+      E.planes.forEach((p, i) => {
+        const f = p.par > 0.5 ? 1 : 0.5;
+        const k = (pk) => (1 + E.o.push * (pk - 0.5) * 2 * f).toFixed(4);
+        const dy = (o) => (p.par * PAR * (vh + H) * (o - 0.5)).toFixed(1);
+        const tf = (o, pk) => `translate3d(0px, ${dy(o)}px, 0px) scale(${k(pk)})`;
+        const kf = [{ offset: 0, transform: tf(0, 0) }, { offset: c, transform: tf(c, 0) }, { offset: 1, transform: tf(1, 1 - c) }];
+        // (scaled about the film's things, where the canvas is scaled: the focus on the print)
+        p.s.style.transformOrigin = `${(p.x0 + E.ax * E.W * p.z).toFixed(1)}px ${(p.y0 + E.ay * E.H * p.z).toFixed(1)}px`;
+        if (S.anims[i]) S.anims[i].effect.setKeyframes(kf);
+        else S.anims[i] = p.s.animate(kf, { timeline: S.timeline, fill: 'both', easing: 'linear' });
+      });
+    }
+    // the check: the timeline's progress against the print's own place (a sticky print, or one a transform moves, is
+    // not where the timeline thinks: three frames off by more than 8 % and the script takes it back)
+    const pj = (vh - pr.top) / (vh + H);
+    if (pj > 0.05 && pj < 0.95) {
+      const pc = S.anims[0]?.effect.getComputedTiming().progress;
+      E.stats.sdaP = [+pj.toFixed(3), typeof pc === 'number' ? +pc.toFixed(3) : pc];
+      if (typeof pc === 'number' && Math.abs(pc - pj) > 0.08) { if (++S.bad >= 3) { E.noSDA = true; stats.sdaOff = (stats.sdaOff || 0) + 1; return scrollPar(E, false); } }
+      else S.bad = 0;
+    }
+    stats.sda = (stats.sda || 0) + 1;
+    return true;
+  } catch (e) {
+    E.noSDA = true;
+    return scrollPar(E, false);
+  }
 }
 function fade(E, target, dt) {
   E.target = target;

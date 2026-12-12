@@ -134,43 +134,89 @@ function init(sec) {
     if (l) l.scrollTo(l.scroll + d, { immediate: true, force: true });
     else window.scrollBy(0, d);
   };
-  // stacked: while the rows move, the row you opened stays where it was on the screen; then, if it runs off the
-  // bottom, the page brings it up (never past its top)
-  const hold = (el, top0) => {
-    const t0 = performance.now();
-    const keep = () => {
-      const d = el.getBoundingClientRect().top - top0;
-      if (Math.abs(d) > 0.5) lenisBy(d);
+  // the strips' own ease (css --fxa-ease, cubic-bezier(.45, 0, .15, 1)), for the rows this file moves itself
+  const ease = (() => {
+    const x1 = 0.45, y1 = 0, x2 = 0.15, y2 = 1;
+    const bz = (t, a, b) => ((1 - 3 * b + 3 * a) * t + (3 * b - 6 * a)) * t * t + 3 * a * t;
+    return (x) => {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      let lo = 0, hi = 1, t = x;
+      for (let k = 0; k < 24; k++) { t = (lo + hi) / 2; if (bz(t, x1, x2) < x) lo = t; else hi = t; }
+      return bz(t, y1, y2);
     };
-    const reveal = () => {
-      const r = el.getBoundingClientRect();
-      const mast = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mast-h')) || 64;
-      const over = r.bottom - (innerHeight - 16);
-      const room = r.top - (mast + 12);
-      const d = Math.min(over, room);
-      if (d > 2) {
-        const l = window.__lenis;
-        if (l) l.scrollTo(l.scroll + d, { duration: 0.9, immediate: reduced });
-        else scrollTo({ top: scrollY + d, behavior: reduced ? 'auto' : 'smooth' });
+  })();
+  // stacked, opened by a tap (11 Dec, Adrian: "when i click on another of the cards like Clubs and the resize causes a
+  // scroll it's jittery on phone"). The row you touched stays under your finger while the row above it closes, and an
+  // open row that would run off the screen comes up into it, in ONE motion. It used to be two: the rows moved on their
+  // CSS transition while a frame loop chased the touched row with scrollBy (read a frame late: it slid ~14 px and back),
+  // and only then a smooth scroll brought it up; the 230 px the page scrolled back also called the masthead down (a
+  // real scroll up on touch), which then went again. Now this file moves the rows itself: each frame it sets the rows'
+  // heights, reads where the touched row is (same frame, after the write) and scrolls the page by exactly the
+  // difference, so the row moves only as far as it has to, on the strips' own ease. The masthead is told to sit still
+  // (window.__vzQuiet, js/site.js) while the page scrolls under it. A finger on the screen takes the scroll back at
+  // once (the rows finish on their own).
+  let drive = null;
+  const quiet = (ms) => { window.__vzQuiet = Math.max(window.__vzQuiet || 0, performance.now() + ms); };
+  const openStacked = (i) => {
+    if (drive) drive.stop();
+    const h0 = items.map((li) => li.getBoundingClientRect().height);
+    const top0 = items[i].getBoundingClientRect().top;
+    // the end state, measured: the rows where they will be (no transition), then back where they are now
+    list.classList.add('fxa-driven');
+    list.style.gridTemplateRows = '';
+    items.forEach((li, k) => li.classList.toggle('is-open', k === i));
+    list.dataset.open = String(i);
+    const h1 = items.map((li) => li.getBoundingClientRect().height);
+    const top1 = items[i].getBoundingClientRect().top;
+    // (whole pixels on the way: the page scrolls in whole pixels, so rows of fractional heights above the touched one
+    // left it shaking by half a pixel)
+    const rows = (e) => h0.map((h, k) => `${e >= 1 ? h1[k] : Math.round(h + (h1[k] - h) * e)}px`).join(' ');
+    // where the row should end on the screen: where it is, unless its whole print would not fit there (then up, never
+    // under the masthead; a row above the screen's top comes down)
+    const mastY = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mast-y')) || 0;
+    let want = top0;
+    if (want + h1[i] > innerHeight - 16) want = innerHeight - 16 - h1[i];
+    if (want < mastY + 12) want = mastY + 12;
+    const move = Math.abs(top1 - want) > 1;            // (the page has to scroll at all)
+    list.style.gridTemplateRows = rows(0);
+    let user = false;
+    const off = () => { user = true; };
+    addEventListener('touchstart', off, { passive: true, once: true });
+    addEventListener('wheel', off, { passive: true, once: true });
+    const t0 = performance.now(), dur = reduced ? 0 : DUR;
+    let raf = 0;
+    const end = () => {
+      cancelAnimationFrame(raf);
+      removeEventListener('touchstart', off); removeEventListener('wheel', off);
+      list.style.gridTemplateRows = '';
+      list.classList.remove('fxa-driven');
+      drive = null;
+    };
+    const step = () => {
+      const u = dur ? Math.min(1, (performance.now() - t0) / dur) : 1, e = ease(u);
+      list.style.gridTemplateRows = rows(e);
+      if (move && !user) {
+        quiet(400);
+        const d = items[i].getBoundingClientRect().top - (top0 + (want - top0) * e);
+        if (Math.abs(d) > 0.75) lenisBy(d);   // (under a pixel: left, or it flips between two)
       }
+      if (u < 1) raf = requestAnimationFrame(step); else end();
     };
-    keep();
-    if (reduced) { reveal(); return; }
-    const step = (t) => {
-      keep();
-      if (t - t0 < DUR + 60) requestAnimationFrame(step); else reveal();
-    };
-    requestAnimationFrame(step);
+    drive = { stop: end };
+    step();
   };
   const setOpen = (i, auto = false) => {
     if (i === open) return;
     const prev = open;
     open = i;
-    const stacked = !side.matches && !auto;           // (moving on by itself never moves the page: the list keeps its height)
-    const top0 = stacked ? items[i].getBoundingClientRect().top : 0;
-    items.forEach((li, k) => li.classList.toggle('is-open', k === i));
-    list.dataset.open = String(i);
-    if (stacked) hold(items[i], top0);
+    // (moving on by itself never moves the page: the list keeps its height, the rows move on their CSS transition)
+    if (!side.matches && !auto) openStacked(i);
+    else {
+      if (drive) drive.stop();
+      items.forEach((li, k) => li.classList.toggle('is-open', k === i));
+      list.dataset.open = String(i);
+    }
     vids[prev].pause();
     onScreenOf();
     play();

@@ -1,0 +1,149 @@
+/* Only the app's inner pages load the stage. Its footprint follows the film
+   through the existing page choreography without changing the film's hit area. */
+.paper-stage {
+  display:block; position:absolute; width:225%; max-width:none; height:auto; aspect-ratio:1;
+  left:50%; top:50%; transform:translate(-50%,-50%); z-index:3; pointer-events:none;
+  opacity:0; transition:opacity .55s ease-out;
+}
+.has-stage .paper-stage { opacity:1; }
+.paper-stage[hidden] { display:none; }
+.stage-clock {
+  padding:0; border:0; background:transparent; border-radius:50%;
+  position:absolute; transform:translate(-50%,-50%); aspect-ratio:1; cursor:pointer;
+  -webkit-tap-highlight-color:transparent;
+}
+.stage-clock:focus-visible { outline:2px solid var(--teal); outline-offset:-6px; }
+.stage-clock > .paper-stage { width:100%; }
+.go-lead, .ab-lead, .lg-lead, .fq-lead { overflow:clip; }
+.ap-lead-pin:has(.has-stage) .ap-sky { opacity:0; }
+.ap-sky { transition:opacity .45s; }
+/* The glass runs under the moulding. Only the 3D frame draws a teal edge.
+   The circular corners have the same radius (.83 half-widths) as cabinWindow. */
+.tv-flight .has-stage .print {
+  padding:0; border-radius:41.5% / 23.34375%;
+  box-shadow:5px 16px 27px #62492b33;
+}
+.tv-flight .has-stage .print video { border-radius:0; }
+/* Clip only the empty paper above the sign and the gift lid. The image
+   underneath keeps its original size, including the depth and echo layers. */
+.go-door-plate.has-stage .print { clip-path:inset(16% 0 0 round 2%); }
+.rw-lead-plate.has-stage .print { clip-path:inset(19% 0 0 round 3%); background:#f6cbac; }
+.bz-lead-plate.has-stage .print { clip-path:inset(5% 0 0 round 3%); }
+.bz-clock { right:calc(100% + 17%); top:17%; }
+.ct-intro .stage-clock { width:min(50vw,79svh); left:73%; top:52%; }
+@media (min-width:861px) and (min-aspect-ratio:4/5) {
+  .js .ct-lead:not(.is-column) .ct-intro { width:100vw; }
+  .ct-intro-in { right:48%; }
+}
+@media (max-width:860px), (max-aspect-ratio:4/5) {
+  /* Keep the list and the dial in separate rows, even with mobile bars up.
+     The same strip measurements still drive the city models and arrow keys. */
+  .js .ct-lead:not(.is-column) .ct-intro {
+    display:grid; grid-template-rows:minmax(0,1fr) auto; align-items:center;
+    padding:calc(var(--mast-h) + 6px) var(--gut) 78px;
+  }
+  .ct-intro-in { grid-row:2; position:static; transform:none; }
+  .ct-intro .stage-clock {
+    grid-row:1; position:relative; margin:auto; left:auto; top:auto;
+    width:auto; height:100%; max-height:89vw; transform:none;
+  }
+  .ct-intro .ct-label { margin-bottom:13px; }
+  .ct-intro .ct-index { margin-top:20px; }
+  .ct-lead.is-column .ct-intro-in, html:not(.js) .ct-intro-in { position:absolute; }
+}
+@media (max-width:760px) {
+  .ap-lead-film { align-self:center; align-items:center; padding-bottom:6svh; transition:transform .65s var(--ease-out); }
+  .ap-lead.is-box .ap-lead-film { transform:translateX(-11vw); }
+  .ap-box-tag { bottom:36%; }
+  .go-door-plate { margin-right:9%; }
+  .ab-box .plate { width:min(54%,290px); }
+  .ct-intro .ct-index { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 16px; }
+  .ct-index a { grid-template-columns:1fr auto; column-gap:3px; align-items:baseline; }
+  .ct-index .ci-n { display:none; }
+  .ct-index .ci-c { font-size:clamp(16px,5vw,22px); }
+  .ct-index .ci-v { font-size:11px; }
+  .ct-intro .ct-lede { margin-top:14px; }
+  .ct-intro .ct-label { display:none; }
+  .ct-lead.is-intro .ct-gl { opacity:0; transition:opacity .25s ease; }
+  /* A small working instrument occupies the spare corner of the heading.
+     No hidden video is brought back on phones. */
+  .fq-lead, .lg-lead { position:relative; }
+  .fq-film, .lg-film {
+    display:block; position:absolute; pointer-events:none; right:calc(var(--gut) + 4vw);
+    top:calc(var(--mast-h) + 32px); width:min(16vw,84px);
+  }
+  .lg-film { top:calc(var(--mast-h) + 14px); width:min(11vw,64px); }
+  .fq-film .plate, .lg-film .plate { aspect-ratio:1; }
+  .fq-film .plate > :not(.paper-stage), .lg-film .plate > :not(.paper-stage),
+  .fq-film figcaption, .lg-film figcaption { display:none; }
+}
+@media (max-height:610px) and (max-width:760px) {
+  .ct-intro .ct-lede { font-size:14px; line-height:1.35; }
+  .ct-intro .t-1 { font-size:clamp(32px,9vw,44px); }
+  .ct-intro .ct-index { margin-top:12px; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .paper-stage { display:none; }
+  .ap-lead-film { transition:none; }
+}
+
+/* Room for the objects nearest the gutter on a landscape tablet. */
+@media (min-width:761px) and (orientation:landscape) {
+  .ap-lead-film { grid-column:7 / span 6; }
+  .ap-ledes { max-width:min(40vw,30em); }
+  .ap-plate { --pw:min(25vw,40svh,468px); }
+  .ap-box-tag { top:auto; right:auto; left:calc(100% + 1.25vw); bottom:24%; }
+  .go-door { grid-row:1; grid-column:8 / span 5; }
+  .go-door-plate { width:min(25vw,43svh,450px); right:14%; }
+  .go-lead-copy { grid-row:1; }
+  .go-door .go-clock { left:-16%; }
+  .go-h1 { font-size:clamp(34px,4.48vw,90px); }
+  .rw-h1 { font-size:min(4.72vw,96px); }
+  .rw-lead-film { max-width:26vw; }
+  .ab-box .plate { max-width:25vw; }
+}
+@media (min-width:761px) and (max-width:1220px) and (orientation:landscape) {
+  .ap-lead-film { right:2vw; }
+  .ap-box-tag { bottom:36%; }
+  .ap-box-tag .mono { font-size:clamp(8px,.98vw,11px); }
+  .ap-box-parts { font-size:clamp(11px,1.22vw,14px); }
+  .ap-box-parts span { gap:5px; }
+  .ap-box-parts span::before { width:8px; }
+}
+@media (min-width:901px) and (max-width:1100px) {
+  .ab-box .plate { max-width:22vw; }
+  .ab-lede, .ab-where { max-width:41vw; }
+}
+@media (min-width:761px) and (max-width:1100px) {
+  .fq-film, .lg-film { grid-column:9 / span 3; }
+  .fq-act { max-width:41vw; }
+  .fq-film .plate, .lg-film .plate { max-width:19vw; }
+}
+@media (min-width:761px) and (max-width:860px) and (orientation:landscape) {
+  .js .ct-lead:not(.is-column) .ct-intro { display:block; padding:0; }
+  .ct-intro-in { position:absolute; top:54%; bottom:auto; right:47%; transform:translateY(-50%); }
+  .ct-intro .stage-clock { position:absolute; height:auto; width:45vw; left:75%; top:48%; transform:translate(-50%,-50%); }
+  .ct-intro .t-1 { font-size:4.7vw; }
+  .ct-intro .ct-lede { font-size:15px; margin-top:12px; }
+  .ct-intro .ct-index a { min-height:40px; padding:7px 0; }
+}
+@media (max-width:760px) {
+  .ap-plate { --pw:min(50vw,calc(max(220px,min(100svh - 360px,520px)) * 9 / 16)); }
+}
+@media (max-width:360px) {
+  .ct-index .ci-c { font-size:15px; }
+  .ct-index .ci-v { font-size:10px; }
+  .js .ct-lead:not(.is-column) .ct-intro { padding-bottom:94px; }
+}
+
+/* Film props in the chapters below the opening. The ticket and table sign
+   keep their original interaction layer above the light and record. */
+.rw-token-coin .paper-stage {
+  width:min(100%,78vh,810px); left:53%;
+}
+.rw-token-coin.has-stage .rw-token-c { visibility:hidden; }
+.bz-tent .paper-stage { width:95%; left:82%; top:81%; }
+@media (max-width:760px) {
+  .rw-token-coin .paper-stage { width:min(100%,398px); left:50%; }
+  .bz-tent .paper-stage { width:82%; left:78%; top:77%; }
+}

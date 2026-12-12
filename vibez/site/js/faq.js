@@ -39,7 +39,7 @@ const links = [...document.querySelectorAll('.fq-index a')];
 const secs = [...document.querySelectorAll('.fq-sec')];
 const mark = () => {
   const y = innerHeight * 0.32;
-  let cur = secs.find((s) => !s.hidden && s.getBoundingClientRect().bottom > y) || secs.at(-1);
+  let cur = secs.find((s) => !s.hidden && s.getBoundingClientRect().bottom > y) || secs.filter(s=>!s.hidden).at(-1);
   links.forEach((l) => l.classList.toggle('is-here', l.dataset.sec === cur?.id));
   const on = links.find((l) => l.classList.contains('is-here'));
   if (on && matchMedia('(max-width: 760px)').matches) {
@@ -54,6 +54,8 @@ mark();
 // ---------- search
 const input = document.querySelector('.fq-find input');
 const none = document.querySelector('.fq-none');
+const resultCount = document.querySelector('.fq-index .label');
+resultCount.setAttribute('aria-live', 'polite');
 const src = new Map(qas.map((d) => [d, { q: d.querySelector('.qa-q').innerHTML, a: [...d.querySelectorAll('.qa-a p')].map((p) => p.innerHTML) }]));
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const hl = (html, re) => (re ? html.replace(re, '<mark>$1</mark>') : html);
@@ -74,7 +76,12 @@ input.addEventListener('input', () => {
       if (words.length && hit && !d.open && shown <= 2) d.open = true;
     });
     secs.forEach((s) => { s.hidden = !s.querySelector('.qa:not([hidden])'); });
-    links.forEach((l) => l.classList.toggle('is-empty', !!document.getElementById(l.dataset.sec)?.hidden));
+    resultCount.textContent = shown + (shown === 1 ? ' question' : ' questions');
+    links.forEach((l) => {
+      const n = document.getElementById(l.dataset.sec).querySelectorAll('.qa:not([hidden])').length;
+      l.classList.toggle('is-empty', !n);
+      l.querySelector('.fq-n').textContent = String(n).padStart(2, '0');
+    });
     none.hidden = shown > 0;
     mark();
   }, 120);

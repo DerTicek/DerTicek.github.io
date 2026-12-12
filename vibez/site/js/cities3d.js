@@ -560,7 +560,11 @@ export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', '
     const n = ids.length;
     const G = globeOf();
     const spots = ids.map((_, i) => pinSpot(i, i === n - 1 ? nrmG : null));
-    if (!spots[0]) { pin.visible = false; return; }
+    // A jump straight to the film cards can reach the last stop before its globe loads.
+    if (!spots[0] || (f >= n && !spots[n - 1])) {
+      pin.visible = pinShadow.mesh.visible = ripple.mesh.visible = false;
+      return;
+    }
     const pos = tmp.copy(spots[0]);
     let arc = 0, spin = 0, hoverW = 1;
     // it lands only once the strip rests on a city (on the globe once the globe has come to rest)

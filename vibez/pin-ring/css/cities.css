@@ -99,16 +99,6 @@
 .ct-film:hover .ct-film-go, .ct-film:focus-visible .ct-film-go { color: var(--teal-ink); transform: translateX(6px); }
 .ct-film .t-3 { color: var(--teal-ink); }
 
-.ct-trip-jet {
-  position: absolute; z-index: 3; pointer-events: none; max-width: none;
-  width: 76%; height: auto; right: -7%; top: 2%; rotate: -12deg;
-  transform-origin: 50% 92%; filter: drop-shadow(5px 15px 9px #65462538);
-}
-@media (prefers-reduced-motion: no-preference) {
-  .ct-trip-jet { transition: scale .6s var(--ease-out), translate .6s var(--ease-out), rotate .6s var(--ease-out); }
-  .ct-film:is(:hover, :focus-visible) .ct-trip-jet { scale: 1.1; translate: 7% -9%; rotate: -18deg; }
-}
-
 /* =====================================================================================================================
    responsive
    ================================================================================================================== */

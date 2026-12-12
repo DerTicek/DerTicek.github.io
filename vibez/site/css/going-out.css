@@ -69,6 +69,16 @@
   content: ''; position: absolute; z-index: -1; left: 4%; right: -6%; bottom: calc(1.4em + 16px - 6px); height: 12px;
   background: radial-gradient(closest-side, rgba(var(--sh), .45), rgba(var(--sh), 0)); filter: blur(2px);
 }
+/* (11 Dec) the light from the door: as the camera goes in and the picture fills with the light inside, the clock flips
+   to now and catches it (from the print's side, up and to the right), then the light goes back into the doorway */
+.go-door .go-clock-case::after {
+  content: ''; position: absolute; z-index: 5; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(130% 160% at 92% 18%, rgba(255, 230, 188, .9), rgba(255, 216, 166, .42) 46%, rgba(255, 216, 166, 0) 78%);
+  box-shadow: 18px -10px 46px 4px rgba(255, 214, 160, .5);
+  mix-blend-mode: screen;
+}
+.go-door.is-lit .go-clock-case::after { animation: goLit 1.6s cubic-bezier(.25, .6, .3, 1) both; }
+@keyframes goLit { 0% { opacity: 0; } 10% { opacity: 1; } 100% { opacity: 0; } }
 
 /* =====================================================================================================================
    certainty, hour by hour

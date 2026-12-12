@@ -1,9 +1,5 @@
-// VIBEZ · token-buy.html: the route. The VIBEZ pin is you: it drops on to the rose paper beside the headline (squash,
-// settle, a ripple) and a dashed route runs from it down the page through the four steps, one film print standing
-// beside each stop. As you read on, the pin walks the route in little hops, rests at each stop (the print beside it
-// gives a little as it arrives), and the part already walked is drawn in ink. At the last stop the coins land in a
-// stack by the print: your tokens. The pin follows the reading line (60 % down the screen) with a lag of its own, so
-// it walks even when the scroll jumps.
+// The wallet opens the guide. A pin follows the reading position through
+// four film prints and eight coins land beside the final wallet step.
 import { initPage, reduced, loadCoins, coinScale, coinStep, liftPx, drawCoin, drawShadow, shadowSheet, fitCanvas, COIN } from './token-pages.js';
 import { COINS } from './token-coins-data.js';
 
@@ -16,24 +12,22 @@ const sec = document.querySelector('.by');
 const svg = sec.querySelector('.by-route');
 const path = svg.querySelector('.by-path'), walked = svg.querySelector('.by-walked');
 const pinCv = sec.querySelector('.by-pin'), shCv = sec.querySelector('.by-pin-sh');
-const head = sec.querySelector('.by-head');
+const head = sec.querySelector('.by-intro');
 const prints = [...sec.querySelectorAll('.by-print')];
 const index = [...sec.querySelectorAll('.by-index a')];
 let G = null, im = null, pinIm = null, pinSh = null, Lshow = 0, vel = 0, lastStop = -1, dropT = null;
 
 function layout() {
   const sr = sec.getBoundingClientRect(), W = sec.offsetWidth, H = sec.offsetHeight;
-  const phone = innerWidth < 760;
+  const phone = innerWidth <= 760;
   svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
   const plates = prints.map((p) => p.querySelector('.plate').getBoundingClientRect());
   const pw = plates[0].width;
   // the stop: beside the print's foot on the side the text is (desktop); under it, past its caption (phone: the pin
   // walks behind the prints there, so it never covers the text)
-  const stops = plates.map((r) => (phone ? { x: r.left - sr.left + r.width / 2, y: r.bottom - sr.top + 50 } : { x: r.left - sr.left - 40, y: r.bottom - sr.top - 2 }));
+  const stops = plates.map((r) => (phone ? { x: r.left - sr.left + r.width * .32, y: r.bottom - sr.top + 64 } : { x: r.left - sr.left - 40, y: r.bottom - sr.top - 2 }));
   const hr = head.getBoundingClientRect();
-  const start = phone
-    ? { x: stops[0].x, y: hr.bottom - sr.top + 8 }
-    : { x: plates[0].left - sr.left - pw * 0.95, y: Math.min(hr.top - sr.top + hr.height * 0.5, innerHeight * 0.5) };
+  const start = { x: phone ? stops[0].x : W*.595, y: hr.bottom - sr.top + (phone ? 69 : 142) };
   const P = [start, ...stops];
   let d = `M${P[0].x.toFixed(1)},${P[0].y.toFixed(1)}`;
   const Ls = [0];
@@ -46,7 +40,7 @@ function layout() {
   walked.setAttribute('d', d);
   const len = Ls[Ls.length - 1];
   const top = sr.top + scrollY;
-  const ph = phone ? 64 : clamp(pw * 0.5, 80, 118), ps = ph / COINS.pin.ppm;
+  const ph = phone ? 53 : clamp(pw * 0.5, 80, 118), ps = ph / COINS.pin.ppm;
   G = { P, Ls, len, top, ps, phone, Y: P.map((p) => top + p.y) };
   // the pin's canvases
   const dpr = Math.min(2, devicePixelRatio || 1), d_ = COINS.pin;
@@ -57,7 +51,7 @@ function layout() {
   shCv.width = Math.round(sd.cw * r * dpr); shCv.height = Math.round(sd.ch * r * dpr);
   shCv.style.width = `${sd.cw * r}px`; shCv.style.height = `${sd.ch * r}px`;
   G.dpr = dpr; G.r = r;
-  if (pinIm) paintPin();
+  if (pinIm) { paintPin(); wake(); }
 }
 
 function paintPin() {
@@ -73,7 +67,7 @@ function paintPin() {
 function targetL() {
   const y = scrollY + innerHeight * 0.66, { Y, Ls } = G;
   if (y <= Y[1]) {                                    // from the start to the first stop: walks as the page leaves the head
-    const f = (y - (G.top + innerHeight * 0.62)) / (Y[1] - (G.top + innerHeight * 0.62));
+    const f = (y - Y[0]) / (Y[1] - Y[0]);
     return Ls[1] * smooth((f - 0.05) / 0.85);
   }
   for (let i = 1; i < Y.length - 1; i++) {
@@ -98,7 +92,12 @@ function arrive(i) {
   if (i === 4) coins.start();
 }
 
+let raf=0;
+function wake() {
+  if(!raf && G && !document.hidden) raf=requestAnimationFrame(frame);
+}
 function frame() {
+  raf=0;
   if (!G || !pinIm) return;
   const T = targetL();
   if (reduced) Lshow = T;
@@ -129,6 +128,7 @@ function frame() {
   const s = stopAt(Lshow);
   if (s >= 0 && s !== lastStop && Math.abs(vel) < 0.8) { lastStop = s; arrive(s); }
   if (s < 0 && Math.abs(Lshow - (G.Ls[lastStop] ?? -99)) > 60) lastStop = -1;
+  if(vel || T!==Lshow || dropT!==null) wake();
 }
 
 function ripple(x, y) {
@@ -152,7 +152,7 @@ const coins = (() => {
     sh.fit(); co.fit();
     const t = t0 === null ? (reduced ? 99 : -1) : (performance.now() - t0) / 1000;
     const w = co.w, h = co.h, coinW = clamp(w * 0.3, 30, 60), s = coinScale(coinW), step = coinStep(s);
-    const x = G && G.phone ? w * 0.18 : w * 0.42, base = h - coinW * 0.2;
+    const x = G && G.phone ? w * 0.36 : w * 0.42, base = h - coinW * 0.2;
     sh.ctx.clearRect(0, 0, sh.w, sh.h); co.ctx.clearRect(0, 0, co.w, co.h);
     let n = 0;
     for (let i = 0; i < N; i++) {
@@ -181,9 +181,20 @@ Promise.all([loadCoins(), new Promise((res) => { const a = new Image(); a.src = 
     coins.shSheet = shadowSheet(sheets.shadow, '92,38,24');
     layout(); paintPin();
     if (reduced) { coins.start(); }
-    else if (scrollY < 40) { dropT = performance.now() + 700; pinCv.style.opacity = '0'; setTimeout(() => { pinCv.style.opacity = ''; dropT = performance.now(); }, 700); }
+    else if (scrollY < 40) {
+      pinCv.style.visibility=shCv.style.visibility='hidden';
+      new IntersectionObserver(([entry],observer)=>{
+        if (!entry.isIntersecting) return;
+        observer.disconnect();
+        pinCv.style.visibility=shCv.style.visibility='';
+        if(scrollY < innerHeight*.67) dropT=performance.now();
+        wake();
+      },{rootMargin:'0px 0px -15% 0px'}).observe(sec.querySelector('.by-steps'));
+    }
     Lshow = targetL();
-    gsap.ticker.add(frame);
+    addEventListener('scroll',wake,{passive:true});
+    document.addEventListener('visibilitychange',wake);
+    wake();
     coins.draw();
   });
 
@@ -191,6 +202,77 @@ let rz = 0;
 addEventListener('resize', () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(() => { if (G) { layout(); coins.draw(); } }); });
 // the steps' heights settle once the fonts and the reveal have run: measure again
 document.fonts?.ready.then(() => setTimeout(() => { if (G) layout(); }, 300));
-addEventListener('load', () => setTimeout(() => { if (G) layout(); }, 500));
+new ResizeObserver(() => { if(G) layout(); }).observe(sec);
 // test hook: the route's state
 window.__buy = { get L() { return Lshow; }, get stops() { return G && G.Ls; }, get last() { return lastStop; }, coins };
+
+const receipt = document.querySelector('.by-receipt');
+receipt.addEventListener('change',()=>{
+  const n=receipt.querySelectorAll('input:checked').length;
+  receipt.querySelector('output').value=n+' / 4';
+  receipt.classList.toggle('is-read',n===4);
+});
+
+// Mouse position catches the light on the hot foil. A press stows the
+// inserts, and a second press deals them out again. The two stills offer
+// the same interaction without WebGL or when reduced motion is requested.
+const wallet = document.querySelector('.by-wallet');
+const toggle = document.querySelector('.by-toggle');
+const canvas = wallet.querySelector('canvas'), photo=wallet.querySelector('img');
+let model=null, opened=1, active=false, ready=false;
+let pos=1, spin=0, angle=0, pitch=0, tx=0, ty=0, tick=0, last=0;
+const media=matchMedia('(prefers-reduced-motion: reduce)');
+function queue(){
+  if(!tick && model && active && !media.matches && !document.hidden) tick=requestAnimationFrame(update);
+}
+function update(now){
+  tick=0;
+  if(!active || media.matches || document.hidden)return;
+  const dt=Math.min(.034,(now-last)/1000); last=now;
+  const approach = 1-Math.exp(-11*dt);
+  spin += (opened-pos)*204*dt;
+  spin *= Math.exp(-19*dt);
+  pos += spin*dt;
+  angle += (tx-angle)*approach;
+  pitch += (ty-pitch)*approach;
+  const moving = Math.abs(pos-opened)+Math.abs(spin)+Math.abs(tx-angle)+Math.abs(ty-pitch)>.001;
+  if (!moving) { pos=opened; spin=0; angle=tx; pitch=ty; }
+  model.draw(pos,angle,pitch,-.55+pos*2.35);
+  wallet.classList.add('on-stage');
+  if(moving) queue();
+}
+wallet.addEventListener('click',()=>{
+  opened=1-opened;
+  wallet.setAttribute('aria-expanded',String(!!opened));
+  wallet.setAttribute('aria-label',opened?'Close the wallet':'Open the wallet');
+  toggle.setAttribute('aria-expanded',String(!!opened));
+  toggle.textContent=opened?'Close wallet':'Open wallet';
+  photo.src='img/token-pages/wallet-'+opened+'.webp';
+  queue();
+});
+toggle.addEventListener('click',()=>wallet.click());
+wallet.addEventListener('pointermove',e=>{
+  if(e.pointerType!=='mouse')return;
+  const r=wallet.getBoundingClientRect();
+  tx=2*(e.clientX-r.left)/r.width-1; ty=2*(e.clientY-r.top)/r.height-1; queue();
+});
+wallet.addEventListener('pointerleave',()=>{tx=ty=0;queue();});
+async function mount(){
+  if(media.matches){wallet.classList.remove('on-stage');return;}
+  if(ready){queue();return;}
+  ready=true;
+  try {
+    const {makeWallet}=await import('./token-wallet.js');
+    model=await makeWallet(canvas);
+    if(!model)return;
+    const size=()=>{model.resize(Math.min(1480,Math.round(wallet.clientWidth*Math.min(devicePixelRatio,2))));queue();};
+    size();
+    new ResizeObserver(size).observe(wallet);
+    new IntersectionObserver(([entry])=>{active=entry.isIntersecting;queue();}).observe(wallet);
+    canvas.addEventListener('webglcontextlost',()=>{active=false;wallet.classList.remove('on-stage');});
+    canvas.addEventListener('webglcontextrestored',()=>{active=true;size();});
+    document.addEventListener('visibilitychange',queue);
+  } catch { wallet.classList.remove('on-stage'); }
+}
+media.addEventListener('change',mount);
+mount();
