@@ -981,6 +981,16 @@ html.pt-on::view-transition-old(pt-pin), html.pt-on::view-transition-new(pt-pin)
 .ct-film:hover .ct-film-go, .ct-film:focus-visible .ct-film-go { color: var(--teal-ink); transform: translateX(6px); }
 .ct-film .t-3 { color: var(--teal-ink); }
 
+.ct-trip-jet {
+  position: absolute; z-index: 3; pointer-events: none; max-width: none;
+  width: 76%; height: auto; right: -7%; top: 2%; rotate: -12deg;
+  transform-origin: 50% 92%; filter: drop-shadow(5px 15px 9px #65462538);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ct-trip-jet { transition: scale .6s var(--ease-out), translate .6s var(--ease-out), rotate .6s var(--ease-out); }
+  .ct-film:is(:hover, :focus-visible) .ct-trip-jet { scale: 1.1; translate: 7% -9%; rotate: -18deg; }
+}
+
 
 @media (max-width: 1100px) {
   .ct-life { width: min(64vw, calc(70svh * 1.3)); }
@@ -1292,7 +1302,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
       </a>
       <a class="ct-film" href="travel.html">
         <figure class="filmframe">
-          <div class="plate"><div class="print"><video poster="../assets/film/site/trip-act.jpg" data-src="../assets/film/site/trip-rest.mp4" data-act="../assets/film/site/trip-act.mp4" data-enc muted loop playsinline preload="none" aria-label="A teal suitcase with a VIBEZ luggage tag, 14 to 17 March, and a passport"></video></div><span class="cast"></span><span class="contact"></span></div>
+          <div class="plate"><div class="print"><video poster="../assets/film/site/trip-act.jpg" data-src="../assets/film/site/trip-rest.mp4" data-act="../assets/film/site/trip-act.mp4" data-enc muted loop playsinline preload="none" aria-label="A teal suitcase with a VIBEZ luggage tag, 14 to 17 March, and a passport"></video></div><span class="cast"></span><span class="contact"></span><img class="ct-trip-jet" src="img/travel/plane-cities.webp" alt="" width="1100" height="725" loading="lazy" decoding="async"></div>
           <figcaption><span class="t-3">Planning a trip<span class="stop">.</span></span><span class="ct-film-go mono">Travel <span aria-hidden="true">→</span></span></figcaption>
         </figure>
       </a>
