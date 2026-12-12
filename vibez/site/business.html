@@ -978,6 +978,8 @@ html.pt-on::view-transition-old(pt-pin), html.pt-on::view-transition-new(pt-pin)
 }
 .bz-face video { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; background: #E9E3D5; display: block; }
 
+.bz-card.is-turned .bz-face.is-front, .bz-card:not(.is-turned) .bz-face.is-back { visibility: hidden; }
+
 .bz-face.is-back {
   --bk: #0B3F44; --bk2: #07494F;
   transform: rotateY(180deg); padding: 0; color: #FBF8F2; background: radial-gradient(120% 80% at 18% 0%, var(--bk2), var(--bk) 70%);

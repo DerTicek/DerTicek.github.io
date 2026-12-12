@@ -80,6 +80,11 @@
   backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 0 0 .5px rgba(var(--sh), .16);
 }
 .bz-face video { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; background: #E9E3D5; display: block; }
+/* (13 Dec, Adrian on his iPhone: "as the cards turn i just see a frame of the video not the card back side design")
+   iPhone Safari draws a video through backface-visibility: hidden (the video is a layer of its own, which does not
+   take it), so the front's film covered the back. The face turned away is hidden outright: js/business.js sets
+   .is-turned on the card as it passes edge on, where neither face shows */
+.bz-card.is-turned .bz-face.is-front, .bz-card:not(.is-turned) .bz-face.is-back { visibility: hidden; }
 /* the back: the film's world as a ground, a medallion with the pin and the ring's line, the venue's side in ivory */
 .bz-face.is-back {
   --bk: #0B3F44; --bk2: #07494F;

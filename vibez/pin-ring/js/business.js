@@ -549,7 +549,9 @@ function paintAt(k, fn) {
         s.cast.style.transform = `skewX(-46deg) scaleY(${(.9 - lift * .2).toFixed(3)}) scaleX(${(.2 + .8 * k).toFixed(3)})`;
         s.cast.style.opacity = (1 - lift * .4).toFixed(3);
         const m = ((a % 360) + 360) % 360;
-        s.row.style.setProperty('--turn', m > 90 && m < 270 ? 1 : 0);
+        const turned = m > 90 && m < 270;
+        s.row.style.setProperty('--turn', turned ? 1 : 0);
+        if (turned !== s.turned) { s.turned = turned; s.card.classList.toggle('is-turned', turned); }   // (css: the face away is hidden)
         // the window's light runs across the back's foil (the pin, its rules, the wordmark) as it turns to face you:
         // in from the right as it comes off the edge, gone as it lies square
         if (s.foil) {
