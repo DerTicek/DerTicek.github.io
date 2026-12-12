@@ -1864,9 +1864,9 @@ html:not(.js) .fxx-lab a { transform: none; padding-left: 0; opacity: 1; }
 html.fxt-on .fxt-rail {
   display: block; position: absolute; left: 0; width: 100%; top: var(--fxt-top, 0px); height: var(--fxt-h, 0px);
   z-index: 6; pointer-events: none;
-  overflow-x: clip;   
 }
-.fxt-ride { position: sticky; top: var(--fxt-t, 0px); height: 0; }
+
+.fxt-ride { position: sticky; top: var(--fxt-t, 0px); height: 0; overflow-x: clip; }
 .fxt-phone { position: absolute; left: 0; top: 0; width: var(--fxt-w, 200px); transform-origin: 0 0; will-change: transform, opacity; }   
 
 .fxt-phone > .p3d-body { left: -30%; top: -5%; width: 160%; height: 110%; }

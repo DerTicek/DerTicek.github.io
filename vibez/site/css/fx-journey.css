@@ -16,9 +16,13 @@
 html.fxt-on .fxt-rail {
   display: block; position: absolute; left: 0; width: 100%; top: var(--fxt-top, 0px); height: var(--fxt-h, 0px);
   z-index: 6; pointer-events: none;
-  overflow-x: clip;   /* lead, 7 Dec: the phone's cast shadow must not widen the page on phones (it reached 421 px at 390) */
 }
-.fxt-ride { position: sticky; top: var(--fxt-t, 0px); height: 0; }
+/* (lead, 7 Dec: the phone's cast shadow must not widen the page on phones, it reached 421 px at 390: clipped sideways.
+   12 Dec, Adrian on his iPhone: "the iphone sticky scroll moves a bit jittery ... when i scroll down": the clip moved from
+   the rail to the ride itself. With a clipping box between it and the page, iPhone Safari placed the sticky ride a frame
+   behind the finger, as it did the home page's story bar; the page's other sticky parts, with no such box, hold still.
+   A sticky box's own clip is not between it and the page: same clip, same edges) */
+.fxt-ride { position: sticky; top: var(--fxt-t, 0px); height: 0; overflow-x: clip; }
 .fxt-phone { position: absolute; left: 0; top: 0; width: var(--fxt-w, 200px); transform-origin: 0 0; will-change: transform, opacity; }   /* (its proportions: css/phone3d.css) */
 /* lying turned on the paper (the landing) the phone is wider than it stands: its 3D body's canvas is wider */
 .fxt-phone > .p3d-body { left: -30%; top: -5%; width: 160%; height: 110%; }
