@@ -535,6 +535,39 @@ function boot() {
   };
   api.look = () => { clearTimeout(timer); timer = 0; parts = []; look(); const p = parts; parts = null; return { top: api.top, bottom: api.bottom, parts: p }; };
   look();
+  underFoot();
+}
+
+// (13 Dec, Adrian on his iPhone: pulled past the end of a page, "it reveals a white website bg between the bottom teal
+// safari strip and the footer's teal bg") Safari keeps the fixed paper (.ground) where it is while the page springs back,
+// so its colour (bone at the end of most pages) showed under the footer's teal sheet. Once the footer covers the lower
+// part of the screen, a layer of the footer's own colour lies there over the paper and under everything else: hidden
+// by the footer itself, it is only ever seen past the page's end.
+function underFoot() {
+  const foot = document.querySelector('.site-foot .sf-sheet');
+  if (!foot) return;
+  const under = document.createElement('div');
+  under.className = 'vz-under';
+  under.setAttribute('aria-hidden', 'true');
+  under.style.cssText = 'position:fixed;left:0;right:0;bottom:0;z-index:-1;pointer-events:none;contain:strict;display:none;';
+  document.body.appendChild(under);
+  const GAP = 48;   // (px kept between the footer's top, its rounded corners, and the layer's top)
+  let q = 0, key = '';
+  const check = () => {
+    q = 0;
+    const r = foot.getBoundingClientRect(), h = innerHeight;
+    const H = Math.round(Math.min(h * 0.5, r.height - GAP));   // the screen's lower half (less under a short footer)
+    // (past the end, while the page springs back, the footer is higher still: the layer stays)
+    const k = H > 0 && r.top <= h - H - GAP ? `${H}|${getComputedStyle(foot).backgroundColor}` : '';
+    if (k === key) return;
+    key = k;
+    if (k) { under.style.height = `${H}px`; under.style.backgroundColor = k.split('|')[1]; }
+    under.style.display = k ? 'block' : 'none';
+  };
+  const queue = () => { if (!q) q = requestAnimationFrame(check); };
+  addEventListener('scroll', queue, { passive: true });
+  addEventListener('resize', queue, { passive: true });
+  queue();
 }
 if (on) {
   if (document.body) boot();
