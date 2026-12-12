@@ -636,8 +636,18 @@ else if (heads.length) {
     // use."). The empty copies are taken out; a headline still waiting is split again when the window's width
     // changes; and once a headline has risen it goes back to plain text, so it reflows like any other text.
     const waiting = new Set();
+    // (13 Dec, Adrian on his phone: "Before you confirm." rose as two lines over the text under it, then settled on one)
+    // SplitText breaks a line at every <br>, even one the page hides (token-buy: css .by-review br, phones): the headline
+    // rose in two lines inside a box kept one line tall. A hidden <br> is taken out for the split (a space, and an empty
+    // marker where it stood) and put back when the headline goes back to plain text
+    const unhideBr = (el) => el.querySelectorAll('[data-vz-br]').forEach((m) => m.replaceWith(document.createElement('br')));
     const split = (el) => {
       el.style.height = '';
+      el.querySelectorAll('br').forEach((br) => {
+        if (getComputedStyle(br).display !== 'none') return;
+        const m = document.createElement('span'); m.dataset.vzBr = '';
+        br.replaceWith(document.createTextNode(' '), m);
+      });
       const tops = lineTops(el), h0 = el.getBoundingClientRect().height;
       const s = new window.SplitText(el, { type: 'lines', linesClass: 'rl', mask: 'lines' });
       el.querySelectorAll('[data-keep]:empty').forEach((n) => n.remove());
@@ -650,14 +660,14 @@ else if (heads.length) {
       waiting.add(it);
       onEnter([el], () => {
         waiting.delete(it);
-        gsap.to(it.s.lines, { yPercent: 0, duration: 1.05, ease: 'expo.out', stagger: 0.1, onComplete: () => { it.s.revert(); el.style.height = ''; el.classList.add('is-set'); } });
+        gsap.to(it.s.lines, { yPercent: 0, duration: 1.05, ease: 'expo.out', stagger: 0.1, onComplete: () => { it.s.revert(); unhideBr(el); el.style.height = ''; el.classList.add('is-set'); } });
       }, { margin: '0px 0px -16% 0px' });
     });
     let wSplit = innerWidth, tSplit = 0;
     addEventListener('resize', () => {
       if (innerWidth === wSplit || !waiting.size) return;
       clearTimeout(tSplit);
-      tSplit = setTimeout(() => { wSplit = innerWidth; waiting.forEach((it) => { it.s.revert(); it.s = split(it.el); }); }, 160);
+      tSplit = setTimeout(() => { wSplit = innerWidth; waiting.forEach((it) => { it.s.revert(); unhideBr(it.el); it.s = split(it.el); }); }, 160);
     });
   }).catch(() => heads.forEach((el) => el.classList.add('is-set')));
 }
