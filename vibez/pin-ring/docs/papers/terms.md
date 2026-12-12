@@ -8,7 +8,7 @@ still = "spend"
 tone = "light"
 kicker = "The VIBEZ Token / Legal"
 title = "Token terms\nand risk."
-sub = "The terms of buying, holding and using VIBEZ Tokens, and the risks to read first."
+sub = "Buying, holding and using VIBEZ Tokens."
 stamp = "Not legal text"
 +++
 
@@ -21,12 +21,12 @@ Crypto-assets are high-risk and their value can go down as well as up. Not avail
 :::
 
 ::: note
-The risk line VIBEZ publishes on every page of the token site.
+Risk notice from the VIBEZ token site.
 :::
 
 ::: todo tag="Placeholder · VIBEZ’s counsel to supply"
 ### About this sample
-This document is not legal text. It shows how the VIBEZ Token terms and risk disclosure will be laid out. Each clause has its heading; where the token site already says something on the subject, that line, quoted, and the same line in plain words. The clause text itself is to come from VIBEZ’s counsel; until then it is drawn as blank lines.
+This sample pairs published VIBEZ statements with plain-language summaries. Blank lines mark legal text still to come from VIBEZ’s counsel.
 :::
 
 ```figure kv
@@ -45,7 +45,7 @@ value = "— to come"
 
 # The terms {#terms}
 
-## Clause by clause. / In plain words beside each.
+## Terms in plain language.
 
 ::: clauses
 ::: clause n=1 title="Definitions"
@@ -134,7 +134,7 @@ Eligible bookings and lifestyle experiences generate cash back in VIBEZ Tokens, 
 
 # Risk disclosure {#risks tone=bone}
 
-## The risks. / Set out in full by counsel.
+## Risks. / Full text pending.
 
 ::: clauses
 ::: clause n="R1" title="Market and price risk"

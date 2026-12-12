@@ -74,8 +74,6 @@
 .ab-portrait {
   position: relative; aspect-ratio: 4 / 5; background-color: rgba(251, 248, 242, .5); overflow: hidden;
 }
-.ab-portrait .ab-role { position: absolute; left: 14px; top: 14px; color: var(--q-ink); letter-spacing: .08em; }
-.ab-portrait .slot-tag { position: absolute; right: 12px; top: 12px; font-size: 9.5px; padding: 4px 6px 3px; }
 /* a peg person from the film stands in: on the paper, its shadow falling right and back */
 .ab-peg { position: absolute; left: 50%; bottom: 16%; width: auto; height: 46%; transform: translateX(-50%); transform-origin: 50% 100%; }
 .ab-peg-sh {
@@ -101,11 +99,8 @@
 .ab-story.is-lead { grid-column: 1 / span 6; }
 .ab-story-pic { aspect-ratio: 4 / 3; display: grid; place-items: center; background-color: rgba(251, 248, 242, .4); }
 .ab-story.is-lead .ab-story-pic { aspect-ratio: 16 / 9; }
-.ab-story-meta { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 18px 0 0; color: var(--q-ink); }
-.ab-story-meta .slot-tag { font-size: 9.5px; padding: 4px 6px 3px; }
-.ab-story h3 { margin-top: 12px; color: rgba(11, 63, 68, .5); }
-.ab-story.is-lead h3 { font-size: clamp(26px, 2.4vw, 36px); color: var(--teal-ink); }
-.ab-story .t-body { margin-top: 12px; font-size: 15.5px; }
+.ab-story h3 { margin-top: 12px; color: var(--teal-ink); }
+.ab-story.is-lead h3 { font-size: clamp(26px, 2.4vw, 36px); }
 
 /* ---------- contact ---------- */
 .ab-touch { padding-top: clamp(130px, 16vh, 220px); }
@@ -162,8 +157,6 @@
   .ab-facts dd:nth-child(2) { font-size: 40px; }
   .ab-facts dd:last-child { font-size: 11px; }
   .ab-people { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 34px; }
-  .ab-portrait .ab-role { left: 10px; top: 10px; font-size: 10.5px; }
-  .ab-portrait .slot-tag { right: 8px; top: 8px; font-size: 8.5px; padding: 3px 5px 2px; }
   .ab-people h3 { font-size: 19px; margin-top: 14px; }
   .ab-people .mono { gap: 6px; font-size: 11px; }
   .ab-story, .ab-story.is-lead { grid-column: 1 / -1; }

@@ -1,6 +1,6 @@
 // VIBEZ · Paper Studio · faq.html: the headline rises; answers open like a folded card (height and a little lift);
 // the index marks the section you are reading with the pin's dot; the search keeps only the questions that match and
-// marks the words; "Ask the VIBEZ team" opens the help panel (the film's man, js/helper.js).
+// marks the words; "Open help" opens the help panel (the film's man, js/helper.js).
 const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const h = document.querySelector('.fq-h');
 if (reduced) h.classList.add('is-set');
@@ -56,25 +56,41 @@ const input = document.querySelector('.fq-find input');
 const none = document.querySelector('.fq-none');
 const resultCount = document.querySelector('.fq-index .label');
 resultCount.setAttribute('aria-live', 'polite');
-const src = new Map(qas.map((d) => [d, { q: d.querySelector('.qa-q').innerHTML, a: [...d.querySelectorAll('.qa-a p')].map((p) => p.innerHTML) }]));
+// Keep searches for "cafes" and "cafés" equivalent. Highlight the original spelling.
+const fold = (s) => s.toLowerCase().normalize('NFD').replace(/\p{M}/gu, '').replace(/’/g, "'");
+const src = qas.map((d) => ({
+  d,
+  text: fold(d.querySelector('.qa-q').textContent + ' ' + d.querySelector('.qa-a').textContent),
+  fields: [...d.querySelectorAll('.qa-q, .qa-a p')].map((el) => ({ el, copy: el.textContent, folded: fold(el.textContent) })),
+}));
 const esc = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-const hl = (html, re) => (re ? html.replace(re, '<mark>$1</mark>') : html);
+function highlight({ el, copy, folded }, re) {
+  const parts = [];
+  let at = 0;
+  if (re) for (const match of folded.matchAll(re)) {
+    const mark = document.createElement('mark');
+    parts.push(copy.slice(at, match.index), mark);
+    at = match.index + match[0].length;
+    mark.textContent = copy.slice(match.index, at);
+  }
+  if (at || el.firstElementChild) el.replaceChildren(...parts, copy.slice(at));
+}
+let beforeSearch = null;
 let timer = 0;
 input.addEventListener('input', () => {
   clearTimeout(timer);
   timer = setTimeout(() => {
-    const words = input.value.trim().toLowerCase().split(/\s+/).filter((w) => w.length > 1);
-    const re = words.length ? new RegExp(`(${words.map(esc).join('|')})`, 'gi') : null;
+    const words = fold(input.value).trim().split(/\s+/).filter((w) => w.length > 1);
+    const re = words.length ? new RegExp(words.map(esc).join('|'), 'g') : null;
+    if (re && !beforeSearch) beforeSearch = new Set(qas.filter((d) => d.open));
     let shown = 0;
-    qas.forEach((d) => {
-      const s = src.get(d);
-      const text = (d.querySelector('.qa-q').textContent + ' ' + d.querySelector('.qa-a').textContent).toLowerCase();
+    src.forEach(({ d, text, fields }) => {
       const hit = !words.length || words.every((w) => text.includes(w));
       d.hidden = !hit; if (hit) shown++;
-      d.querySelector('.qa-q').innerHTML = hl(s.q, re);
-      d.querySelectorAll('.qa-a p').forEach((p, i) => { p.innerHTML = hl(s.a[i], re); });
-      if (words.length && hit && !d.open && shown <= 2) d.open = true;
+      fields.forEach((field) => highlight(field, re));
+      if (beforeSearch) d.open = beforeSearch.has(d) || (!!re && hit && shown <= 2);
     });
+    if (!re) beforeSearch = null;
     secs.forEach((s) => { s.hidden = !s.querySelector('.qa:not([hidden])'); });
     resultCount.textContent = shown + (shown === 1 ? ' question' : ' questions');
     links.forEach((l) => {
@@ -87,7 +103,7 @@ input.addEventListener('input', () => {
   }, 120);
 });
 
-// ---------- ask the team: the help panel
+// ---------- the help panel
 // (the launcher shows itself a few seconds after the page opens; asked sooner, the panel opens as soon as it is there)
 const help = () => document.getElementById('vz-help');
 document.querySelectorAll('.fq-ask').forEach((b) => b.addEventListener('click', () => {

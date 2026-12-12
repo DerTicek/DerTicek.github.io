@@ -7,13 +7,13 @@ layout = "band"                    # the still across the top half, the words un
 still = "invite"
 kicker = "The VIBEZ Token · Litepaper"
 title = "VIBEZ in one page."
-sub = "A digital asset enabling a new loyalty era: the VIBEZ Token powers next-gen nightlife and lifestyle loyalty through real-world utility, gamification and blockchain rewards."
-text = "It lives in the VIBEZ app, an all-in-one platform for discovering and engaging with restaurants, clubs, cafes, events and top attractions, and for travel: flights, stays and activities. People earn it as they go out and travel, and spend it on what comes next."
-note = "Written only from what VIBEZ publishes on its websites."
+sub = "VIBEZ uses blockchain for loyalty rewards on nights out and trips."
+text = "Book a stay, find a restaurant and invite friends in one app. Eligible bookings earn tokens you can put towards your next trip."
+note = "Based on the VIBEZ websites."
 stamp = "Not the final paper"
 facts = [
   { key = "Total supply", value = "5,000,000,000", note = "VIBEZ Tokens" },
-  { key = "Published allocations", value = "10% · 10% · 25%", note = "Staking pool · liquidity and reserve · rewards and airdrops; 55% to be published" },
+  { key = "Published allocations", value = "10% · 10% · 25%", note = "Staking · liquidity and reserve · rewards and airdrops. 55% unpublished." },
   { key = "Cashback", value = "Up to 10% back", note = "in VIBEZ Tokens on eligible bookings" },
   { key = "Cities", value = "London · Dubai · Istanbul", note = "Worldwide coming soon" },
 ]
@@ -25,13 +25,13 @@ facts = [
 
 ::: cells 3
 ### Grow your status {k="Tier-based benefits"}
-Structured cashback and tier-based mechanics: higher membership tiers unlock increased benefits.
+Higher membership tiers unlock more perks.
 
 ### Transparent cashback {k="Clear reward structure"}
-No upfront discounts: eligible bookings generate cashback in VIBEZ Tokens. You see exactly what you spend and what you earn.
+Eligible bookings earn VIBEZ Tokens. The terms at booking determine the amount.
 
-### Real-world use {k="Ecosystem utility"}
-Subject to platform terms: future travel bookings, lifestyle experiences in the app and membership tier upgrades.
+### Spend tokens {k="Redemption"}
+Use tokens for travel, experiences or tier upgrades, subject to platform terms.
 :::
 
 # The numbers {#numbers tone=bone}
@@ -42,7 +42,7 @@ Subject to platform terms: future travel bookings, lifestyle experiences in the 
 view = "bar"
 total = 5000000000
 unit = "VIBEZ Tokens"
-caption = "The total supply as one bar. Point at a share, or tap it, to measure it."
+caption = "Select a share to see the token count."
 
 [[share]]
 name = "Staking pool"
@@ -70,7 +70,7 @@ about = "Not yet published by VIBEZ."
 ```
 
 ```figure stats
-caption = "Cashback on eligible bookings, and the cities VIBEZ is in today. Worldwide: coming soon."
+caption = "Cashback applies to eligible bookings. More cities are planned."
 
 [[stat]]
 value = "Up to 10%"
@@ -91,7 +91,7 @@ label = "locations in Istanbul, through partners"
 
 # How to buy {#buy}
 
-## Four steps. / Start in minutes.
+## Private sale. / Four steps.
 
 ```figure steps
 [[step]]
@@ -119,7 +119,7 @@ text = "VIBEZ Tokens arrive in your platform wallet, with vesting details in you
 ```figure timeline
 from = "roadmap"
 compact = true
-caption = "The roadmap as VIBEZ publishes it; the [Roadmap paper](#roadmap) has it in full."
+caption = "The [roadmap](#roadmap) shows targets. Completion is unconfirmed."
 ```
 
 ::: todo tag="To come · VIBEZ to supply" lines=2

@@ -40,18 +40,18 @@ const SPRING_SOFT = springEase(0.72);
 // ---------------------------------------------------------------------------------------------- copy
 // (only what the two VIBEZ sites say; no contact details: the chat is an in-panel demo)
 const FAQ = [
-  ['How do I earn and spend points?', 'Every visit brings bonuses and perks: you earn points and cashback as you go out, and spend them on free drinks, meals and more. Eligible bookings also earn up to 10% back in VIBEZ Tokens.'],
-  ['Where does VIBEZ work?', 'London, with 1,000 locations; Dubai, with over 500; and Istanbul, with over 2,000 through our partners. More cities are coming soon.'],
-  ['What can I book?', 'Tables at restaurants, venues, events and attractions, with real-time availability, and flights and hotels too, all in the app.'],
-  ['Where are my tickets?', 'On your phone: your phone is your ticket, and payment is secure.'],
-  ['How do I invite friends?', 'See who’s out and invite friends in one click. Plan the night together and share the moments you love.'],
-  ['I run a venue. How do I join?', 'Go to For venues: VIBEZ helps venues promote their events and offers, be seen by more people and bring guests back.'],
+  ['How do I earn and spend points?', 'Earn points on every visit and spend them on drinks, meals and more. Eligible travel bookings earn up to 10% back in VIBEZ Tokens.'],
+  ['Where does VIBEZ work?', 'London (1,000 locations), Dubai (500+) and Istanbul (2,000+ through partners). More cities are coming.'],
+  ['What can I book?', 'Book tables, events, attractions, flights and hotels in VIBEZ.'],
+  ['Where are my tickets?', 'In the app. Show your phone at the door.'],
+  ['How do I invite friends?', 'Find friends on the map and send an invite in one click.'],
+  ['I run a venue. How do I join?', 'See For venues below. Partnership contacts are still to be confirmed.'],
 ];
 const TOPICS = [
-  ['booking', 'A booking', 'Happy to help with a booking. Is it a table, an event, a flight or a stay?'],
-  ['points', 'Points and cashback', 'Points and cashback come with your visits and bookings through VIBEZ, and you spend them on free drinks, meals and more. What would you like to know?'],
-  ['payments', 'Payments', 'Payments in VIBEZ are secure. Tell us what happened and someone from the team will pick it up here.'],
-  ['other', 'Something else', 'Sure. Tell us a bit more and someone from the team will pick it up here.'],
+  ['booking', 'A booking', 'Check availability and book a table, event, flight or stay in the app.'],
+  ['points', 'Points and cashback', 'Earn points on visits and cashback on eligible bookings. Use rewards for drinks, meals and more.'],
+  ['payments', 'Payments', 'Pay securely in the app. Please keep payment details out of this preview.'],
+  ['other', 'Something else', 'Go back to All questions for more topics.'],
 ];
 const ICON = {
   close: '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M1 1l10 10M11 1L1 11" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" fill="none"/></svg>',
@@ -164,7 +164,7 @@ function init() {
         <div>
           <p class="vh-k"><img src="${PIN}" alt="" width="9" height="13"> VIBEZ help</p>
           <h2 class="vh-title" id="vh-title">Hi. How can we help?</h2>
-          <p class="vh-sub">Quick answers below, or chat with the team.</p>
+          <p class="vh-sub">Browse answers or try the chat preview.</p>
         </div>
         <button class="vh-x" type="button" aria-label="Close help">${ICON.close}</button>
       </div>
@@ -172,7 +172,7 @@ function init() {
         <div class="vh-view vh-home" data-view="home">
           <button class="vh-chatcard" type="button" data-go="chat">
             <span class="face">${ICON.chat}</span>
-            <span><span class="t">Start a chat</span><span class="s">Bookings, points, payments. We usually reply in a few minutes.</span></span>
+            <span><span class="t">Preview chat</span><span class="s">Bookings, rewards and payments.</span></span>
             <span class="ar">${ICON.arrow}</span>
           </button>
           <p class="vh-sec" id="vh-faq-h">Common questions</p>
@@ -192,7 +192,7 @@ function init() {
         <div class="vh-view vh-chat" data-view="chat" hidden>
           <div class="vh-chathead">
             <button class="vh-back" type="button" data-go="home" aria-label="Back to help">${ICON.back}</button>
-            <p class="vh-who"><b>The VIBEZ team</b><span><i></i>Usually replies in a few minutes</span></p>
+            <p class="vh-who"><b>The VIBEZ team</b><span><i></i>Demo replies only</span></p>
           </div>
           <div class="vh-log" role="log" aria-live="polite" aria-label="Chat messages"></div>
           <form class="vh-form" autocomplete="off">
@@ -523,8 +523,8 @@ function init() {
   function startChat() {
     if (chatStarted) return;
     chatStarted = true;
-    add('sys', 'Preview: messages here aren’t sent.');
-    add('them', 'Hi! What can we help you with today?');
+    add('sys', 'Your messages stay in this preview.');
+    add('them', 'What would you like to know?');
     const quick = document.createElement('div');
     quick.className = 'vh-quick';
     TOPICS.forEach(([id, label]) => {
@@ -537,11 +537,11 @@ function init() {
   }
   function ask(text, topic) {
     add('me', text);
-    const reply = TOPICS.find((t) => t[0] === topic)?.[2] ?? 'Thanks! Someone from the team will reply here shortly.';
+    const reply = TOPICS.find((t) => t[0] === topic)?.[2] ?? 'This is a demo. Go back to All questions to search for an answer.';
     typingEl?.remove();
     typingEl = document.createElement('div');
     typingEl.className = 'vh-typing';
-    typingEl.setAttribute('aria-label', 'The team is typing');
+    typingEl.setAttribute('aria-label', 'Preparing a demo reply');
     typingEl.innerHTML = '<i></i><i></i><i></i>';
     setTimeout(() => { log.append(typingEl); log.scrollTop = log.scrollHeight; }, 350);
     setTimeout(() => { typingEl?.remove(); typingEl = null; add('them', reply); man?.react('nod'); }, 1500);

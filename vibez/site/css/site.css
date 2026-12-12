@@ -400,10 +400,18 @@ body.ms-open { overflow: hidden; }
 .js .sf-film.is-in img { transition: opacity 1.1s var(--ease-out), transform 1.6s cubic-bezier(.16, 1, .3, 1); }
 
 /* the six problems: the index */
-.sf-problems { margin-top: clamp(64px, 7vw, 110px); padding-top: 28px; border-top: 1px solid var(--rule); }
-.sf-problems-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.sf-problems-head .label { margin: 0; }
-.sf-problems-head p:last-child { margin: 0; font-size: 14px; color: rgba(255, 255, 255, .72); }
+.sf-problems { margin-top: clamp(64px, 7vw, 110px); border-block: 1px solid var(--rule); }
+.sf-problems-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; cursor: pointer; list-style: none;
+  padding-block: 24px; font: 500 clamp(21px, 2.1vw, 37px)/1.2 var(--display); letter-spacing: -.025em;
+}
+.sf-problems-head::-webkit-details-marker { display: none; }
+.sf-cross { position: relative; flex: 0 0 22px; height: 22px; }
+.sf-cross::after, .sf-cross::before { content: ''; position: absolute; top: 10px; height: 2px; left: 0; width: 100%; background: currentColor; }
+.sf-cross::after { transform: rotate(90deg); }
+.sf-problems[open] .sf-cross::after { transform: none; }
+@media (prefers-reduced-motion: no-preference) { .sf-cross::after { transition: transform .38s var(--ease-out); } }
+.sf-problems nav { padding-bottom: 32px; }
 
 /* =====================================================================================================================
    the six problems' index (footer, menu, anywhere): number, problem, the answer in one line, its film's print
@@ -448,7 +456,7 @@ a.pchip:active { transform: translateY(0) scale(.97); }
 .on-dark .pchip, .site-foot .pchip, .pchips.on-dark .pchip { --pc-ink: #fff; --pc-rule: rgba(255, 255, 255, .34); --pc-q: rgba(255, 255, 255, .76); --pc-on: var(--teal-ink); }
 
 /* the sitemap */
-.sf-map { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); margin-top: clamp(64px, 7vw, 104px); padding-top: 30px; border-top: 1px solid var(--rule); }
+.sf-map { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); padding-top: clamp(40px, 5.4vw, 82px); }
 .sf-col { grid-column: span 2; }
 .sf-col.sf-brand { grid-column: span 4; padding-right: 10%; }
 .sf-brand p { margin: 22px 0 0; max-width: 21em; font-size: 15px; line-height: 1.5; color: rgba(255, 255, 255, .8); }
@@ -518,6 +526,7 @@ a.pchip:active { transform: translateY(0) scale(.97); }
   .sf-end { display: flex; flex-direction: column; align-items: stretch; padding-top: 64px; }
   .sf-film { order: -1; width: calc(100% + var(--gut)); max-width: none; margin: -18px calc(var(--gut) * -1) -7% 0; justify-self: auto; }
   .site-foot--token .sf-film { width: min(88%, 360px); margin: -12px auto 10px; }
+  .sf-problems-head { padding-right: 12px; }
   .sf-end-copy h2 { font-size: clamp(28px, 7.6vw, 44px); }
   .pindex { grid-template-columns: minmax(0, 1fr); margin-top: 14px; }
   .pindex a { min-height: 0; display: grid; grid-template-columns: 30px 1fr 30px; column-gap: 12px; padding: 16px 0; border-top-color: var(--rule); }

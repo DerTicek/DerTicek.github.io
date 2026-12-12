@@ -19,14 +19,14 @@
 
 export const HEADS = {
   // l1 ends in the mint stop; ol: the first line's optical edge (round letters sit further out on the column line)
-  flight:     { l1: 'Fly for less', l2: 'In a few taps.', lede: '<span class="nw">1,700+ airlines</span> at member prices, booked in the same app as everything else.' },
-  stay:       { l1: 'Your room’s ready', l2: 'Before you land.', ol: -0.03, lede: '<span class="nw">3 million+ hotels,</span> booked in the same app as your flight. One trip, one place.' },
-  table:      { l1: 'Pull up a chair', l2: 'Dinner’s sorted.', lede: 'Find restaurants, try something new and book a table with <span class="nw">real-time availability.</span>' },
-  venues:     { l1: 'Your name’s down', l2: 'Walk straight in.', ol: -0.03, lede: 'The best venues with live availability: see what’s free tonight and <span class="nw">reserve it</span> in real time.' },
-  favourites: { l1: 'Trust the regulars', l2: 'Then find yours.', ol: -0.035, lede: 'Tips, reviews and photos from people who’ve been there, so every night out finds <span class="nw">somewhere new.</span>' },
-  friends:    { l1: 'Your crew is out', l2: 'Meet them at 9.', ol: -0.03, lede: 'See which friends and new faces are nearby, invite them in one click and <span class="nw">make the plan.</span>' },
-  ticket:     { l1: 'Pay in a tap', l2: 'Then just scan in.', lede: 'Secure payment, and the ticket in your pocket: nothing to print, <span class="nw">nothing to lose.</span>' },
-  points:     { l1: 'Get more back', l2: 'Every time you go.', ol: -0.05, lede: 'Points and cashback on every visit, plus bonuses and perks that grow <span class="nw">with your status.</span>' },
+  flight:     { l1: 'Fly for less', l2: 'In a few taps.', lede: 'Compare member prices across <span class="nw">1,700+ airlines.</span>' },
+  stay:       { l1: 'Your room’s ready', l2: 'Before you land.', ol: -0.03, lede: 'Choose from over <span class="nw">3 million stays</span> when you book your flight.' },
+  table:      { l1: 'Pull up a chair', l2: 'Dinner’s sorted.', lede: 'See which restaurants have a table <span class="nw">for tonight.</span>' },
+  venues:     { l1: 'Your name’s down', l2: 'Walk straight in.', ol: -0.03, lede: 'Check live availability and <span class="nw">reserve your spot.</span>' },
+  favourites: { l1: 'Trust the regulars', l2: 'Then find yours.', ol: -0.035, lede: 'Browse photos, tips and reviews from people <span class="nw">who’ve been there.</span>' },
+  friends:    { l1: 'Your crew is out', l2: 'Meet them at 9.', ol: -0.03, lede: 'See who’s nearby and invite friends <span class="nw">in one click.</span>' },
+  ticket:     { l1: 'Pay in a tap', l2: 'Then just scan in.', lede: 'Pay securely and show your ticket <span class="nw">on your phone.</span>' },
+  points:     { l1: 'Get more back', l2: 'Every time you go.', ol: -0.05, lede: 'Collect points on every visit and unlock <span class="nw">more perks</span> as you go.' },
 };
 
 const STRETCH = 1.45;   // the wave across the copy, a little slower than the paper's front (it rushes into the distance)

@@ -743,12 +743,12 @@ if (!embed && !Q.has('nohelp') && !document.getElementById('vz-help') && documen
 // The six problems, one shared set (names and order are the client's), with the films that carry each and the page
 // that goes deepest. VZ.films.watch(root) picks up videos a page adds later; VZ.scrollTo(el|y) scrolls (Lenis-aware).
 const PROBLEMS = [
-  { n: '01', key: 'time', name: 'Time / Speed', answer: 'It can be easier and faster: one app, from planning to arriving.', films: ['sofa', 'night', 'flight', 'stay', 'box', 'shop'], href: 'app.html#time' },
-  { n: '02', key: 'clarity', name: 'Clarity', answer: 'Photos, reviews, ratings and tips from people who’ve been there.', films: ['favourites', 'shop', 'nearby'], href: 'app.html#clarity' },
-  { n: '03', key: 'certainty', name: 'Certainty', answer: 'Real-time availability. Reserved, paid, and your phone is your ticket.', films: ['venues', 'table', 'ticket'], href: 'going-out.html#certainty' },
-  { n: '04', key: 'connection', name: 'Connection', answer: 'See who’s out. Invite friends in one click and share the moments you love.', films: ['friends', 'moments', 'invite'], href: 'going-out.html#connection' },
-  { n: '05', key: 'loyalty', name: 'Loyalty', answer: 'Points on every visit. Grow your status, tier by tier.', films: ['points', 'spend'], href: 'rewards.html#loyalty' },
-  { n: '06', key: 'cashback', name: 'Cashback', answer: 'Spend it on free drinks, meals and more. Up to 10% back in VIBEZ Tokens.', films: ['points', 'spend'], href: 'rewards.html#cashback' },
+  { n: '01', key: 'time', name: 'Time / Speed', answer: 'Book in a few taps.', films: ['sofa', 'night', 'flight', 'stay', 'box', 'shop'], href: 'app.html#time' },
+  { n: '02', key: 'clarity', name: 'Clarity', answer: 'See photos, ratings and local tips.', films: ['favourites', 'shop', 'nearby'], href: 'app.html#clarity' },
+  { n: '03', key: 'certainty', name: 'Certainty', answer: 'Check live availability and book.', films: ['venues', 'table', 'ticket'], href: 'going-out.html#certainty' },
+  { n: '04', key: 'connection', name: 'Connection', answer: 'Invite friends in one click.', films: ['friends', 'moments', 'invite'], href: 'going-out.html#connection' },
+  { n: '05', key: 'loyalty', name: 'Loyalty', answer: 'Earn points on every visit.', films: ['points', 'spend'], href: 'rewards.html#loyalty' },
+  { n: '06', key: 'cashback', name: 'Cashback', answer: 'Up to 10% back in tokens on eligible bookings.', films: ['points', 'spend'], href: 'rewards.html#cashback' },
 ];
 window.VZ = Object.assign(window.VZ || {}, {
   reduced, embed, problems: PROBLEMS, films, menu,

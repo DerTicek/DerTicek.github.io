@@ -627,10 +627,18 @@ body.ms-open { overflow: hidden; }
 .js .sf-film.is-in img { transition: opacity 1.1s var(--ease-out), transform 1.6s cubic-bezier(.16, 1, .3, 1); }
 
 
-.sf-problems { margin-top: clamp(64px, 7vw, 110px); padding-top: 28px; border-top: 1px solid var(--rule); }
-.sf-problems-head { display: flex; align-items: baseline; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
-.sf-problems-head .label { margin: 0; }
-.sf-problems-head p:last-child { margin: 0; font-size: 14px; color: rgba(255, 255, 255, .72); }
+.sf-problems { margin-top: clamp(64px, 7vw, 110px); border-block: 1px solid var(--rule); }
+.sf-problems-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 16px; cursor: pointer; list-style: none;
+  padding-block: 24px; font: 500 clamp(21px, 2.1vw, 37px)/1.2 var(--display); letter-spacing: -.025em;
+}
+.sf-problems-head::-webkit-details-marker { display: none; }
+.sf-cross { position: relative; flex: 0 0 22px; height: 22px; }
+.sf-cross::after, .sf-cross::before { content: ''; position: absolute; top: 10px; height: 2px; left: 0; width: 100%; background: currentColor; }
+.sf-cross::after { transform: rotate(90deg); }
+.sf-problems[open] .sf-cross::after { transform: none; }
+@media (prefers-reduced-motion: no-preference) { .sf-cross::after { transition: transform .38s var(--ease-out); } }
+.sf-problems nav { padding-bottom: 32px; }
 
 
 .pindex { list-style: none; margin: 22px 0 0; padding: 0; display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: var(--col-gap); }
@@ -673,7 +681,7 @@ a.pchip:active { transform: translateY(0) scale(.97); }
 .on-dark .pchip, .site-foot .pchip, .pchips.on-dark .pchip { --pc-ink: #fff; --pc-rule: rgba(255, 255, 255, .34); --pc-q: rgba(255, 255, 255, .76); --pc-on: var(--teal-ink); }
 
 
-.sf-map { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); margin-top: clamp(64px, 7vw, 104px); padding-top: 30px; border-top: 1px solid var(--rule); }
+.sf-map { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); padding-top: clamp(40px, 5.4vw, 82px); }
 .sf-col { grid-column: span 2; }
 .sf-col.sf-brand { grid-column: span 4; padding-right: 10%; }
 .sf-brand p { margin: 22px 0 0; max-width: 21em; font-size: 15px; line-height: 1.5; color: rgba(255, 255, 255, .8); }
@@ -742,6 +750,7 @@ a.pchip:active { transform: translateY(0) scale(.97); }
   .sf-end { display: flex; flex-direction: column; align-items: stretch; padding-top: 64px; }
   .sf-film { order: -1; width: calc(100% + var(--gut)); max-width: none; margin: -18px calc(var(--gut) * -1) -7% 0; justify-self: auto; }
   .site-foot--token .sf-film { width: min(88%, 360px); margin: -12px auto 10px; }
+  .sf-problems-head { padding-right: 12px; }
   .sf-end-copy h2 { font-size: clamp(28px, 7.6vw, 44px); }
   .pindex { grid-template-columns: minmax(0, 1fr); margin-top: 14px; }
   .pindex a { min-height: 0; display: grid; grid-template-columns: 30px 1fr 30px; column-gap: 12px; padding: 16px 0; border-top-color: var(--rule); }
@@ -1028,6 +1037,11 @@ html.pt-on::view-transition-old(pt-pin), html.pt-on::view-transition-new(pt-pin)
   .ct-num { font-size: 52px; }
   .ct-intro-in { bottom: 104px; }
   .ct-index a { padding: 8px 0; min-height: 40px; }
+}
+
+
+@media (max-width: 400px) and (max-height: 620px) {
+  .ct-line { max-width: calc(100% - 68px); text-wrap: balance; }
 }
 
 
@@ -1723,6 +1737,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
 <header class="mast" data-tone="light">
   <div class="mast-id">
     <a class="brand" href="index.html" aria-label="VIBEZ, home"><svg viewBox="0 0 565 245" aria-hidden="true" focusable="false"><path class="wm-ink" d="M164.413 80.844C164.413 51.171 142.612 15.1393 109.911 3.63344C107.792 2.72508 105.672 2.11951 103.553 1.51393C98.1028 0.302787 93.8638 0 93.8638 0V23.0118L97.4972 23.9202C101.131 24.8285 106.884 27.2508 108.7 28.1592C128.684 38.1511 141.704 58.4378 141.704 80.844C141.704 86.2942 140.796 91.1388 139.585 95.9834C138.071 102.039 141.704 108.398 148.063 110.214C148.971 110.517 149.879 110.517 150.788 110.517C155.935 110.517 160.78 107.187 161.991 102.039C163.505 95.075 164.413 88.1109 164.413 80.844Z"/><path class="wm-ink" d="M512.315 207.712L565 126.565H537.446L462.961 242.229H562.275V218.915H518.674C512.618 218.915 508.984 212.556 512.315 207.712Z"/><path class="wm-ink" fill-rule="evenodd" d="M398.77 125.959C366.372 125.959 343.966 152.907 343.966 185.305C343.966 219.823 367.886 244.349 399.981 244.349C423.599 244.349 442.068 230.723 449.941 208.923H425.415C419.965 217.401 410.579 221.337 399.981 221.337C383.328 221.337 370.611 209.831 367.886 194.086H451.152C451.758 190.453 451.758 188.031 451.758 184.397C451.758 152.907 431.168 125.959 398.77 125.959Z M427.535 173.8H368.189C370.611 158.66 383.025 148.365 398.77 148.365C414.515 148.365 424.81 158.66 427.535 173.8Z"/><path class="wm-ink" fill-rule="evenodd" d="M275.839 125.959C262.213 125.959 248.891 130.804 241.926 139.585V80.844H218.612V242.229H241.926V231.632C249.193 240.11 261.608 244.349 275.839 244.349C310.053 244.349 329.432 216.795 329.432 185.608C329.432 154.421 310.053 125.959 275.839 125.959Z M274.022 221.337C258.277 221.337 241.018 209.831 241.018 185.608C241.018 161.385 258.277 148.365 274.022 148.365C293.097 148.365 306.117 166.23 306.117 185.608C306.117 204.987 293.097 221.337 274.022 221.337Z"/><path class="wm-ink" d="M472.65 149.879C472.65 149.879 472.347 149.879 500.506 149.879C506.865 149.577 512.315 144.429 512.315 138.071C512.315 131.712 506.865 126.565 500.506 126.565H472.65C466.291 126.565 461.144 131.712 461.144 138.071C461.144 144.429 466.291 149.577 472.65 149.879Z"/><path class="wm-ink" d="M125.959 126.565L69.6408 242.229H95.0749L151.696 126.565H125.959Z"/><path class="wm-ink" d="M71.1548 192.27L39.0594 126.565H13.3225L50.2625 202.564C52.9876 208.014 60.2544 210.437 65.7046 207.712C71.7603 204.684 74.1826 198.325 71.1548 192.27Z"/><path class="wm-ink" d="M171.377 126.565V242.229H194.692V126.565H171.377Z"/><path class="wm-arc" d="M25.1313 95.9834C26.6452 102.039 23.0118 108.398 16.6533 110.214C15.7449 110.517 14.8365 110.517 13.9282 110.517C8.78081 110.517 3.93623 107.187 2.72508 102.039C0.90836 95.075 0 88.1109 0 80.844C0 46.0236 22.1034 15.1393 54.8044 3.63344C56.9239 2.72508 59.0434 2.11951 61.1629 1.51393C67.5214 5.96046e-07 73.88 3.63344 75.3939 9.99196C77.2106 16.0477 73.2744 22.4062 67.2187 23.9202C65.7047 24.5257 64.1908 24.8285 62.6768 25.4341C39.0595 33.6093 23.0118 56.0155 23.0118 80.844C23.0118 86.2942 23.9201 91.1388 25.1313 95.9834Z"/><path class="wm-dot" d="M82.0552 97.8001C72.9716 97.8001 65.0991 90.2304 65.0991 80.844C65.0991 71.1549 72.9716 63.2824 82.0552 63.2824C91.7444 63.2824 99.6168 71.4577 99.6168 80.844C99.6168 90.2304 91.7444 97.8001 82.0552 97.8001Z"/></svg></a>
+    <p class="mast-where">London<span class="sep" aria-hidden="true">·</span>Dubai<span class="sep" aria-hidden="true">·</span>Istanbul</p>
   </div>
   <nav class="mast-nav" aria-label="Main">
     <ul class="mast-main">
@@ -1777,6 +1792,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
         <a href="#get-app" data-close-menu aria-label="Download on the App Store"><img src="../assets/brand/badge-ios.svg" alt="Download on the App Store" width="120" height="40"></a>
         <a href="#get-app" data-close-menu aria-label="Get it on Google Play"><img src="../assets/brand/badge-play.png" alt="Get it on Google Play" width="134" height="40"></a>
       </div>
+      <p class="mono">London · Dubai · Istanbul</p>
     </div>
   </div>
 </div>
@@ -1803,7 +1819,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
           <div class="ct-intro-in">
             <p class="label ct-label">Cities</p>
             <h1 class="t-1" id="ct-h1">Live in three cities<span class="stop is-pending">.</span> <span class="lo">Worldwide soon.</span></h1>
-            <p class="t-lede ct-lede">For locals and tourists, VIBEZ brings the city to life: the best events, cafes, restaurants and more, all in one app.</p>
+            <p class="t-lede ct-lede">Explore restaurants, events and attractions at home or away.</p>
             <ol class="ct-index">
               <li><a href="#london"><span class="ci-n mono">01</span><span class="ci-c">London</span><span class="ci-v mono">1<span class="cm">,</span>000</span></a></li>
               <li><a href="#dubai"><span class="ci-n mono">02</span><span class="ci-c">Dubai</span><span class="ci-v mono">500+</span></a></li>
@@ -1820,8 +1836,8 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
           </div>
           <div class="ct-copy">
             <p class="ct-n mono"><span>01</span> / 03</p>
-            <p class="ct-fact"><span class="ct-num" data-to="1000">1,000</span> <span class="ct-unit">locations at your fingertips<span class="stop">.</span></span></p>
-            <p class="t-body ct-line">From iconic landmarks to trendy neighbourhoods, London comes alive with VIBEZ. Find your place in the city that never stops moving.</p>
+            <p class="ct-fact"><span class="ct-num" data-to="1000">1,000</span> <span class="ct-unit">locations<span class="stop">.</span></span></p>
+            <p class="t-body ct-line">See the landmarks. Eat like a local.</p>
           </div>
         </article>
 
@@ -1832,8 +1848,8 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
           </div>
           <div class="ct-copy">
             <p class="ct-n mono"><span>02</span> / 03</p>
-            <p class="ct-fact"><span class="ct-pre">Access over</span> <span class="ct-num" data-to="500">500</span> <span class="ct-unit">locations<span class="stop">.</span></span></p>
-            <p class="t-body ct-line">Discover Dubai like never before, from vibrant nightlife to hidden gems across the city. With VIBEZ, every moment here turns into an experience.</p>
+            <p class="ct-fact"><span class="ct-pre">Over</span> <span class="ct-num" data-to="500">500</span> <span class="ct-unit">locations<span class="stop">.</span></span></p>
+            <p class="t-body ct-line">Cafés by day, clubs after dark.</p>
           </div>
         </article>
 
@@ -1844,8 +1860,8 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
           </div>
           <div class="ct-copy">
             <p class="ct-n mono"><span>03</span> / 03</p>
-            <p class="ct-fact"><span class="ct-pre">Over</span> <span class="ct-num" data-to="2000">2,000</span> <span class="ct-unit">locations, through our partners<span class="stop">.</span></span></p>
-            <p class="t-body ct-line">Istanbul is where cultures meet, and VIBEZ connects you with thousands of locals to explore, enjoy and share with friends.</p>
+            <p class="ct-fact"><span class="ct-pre">Over</span> <span class="ct-num" data-to="2000">2,000</span> <span class="ct-unit">locations through our partners<span class="stop">.</span></span></p>
+            <p class="t-body ct-line">Explore with friends or meet thousands of locals.</p>
           </div>
         </article>
 
@@ -1857,7 +1873,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
           <div class="ct-copy">
             <p class="ct-n mono">Next</p>
             <p class="ct-fact"><span class="ct-unit">Coming soon<span class="stop">.</span></span></p>
-            <p class="t-body ct-line">The next city stands here. VIBEZ is coming to more of the world; until then, London, Dubai and Istanbul are live in the app.</p>
+            <p class="t-body ct-line">London, Dubai and Istanbul are live.</p>
             <a class="link ct-get" href="#get-app">Get the app <span aria-hidden="true">→</span></a>
           </div>
         </article>
@@ -1883,7 +1899,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
     <header class="sh is-split">
       <p class="sh-label label">In every city</p>
       <h2 class="sh-title reveal" id="ct-every-h">Find your place in the city<span class="stop">.</span></h2>
-      <p class="sh-text" data-reveal="fade">Whether you live there or you have just landed: things to do near you, friends and new faces nearby, and tips from people who’ve been there.</p>
+      <p class="sh-text" data-reveal="fade">Get tips from people who’ve been there and see who’s nearby.</p>
     </header>
     <div class="ct-films grid" data-land>
       <a class="ct-film" href="app.html#clarity">
@@ -1915,7 +1931,7 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
       <div class="sf-end-copy">
         <p class="label">Get the app</p>
         <h2 class="reveal">One app. Endless plans. <span class="lo">All sorted<span class="stop">.</span></span></h2>
-        <p data-reveal="fade">VIBEZ helps you discover the best new places, connect with new people and explore your city like never before. Available on iOS and Android.</p>
+        <p data-reveal="fade">For iOS and Android. Store links pending.</p>
         <div class="sf-end-act">
           <div class="badges">
             <a href="#get-app" data-slot="App Store link" aria-label="Download on the App Store"><img src="../assets/brand/badge-ios.svg" alt="Download on the App Store" width="120" height="40" loading="lazy"></a>
@@ -1928,25 +1944,26 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
       </div>
     </div>
 
-    <nav class="sf-problems" aria-labelledby="sf-problems-h">
-      <div class="sf-problems-head">
-        <p class="label" id="sf-problems-h">Six problems, one app</p>
-        <p>Whatever stands between you and a good night or a good trip.</p>
-      </div>
-      <ol class="pindex">
-  <li><a href="app.html#time" data-nav="p-time"><span class="pi-n">01</span><span class="pi-t">Time / Speed</span><span class="pi-a">It can be easier and faster: one app, from planning to arriving.</span><span class="pi-go">The app<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-box.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
-  <li><a href="app.html#clarity" data-nav="p-clarity"><span class="pi-n">02</span><span class="pi-t">Clarity</span><span class="pi-a">Photos, reviews, ratings and tips from people who’ve been there.</span><span class="pi-go">The app<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-favourites.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
-  <li><a href="going-out.html#certainty" data-nav="p-certainty"><span class="pi-n">03</span><span class="pi-t">Certainty</span><span class="pi-a">Real-time availability. Reserved, paid, and your phone is your ticket.</span><span class="pi-go">Going out<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-venues.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
-  <li><a href="going-out.html#connection" data-nav="p-connection"><span class="pi-n">04</span><span class="pi-t">Connection</span><span class="pi-a">See who’s out. Invite friends in one click and share the moments you love.</span><span class="pi-go">Going out<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-friends.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
-  <li><a href="rewards.html#loyalty" data-nav="p-loyalty"><span class="pi-n">05</span><span class="pi-t">Loyalty</span><span class="pi-a">Points on every visit. Grow your status, tier by tier.</span><span class="pi-go">Rewards<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-points.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
-  <li><a href="rewards.html#cashback" data-nav="p-cashback"><span class="pi-n">06</span><span class="pi-t">Cashback</span><span class="pi-a">Spend it on free drinks, meals and more. Up to 10% back in VIBEZ Tokens.</span><span class="pi-go">Rewards<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-spend.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+    <details class="sf-problems">
+      <summary class="sf-problems-head" id="sf-problems-h">
+        <span>Six problems, one app</span><span class="sf-cross" aria-hidden="true"></span>
+      </summary>
+      <nav aria-label="The six problems the app solves">
+        <ol class="pindex">
+  <li><a href="app.html#time" data-nav="p-time"><span class="pi-n">01</span><span class="pi-t">Time / Speed</span><span class="pi-a">Book in a few taps.</span><span class="pi-go">The app<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-box.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="app.html#clarity" data-nav="p-clarity"><span class="pi-n">02</span><span class="pi-t">Clarity</span><span class="pi-a">See photos, ratings and local tips.</span><span class="pi-go">The app<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-favourites.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="going-out.html#certainty" data-nav="p-certainty"><span class="pi-n">03</span><span class="pi-t">Certainty</span><span class="pi-a">Check live availability and book.</span><span class="pi-go">Going out<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-venues.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="going-out.html#connection" data-nav="p-connection"><span class="pi-n">04</span><span class="pi-t">Connection</span><span class="pi-a">Invite friends in one click.</span><span class="pi-go">Going out<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-friends.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="rewards.html#loyalty" data-nav="p-loyalty"><span class="pi-n">05</span><span class="pi-t">Loyalty</span><span class="pi-a">Earn points on every visit.</span><span class="pi-go">Rewards<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-points.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
+  <li><a href="rewards.html#cashback" data-nav="p-cashback"><span class="pi-n">06</span><span class="pi-t">Cashback</span><span class="pi-a">Up to 10% back in tokens on eligible bookings.</span><span class="pi-go">Rewards<svg viewBox="0 0 16 10" aria-hidden="true"><path d="M11 1l4 4-4 4M15 5H1" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="print-xs" aria-hidden="true"><img src="img/shell/t-spend.jpg" alt="" width="120" height="213" loading="lazy"></span></a></li>
 </ol>
-    </nav>
+      </nav>
+    </details>
 
     <nav class="sf-map" aria-label="Sitemap">
       <div class="sf-col sf-brand">
         <a class="sf-mark" href="index.html" aria-label="VIBEZ, home"><svg viewBox="0 0 565 245" aria-hidden="true" focusable="false"><path class="wm-ink" d="M164.413 80.844C164.413 51.171 142.612 15.1393 109.911 3.63344C107.792 2.72508 105.672 2.11951 103.553 1.51393C98.1028 0.302787 93.8638 0 93.8638 0V23.0118L97.4972 23.9202C101.131 24.8285 106.884 27.2508 108.7 28.1592C128.684 38.1511 141.704 58.4378 141.704 80.844C141.704 86.2942 140.796 91.1388 139.585 95.9834C138.071 102.039 141.704 108.398 148.063 110.214C148.971 110.517 149.879 110.517 150.788 110.517C155.935 110.517 160.78 107.187 161.991 102.039C163.505 95.075 164.413 88.1109 164.413 80.844Z"/><path class="wm-ink" d="M512.315 207.712L565 126.565H537.446L462.961 242.229H562.275V218.915H518.674C512.618 218.915 508.984 212.556 512.315 207.712Z"/><path class="wm-ink" fill-rule="evenodd" d="M398.77 125.959C366.372 125.959 343.966 152.907 343.966 185.305C343.966 219.823 367.886 244.349 399.981 244.349C423.599 244.349 442.068 230.723 449.941 208.923H425.415C419.965 217.401 410.579 221.337 399.981 221.337C383.328 221.337 370.611 209.831 367.886 194.086H451.152C451.758 190.453 451.758 188.031 451.758 184.397C451.758 152.907 431.168 125.959 398.77 125.959Z M427.535 173.8H368.189C370.611 158.66 383.025 148.365 398.77 148.365C414.515 148.365 424.81 158.66 427.535 173.8Z"/><path class="wm-ink" fill-rule="evenodd" d="M275.839 125.959C262.213 125.959 248.891 130.804 241.926 139.585V80.844H218.612V242.229H241.926V231.632C249.193 240.11 261.608 244.349 275.839 244.349C310.053 244.349 329.432 216.795 329.432 185.608C329.432 154.421 310.053 125.959 275.839 125.959Z M274.022 221.337C258.277 221.337 241.018 209.831 241.018 185.608C241.018 161.385 258.277 148.365 274.022 148.365C293.097 148.365 306.117 166.23 306.117 185.608C306.117 204.987 293.097 221.337 274.022 221.337Z"/><path class="wm-ink" d="M472.65 149.879C472.65 149.879 472.347 149.879 500.506 149.879C506.865 149.577 512.315 144.429 512.315 138.071C512.315 131.712 506.865 126.565 500.506 126.565H472.65C466.291 126.565 461.144 131.712 461.144 138.071C461.144 144.429 466.291 149.577 472.65 149.879Z"/><path class="wm-ink" d="M125.959 126.565L69.6408 242.229H95.0749L151.696 126.565H125.959Z"/><path class="wm-ink" d="M71.1548 192.27L39.0594 126.565H13.3225L50.2625 202.564C52.9876 208.014 60.2544 210.437 65.7046 207.712C71.7603 204.684 74.1826 198.325 71.1548 192.27Z"/><path class="wm-ink" d="M171.377 126.565V242.229H194.692V126.565H171.377Z"/><path class="wm-arc" d="M25.1313 95.9834C26.6452 102.039 23.0118 108.398 16.6533 110.214C15.7449 110.517 14.8365 110.517 13.9282 110.517C8.78081 110.517 3.93623 107.187 2.72508 102.039C0.90836 95.075 0 88.1109 0 80.844C0 46.0236 22.1034 15.1393 54.8044 3.63344C56.9239 2.72508 59.0434 2.11951 61.1629 1.51393C67.5214 5.96046e-07 73.88 3.63344 75.3939 9.99196C77.2106 16.0477 73.2744 22.4062 67.2187 23.9202C65.7047 24.5257 64.1908 24.8285 62.6768 25.4341C39.0595 33.6093 23.0118 56.0155 23.0118 80.844C23.0118 86.2942 23.9201 91.1388 25.1313 95.9834Z"/><path class="wm-dot" d="M82.0552 97.8001C72.9716 97.8001 65.0991 90.2304 65.0991 80.844C65.0991 71.1549 72.9716 63.2824 82.0552 63.2824C91.7444 63.2824 99.6168 71.4577 99.6168 80.844C99.6168 90.2304 91.7444 97.8001 82.0552 97.8001Z"/></svg></a>
-        <p>Discover restaurants, clubs, events and more, all in one app. For locals and tourists alike.</p>
+        <p>One app for nights out and trips.</p>
         <p class="sf-contact"><span class="slot-tag">Contact details to come</span></p>
       </div>
       <div class="sf-col">

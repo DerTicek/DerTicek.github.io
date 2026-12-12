@@ -205,7 +205,7 @@ function shadowCode(d, movers, skip = []) {
 }
 
 // ================================================================================================= the stage
-export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', 'next'], small = false, external = false, onReady = () => {}, onLanded = () => {} }) {
+export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', 'next'], initial, small = false, external = false, onReady = () => {}, onLanded = () => {} }) {
   // (11 Dec, the speed pass) the context is asked for here, with three's own attributes, and handed to three: where it is
   // refused (WebGL drawn in software: no GPU) the caller's fallback takes over quietly; three would log the refusal as an error
   const gl = canvas.getContext('webgl2', { alpha: true, depth: true, stencil: false, antialias: true, premultipliedAlpha: true, preserveDrawingBuffer: false, powerPreference: 'high-performance', failIfMajorPerformanceCaveat: true });
@@ -449,10 +449,12 @@ export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', '
 
   // ---------------------------------------------------------------------------------------------- landing
   const H_DROP = 3.2;
+  const pendingLandings = new Set();
   function land(id, now) {
     const c = cities[id];
-    if (!c || c.landed) return;
-    if (!c.warm) { c.pendingLand = true; return; }           // still warming: it builds the moment it is ready
+    // A direct link or a fast swipe can reach a city before its model has even loaded.
+    if (!c?.warm) { pendingLandings.add(id); return; }
+    if (c.landed) return;
     c.landed = true; c.t0 = now;
     let t = 0.15;
     for (const [name, how] of c.d.order) {
@@ -747,7 +749,7 @@ export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', '
     renderer.setScissorTest(false);
     for (const [o, v, f] of saved) { o.visible = v; o.frustumCulled = f; }
     c.warm = true;
-    if (c.pendingLand) { c.pendingLand = false; land(c.id, clock); }
+    if (pendingLandings.delete(c.id)) land(c.id, clock);
   }
 
   // load the first city, then the rest
@@ -755,12 +757,15 @@ export function createCities3D({ canvas, ids = ['london', 'dubai', 'istanbul', '
   // with the page they held up its first screen (the intro, which is all there is to see until the strip moves)
   (async () => {
     try {
-      await settled;
+      // London sets the shared camera bounds. For a direct link, prepare its destination immediately after London.
+      if (!initial) await settled;
       await warm(await loadCity(ids[0]));
       ready = true;
       if (layoutInfo) layout(layoutInfo);
       onReady();
-      for (const id of ids.slice(1)) { const c = await loadCity(id); if (layoutInfo) layout(layoutInfo); await warm(c); }
+      const rest = ids.slice(1);
+      if (rest.includes(initial)) rest.unshift(...rest.splice(rest.indexOf(initial), 1));
+      for (const id of rest) { const c = await loadCity(id); if (layoutInfo) layout(layoutInfo); await warm(c); }
     } catch (e) { console.warn('[cities3d]', e); }
   })();
 

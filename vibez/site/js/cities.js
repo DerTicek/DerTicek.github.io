@@ -26,6 +26,7 @@ const PAPER = { intro: [236, 230, 217], london: [236, 230, 217], dubai: [240, 22
 const lead = $('.ct-lead'), pinEl = $('.ct-pin'), track = $('.ct-track');
 const panels = $$('.ct-panel', track);
 const cityPanel = Object.fromEntries(IDS.map((id) => [id, panels.find((p) => p.dataset.city === id)]));
+const linkedCity = () => panels.find((p) => p.dataset.city && '#' + p.id === location.hash);
 const stops = $$('.ct-stop');
 const fill = $('.ct-rail-fill'), dot = $('.ct-dot');
 const ground = $('.ground');
@@ -77,6 +78,8 @@ function columnMode() {
   panels.forEach((p) => io.observe(p));
   const reset = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting && ground) ground.style.backgroundColor = ''; }), { rootMargin: '-40% 0px -55% 0px' });
   const every = $('.ct-every'); if (every) reset.observe(every);
+  // A late WebGL fallback changes the strip into a column after the browser has followed the link.
+  if (!reduced) linkedCity()?.scrollIntoView({ block: 'start', behavior: 'instant' });
 }
 
 // ============================================================================================ the walk
@@ -90,7 +93,7 @@ function columnMode() {
   const canvas = $('.ct-gl');
   const small = matchMedia('(max-width: 760px), (max-height: 520px)').matches;      // phones: the half-size lightmaps
   let stage;
-  try { stage = createCities3D({ canvas, ids: IDS, small, external: true, onReady: () => { lead.classList.add('is-gl'); measure(); } }); }
+  try { stage = createCities3D({ canvas, ids: IDS, initial: linkedCity()?.dataset.city, small, external: true, onReady: () => { lead.classList.add('is-gl'); measure(); } }); }
   catch (err) { console.warn('[cities] 3D unavailable', err); lead.classList.remove('is-3d'); columnMode(); return; }
 
   let homes = {}, span = 0, X = 0, F = 0, st = null;
@@ -209,6 +212,31 @@ function columnMode() {
   let lastInput = 0;
   ['wheel', 'touchmove', 'keydown'].forEach((ty) => addEventListener(ty, () => { lastInput = performance.now(); }, { passive: true }));
   ['wheel', 'touchmove', 'keydown', 'pointerdown'].forEach((t) => addEventListener(t, () => { goTo = null; }, { passive: true }));
+
+  // The panels share a vertical position. Map an incoming city link to its place on the pinned strip.
+  function followCityLink() {
+    const panel = linkedCity();
+    if (!panel) return;
+    clearTimeout(idleT);
+    goTo = null;
+    pinEl.scrollLeft = 0;
+    const y = Math.round(yOf(homes[panel.dataset.city]));
+    const l = lenis();
+    if (l) {
+      l.resize(); // include the newly pinned strip in the scroll limit before the first resize observer fires
+      l.scrollTo(y, { immediate: true });
+    } else scrollTo({ top: y, behavior: 'instant' });
+    ST.update();
+    const scrub = st.getTween();
+    if (scrub) scrub.progress(1);
+    update();
+  }
+  addEventListener('hashchange', followCityLink);
+  const initialCity = () => {
+    if (!lastInput && performance.getEntriesByType('navigation')[0]?.type !== 'back_forward') followCityLink();
+  };
+  if (document.readyState === 'complete') initialCity();
+  else addEventListener('load', initialCity, { once: true });
 
   // the rail and the index step to a city
   $$('.ct-index a, .ct-stop').forEach((a) => a.addEventListener('click', (e) => {

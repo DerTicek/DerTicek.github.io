@@ -7,35 +7,31 @@ still = "box"                      # tools/vault/stills/box.jpg, a frame from th
 tone = "ink"                       # the title in deep teal ink ("light": paper white)
 kicker = "The VIBEZ Token / Whitepaper"
 title = "Whitepaper."
-sub = "The VIBEZ Token: a digital asset enabling a new loyalty era."
+sub = "A loyalty token for nights out and travel."
 stamp = "Not the final paper"
 +++
 
 ::: todo tag="About this sample"
-This is a sample. It shows the shape of the VIBEZ whitepaper, written only from what VIBEZ already publishes on its websites. Where VIBEZ has not published something yet, the paper says so and leaves a marked space.
+This sample draws on the VIBEZ app and token websites. Marked spaces indicate unpublished details.
 
-Nothing in it is an offer or financial advice. The real whitepaper replaces it when VIBEZ publishes it.
+It is neither an offer nor financial advice. The official whitepaper is pending.
 :::
 
 # Introduction {#introduction}
 
-## A new loyalty era. / Every interaction has value.
+## The VIBEZ Token. / How it works.
 
 ::: lede
-The VIBEZ Token powers next-gen nightlife and lifestyle loyalty through real-world utility, gamification and blockchain rewards.
+The VIBEZ Token is a blockchain-based loyalty token. Members earn it on eligible bookings and can use it for travel, experiences and membership upgrades, subject to platform terms.
 :::
 
 ::: cols
 ::: col
-The VIBEZ Token powers nightlife and events with real utility from day one, offering access to exclusive events, participation rewards and staking.
+VIBEZ brings restaurants, clubs, cafés, events and attractions together with flights and stays. People can book, invite friends and collect rewards in the same app.
 
-As a blockchain-based loyalty token, it connects clubs, restaurants, cafes and events into a unified ecosystem where every interaction has value.
+### Member benefits
 
-The token lives inside the VIBEZ app: an all-in-one platform for discovering and engaging with restaurants, clubs, cafes, events and top attractions. People earn it as they go out and travel, and spend it on what comes next.
-
-### Get in early on rare opportunities
-
-VIBEZ Token holders enjoy exclusive perks and growing value.
+VIBEZ lists exclusive events, participation rewards and staking. Members progress through loyalty tiers to unlock more perks. The staking rules are still unpublished.
 :::
 ::: col
 ```figure stills
@@ -51,33 +47,33 @@ caption = "Earn points and cashback. Spend them. A frame from the VIBEZ film."
 ## One app. / Six problems, answered.
 
 ::: lede
-Discover the best events, cafes, restaurants and more, all in one app. For locals and tourists alike.
+Locals and visitors can plan a night out and manage a trip in the same app.
 :::
 
 ::: cells 3
 ### Time / Speed {n="01" href="app.html#time"}
-“Hours of searching, app after app.” One app; book in a few taps, with Google Maps and Uber built in.
+Book in a few taps. Get directions with Google Maps or a ride with Uber.
 
 ### Clarity {n="02" href="app.html#clarity"}
-Detailed information and reviews, photos and ratings, personalised recommendations, favourites and lists.
+Compare reviews, photos and ratings. Save personalised picks to lists.
 
 ### Certainty {n="03" href="going-out.html#certainty"}
-Real-time availability and booking. Secure payment: your phone is your ticket.
+Check live availability, pay securely and show your ticket on your phone.
 
 ### Connection {n="04" href="going-out.html#connection"}
-See who’s out. Friends and new faces nearby; invite friends in one click; share the moments you love.
+Find friends nearby, invite them in one click and share photos.
 
 ### Loyalty {n="05" href="rewards.html#loyalty"}
-Points on every visit and tier-based benefits: the more you go out, the more you grow your status.
+Collect points on every visit. Higher tiers unlock more benefits.
 
 ### Cashback {n="06" href="rewards.html#cashback"}
-Earn points and cashback, and spend them: up to 10% back in VIBEZ Tokens on eligible bookings.
+Earn up to 10% back in VIBEZ Tokens on eligible travel bookings.
 :::
 
 ### Where it is today
 
 ```figure stats
-caption = "Worldwide: coming soon. Figures as published on the VIBEZ app site."
+caption = "VIBEZ plans to expand worldwide."
 
 [[stat]]
 value = "1,000"
@@ -97,7 +93,7 @@ label = "locations in Istanbul, through partners"
 ## Connect with your destination.
 
 ::: lede
-VIBEZ goes beyond booking a flight or hotel: one platform for travel and local life, with one loyalty layer across both.
+VIBEZ combines travel bookings with local activities and rewards.
 :::
 
 ```figure stats
@@ -116,54 +112,54 @@ label = "activities worldwide"
 
 ::: cols
 ::: col
-### One platform for travel and lifestyle
+### Local discovery
 
-An integrated booking engine for global travel and local venue discovery: restaurants, beach clubs, nightclubs, event venues and tourist attractions, wherever you travel.
+After booking a flight or hotel, explore restaurants, beach clubs, nightclubs, events and local sights.
 
-### Optimised for the best deals
+### Member prices
 
-Worldwide travel inventory aggregated at scale, optimised for highly competitive global rates and exclusive member-only pricing.
+VIBEZ brings together offers from around the world, including exclusive member rates.
 
 ### Turn trips into tokens
 
 Members can earn up to 10% back in VIBEZ Tokens on eligible bookings, including hotel stays, cruises and activities.
 :::
 ::: col
-### Intelligent travel suggestions
+### AI suggestions
 
-AI-driven recommendations tailored to your preferences, to find the right destinations, hotels and activities faster.
+VIBEZ uses preferences and past activity to suggest destinations, hotels and activities.
 
-### Dynamic experience discovery
+### Nearby places
 
-Smart detection surfaces relevant venues and trending spots as you move through the platform.
+Relevant venues and trending spots appear as you browse.
 
 ### Tailored itineraries
 
-Planning and personalised suggestions, from flights to local nightlife, curated to your lifestyle.
+Build a trip around your interests, from flights to nightlife.
 :::
 :::
 
 # What the token does {#utility tone=bone}
 
-## Earned as you go out. / Spent on what comes next.
+## Earning and spending tokens.
 
 ::: cells 2
 ### Grow your status {k="Tier-based benefits"}
-The loyalty programme rewards active participation. Through structured cashback and tier-based mechanics, members can access increased benefits at higher membership tiers. The more you engage with VIBEZ, the more value you can unlock.
+Participation helps members reach higher tiers and unlock more benefits.
 
 ### Transparent cashback {k="Clear reward structure"}
-VIBEZ does not compete through upfront discounts. Eligible bookings and lifestyle experiences generate cashback in VIBEZ Tokens, credited according to the reward structure that applies at the time of booking. You see exactly what you spend and exactly what you earn.
+Cashback leaves the upfront price unchanged. Members see what they spend and earn under the terms in effect when they book.
 
-### Designed for real-world use {k="Ecosystem utility"}
-VIBEZ Tokens are utility tokens for use within the VIBEZ network. Subject to platform terms, they can be used for future travel bookings, lifestyle experiences in the VIBEZ app and membership tier upgrades.
+### Use your balance {k="Redemption"}
+Subject to platform terms, members can spend tokens on future travel, in-app experiences and tier upgrades.
 
-### Earn across every experience {k="Unified rewards"}
-An integrated loyalty layer across travel bookings, restaurants, clubs and lifestyle experiences: rewards that work across your travels and your everyday life.
+### At home and away {k="Unified rewards"}
+VIBEZ plans to combine travel rewards with rewards from restaurants, clubs and events.
 :::
 
 ::: todo tag="To come · VIBEZ to supply" lines=3
 ### Tier thresholds and benefits
-The tiers, what each one unlocks and how a member moves between them have not been published yet.
+Tier names, thresholds and specific perks remain unpublished. The app site also mentions “ecostats” without defining them.
 :::
 
 # Tokenomics {#tokenomics}
@@ -171,13 +167,13 @@ The tiers, what each one unlocks and how a member moves between them have not be
 ## Five billion tokens. / Split as published.
 
 ::: lede
-VIBEZ has published how 45% of the supply is allocated. The other 55% is shown as it stands: still to be published. The [Tokenomics paper](#tokenomics) sets it out in full.
+VIBEZ has published allocations for 45% of the supply. The remaining 55% is undisclosed. See the [Tokenomics paper](#tokenomics).
 :::
 
 ```figure coins
 total = 5000000000
 unit = "VIBEZ Tokens"
-caption = "The total supply, one coin for every 1%. Point at a share, or tap it, to measure it."
+caption = "Each coin represents 1%. Select a share to see the token count."
 
 [[share]]
 name = "Staking pool"
@@ -213,7 +209,7 @@ about = "Not yet published by VIBEZ."
 ## How the token works. / To be published.
 
 ::: lede
-VIBEZ has not yet published the token’s technical design. This section keeps its place; every block below is to come.
+VIBEZ has yet to publish its technical specifications.
 :::
 
 ::: grid 2
@@ -228,7 +224,7 @@ VIBEZ has not yet published the token’s technical design. This section keeps i
 :::
 ::: todo tag="To come" lines=2
 ### Supply mechanics
-The roadmap lists a token burn (Q1 2026) and a cross-chain token bridge (Q2 2026). Their design is to come.
+The roadmap targeted a token burn in Q1 2026 and a cross-chain bridge in Q2 2026. Details are pending.
 :::
 ::: todo tag="To come" lines=2
 ### Wallet and custody
@@ -236,41 +232,41 @@ Purchased tokens arrive in a secure platform wallet.
 :::
 ::: todo tag="To come" lines=1
 ### Security and audits
-See the [Smart-contract audit](#audit) in the Vault (also a sample until an audit is published).
+The [audit template](#audit) contains no published findings.
 :::
 :::
 
 # How to buy {#buy}
 
-## Four steps. / Start in minutes.
+## Private sale. / Four steps.
 
 ```figure steps
 [[step]]
 title = "Create your account"
-text = "Sign up with your email, set a secure password and complete identity verification (KYC) to access the private sale."
+text = "Register with an email and secure password. Complete identity verification (KYC)."
 
 [[step]]
 title = "Choose how to pay"
-text = "A credit or debit card, or cryptocurrency, directly from your dashboard."
+text = "Choose a credit or debit card or cryptocurrency in the dashboard."
 chips = ["Card", "BTC", "ETH", "USDT"]
 
 [[step]]
 title = "Check the price"
-text = "Review the current private placement price and complete your purchase within the time window to lock in your rate."
+text = "Check the private placement price and deadline. The rate applies within that window."
 
 [[step]]
 title = "Confirm and receive"
-text = "Confirm your order and receive VIBEZ Tokens in your secure platform wallet, with vesting details in your dashboard."
+text = "After confirmation, tokens arrive in your secure platform wallet. The dashboard shows vesting details."
 ```
 
 # Roadmap {#roadmap}
 
-## What’s next. / Quarter by quarter.
+## Original targets. / Quarter by quarter.
 
 ```figure timeline
 from = "roadmap"
 compact = true
-caption = "The roadmap as published on the VIBEZ token site. Its dates are VIBEZ’s own, to be updated by VIBEZ. The [Roadmap paper](#roadmap) follows each quarter."
+caption = "The [roadmap](#roadmap) gives target dates. Completion remains unconfirmed."
 ```
 
 # Team and governance {#team tone=teal}
@@ -284,7 +280,7 @@ Names, roles and biographies, as VIBEZ confirms them.
 :::
 ::: todo tag="To come" lines=3
 ### Governance
-The roadmap lists a DAO launch (Q2 2026). How governance will work is to come.
+VIBEZ targeted Q2 2026 for a DAO launch. Governance details remain unpublished.
 :::
 :::
 
@@ -296,7 +292,7 @@ The roadmap lists a DAO launch (Q2 2026). How governance will work is to come.
 Crypto-assets are high-risk and their value can go down as well as up. Not available in all countries. This is not financial advice.
 :::
 
-The full risk disclosure is the [Token terms and risk disclosure](#terms/risks) in the Vault (a sample until VIBEZ publishes the final text).
+See the [sample risk disclosure](#terms/risks). The full legal text is pending.
 
 ::: note
 VIBEZ · London · Dubai · Istanbul

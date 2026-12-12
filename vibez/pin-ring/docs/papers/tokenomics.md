@@ -7,7 +7,7 @@ still = "points"
 tone = "light"
 kicker = "The VIBEZ Token / Tokenomics"
 title = "Tokenomics."
-sub = "Five billion VIBEZ Tokens, and how they are shared out, as published."
+sub = "The published allocations for five billion VIBEZ Tokens."
 stamp = "Not the final paper"
 +++
 
@@ -28,12 +28,12 @@ note = "VIBEZ Tokens: 1% of the supply"
 ```
 
 ::: lede
-VIBEZ has published how 45% of the supply is allocated. This paper sets those shares out and keeps the other 55% exactly as it stands: still to be published.
+VIBEZ has published allocations for 45% of the supply. The remaining 55% is undisclosed.
 :::
 
 ::: todo tag="To come · VIBEZ to supply" lines=3
 ### Circulating supply at launch, emission and minting
-Whether the supply is fixed, how much circulates at launch and on what schedule the rest is released have not been published yet.
+VIBEZ has yet to confirm a supply cap, the launch circulation or the release schedule.
 :::
 
 # Allocation {#allocation tone=bone}
@@ -43,7 +43,7 @@ Whether the supply is fixed, how much circulates at launch and on what schedule 
 ```figure coins
 total = 5000000000
 unit = "VIBEZ Tokens"
-caption = "One coin for every 1% of the supply. Point at a share, or tap it, to measure it; the pencil outlines are the 55% still to be published."
+caption = "Select a share to see its size. Outlines mark the unpublished 55%."
 
 [[share]]
 name = "Staking pool"
@@ -70,7 +70,7 @@ about = "App engagement, referrals, cashback rewards and loyalty bonuses."
 name = "To be published"
 pct = 55
 published = false
-about = "VIBEZ has not yet published how the rest of the supply is allocated."
+about = "Allocation pending."
 ```
 
 # What each share is for {#shares}
@@ -81,7 +81,7 @@ about = "VIBEZ has not yet published how the rest of the supply is allocated."
 view = "stacks"
 total = 5000000000
 unit = "tokens"
-caption = "Each stack is as tall as its share, one coin for every 1%."
+caption = "Each coin represents 1% of the supply."
 
 [[share]]
 name = "Staking pool"
@@ -108,7 +108,7 @@ about = "App engagement, referrals, cashback rewards and loyalty bonuses."
 name = "To be published"
 pct = 55
 published = false
-about = "VIBEZ has not yet published how the rest of the supply is allocated."
+about = "Allocation pending."
 ```
 
 # Vesting and release {#release}
@@ -116,7 +116,7 @@ about = "VIBEZ has not yet published how the rest of the supply is allocated."
 ## Release schedule. / To be published.
 
 ::: lede
-Buyers receive their tokens in a secure platform wallet, with vesting details in their dashboard. The schedule itself has not been published yet.
+Tokens go to the buyer’s platform wallet. The dashboard shows vesting details. No public schedule is available.
 :::
 
 ```figure release
@@ -124,7 +124,7 @@ from = "roadmap"
 lane = "Tokens released"
 lane_note = "To come · VIBEZ to supply"
 slider = "Quarter on the roadmap"
-caption = "Slide through the quarters VIBEZ has published. The release schedule will run along the lane under them; it stays empty on purpose until VIBEZ publishes dates and amounts."
+caption = "Select a quarter to see its targets. Release dates and amounts are still pending."
 ```
 
 ::: grid 2
@@ -133,7 +133,7 @@ caption = "Slide through the quarters VIBEZ has published. The release schedule 
 :::
 ::: todo tag="To come"
 ### Private placement terms
-The token site: “Review the current private placement price and complete your purchase within the time window to lock in your rate.”
+The private placement price applies for a limited time. Check the price and deadline in your dashboard.
 :::
 :::
 
@@ -149,8 +149,8 @@ title = "Earn"
 headline = "Turn trips into tokens"
 items = [
   "Up to 10% back in VIBEZ Tokens on eligible bookings, including hotel stays, cruises and activities",
-  "Credited according to the reward structure that applies at the time of booking",
-  "Rewards and airdrops, 25% of the supply: app engagement, referrals, cashback rewards and loyalty bonuses",
+  "Cashback follows the terms in effect when you book",
+  "25% of supply for app activity, referrals, cashback and loyalty bonuses",
 ]
 
 [spend]
@@ -164,11 +164,11 @@ items = [
 caption = "Tokens are spent subject to platform terms."
 ```
 
-Staking, 10% of the supply, supports staking and long-term holders.
+The staking pool reserves 10% for staking and long-term holders.
 
 ::: todo tag="To come"
 ### Token burn
-The roadmap lists a token burn in Q1 2026. How and how much is to come.
+The roadmap targeted Q1 2026 for a burn. The method and amount remain unpublished.
 :::
 
 ::: risk

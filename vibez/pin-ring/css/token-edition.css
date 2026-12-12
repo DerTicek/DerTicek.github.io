@@ -17,15 +17,7 @@
 .site-foot--token .sf-end-copy h2 { font-size: clamp(48px,5.6vw,104px); letter-spacing: -.05em; line-height: .99; }
 .site-foot--token .sf-end-copy > p:not(.label,.risk-line) { font-size: clamp(17px,1.35vw,22px); letter-spacing: -.012em; }
 .site-foot--token .sf-end-copy .risk-line { font: 400 clamp(13px,1vw,16px)/1.52 var(--text); color: #b7cecc; letter-spacing: 0; }
-.site-foot--token .sf-problems { padding: 0; border-bottom: 1px solid var(--rule); }
-.site-foot--token .sf-problems-head { cursor: pointer; list-style: none; padding-block: 24px; font: 500 clamp(21px,2.1vw,37px)/1.2 var(--display); letter-spacing: -.025em; align-items: center; }
-.site-foot--token .sf-problems-head::-webkit-details-marker { display:none; }
-.site-foot--token .sf-cross { position: relative; width: 22px; height: 22px; }
-.sf-cross::after, .sf-cross::before { content:''; position:absolute; top:10px; height:2px; left:0; width:100%; background:#f6cbad; }
-.sf-cross::after { transform: rotate(90deg); transition: transform .38s var(--ease-out); }
-[open] .sf-cross::after { transform: none; }
-.site-foot--token .sf-problems nav { padding-bottom: 32px; }
-.site-foot--token .sf-map { margin-top: 0; border: 0; padding-top: clamp(40px,5.4vw,82px); }
+.site-foot--token .sf-cross { color: #f6cbad; }
 .site-foot--token .sf-col .sf-sample { margin: 12px 0 0; color: #c1d9d4; font-size: 13px; }
 .site-foot--token .sf-legal { padding-right: 68px; }
 .site-foot--token .sf-top { min-height:44px; }
@@ -39,7 +31,6 @@
   .site-foot--token .sf-end-act { gap: 10px; }
   .site-foot--token .sf-end-act .btn { padding-inline: 16px; }
   .site-foot--token .sf-legal { padding-right: 0; }
-  .site-foot--token .sf-problems-head { padding-right: 12px; }
   .site-foot--token .sf-col.sf-brand p { margin-top: 14px; }
 }
 

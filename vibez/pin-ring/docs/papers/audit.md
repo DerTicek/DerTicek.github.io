@@ -8,7 +8,7 @@ still = "ticket"
 tone = "ink"
 kicker = "The VIBEZ Token / Smart-contract audit"
 title = "Audit."
-sub = "The smart-contract audit of the VIBEZ Token: the shape of the report, waiting for the audit. None has been published yet."
+sub = "A sample report for the VIBEZ Token’s smart contracts."
 stamp = "No findings inside"
 +++
 
@@ -17,7 +17,7 @@ stamp = "No findings inside"
 ## Report summary. / Waiting for the audit.
 
 ::: notice
-**This is a template, not an audit.** No audit of the VIBEZ Token’s contracts has been published. This sample shows how the report will be laid out in the Vault. It contains no findings, and every value is a placeholder.
+**Template only.** No audit report or findings have been published. All fields are placeholders.
 :::
 
 ```figure kv
@@ -46,11 +46,11 @@ key = "Report status"
 value = "— to come"
 ```
 
-The findings, counted by severity, are under [Findings](#audit/findings).
+View the [findings template](#audit/findings).
 
 # Scope and method {#scope}
 
-## What was reviewed. / And how.
+## Scope and method.
 
 ::: grid 2
 ::: todo tag="To come · auditor to supply" lines=5
@@ -74,14 +74,14 @@ Manual review, testing and tools used.
 ## Findings. / None published.
 
 ::: lede
-Each finding will appear as a card like the ones below, with its severity, its status and VIBEZ’s response.
+Each card will show severity, status and VIBEZ’s response.
 :::
 
 ```figure findings
 severities = ["Critical", "High", "Medium", "Low", "Informational"]
-empty = "No findings have been published. The counts and the findings appear here when the auditor’s report is published."
+empty = "The auditor’s report is pending."
 template = [4, 3, 3]
-caption = "Filter the findings by severity. Until the report is published, the cards are templates: they show the layout, not findings."
+caption = "Filter by severity. The cards are placeholders."
 
 # When the report comes, one entry per finding, for example:
 # [[finding]]

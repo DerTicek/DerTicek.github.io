@@ -9,8 +9,8 @@ tone = "ink"
 title_top = 30
 kicker = "The VIBEZ Token / Roadmap"
 title = "Roadmap."
-sub = "Q3 2025 to Q3 2026, as VIBEZ has published it."
-stamp = "Dates are VIBEZ’s"
+sub = "VIBEZ’s targets from Q3 2025 to Q3 2026."
+stamp = "Original targets"
 +++
 
 # What’s next {#next}
@@ -18,7 +18,7 @@ stamp = "Dates are VIBEZ’s"
 ## Quarter by quarter.
 
 ```figure timeline
-caption = "The roadmap exactly as the VIBEZ token site publishes it. Its dates are VIBEZ’s own: VIBEZ updates them, and this paper follows."
+caption = "These dates reflect the original VIBEZ roadmap. Completion is unconfirmed."
 
 [[quarter]]
 q = "Q3"
@@ -53,10 +53,10 @@ items = ["Expansion to the US and Europe", "App 2.0", "Nightlife influencer camp
 
 # Status and beyond {#status tone=bone}
 
-## Where each item stands. / To be reported.
+## Milestone status. / Pending.
 
 ::: lede
-The token site lists the milestones; it does not yet say which are done. The real roadmap paper will mark each one.
+VIBEZ has yet to confirm progress on these milestones.
 :::
 
 | Quarter | Milestone | Status |

@@ -7,7 +7,7 @@ still = "endcard"
 tone = "light"
 kicker = "VIBEZ / Brand and press"
 title = "Press kit."
-sub = "The brand and press kit: the name, the pin, the colours and the film, for anyone writing about VIBEZ."
+sub = "The VIBEZ name, pin, colours, type and film stills."
 stamp = "Not the final kit"
 +++
 
@@ -16,14 +16,14 @@ stamp = "Not the final kit"
 ## One app. / Endless plans. All sorted.
 
 ::: lede
-VIBEZ helps you effortlessly discover the best new places, connect with new people and start exploring your city like never before.
+VIBEZ brings travel, nights out and rewards together.
 :::
 
 ::: cols
 ::: col
 ### In a paragraph
 
-The VIBEZ app is an all-in-one platform for discovering and engaging with restaurants, clubs, cafes, events and top attractions, for locals and tourists alike. It brings travel and local life into one place, with rewards across both: points and cashback, and the VIBEZ Token, a blockchain-based loyalty token that connects clubs, restaurants, cafes and events into one ecosystem where every interaction has value.
+VIBEZ helps locals and visitors discover restaurants, clubs, cafés, events and attractions. Members can book flights and stays, meet friends and earn points on visits. Eligible bookings earn cashback in VIBEZ Tokens, a blockchain-based loyalty reward.
 
 ### In a line
 
@@ -87,7 +87,7 @@ ink = "#F7F3EB"
 
 ### The pin
 
-The arc and the dot of the pin are mint, and mint is used for nothing else: not for type, not for buttons, not for backgrounds. On the site the full stop of a headline is the pin’s dot.
+Reserve mint for the pin’s arc and dot. The dot also serves as the full stop in website headlines. Keep other type, buttons and backgrounds free of mint.
 
 ::: grid 2
 ::: todo tag="To come · VIBEZ to supply" lines=5
@@ -149,7 +149,7 @@ show = "pin"                       # mint is the pin's colour only: shown on the
 ```
 
 ```figure type
-caption = "Type in any of the lines to try the face; the slider sets its weight."
+caption = "Type a sample and adjust its weight with the slider."
 
 [[face]]
 role = "Headlines"
