@@ -28,6 +28,9 @@ function artwork(parent, file, name, ext='webp') {
   return image;
 }
 
+// the news cards' pictures: the widths of img/news/<name>-m.webp and <name>.webp (tools/fx_exploded/pack_news.py)
+const NEWS_W={plane:[967,1450],table:[756,1134],friends:[851,1276]};
+
 // Arrival and hover use separate transforms, so leaving halfway through
 // never snaps a model back into place.
 function models() {
@@ -44,7 +47,15 @@ function models() {
     artwork(globe,'travel/plane-p0','world-jet');
   }
   all('.ab-story-pic').forEach((el,i)=>{
-    artwork(el,['fx-exploded/plane-s','fx-exploded/table-s','fx-exploded/friends-s'][i],'story-scene');
+    // (13 Dec, Adrian: "the cards here are really low res": they drew the exploded phone's small pictures, 290 px
+    // across, at up to 475 CSS px) their own renders at three times the size (tools/fx_exploded/pack_news.py), the
+    // browser picking the full or the two-thirds one for the card's size and the screen's density
+    const name=['plane','table','friends'][i], w=NEWS_W[name];
+    const scene=decoration(el,'story-scene','img');
+    scene.alt=''; scene.loading='lazy'; scene.decoding='async'; scene.draggable=false;
+    scene.sizes=i===0 ? '(max-width: 1100px) 68vw, 37vw' : '(max-width: 760px) 74vw, (max-width: 1100px) 37vw, 21vw';
+    scene.srcset=`img/news/${name}-m.webp ${w[0]}w, img/news/${name}.webp ${w[1]}w`;
+    scene.src=`img/news/${name}-m.webp`;
     if(i===0) {
       artwork(el,'travel/c3','story-cloud');
       artwork(el,'travel/c0','story-cloud front');
