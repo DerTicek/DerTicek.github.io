@@ -132,82 +132,55 @@ function init(sec) {
   new ResizeObserver(fit).observe(list);
 
   // ------------------------------------------------------------------------------------------------ opening
-  const lenisBy = (d) => {
-    const l = window.__lenis;
-    if (l) l.scrollTo(l.scroll + d, { immediate: true, force: true });
-    else window.scrollBy(0, d);
+  // stacked, opened by a tap. 11 Dec ("when i click on another of the cards like Clubs and the resize causes a scroll
+  // it's jittery on phone") this file moved the rows itself and scrolled the page by the difference every frame, to
+  // keep the touched row under the finger. 13 Dec, Adrian on his iPhone, still: "it causes a weird scroll that's
+  // jittery; it can cause a scroll that's smooth and natural or no scroll at all". The iPhone scrolls the page on its
+  // own thread: a scroll set from script every frame does not land on the frame the rows moved on, so they shook.
+  // Now the rows move on their CSS transition (as when the strips move on by themselves) and the page moves only if
+  // the opened print would not be wholly on the screen, once, by the browser's own smooth scroll (as the home page's
+  // six problems do, js/fx-problems.js bringIntoView). A print closing ABOVE the touched row lifts that row while
+  // the rows under it stay put, so a row low on the screen opens upwards into the room the closing print leaves and
+  // nothing scrolls. If the row would rise under the masthead the page must come down while the rows go up: that
+  // scroll waits until the rows have almost arrived (started with them it pulled the row down before the rows lifted
+  // it; started halfway, the row went up, down and up again), so the row rises, then settles back. The masthead stays as it is while the page moves (window.__vzQuiet, js/site.js); a finger or a wheel
+  // takes the page back at once.
+  let pend = 0, mine = false;
+  const quiet = (ms) => { mine = true; window.__vzQuiet = Math.max(window.__vzQuiet || 0, performance.now() + ms); };
+  const hands = () => {
+    clearTimeout(pend);
+    if (mine && performance.now() < (window.__vzQuiet || 0)) window.__vzQuiet = 0;
+    mine = false;
   };
-  // the strips' own ease (css --fxa-ease, cubic-bezier(.45, 0, .15, 1)), for the rows this file moves itself
-  const ease = (() => {
-    const x1 = 0.45, y1 = 0, x2 = 0.15, y2 = 1;
-    const bz = (t, a, b) => ((1 - 3 * b + 3 * a) * t + (3 * b - 6 * a)) * t * t + 3 * a * t;
-    return (x) => {
-      if (x <= 0) return 0;
-      if (x >= 1) return 1;
-      let lo = 0, hi = 1, t = x;
-      for (let k = 0; k < 24; k++) { t = (lo + hi) / 2; if (bz(t, x1, x2) < x) lo = t; else hi = t; }
-      return bz(t, y1, y2);
-    };
-  })();
-  // stacked, opened by a tap (11 Dec, Adrian: "when i click on another of the cards like Clubs and the resize causes a
-  // scroll it's jittery on phone"). The row you touched stays under your finger while the row above it closes, and an
-  // open row that would run off the screen comes up into it, in ONE motion. It used to be two: the rows moved on their
-  // CSS transition while a frame loop chased the touched row with scrollBy (read a frame late: it slid ~14 px and back),
-  // and only then a smooth scroll brought it up; the 230 px the page scrolled back also called the masthead down (a
-  // real scroll up on touch), which then went again. Now this file moves the rows itself: each frame it sets the rows'
-  // heights, reads where the touched row is (same frame, after the write) and scrolls the page by exactly the
-  // difference, so the row moves only as far as it has to, on the strips' own ease. The masthead is told to sit still
-  // (window.__vzQuiet, js/site.js) while the page scrolls under it. A finger on the screen takes the scroll back at
-  // once (the rows finish on their own).
-  let drive = null;
-  const quiet = (ms) => { window.__vzQuiet = Math.max(window.__vzQuiet || 0, performance.now() + ms); };
+  addEventListener('touchstart', hands, { passive: true });
+  addEventListener('wheel', hands, { passive: true });
   const openStacked = (i) => {
-    if (drive) drive.stop();
+    clearTimeout(pend);
     const h0 = items.map((li) => li.getBoundingClientRect().height);
     const top0 = items[i].getBoundingClientRect().top;
-    // the end state, measured: the rows where they will be (no transition), then back where they are now
+    // the end state, measured with the transition off; then the rows stand where they are and go there on it
     list.classList.add('fxa-driven');
     list.style.gridTemplateRows = '';
     items.forEach((li, k) => li.classList.toggle('is-open', k === i));
     list.dataset.open = String(i);
-    const h1 = items.map((li) => li.getBoundingClientRect().height);
-    const top1 = items[i].getBoundingClientRect().top;
-    // (whole pixels on the way: the page scrolls in whole pixels, so rows of fractional heights above the touched one
-    // left it shaking by half a pixel)
-    const rows = (e) => h0.map((h, k) => `${e >= 1 ? h1[k] : Math.round(h + (h1[k] - h) * e)}px`).join(' ');
-    // where the row should end on the screen: where it is, unless its whole print would not fit there (then up, never
-    // under the masthead; a row above the screen's top comes down)
+    const r = items[i].getBoundingClientRect();
+    list.style.gridTemplateRows = h0.map((h) => `${h}px`).join(' ');
+    void list.offsetHeight;
+    list.classList.remove('fxa-driven');
+    list.style.gridTemplateRows = '';
+    // the page moves only if the open print would not be wholly on the screen: up as far as its foot needs, never so
+    // far that its head goes under the masthead; a head above the screen's top comes down
     const mastY = parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--mast-y')) || 0;
-    let want = top0;
-    if (want + h1[i] > innerHeight - 16) want = innerHeight - 16 - h1[i];
-    if (want < mastY + 12) want = mastY + 12;
-    const move = Math.abs(top1 - want) > 1;            // (the page has to scroll at all)
-    list.style.gridTemplateRows = rows(0);
-    let user = false;
-    const off = () => { user = true; };
-    addEventListener('touchstart', off, { passive: true, once: true });
-    addEventListener('wheel', off, { passive: true, once: true });
-    const t0 = performance.now(), dur = reduced ? 0 : DUR;
-    let raf = 0;
-    const end = () => {
-      cancelAnimationFrame(raf);
-      removeEventListener('touchstart', off); removeEventListener('wheel', off);
-      list.style.gridTemplateRows = '';
-      list.classList.remove('fxa-driven');
-      drive = null;
+    const d = Math.min(Math.max(0, r.bottom - (innerHeight - 16)), r.top - (mastY + 12));
+    if (Math.abs(d) < 2) return;
+    const y = Math.round(scrollY + d);
+    const go = () => {
+      quiet(window.__lenis ? 1500 : 1100);
+      if (window.VZ?.scrollTo) window.VZ.scrollTo(y, { offset: 0 });
+      else scrollTo({ top: y, behavior: reduced ? 'auto' : 'smooth' });
     };
-    const step = () => {
-      const u = dur ? Math.min(1, (performance.now() - t0) / dur) : 1, e = ease(u);
-      list.style.gridTemplateRows = rows(e);
-      if (move && !user) {
-        quiet(400);
-        const d = items[i].getBoundingClientRect().top - (top0 + (want - top0) * e);
-        if (Math.abs(d) > 0.75) lenisBy(d);   // (under a pixel: left, or it flips between two)
-      }
-      if (u < 1) raf = requestAnimationFrame(step); else end();
-    };
-    drive = { stop: end };
-    step();
+    if (d < 0 && r.top < top0 - 1 && !reduced) pend = setTimeout(go, DUR * 0.8);
+    else go();
   };
   const setOpen = (i, auto = false) => {
     if (i === open) return;
@@ -216,7 +189,7 @@ function init(sec) {
     // (moving on by itself never moves the page: the list keeps its height, the rows move on their CSS transition)
     if (!side.matches && !auto) openStacked(i);
     else {
-      if (drive) drive.stop();
+      clearTimeout(pend);
       items.forEach((li, k) => li.classList.toggle('is-open', k === i));
       list.dataset.open = String(i);
     }

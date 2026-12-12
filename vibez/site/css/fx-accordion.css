@@ -156,7 +156,7 @@
   .fxa-list[data-open="2"] { grid-template-rows: var(--rh) var(--rh) var(--ph) var(--rh) var(--rh); }
   .fxa-list[data-open="3"] { grid-template-rows: var(--rh) var(--rh) var(--rh) var(--ph) var(--rh); }
   .fxa-list[data-open="4"] { grid-template-rows: var(--rh) var(--rh) var(--rh) var(--rh) var(--ph); }
-  .fxa-list.fxa-driven { transition: none; }   /* (a tap: js/fx-accordion.js moves the rows and the page together) */
+  .fxa-list.fxa-driven { transition: none; }   /* (a tap: js/fx-accordion.js measures where the rows will end) */
   .fxa-win { width: var(--pw); height: 100%; border-radius: 12px; }
   .fxa-clip { border-radius: 9px; }
   .fxa-print {
