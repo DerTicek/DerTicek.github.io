@@ -35,6 +35,7 @@
 // still showing of it is never left at an old pose. A phone nobody keeps or drives is drawn exactly as before.
 
 import { settled } from './settle.js';
+import { PHONE } from './phone-gate.js';
 
 const ASPECT = 0.715 / 1.486;                                   // G.W / G.H in phone3d-gl.js
 const REST = { rx: 0.035, ry: 0.1 };                            // a hair from above, the lit left band just showing
@@ -52,6 +53,35 @@ const fineMQ = matchMedia('(hover: hover) and (pointer: fine)');
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const phones = [];
 let studio = null, studioP = null, raf = 0, last = 0, losses = 0;
+// (12 Dec, Adrian on his iPhone: "Screen by screen ... as the iphones appear is a bit laggy at least on phones") the
+// reel's arrival redraws five to seven phones every frame, each near a megapixel at 3x, each copied out of the one WebGL
+// canvas (a copy takes the whole shared buffer: Safari's dearest step). On phones, a phone drawn again within MOVE_MS of
+// its last draw is moving: it is drawn at LO of its size into a buffer that small, and stretched on the copy (the
+// screen itself is the page's own image, always sharp: only the band and glass soften, and only in motion). SHARP_MS
+// after the last such draw every phone drawn small is drawn again at full size. And a third of those draws turned the
+// phone by less than EPS (0.06 degrees, a tenth of a px at its edge): on phones the body waits for EPS of turn (its
+// face, in CSS, still takes every frame's pose). Desktops: as before.
+const LO = PHONE && !q.has('p3dfull') ? 0.66 : 1, MOVE_MS = 120, HOLD_MS = 300, SHARP_MS = 300, EPS = LO < 1 ? 1e-3 : 1.5e-5;
+let motionUntil = 0, sharpT = 0;
+const lo = () => LO < 1 && performance.now() < motionUntil;
+// the shared buffer fits the phones near the screen (at LO while anything moves)
+function fitStudio() {
+  if (!studio) return;
+  const k = lo() ? LO : 1;
+  let W = 0, H = 0;
+  for (const p of phones) if (p.near && p.dw) { W = Math.max(W, Math.round(p.dw * k)); H = Math.max(H, Math.round(p.dh * k)); }
+  studio.fit(W, H);
+}
+function sharpen() {
+  sharpT = 0;
+  if (lo()) { sharpT = setTimeout(sharpen, SHARP_MS); return; }
+  fitStudio();
+  for (const p of phones) {
+    if (!p.drawn?.lo) continue;
+    p.drawn = null;
+    if (p.vis && p.near && !p.parked) draw(p);
+  }
+}
 let px = null, py = null;                                       // the pointer (fine pointers only), null when away
 
 function mount(el, mode) {
@@ -177,11 +207,18 @@ function draw(p) {
   if (!p.dw) measure(p);                                        // released far away, or never sized: size it now
   if (!p.dw) return;
   const d = p.drawn, x = p.x, P = lensP(p);
-  if (d && d.P === P && Math.abs(d.rx - x.rx) + Math.abs(d.ry - x.ry) + Math.abs(d.rz - x.rz) + Math.abs(d.ex - x.ex) + Math.abs(d.ey - x.ey) < 1.5e-5) return;
+  if (d && d.P === P && Math.abs(d.rx - x.rx) + Math.abs(d.ry - x.ry) + Math.abs(d.rz - x.rz) + Math.abs(d.ex - x.ex) + Math.abs(d.ey - x.ey) < EPS) return;
   if (!p.ctx) p.ctx = p.cv.getContext('2d');
   stats.draws++;
-  studio.draw({ ctx: p.ctx, w: p.dw, h: p.dh, cw: p.cw, ch: p.ch, ew: p.w, P, rx: x.rx, ry: x.ry, rz: x.rz, ex: x.ex, ey: x.ey });
-  p.drawn = { ...x, P };
+  let s = 1;
+  if (LO < 1) {
+    const now = performance.now();
+    if (p.lastDraw && now - p.lastDraw < MOVE_MS) { const was = lo(); motionUntil = now + HOLD_MS; if (!was) fitStudio(); }
+    p.lastDraw = now;
+    if (lo()) { s = LO; stats.lo++; clearTimeout(sharpT); sharpT = setTimeout(sharpen, SHARP_MS); }
+  }
+  studio.draw({ ctx: p.ctx, w: p.dw, h: p.dh, cw: p.cw, ch: p.ch, ew: p.w, P, rx: x.rx, ry: x.ry, rz: x.rz, ex: x.ex, ey: x.ey, s });
+  p.drawn = { ...x, P, lo: s < 1 };
   if (!p.live) {
     p.live = true;
     if (p.kept) p.el.classList.add('is-live');                  // (kept: at once)
@@ -189,18 +226,14 @@ function draw(p) {
   }
 }
 
-const stats = { ticks: 0, draws: 0, ms: 0, max: 0 };
+const stats = { ticks: 0, draws: 0, lo: 0, ms: 0, max: 0 };
 function tick(now) {
   raf = 0;
   const t0 = performance.now();
   const dt = Math.min(0.05, last ? (now - last) / 1000 : 1 / 60);
   last = now;
   let busy = false;
-  if (studio) {                                                  // the shared buffer fits the phones near the screen
-    let W = 0, H = 0;
-    for (const p of phones) if (p.near && p.dw) { W = Math.max(W, p.dw); H = Math.max(H, p.dh); }
-    studio.fit(W, H);
-  }
+  fitStudio();                                                   // the shared buffer fits the phones near the screen
   for (const p of phones) {
     if (!p.vis || p.parked) continue;
     if (p.kick) { p.v.rx += p.kick; p.kick = 0; }

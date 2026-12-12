@@ -156,11 +156,14 @@ export function createStudio({ onLost } = {}) {
     if (st.lost || (w === gw && h === gh) || !w || !h) return;
     gw = w; gh = h; renderer.setSize(gw, gh, false);
   }
+  // (12 Dec) v.s: drawn at that scale of the canvas and stretched to it on the copy (js/phone3d.js: on phones, while a
+  // phone moves; it is drawn again at full size once it rests)
   function draw(v) {
     if (st.lost) return false;
-    if (v.w > gw || v.h > gh) fit(Math.max(gw, v.w), Math.max(gh, v.h));
-    renderer.setViewport(0, 0, v.w, v.h);
-    renderer.setScissor(0, 0, v.w, v.h);
+    const s = v.s || 1, rw = s < 1 ? Math.max(1, Math.round(v.w * s)) : v.w, rh = s < 1 ? Math.max(1, Math.round(v.h * s)) : v.h;
+    if (rw > gw || rh > gh) fit(Math.max(gw, rw), Math.max(gh, rh));
+    renderer.setViewport(0, 0, rw, rh);
+    renderer.setScissor(0, 0, rw, rh);
     const k = v.ew / G.W;                                          // CSS px per unit
     const dist = v.P / k;
     cam.fov = 2 * Math.atan(v.ch / 2 / v.P) * 180 / Math.PI;
@@ -172,7 +175,7 @@ export function createStudio({ onLost } = {}) {
     scene.environmentRotation.set(v.ey || 0, v.ex || 0, 0);
     renderer.render(scene, cam);
     v.ctx.clearRect(0, 0, v.w, v.h);
-    v.ctx.drawImage(canvas, 0, gh - v.h, v.w, v.h, 0, 0, v.w, v.h);   // the viewport is the buffer's lower left
+    v.ctx.drawImage(canvas, 0, gh - rh, rw, rh, 0, 0, v.w, v.h);   // the viewport is the buffer's lower left
     return true;
   }
   // first frame: compile the programs now, not on the first scroll that needs them

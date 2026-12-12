@@ -358,6 +358,33 @@ inView($$('.ap-shelves'));
 (function screens() {
   const sec = $('.ap-screens'); if (!sec) return;
   const track = $('.ap-reel-track', sec), reel = $('.ap-reel', sec);
+  // (12 Dec, Adrian: "when i click on the next iphone on the edge of my phone screen i want it to scroll horizontally to
+  // that iphone so it's in the middle") where the reel is a swipe (it scrolls sideways itself: phones), a tap on a phone
+  // glides it to the middle of the screen (the first and the last: as far as the reel goes). The glide is the page's
+  // own, its snap off on the way: the browser's smooth scroll begun from a tap inside the reel waited for the next touch
+  let glide = 0;
+  const stopGlide = () => { if (!glide) return; cancelAnimationFrame(glide); glide = 0; reel.style.scrollSnapType = ''; };
+  reel.addEventListener('touchstart', stopGlide, { passive: true });
+  reel.addEventListener('wheel', stopGlide, { passive: true });
+  reel.addEventListener('click', (e) => {
+    const li = e.target.closest('.ap-sc');
+    if (!li || reel.scrollWidth <= reel.clientWidth + 1 || getComputedStyle(reel).overflowX === 'hidden') return;
+    const r = li.getBoundingClientRect(), rr = reel.getBoundingClientRect();
+    const from = reel.scrollLeft;
+    const to = clamp(from + (r.left + r.width / 2) - (rr.left + rr.width / 2), 0, reel.scrollWidth - reel.clientWidth), d = to - from;
+    if (Math.abs(d) < 1) return;
+    stopGlide();
+    if (reduced) { reel.scrollLeft = to; return; }
+    const dur = clamp(300 + Math.abs(d) * 0.55, 0, 700), t0 = performance.now();
+    reel.style.scrollSnapType = 'none';
+    const step = (now) => {
+      const k = clamp((now - t0) / dur);
+      reel.scrollLeft = from + d * easeInOut(k);
+      if (k < 1) glide = requestAnimationFrame(step);
+      else { glide = 0; reel.style.scrollSnapType = ''; }
+    };
+    glide = requestAnimationFrame(step);
+  });
   if (reduced) return;
   if (sec.classList.contains('fx-own')) return;            // (js/fx-exploded.js holds this reel and pulls it itself)
   let st = null;
