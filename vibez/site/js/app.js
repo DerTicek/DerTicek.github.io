@@ -52,8 +52,19 @@ inView($$('.ap-shelves'));
   // (the audit: on a print drawn across more than 800 device pixels, the 1080 scrub and loop: site.js's hd tier)
   const SCRUB = '../assets/film/site/app-scrub.mp4', Fm = window.VZ?.films;
   (Fm?.ready || Promise.resolve()).then(() => { scrub.src = Fm?.hd ? Fm.hd(loop, SCRUB) : SCRUB; });
-  const startLoop = () => { if (!loop.src) loop.src = window.VZ?.films?.enc ? window.VZ.films.enc(loop, loop.dataset.src) : loop.dataset.src; loop.play().catch(() => {}); };
-  if (window.VZ?.films?.ready) window.VZ.films.ready.then(startLoop); else startLoop();
+  let loopReady = false;
+  function syncLoop() {
+    if (!loopReady) return;
+    if (!inview || p > 0.025 || document.hidden || sec.closest('[inert]')) {
+      if (!loop.paused) loop.pause();
+      return;
+    }
+    if (!loop.src) loop.src = Fm?.enc ? Fm.enc(loop, loop.dataset.src) : loop.dataset.src;
+    if (loop.paused) loop.play().catch(() => {});
+  }
+  (Fm?.ready || Promise.resolve()).then(() => { loopReady = true; syncLoop(); });
+  document.addEventListener('visibilitychange', syncLoop);
+  document.addEventListener('vz:menu', syncLoop);
   const seek = seeker(scrub);
   const FPS = 30, LAST = 419;
   // scroll progress -> scrub frame (the pin's drop and the light are given more of the scroll than the rest)
@@ -80,7 +91,9 @@ inView($$('.ap-shelves'));
   const layout = () => {
     dpr = Math.min(2, devicePixelRatio || 1);
     W = pin.clientWidth; H = pin.clientHeight;
-    sky.width = Math.round(W * dpr); sky.height = Math.round(H * dpr);
+    const width = Math.round(W * dpr), height = Math.round(H * dpr);
+    if (sky.width !== width) sky.width = width;
+    if (sky.height !== height) sky.height = height;
     const r = print.getBoundingClientRect(), pr0 = pin.getBoundingClientRect();
     pr = { x: r.left - pr0.left, y: r.top - pr0.top, w: r.width, h: r.height };
     lamp = { x: pr.x + pr.w * 0.66, y: pr.y + pr.h * 0.62 };   // where the film's pin stands on the table
@@ -159,13 +172,38 @@ inView($$('.ap-shelves'));
     }
   };
 
+  // Stop the fallback's ticker when the 3D layer takes over. Restore it
+  // if the graphics context is lost, or the lead scrolls back into view.
+  const plate = print.parentElement;
+  const skyEnd = 0.47 + 0.08;  // the last fallback tile has the maximum delay
+  const drawSky = time => draw(time * 1000);
+  let skyActive = false;
+  function syncSky() {
+    const active = p < skyEnd && inview && !document.hidden && !sec.closest('[inert]') && !plate.classList.contains('has-stage');
+    if (active === skyActive) return;
+    skyActive = active;
+    if (active) gsap.ticker.add(drawSky);
+    else {
+      gsap.ticker.remove(drawSky);
+      if (p >= skyEnd) ctx.clearRect(0, 0, W, H);
+    }
+  }
+  new MutationObserver(syncSky).observe(plate, { attributes: true, attributeFilter: ['class'] });
+  document.addEventListener('visibilitychange', syncSky);
+  document.addEventListener('vz:menu', syncSky);
+
   const update = (prog) => {
+    const wasClear = sec.stageShrink === 1;
+    const fallbackClear = p >= skyEnd;
     p = prog;
-    sec.stageProgress = prog;
+    // The film and the 3D layer share one cue for the icons disappearing.
+    sec.stageShrink = smooth((p - 0.305) / 0.18);
+    if (wasClear !== (sec.stageShrink === 1)) sec.dispatchEvent(new Event('stagechange'));
+    if (fallbackClear !== (p >= skyEnd)) syncSky();
     const f = frameAt(p);
     seek((f + 0.5) / FPS);
     loop.classList.toggle('is-off', p > 0.025);
-    if (p > 0.025 && !loop.paused) loop.pause(); else if (p <= 0.025 && loop.paused && inview) loop.play().catch(() => {});
+    syncLoop();
     // the lights: the night opens from the lamp, soft-edged, faster as it goes
     const far = Math.hypot(Math.max(lamp.x, W - lamp.x), Math.max(lamp.y, H - lamp.y)) + 200;
     const b = range(p, BLOOM[0], BLOOM[1]);
@@ -188,8 +226,10 @@ inView($$('.ap-shelves'));
   // the website can sometimes bug and have teal bg permanently")
   const lead = ScrollTrigger.create({ trigger: sec, start: 'top top', end: 'bottom bottom', onUpdate: (st) => update(st.progress),
     onToggle: (st) => update(st.progress), onRefresh: (st) => { layout(); update(st.progress); } });
-  ScrollTrigger.create({ trigger: sec, start: 'top bottom', end: 'bottom top', onToggle: (st) => { inview = st.isActive; if (!inview) loop.pause(); } });
-  gsap.ticker.add((time) => { if (inview) draw(time * 1000); });
+  const view = ScrollTrigger.create({ trigger: sec, start: 'top bottom', end: 'bottom top',
+    onToggle: st => { inview = st.isActive; syncLoop(); syncSky(); } });
+  inview = view.isActive;
+  syncSky();
   update(lead.progress);
   // iOS paints a seeked frame only once the video has played once
   const prime = () => { scrub.play().then(() => scrub.pause()).catch(() => {}); removeEventListener('touchstart', prime); };

@@ -44,6 +44,7 @@ async function mount(host, chapter) {
   let aimX=0, aimY=0, x=0, y=0, quality=1, slow=0, count=0;
   const print = host.querySelector('video');
   const menu = document.getElementById('msheet');
+  const handset = !chapter && page === 'app';
   const size = () => {
     const side = Math.min(1440,Math.round(canvas.clientWidth*Math.min(devicePixelRatio,2)*quality));
     if (side && side !== canvas.width) renderer.setSize(side,side,false);
@@ -77,13 +78,16 @@ async function mount(host, chapter) {
     animate({t,x,y,age:t,press,dt,progress,film:print?.currentTime || 0,phone:mobile.matches});
     renderer.render(scene,camera);
     if(!host.classList.contains('has-stage')) show(true);
-    raf=requestAnimationFrame(draw);
+    // Once the icons have shrunk away, keep the cleared frame until the scroll reverses.
+    if (!handset || section.stageShrink !== 1) raf=requestAnimationFrame(draw);
   };
   function wake() {
     cancelAnimationFrame(raf); last=0;
     if (onScreen && !document.hidden && enabled()) raf=requestAnimationFrame(draw);
   }
+  if (handset) section.addEventListener('stagechange', wake);
   function pointer(e) {
+    if (!onScreen || !enabled() || canvas.hidden) return;
     const rect=canvas.getBoundingClientRect();
     if(!rect.width || !rect.height) return;
     const axis = a => Math.max(-1,Math.min(1,a));

@@ -31,6 +31,7 @@ function layout() {
   });
 }
 const setK = (k) => {
+  if (K === k) return;
   K = k;
   lines.forEach((l, i) => l.classList.toggle('is-on', i < k));
   parts.forEach((p, i) => p.classList.toggle('is-on', i < k));
@@ -66,13 +67,25 @@ if (reduced) {
   const ready = (window.VZ?.films?.ready || Promise.resolve()).then(() => {
     if (!video.src) { video.src = window.VZ?.films?.enc ? window.VZ.films.enc(video, video.dataset.src) : video.dataset.src; video.preload = 'auto'; }
   });
-  const play = (from = null) => ready.then(() => { if (from !== null) { video.currentTime = from; held = false; } if (!held) video.play().catch(() => setK(3)); });
-  // starts once the headline is up; pauses off screen, carries on when back
-  let seen = false;
+  // A slow first load or the headline delay can finish after the box has left the screen.
+  let visible = false, started = false, delay = 0;
+  const sync = () => {
+    if (!visible || document.hidden || video.closest('[inert]')) { video.pause(); return; }
+    if (!started || held || !video.paused) return;
+    video.play().catch(e => { if (e.name !== 'AbortError') setK(3); });
+  };
   new IntersectionObserver(([en]) => {
-    if (en.isIntersecting) { if (!seen) { seen = true; setTimeout(() => play(), 700); } else play(); }
-    else video.pause();
+    visible = en.isIntersecting;
+    if (visible && !started && !delay) {
+      delay = setTimeout(() => ready.then(() => { started = true; sync(); }), 700);
+    }
+    sync();
   }, { threshold: 0.35 }).observe(video);
-  video.closest('.plate').addEventListener('click', () => { setK(0); play(0); });
+  document.addEventListener('visibilitychange', sync);
+  document.addEventListener('vz:menu', sync);
+  plate.addEventListener('click', () => {
+    clearTimeout(delay); setK(0);
+    ready.then(() => { video.currentTime = 0; held = false; started = true; sync(); });
+  });
   video.addEventListener('error', () => setK(3));
 }

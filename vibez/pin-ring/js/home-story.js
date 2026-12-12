@@ -127,14 +127,22 @@ const time = (() => {
 const clarity = (() => {
   const b = B.clarity; if (!b) return null;
   const cards = [...b.el.querySelectorAll('.pcard')];
+  // Read every card before writing any transforms. Font and image loads
+  // can change a card's height without changing the enclosing beat.
+  const heights = new Map();
+  const resize = new ResizeObserver(entries => {
+    for (const { target } of entries) heights.set(target, target.offsetHeight);
+  });
+  cards.forEach(card => resize.observe(card));
   // [x, y of its foot (print widths/heights), tilt at rest, tilt as it falls, start p]
   const WIDE = [[0.76, 1.0, -9, 26, 0.16], [-0.3, 1.02, 7, -30, 0.24], [-0.5, 0.9, 13, -20, 0.32]];
   const NARROW = [[0.5, 1.05, -7, 26, 0.16], [-0.14, 1.06, 6, -30, 0.24], [-0.24, 0.9, 11, -20, 0.32]];
   return {
+    layout() { cards.forEach(card => heights.set(card, card.offsetHeight)); },
     draw(p) {
       cards.forEach((el, k) => {
         const [x, yf, r1, r0, s] = (b.narrow ? NARROW : WIDE)[k];
-        const ch = el.offsetHeight || b.W * 0.6;   // (cached by the browser; no layout in a scroll frame unless it changed)
+        const ch = heights.get(el) || b.W * 0.6;
         const t = clamp((p - s) / 0.2), e = settle(t);
         const yEnd = yf * b.H - ch, yStart = -b.H * 0.9 - ch - 120;
         setv(el, '--x', `${(x * b.W + (1 - outCubic(t)) * (k % 2 ? -40 : 40)).toFixed(1)}px`);
@@ -749,6 +757,8 @@ const how = (() => {
       }
       d += ` L${f(Math.min(lastP[0] + 280, r.width + 10))} ${f(lastP[1])}`;
     }
+    // Repeated font, load and observer notifications often have identical geometry.
+    if (lut && ink.getAttribute('d') === d) return;
     bed.setAttribute('d', d); ink.setAttribute('d', d);
     len = ink.getTotalLength();
     ink.style.strokeDasharray = `${len} ${len}`;
@@ -819,7 +829,7 @@ const strip = (() => {
         sx = lerp(sx, to, 0.14);
         setv(el, '--sx', `${sx.toFixed(1)}px`);
       } else el.style.removeProperty('--sx');
-      if (!inView || document.hidden) { play(-1); return; }
+      if (!inView || document.hidden || page.inert) { play(-1); return; }
       // the print nearest the screen's middle (desktop: along the drift; phones: along the swipe)
       const off = flow ? -wrap.scrollLeft : sx, mid = vw / 2;
       let best = -1, bd = 1e9;
@@ -989,16 +999,16 @@ const halfIO = new IntersectionObserver((ens) => { ens.forEach((en) => { en.targ
 // on screen, then its rest loops (site.js's player does the hand-over, VZ.films.act); far away, it goes back to the start
 beats.forEach((b) => {
   b.vids = [...b.el.querySelectorAll('video')]; b.vids.forEach((v) => { v.dataset.own = ''; }); b.loop = b.id === 'time' ? null : b.vids[0];
-  if (b.loop?.dataset.act && !reduced && window.VZ?.films?.act) { b.card = window.VZ.films.act(b.loop); b.loop.loop = false; halfIO.observe(b.loop); }
+  if (b.loop?.dataset.act && !reduced && window.VZ?.films?.act) { b.card = window.VZ.films.act(b.loop, () => b.visible && !document.hidden && !page.inert); b.loop.loop = false; halfIO.observe(b.loop); }
 });
 function films(y) {
   beats.forEach((b) => {
     const v = b.loop; if (!v || reduced) return;
     const ahead = y + vh * 2.2 > b.top && y < b.top + b.height + vh;
     if (ahead && !v.src && v.dataset.src) { v.preload = 'auto'; if (b.card) b.card.toAct(); else v.src = enc(v, v.dataset.src); }
-    if (!ahead && b.card && v.dataset.phase === 'rest') { v.pause(); v.removeAttribute('src'); v.load(); delete v.dataset.phase; v.poster = v.dataset.act.replace(/\.mp4$/, '.jpg'); }
+    if (!ahead && b.card && v.dataset.phase === 'rest') { v._swap++; v.pause(); v.removeAttribute('src'); v.load(); delete v.dataset.phase; v.poster = v.dataset.act.replace(/\.mp4$/, '.jpg'); }
     // (fx-beats: the card is over this print, flying to or from it: its film waits, on the frame the card took)
-    const on = b.visible && !document.hidden && !(b.card && v.dataset.phase === 'act' && v.paused && !v._half) && !fxBeats()?.holds(b);
+    const on = b.visible && !document.hidden && !page.inert && !(b.card && v.dataset.phase === 'act' && v.paused && !v._half) && !fxBeats()?.holds(b);
     if (on && v.paused && v.src && !(v.ended && v.dataset.phase === 'rest')) v.play().catch(() => {});   // (ended and waiting for its rest: site.js swaps it in)
     else if (!on && !v.paused) v.pause();
   });
@@ -1021,6 +1031,10 @@ flowQ.addEventListener('change', remeasure);
 // images and late layout (the hero's height settles, the footer's partial) shift the page: measure again
 addEventListener('load', remeasure);
 new ResizeObserver(() => { cancelAnimationFrame(rz); rz = requestAnimationFrame(remeasure); }).observe(page);
-const tick = () => frame(false);
+document.addEventListener('vz:menu', ({ detail: open }) => {
+  if (open) { time?.hide(); films(scrollY); strip?.draw(scrollY); }
+  else frame(false);
+});
+const tick = () => { if (!page.inert && !document.hidden) frame(false); };
 if (window.gsap) window.gsap.ticker.add(tick);
 else { const loop = () => { tick(); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }

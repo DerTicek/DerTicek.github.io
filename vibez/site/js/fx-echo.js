@@ -488,7 +488,7 @@ function watch(E) {
   if (!v || v.tagName !== 'VIDEO' || E.rvfc || reduced || !E.active || v.paused || !v.requestVideoFrameCallback) return;
   E.rvfc = v.requestVideoFrameCallback(() => {
     E.rvfc = 0;
-    if (!E.active || E.src !== v || (E.alpha <= 0.002 && !E.waitTone)) return;
+    if (document.hidden || document.body.classList.contains('ms-open') || !E.active || E.src !== v || (E.alpha <= 0.002 && !E.waitTone)) return;
     if (copyFrom(E, v, 'v')) E.hasFrame = true;
     watch(E);
   });
@@ -624,7 +624,7 @@ let raf = 0, tPrev = 0, frameNo = 0, started = false;
 let onTicker = false;
 const tickerFrame = () => { if (raf === -1) { raf = 0; frame(performance.now()); } };
 kick = () => {
-  if (raf || !started || document.hidden) return;
+  if (raf || !started || document.hidden || document.body.classList.contains('ms-open')) return;
   if (!onTicker && window.gsap?.ticker) { onTicker = true; window.gsap.ticker.add(tickerFrame); }
   if (onTicker) raf = -1; else raf = requestAnimationFrame(frame);
 };
@@ -865,7 +865,12 @@ function start() {
   docMO.observe(document.body, { subtree: true, attributes: true, attributeFilter: ['data-echo-for'] });
   // (fx-beats: the card takes over a beat's print, or gives it back)
   document.addEventListener('fxbeats:card', () => { echoes.forEach((E) => { if (E.beat) E.dirty = true; }); kick(); });
-  document.addEventListener('visibilitychange', () => { if (!document.hidden) { tPrev = 0; kick(); echoes.forEach(watch); } });
+  const resume = () => {
+    if (document.hidden || document.body.classList.contains('ms-open')) return;
+    tPrev = 0; kick(); echoes.forEach(watch);
+  };
+  document.addEventListener('visibilitychange', resume);
+  document.addEventListener('vz:menu', resume);
   addEventListener('scroll', () => kick(), { passive: true });
   addEventListener('resize', () => { echoes.forEach((E) => { E.geoKey = ''; E.limitsAt = undefined; }); kick(); });
   flowQ.addEventListener('change', () => { echoes.forEach((E) => { E.geoKey = ''; E.limitsAt = undefined; }); kick(); });

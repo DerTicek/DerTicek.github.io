@@ -442,7 +442,21 @@ function main(sec) {
     NAMES.forEach((nm) => { hoverLift[nm] = lerp(hoverLift[nm] || 0, hover === nm ? 0.07 : 0, 1 - Math.exp(-dt * 10)); });
     draw();
   }
-  function tick() { if (vis) frame(performance.now()); }
+  let running = false, raf = 0;
+  function tick() {
+    frame(performance.now());
+    if (!gsap && running) raf = requestAnimationFrame(tick);
+  }
+  function sync() {
+    const active = vis && !document.hidden && !sec.closest('[inert]');
+    if (active === running) return;
+    running = active;
+    if (active) {
+      last = performance.now();
+      if (gsap) gsap.ticker.add(tick); else raf = requestAnimationFrame(tick);
+    } else if (gsap) gsap.ticker.remove(tick);
+    else cancelAnimationFrame(raf);
+  }
   layout();
   let lw = W, lh = H;
   const relayout = () => { const r = stage.getBoundingClientRect(); if (Math.round(r.width) === lw && Math.round(r.height) === lh) return; layout(); lw = W; lh = H; draw(); };
@@ -456,7 +470,8 @@ function main(sec) {
     new IntersectionObserver((en) => { if (en[0].isIntersecting) draw(); }, { rootMargin: '600px 0px' }).observe(stage);
     return;
   }
-  new IntersectionObserver((en) => { vis = en[0].isIntersecting; if (vis) last = performance.now(); }, { rootMargin: '200px 0px' }).observe(stage);
-  if (gsap) gsap.ticker.add(tick); else { const loop = () => { tick(); requestAnimationFrame(loop); }; requestAnimationFrame(loop); }
+  new IntersectionObserver(([entry]) => { vis = entry.isIntersecting; sync(); }, { rootMargin: '200px 0px' }).observe(stage);
+  document.addEventListener('visibilitychange', sync);
+  document.addEventListener('vz:menu', sync);
   T = target(); pick(0);
 }

@@ -210,7 +210,7 @@
 
 /* ---------------------------------------------------------------- phone */
 @media (max-width: 760px) {
-  .rw-h1 { font-size: clamp(27px, 8.6vw, 44px); white-space: normal; }
+  .rw-h1 { font-size: clamp(26px, 8.3vw, 44px); white-space: normal; }
   .rw-h1 .line { white-space: nowrap; }
   .rw-lead-film { width: 54%; margin-right: 6%; margin-top: 34px; }
   .rw-lede { margin-top: 92px; font-size: 17px; }

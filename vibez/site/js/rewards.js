@@ -48,12 +48,16 @@ function loop(step) {
   let raf = 0, last = 0;
   const tick = (ms) => {
     raf = 0;
+    if (document.hidden || document.body.classList.contains('ms-open')) { last = 0; return; }
     const t = ms / 1000, dt = last ? clamp(t - last, 0, 1 / 20) : 1 / 60;
     last = t;
     if (step(dt)) raf = requestAnimationFrame(tick);
     else last = 0;
   };
-  return () => { if (!raf) raf = requestAnimationFrame(tick); };
+  const kick = () => { if (!raf) raf = requestAnimationFrame(tick); };
+  document.addEventListener('visibilitychange', kick);
+  document.addEventListener('vz:menu', kick);
+  return kick;
 }
 
 // (the masthead reads the rose paper under it and takes the shell's warm tone by itself: site.js)
@@ -402,25 +406,27 @@ const lead = (() => {
   });
 
   // the film: the points cut plays once (2.92 s), the coins on its clock; it holds its last frame
+  let near = true, filmReady = false;
   function playFilm() {
     if (RM) { start(); return; }
     if (!video.src) video.src = cutSrc(ASSETS, 'points');
-    const go = () => { video.currentTime = 0; const p = video.play(); if (p) p.catch(() => {}); };
+    const go = () => { video.currentTime = 0; filmReady = true; syncFilm(); };
     if (video.readyState >= 2) go(); else video.addEventListener('loadeddata', go, { once: true });
     video.addEventListener('playing', () => { if (!built) start(); filmT = video.currentTime; kick(); }, { once: true });
     setTimeout(start, 1600);                                              // the coins go even if the film cannot
   }
   if (RM) video.setAttribute('poster', ASSETS + 'film/posters/points.jpg');
 
-  new IntersectionObserver(([e]) => {
-    visible = e.isIntersecting;
-    if (visible) {
-      dirty = true; kick();
-      // (fx-rewards) a film paused mid-play by scrolling away plays on to its last frame (it used to stay stopped there,
-      // and a film stopped mid-action has no depth: js/fx-depth.js gives the lead its depth on its first and last frames)
-      if (!RM && built && video.paused && !video.ended && video.currentTime > 0) { const p = video.play(); if (p) p.catch(() => {}); }
-    } else if (!video.paused) video.pause();
-  }, { threshold: 0 }).observe(el);
+  function syncFilm() {
+    visible = near && !document.hidden && !el.closest('[inert]');
+    if (!visible) { video.pause(); return; }
+    dirty = true; kick();
+    // Resume the cascade and film together, leaving a completed shot on its last frame.
+    if (filmReady && video.paused && !video.ended) video.play()?.catch(() => {});
+  }
+  new IntersectionObserver(([e]) => { near = e.isIntersecting; syncFilm(); }).observe(el);
+  document.addEventListener('visibilitychange', syncFilm);
+  document.addEventListener('vz:menu', syncFilm);
   ready.then(() => {
     layout();
     const begin = () => setTimeout(playFilm, RM ? 0 : 650);

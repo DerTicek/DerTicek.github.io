@@ -73,8 +73,7 @@ function handset(scene,host) {
   const positions=[[1.27,1.065,.97],[-1.29,.825,1.04],[-.91,-1.23,.95],
     [1.32,-.87,.93],[.71,1.39,.65],[-1.47,-.42,.66]];
   return ({t,age,press,x,y})=>{
-    const p=section.stageProgress || 0;
-    const shrink=smooth((p-.305)/.18), boost=kick(press);
+    const shrink=section.stageShrink || 0, boost=kick(press);
     sky.visible=shrink<1;
     sky.position.set(shrink*.32,-shrink*.42,0);
     sky.scale.setScalar(1-shrink);

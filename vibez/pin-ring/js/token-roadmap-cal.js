@@ -830,7 +830,7 @@ export function createCalendar({ host, box, sheets, logoPaths, onActive, onPick,
   const occP = new Float32Array(17 * 4);
   function frame(now) {
     raf = 0;
-    if (!visible || !printed || !linked) return;
+    if (!visible || !printed || !linked || document.hidden || host.closest('[inert]')) return;
     const t = now / 1000, dt = Math.min(1 / 30, lastT ? t - lastT : 1 / 60);
     lastT = t;
     let busy = false;
@@ -1034,6 +1034,8 @@ export function createCalendar({ host, box, sheets, logoPaths, onActive, onPick,
   // ------------------------------------------------------------------------------------------------- lifecycle
   const io = new IntersectionObserver((es) => { visible = es[0].isIntersecting; if (visible) { lastT = 0; kick(); } }, { rootMargin: '10% 0px' });
   io.observe(host);
+  document.addEventListener('visibilitychange', kick);
+  document.addEventListener('vz:menu', kick);
   const ro = new ResizeObserver(() => layout());
   ro.observe(host); ro.observe(box);
   cv.addEventListener('webglcontextlost', (e) => { e.preventDefault(); visible = false; }, false);

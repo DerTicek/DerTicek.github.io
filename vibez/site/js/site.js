@@ -135,6 +135,7 @@ const menu = (() => {
   const lock = (on) => {
     document.body.classList.toggle('ms-open', on);
     outside().forEach((n) => { n.inert = on; });
+    document.dispatchEvent(new CustomEvent('vz:menu', { detail: on }));
     if (on) window.__lenis?.stop(); else window.__lenis?.start();
   };
   function open() {
@@ -269,14 +270,21 @@ if (mast) {
   const reach = () => (shown ? mast.offsetTop + mast.offsetHeight : 0);   // (fixed: offsetTop is its top, --mp-top)
   const paint = () => {
     if (menu.isOpen || mast.classList.contains('is-menu')) return;      // (the menu's paper sets it while open)
-    const p = paperAt(pinned ? mast.offsetTop + mast.offsetHeight * 0.5 : mast.offsetHeight * 0.5);
-    if (pinned) { const c = p?.c || groundColour(); mast.style.setProperty('--m-bg', c); mast.dataset.tone = toneOf(c) || baseTone; }
-    else mast.dataset.tone = document.body.dataset.mastTone || p?.t || baseTone;
+    // A declared tone already determines the unpinned header. Avoid hit-testing
+    // the whole stack and invalidating its styles again on every scroll event.
+    let tone = document.body.dataset.mastTone;
+    if (pinned) {
+      const c = paperAt(mast.offsetTop + mast.offsetHeight * 0.5)?.c || groundColour();
+      if (mast.style.getPropertyValue('--m-bg') !== c) mast.style.setProperty('--m-bg', c);
+      tone = toneOf(c);
+    } else if (!tone) tone = paperAt(mast.offsetHeight * 0.5)?.t;
+    tone ||= baseTone;
+    if (mast.dataset.tone !== tone) mast.dataset.tone = tone;
   };
   const show = (on) => {
     if (on === shown) return;
     shown = on; mast.classList.toggle('is-shown', on);
-    if (on) paint(); else hov.away();
+    if (!on) hov.away();
     R.style.setProperty('--mast-y', reach() + 'px');
   };
   const setPinned = (on) => {
@@ -325,7 +333,7 @@ if (mast) {
     ground.addEventListener('transitionend', (e) => { if (e.target === ground && !e.pseudoElement) queue(); });
   }
   repaint.observe(document.body, { attributes: true, attributeFilter: ['class', 'style', 'data-tone', 'data-ground', 'data-mast-tone'] });
-  mast.addEventListener('focusin', () => { if (pinned && !shown) show(true); });
+  mast.addEventListener('focusin', () => { if (pinned && !shown) { show(true); paint(); } });
   onMenuClosed = () => { lastY = scrollY; paint(); };
   requestAnimationFrame(update);
   addEventListener('load', () => requestAnimationFrame(update), { once: true });
@@ -495,7 +503,8 @@ const swapFilm = (v, url, { loop = v.loop, poster, play = true, wait = 1600 } = 
   return Promise.all([pic, cap(w.vidReady, wait)]).then(() => {
     if (v._swap !== token) return false;
     v.loop = loop; v.src = w.src;
-    if (play) v.play().catch(() => {});
+    // Visibility may have changed while waiting for the poster and video.
+    if (typeof play === 'function' ? play() : play) v.play().catch(() => {});
     // once the new file shows a frame, the poster goes back to its plain address
     v.addEventListener('loadeddata', () => { if (v._swap === token) { v.poster = w.pic; v.style.background = ''; } }, { once: true });
     setTimeout(() => {   // (the page's own element has the data now; the held picture is let go)
@@ -506,11 +515,11 @@ const swapFilm = (v, url, { loop = v.loop, poster, play = true, wait = 1600 } = 
   });
 };
 // a card with an action: 'act' (its first frame up, or playing it) -> 'rest' (looping its rest)
-const actCard = (v) => {
+const actCard = (v, canPlay = () => !document.hidden) => {
   const rest = v.dataset.src, act = v.dataset.act;
   const toAct = () => { v._swap = (v._swap || 0) + 1; v.dataset.phase = 'act'; v.loop = false; v.style.background = ''; v.poster = hd(v, act.replace(/\.mp4$/, '.jpg')); v.src = enc(v, act); };
   // (the phase says 'rest' at once, as before, for the pages that read it; the picture changes when the rest is ready)
-  const toRest = (play = !v.paused) => { v.dataset.phase = 'rest'; return swapFilm(v, rest, { loop: true, play }); };
+  const toRest = (play = !v.paused) => { v.dataset.phase = 'rest'; return swapFilm(v, rest, { loop: true, play: () => play && canPlay() }); };
   v.addEventListener('playing', () => { if (v.dataset.phase === 'act') warmFilm(v, rest); });   // the rest is fetched while the action plays
   v.addEventListener('ended', () => { if (v.dataset.phase === 'act') toRest(true); });
   return { toAct, toRest };
@@ -519,6 +528,7 @@ const films = (() => {
   const seen = new Map();   // video -> visible ratio
   const cards = new Map();  // video -> its action card (data-act)
   const MAX = 4;
+  let active = new Set();
   const start = (v) => {
     if (!v.src && v.dataset.src) {
       const c = cards.get(v);
@@ -531,9 +541,9 @@ const films = (() => {
   const choose = () => {
     // (an action waits until half its card is on screen, so it is seen from its start; a rest starts as it comes in)
     const vis = [...seen].filter(([v, r]) => r > (cards.has(v) && v.dataset.phase !== 'rest' && v.paused ? 0.5 : 0.12)).sort((a, b) => b[1] - a[1]);
-    const on = new Set(vis.slice(0, MAX).map(([v]) => v));
+    active = new Set(document.hidden || menu.isOpen ? [] : vis.slice(0, MAX).map(([v]) => v));
     seen.forEach((r, v) => {
-      if (on.has(v) && !document.hidden) start(v);
+      if (active.has(v)) start(v);
       else {
         if (!v.paused) v.pause();
         // gone from the screen: an action card goes back to its first frame, to play it again when it comes back
@@ -550,11 +560,12 @@ const films = (() => {
     const once = v.closest('[data-play="once"]'); if (once) v.dataset.play = 'once';
     if (v.dataset.act) {
       if (reduced) { v.poster = hd(v, v.dataset.src.replace(/\.mp4$/, '.jpg')); delete v.dataset.act; }
-      else { v.loop = false; cards.set(v, actCard(v)); }
+      else { v.loop = false; cards.set(v, actCard(v, () => active.has(v))); }
     }
     seen.set(v, 0);
   });
   document.addEventListener('visibilitychange', choose);
+  document.addEventListener('vz:menu', choose);
   // every film print of the site's cards (the pages' own too): its poster takes the hd tier as it comes within a
   // screen and a half, if its print is that big
   const pio = new IntersectionObserver((ens) => ens.forEach((en) => { if (en.isIntersecting) { pio.unobserve(en.target); hdPoster(en.target); } }), { rootMargin: '150% 0px' });
@@ -564,7 +575,11 @@ const films = (() => {
   return { watch: (root) => encReady.then(() => { const before = new Set(seen.keys()); watch(root); seen.forEach((r, v) => { if (!before.has(v)) io.observe(v); }); posters(root); }), act: actCard, enc, hd, swap: swapFilm, warm: warmFilm, ready: encReady };
 })();
 // fx-depth (7 Dec): every film print moves in 3D with the eye, from the film's own depth (js/fx-depth.js)
-if (!reduced && !embed) import('./fx-depth.js').catch(() => {});
+if (!reduced && !embed) {
+  const loadDepth = () => import('./fx-depth.js').catch(() => {});
+  if (document.querySelector('video') || Q.has('fxdhud')) loadDepth();
+  else document.addEventListener('loadstart', loadDepth, { once: true, capture: true });
+}
 // fx-echo (8 Dec): a print's film out of focus behind it (js/fx-echo.js): prints marked data-fx-echo, and the pages of
 // its shortlist, on by default since 9 Dec (travel, going out, business and cities here; the home page's Cashback loads it
 // itself, js/fx-cashback.js); ?fxecho=off: none

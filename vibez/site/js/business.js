@@ -82,6 +82,7 @@ function canvasFit(cv, w, h) {
     warm0: 3.05, warm1: 3.15, warmOn: .9 };
   const warm = $('.bz-warm', el), warmDot = warm && warm.firstElementChild;
   let c, W, H, F = null, t0 = null, raf = 0, visible = true, pattern = null, posts = [];
+  let nearLead = true, pausedAt = null, pendingPlay = false, resumeFilm = false;
   let WM = null, warmK = 0, warmFade = 0;   // the warm's geometry (layout) and its scale now
 
   // the carpet's weave: a small speckled tile in the film's clay, laid over its colour
@@ -127,6 +128,7 @@ function canvasFit(cv, w, h) {
       warm.style.setProperty('--wd', `${(R * 2).toFixed(0)}px`);
       warmK = -1;
     }
+    cancelAnimationFrame(raf);
     draw();
   }
 
@@ -137,6 +139,7 @@ function canvasFit(cv, w, h) {
   const sOfZ = (z) => 1 / (1 - z);
   const clock = () => {
     if (RM) return 99;
+    if (pausedAt !== null) return pausedAt;
     if (!video.paused && !video.ended && video.currentTime > 0 && video.currentTime < T.hold) return video.currentTime;
     return t0 == null ? 0 : now() - t0;
   };
@@ -209,6 +212,7 @@ function canvasFit(cv, w, h) {
   function draw() {
     raf = 0; if (!F || !c) return;
     const t = clock();
+    if (t0 !== null) updateClock(t);
     const warming = drawWarm(t);
     c.clearRect(0, 0, W, H);
     const u = clamp((t - T.carpet) / T.roll), e = easeOut(u);
@@ -304,7 +308,7 @@ function canvasFit(cv, w, h) {
         if (ow < 1) busy = true;
       }
     }
-    if (busy && visible) raf = requestAnimationFrame(draw);
+    if (busy && visible && t0 !== null) raf = requestAnimationFrame(draw);
   }
   const kick = () => { if (!raf && visible) raf = requestAnimationFrame(draw); };
 
@@ -315,33 +319,60 @@ function canvasFit(cv, w, h) {
     const old = shown; shown = s;
     clockT.innerHTML = s.split('').map((ch, i) => `<i class="${ch === ':' ? 'c' : ''}${old && old[i] !== ch && ch !== ':' ? ' flip' : ''}">${ch}</i>`).join('');
   }
-  function clockLoop() {
-    const t = clock();
+  function updateClock(t) {
     let s = '19:00';
     T.flips.forEach(([tf, v]) => { if (t >= tf) s = v; });
     setClock(s);
-    if (clockL) { const open = t >= T.open; clockL.textContent = open ? 'Doors open' : t >= T.flips[2][0] ? 'Reserved' : 'Tonight'; clockL.classList.toggle('is-open', open); }
-    if (t < T.open + .2 && visible) requestAnimationFrame(clockLoop);
+    if (clockL) {
+      const open = t >= T.open;
+      const label = open ? 'Doors open' : t >= T.flips[2][0] ? 'Reserved' : 'Tonight';
+      if (clockL.textContent !== label) clockL.textContent = label;
+      clockL.classList.toggle('is-open', open);
+    }
   }
 
   function play() {
+    if (!visible) { pendingPlay = true; return; }
+    pendingPlay = false;
     t0 = now();
     if (RM) { setClock('19:30'); if (clockL) { clockL.textContent = 'Doors open'; clockL.classList.add('is-open'); } kick(); return; }
     if (!video.src) video.src = cutSrc(ASSETS, 'venues');
-    const go = () => { video.currentTime = 0; video.play().catch(() => {}); };
+    const go = () => {
+      video.currentTime = 0;
+      if (visible) video.play().catch(() => {});
+      else resumeFilm = true;
+    };
     if (video.readyState >= 2) go(); else video.addEventListener('loadeddata', go, { once: true });
     video.addEventListener('playing', () => {
       t0 = now() - video.currentTime;
       holdAt(video, T.hold);
     }, { once: true });
-    kick(); clockLoop();
+    kick();
   }
   if (RM) video.setAttribute('poster', ASSETS + 'film/posters/venues.jpg');
   // tap the print: the film again, and the carpet with it
   $('.bz-lead-plate', el).addEventListener('click', () => { if (RM) return; video.pause(); t0 = now(); shown = ''; play(); });
   $('.bz-lead-plate', el).style.cursor = 'pointer';
 
-  new IntersectionObserver(([e]) => { visible = e.isIntersecting; if (visible) kick(); else if (!video.paused) video.pause(); }, { threshold: 0 }).observe(el);
+  // The door, carpet and clock all follow the same time when the scene comes back.
+  function syncLead() {
+    const on = nearLead && !document.hidden && !el.closest('[inert]');
+    if (on === visible) return;
+    visible = on;
+    if (!on) {
+      if (t0 !== null) pausedAt = clock();
+      if (!video.paused && !video.ended) { resumeFilm = true; video.pause(); }
+      cancelAnimationFrame(raf); raf = 0;
+      return;
+    }
+    if (pausedAt !== null) { t0 = now() - pausedAt; pausedAt = null; }
+    if (pendingPlay) play();
+    else if (resumeFilm) { resumeFilm = false; video.play().catch(() => {}); }
+    kick();
+  }
+  new IntersectionObserver(([e]) => { nearLead = e.isIntersecting; syncLead(); }).observe(el);
+  document.addEventListener('visibilitychange', syncLead);
+  document.addEventListener('vz:menu', syncLead);
   ready.then(() => {
     layout();
     setClock('19:00');
@@ -483,14 +514,19 @@ function paintAt(k, fn) {
   let raf = 0, last = 0;
   function frame(ms) {
     raf = 0;
+    if (document.hidden || document.body.classList.contains('ms-open')) {
+      for (const s of st) if (s.video && !s.video.paused) s.video.pause();
+      last = 0;
+      return;
+    }
     const dt = last ? clamp((ms - last) / 1000, 0, 1 / 20) : 1 / 60;
     last = ms;
     let busy = false;
     const vh = innerHeight;
-    st.forEach((s) => {
-      // Use the stationary footprint. A scroll threshold starts a complete
-      // turn, even if the reader pauses exactly at the middle of the card.
-      const r = s.card.getBoundingClientRect();
+    // Read the stationary footprints together, before changing any transforms.
+    const rects = st.map(s => s.card.getBoundingClientRect());
+    st.forEach((s, i) => {
+      const r = rects[i];
       if (r.bottom < -200 || r.top > vh + 200) { s.on = false; if (s.video && !s.video.paused) s.video.pause(); return; }
       const mid = r.top + r.height / 2;
       if (mid < vh * .61) s.backUp = true;
@@ -525,8 +561,14 @@ function paintAt(k, fn) {
       // its film plays only while its face is towards you
       const m = ((a % 360) + 360) % 360, front = m < 90 || m > 270;
       if (s.video) {
-        if (front && !RM) { if (!s.video.src) s.video.src = window.VZ?.films?.enc ? window.VZ.films.enc(s.video, s.video.dataset.src) : s.video.dataset.src; if (s.video.paused) s.video.play().catch(() => {}); }
-        else if (!s.video.paused) s.video.pause();
+        const v = s.video;
+        if (front && !RM && !v.src) {
+          v.preload = 'auto';
+          v.src = window.VZ?.films?.enc ? window.VZ.films.enc(v, v.dataset.src) : v.dataset.src;
+        }
+        if (front && !RM && r.bottom > 0 && r.top < vh) {
+          if (v.paused) v.play().catch(() => {});
+        } else if (!v.paused) v.pause();
       }
     });
     if (busy) raf = requestAnimationFrame(frame); else last = 0;
@@ -534,6 +576,8 @@ function paintAt(k, fn) {
   const kick = () => { if (!raf) raf = requestAnimationFrame(frame); };
   addEventListener('scroll', kick, { passive: true });
   addEventListener('resize', kick);
+  document.addEventListener('visibilitychange', kick);
+  document.addEventListener('vz:menu', kick);
   kick();
 })();
 

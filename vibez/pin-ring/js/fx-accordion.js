@@ -47,7 +47,7 @@ function init(sec) {
   if (reduced) vids.forEach((v) => { v.poster = posterOf(v.dataset.src); });
   const cards = new Map();
   const card = (v) => {
-    if (!cards.has(v)) cards.set(v, films()?.act ? films().act(v) : null);
+    if (!cards.has(v)) cards.set(v, films()?.act ? films().act(v, () => v === vids[open] && canPlay()) : null);
     return cards.get(v);
   };
   const load = (v) => {                                // (its action, ready to play; nothing loads before it is near)
@@ -56,9 +56,11 @@ function init(sec) {
     if (c) c.toAct(); else { v.loop = true; v.src = v.dataset.src; }
     v.preload = 'auto';
   };
+  const canPlay = () => !reduced && onScreen && !document.hidden && !list.closest('[inert]');
   const play = () => {
-    vids.forEach((v, k) => { if (k !== open && !v.paused) v.pause(); });
-    if (reduced || !onScreen || document.hidden) return;
+    const active = canPlay();
+    vids.forEach((v, k) => { if ((!active || k !== open) && !v.paused) v.pause(); });
+    if (!active) return;
     const v = vids[open];
     load(v);
     v._played = true;
@@ -98,6 +100,7 @@ function init(sec) {
     onScreenOf = () => { onScreen = (seen.get(wins[open]) || 0) >= 0.3; };
     new IntersectionObserver((ens) => { if (!ens[0].isIntersecting) rewind(); }).observe(list);
     document.addEventListener('visibilitychange', play);
+    document.addEventListener('vz:menu', play);
   });
 
   // ------------------------------------------------------------------------------------------------ the windows

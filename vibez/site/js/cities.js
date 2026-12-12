@@ -115,8 +115,8 @@ function columnMode() {
   }
   const sOf = (f) => { const i = Math.floor(clamp(f, 0, order.length - 1)), u = f - i; const a = homes[order[i]], b = homes[order[Math.min(order.length - 1, i + 1)]]; return a + (b - a) * u; };
 
-  function update() {
-    X = -gsap.getProperty(track, 'x');
+  function update(nextX = -gsap.getProperty(track, 'x')) {
+    X = nextX;
     F = fOf(X);
     stage.setScroll(X, F);
     // arrivals: a city builds itself as it comes to the middle
@@ -142,12 +142,26 @@ function columnMode() {
     trigger: lead, pin: pinEl, pinSpacer: pinEl.parentElement.classList.contains('ct-pin-spacer') ? pinEl.parentElement : undefined, start: 'top top', end: () => '+=' + Math.round(spanOf()), scrub: lenis() ? true : 0.45,
     animation: tw, invalidateOnRefresh: true, anticipatePin: 1,
     onRefresh: () => { measure(); update(); },
-    onToggle: (self) => { if (self.isActive) stage.start(); },
   });
   addEventListener('load', () => ST.refresh());
   // the stage only draws while the strip is on screen
-  new IntersectionObserver(([en]) => { if (en.isIntersecting) stage.start(); else stage.stop(); }, { rootMargin: '10% 0px' }).observe(lead);
-  gsap.ticker.add(() => { update(); stage.tick(performance.now()); });
+  let near = false, running = false;
+  function tick() {
+    // The models move independently. Repaint the rail and paper only when the strip moves.
+    const x = -gsap.getProperty(track, 'x');
+    if (x !== X) update(x);
+    stage.tick(performance.now());
+  }
+  function syncStage() {
+    const active = near && !document.hidden && !lead.closest('[inert]');
+    if (active === running) return;
+    running = active;
+    if (active) { update(); stage.start(); gsap.ticker.add(tick); }
+    else { gsap.ticker.remove(tick); stage.stop(); }
+  }
+  new IntersectionObserver(([en]) => { near = en.isIntersecting; syncStage(); }, { rootMargin: '10% 0px' }).observe(lead);
+  document.addEventListener('visibilitychange', syncStage);
+  document.addEventListener('vz:menu', syncStage);
   measure(); update();
   // keep the paper's colour honest once the strip is behind us
   ST.create({ trigger: '.ct-every', start: 'top 60%', onEnter: () => { lead.classList.add('is-past'); if (ground) ground.style.backgroundColor = ''; }, onLeaveBack: () => { lead.classList.remove('is-past'); update(); } });
@@ -204,7 +218,7 @@ function columnMode() {
   }));
   // the arrow keys step through the strip while it is on screen
   addEventListener('keydown', (e) => {
-    if (e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || !st) return;
+    if (lead.closest('[inert]') || e.defaultPrevented || e.altKey || e.metaKey || e.ctrlKey || !st) return;
     if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
     if (/input|textarea|select/i.test(document.activeElement?.tagName || '')) return;
     if (scrollY < st.start - innerHeight * 0.3 || scrollY > st.end + innerHeight * 0.3) return;

@@ -675,3 +675,11 @@ html.pt-on::view-transition-old(pt-pin), html.pt-on::view-transition-new(pt-pin)
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation-duration: .22s !important; }
   .pt-dot, .pt-ripple, .pt-rim { display: none !important; }
 }
+
+/* With viewport-fit=cover, keep the navigation and page gutters clear of
+   a landscape phone's camera cutout on either side. */
+@media (orientation: landscape) and (pointer: coarse) {
+  :root {
+    --gut: max(clamp(16px, 4.4vw, 64px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  }
+}

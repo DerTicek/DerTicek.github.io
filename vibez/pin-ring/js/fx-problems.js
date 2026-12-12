@@ -152,7 +152,7 @@ function start() {
     const s = S[open], v = s.v, f = films();
     if (!v || !f || !on()) return;
     if (!s.card) {
-      s.card = f.act(v);   // site.js's player: the action once, then the rest on a loop, handed over with no flash
+      s.card = f.act(v, () => s.k === open && on());   // site.js's player: the action once, then the rest on a loop, handed over with no flash
       // shown once it has put a frame on the screen ('playing' can come a few frames before the first one is drawn)
       const shown = () => { if (s.k === open && v.getAttribute('src')) s.li.classList.add('is-playing'); };
       v.addEventListener('playing', () => {
@@ -196,7 +196,12 @@ function start() {
     if (on() && !s.landed) land(s);
   }, { threshold: [0, 0.5, 0.75] });
   S.forEach((s) => io.observe(s.print));
-  document.addEventListener('visibilitychange', () => { pageOn = !document.hidden; if (on()) play(); else pause(S[open]); });
+  function syncPlayback() {
+    pageOn = !document.hidden && !list.closest('[inert]');
+    if (on()) play(); else pause(S[open]);
+  }
+  document.addEventListener('visibilitychange', syncPlayback);
+  document.addEventListener('vz:menu', syncPlayback);
 
   // the answer's mint stop lands as the strip opens
   function land(s) {

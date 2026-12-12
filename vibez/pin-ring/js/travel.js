@@ -147,8 +147,11 @@ function intro() {
   return 1250;
 }
 let flightPlays = 0;
+const held = new Set();
+let leadOn = true;
+const covered = () => document.hidden || !leadOn || !!lead.closest('[inert]');
 function playFlight() {
-  if (document.hidden) return;
+  if (covered()) { held.add(vF); return; }
   try { vF.currentTime = 0; } catch (e) { /* not loaded yet */ }
   const p = vF.play(); flightPlays++;
   p?.catch(() => {});
@@ -178,13 +181,25 @@ import('./plane-data.js').then((m) => {
 settled.then(() => import('./stay-data.js')).then((m) => {
   const S = m.STAY;
   if (!S?.desk || !S.sheets) return;
-  const sheets = { desk: sheetOf('img/props/' + S.sheets.desk), phone: null };
+  // Preload only the variant the film uses. A rotation can request the
+  // other sheet later without changing the original cut or its resolution.
+  const sheets = {};
+  const version = () => innerWidth < 760 && S.phone ? 'phone' : 'desk';
+  const prepare = () => {
+    const v = version();
+    if (!sheets[v]) {
+      sheets[v] = sheetOf('img/props/' + S.sheets[v]);
+      sheets[v].addEventListener('load', () => { if (scene.stayOn) drawOutside(); }, { once: true });
+    }
+    return v;
+  };
+  prepare();
+  addEventListener('resize', prepare);
   const order = ['pillow1', 'pillow0', 'keycard'];                       // far to near
   OUT.stay = {
     fps: S.fps || 60,
     sets: () => {
-      const v = innerWidth < 760 && S.phone ? 'phone' : 'desk';
-      if (v === 'phone' && !sheets.phone) sheets.phone = sheetOf('img/props/' + S.sheets.phone);
+      const v = prepare();
       return order.filter((nm) => S[v][nm]).map((nm) => [S[v][nm], sheets[v]]);
     },
   };
@@ -193,7 +208,10 @@ let dpr = 1, cw = 1, ch = 1;
 function sizeCanvas() {
   const r = cv.getBoundingClientRect();
   dpr = Math.min(2, devicePixelRatio || 1); cw = r.width; ch = r.height;
-  cv.width = Math.round(cw * dpr); cv.height = Math.round(ch * dpr);
+  const w = Math.round(cw * dpr), h = Math.round(ch * dpr);
+  if (cv.width === w && cv.height === h) return;
+  cv.width = w; cv.height = h;
+  drawOutside();
 }
 const T = { flight: 0, stay: 0 };          // each film's time, from its own presented frames where the browser says
 let drawn = false;
@@ -281,8 +299,17 @@ function onProgress(p) {
   scene.p = p;
   // the stay's film builds the bed as its print arrives; it is reset when the scene goes back
   if (p > 0.08) loadStay();
-  if (p > 0.64 && !scene.stayOn) { scene.stayOn = true; try { vS.currentTime = 0; } catch (e) {} T.stay = 0; vS.play()?.catch(() => {}); }
-  if (p < 0.3 && scene.stayOn) { scene.stayOn = false; vS.pause(); try { vS.currentTime = 0; } catch (e) {} T.stay = 0; }
+  if (p > 0.64 && !scene.stayOn) {
+    scene.stayOn = true;
+    try { vS.currentTime = 0; } catch (e) {}
+    T.stay = 0;
+    if (covered()) held.add(vS); else vS.play()?.catch(() => {});
+  }
+  if (p < 0.3 && scene.stayOn) {
+    scene.stayOn = false; held.delete(vS); vS.pause();
+    try { vS.currentTime = 0; } catch (e) {}
+    T.stay = 0;
+  }
   if (p > 0.45) scene.away = true;
   if (p < 0.03 && scene.away) { scene.away = false; if (vF.ended || vF.paused) playFlight(); }
   if (vF.paused || vS.paused) drawOutside();
@@ -354,9 +381,15 @@ function tags() {
       s.el.style.transform = `rotate(${(s.a * 57.2958).toFixed(3)}deg)`;
       if (Math.abs(s.a) > 0.0005 || Math.abs(s.w) > 0.001) moving = true;
     }
-    if (on || moving) rid = requestAnimationFrame(loop);
+    if (moving) rid = requestAnimationFrame(loop);
   };
   const kick = () => { if (!rid) { lastT = performance.now(); lastY = scrollY; rid = requestAnimationFrame(loop); } };
+  // A settled rail needs no frames. Keep the last position for the first scroll impulse.
+  addEventListener('scroll', () => {
+    if (!on || rid) return;
+    lastT = performance.now() - 16;
+    rid = requestAnimationFrame(loop);
+  }, { passive: true });
   new IntersectionObserver(([en]) => { on = en.isIntersecting; if (on) kick(); }, { rootMargin: '10% 0px' }).observe($('.tv-rail'));
   els.forEach((el, i) => {
     let px = null;
@@ -436,15 +469,15 @@ gsapReady.then((g) => {
 });
 // only what is on screen plays: the scene's films pause when it leaves the screen (or the tab is hidden) and carry on
 // where they were when it comes back, if they had not finished
-const held = new Set();
 const hold = (off) => {
   for (const v of [vF, vS]) {
     if (off) { if (!v.paused && !v.ended) { held.add(v); v.pause(); } }
     else if (held.has(v)) { held.delete(v); v.play()?.catch(() => {}); }
   }
 };
-let leadOn = true;
-new IntersectionObserver(([en]) => { leadOn = en.isIntersecting; hold(!leadOn || document.hidden); }).observe(pin);
-document.addEventListener('visibilitychange', () => hold(document.hidden || !leadOn));
+const syncFilms = () => hold(covered());
+new IntersectionObserver(([en]) => { leadOn = en.isIntersecting; syncFilms(); }).observe(pin);
+document.addEventListener('visibilitychange', syncFilms);
+document.addEventListener('vz:menu', syncFilms);
 // test hooks
 window.__travel = { scene, playFlight, clouds, T, drawOutside };

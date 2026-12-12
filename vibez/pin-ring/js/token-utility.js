@@ -382,7 +382,16 @@ function setupGL() {
   // textures: a grey pixel until each picture arrives
   const blank = (rgb = [180, 120, 100]) => { const t = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, t); gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array([...rgb, 255])); return t; };
   G.cap = blank([214, 150, 124]); G.capHi = blank([232, 170, 146]); G.leg = blank([0, 0, 0]);
-  G.posters = FILMS.map(() => blank()); G.videoTex = FILMS.map(() => blank());
+  G.posters = FILMS.map(() => blank());
+  // Sampling state belongs to the texture and survives frame uploads.
+  G.videoTex = FILMS.map(() => {
+    const tex = blank();
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    return tex;
+  });
   gl.pixelStorei(gl.UNPACK_ALIGNMENT, 1);
   G.noDepth = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, G.noDepth);
   gl.texImage2D(gl.TEXTURE_2D, 0, gl.R8, 1, 1, 0, gl.RED, gl.UNSIGNED_BYTE, new Uint8Array([0]));
@@ -480,7 +489,7 @@ function setFilm(v, kind, play) {
   if (!encKnown) { encReady.then(() => setFilm(v, kind, play && S.active >= 0 && FI(S.active) === v._i)); return; }
   if (!tiered) { tiered = true; decideTier(); }
   if (v._kind !== kind) { v._kind = kind; v.loop = kind === 'rest'; v.src = filmSrc(v, v._i, kind); v.preload = 'auto'; }
-  if (play) { const p = v.play(); if (p) p.catch(() => {}); }
+  if (play && S.visible && S.active >= 0 && FI(S.active) === v._i) { const p = v.play(); if (p) p.catch(() => {}); }
 }
 function arrive(i) {
   if (S.active === i) return;
@@ -894,8 +903,6 @@ function frame(now) {
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, v);
       gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, false);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
-      gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
       G.showing[af] = true;
       PX.frame(af, v);
       S.dirty = true;
@@ -952,12 +959,18 @@ function start() {
 }
 
 // off screen: nothing is drawn and the film stops; back on screen, it carries on
-new IntersectionObserver(([en]) => {
-  S.visible = en.isIntersecting;
+let near = true;
+function syncStage() {
+  S.visible = near && !document.hidden && !stage.closest('[inert]');
   if (S.visible) { S.dirty = true; run(); if (S.active >= 0 && !reduced) { const v = vids[FI(S.active)]; if (v.src) v.play().catch(() => {}); } }
-  else vids.forEach((v) => { if (!v.paused) v.pause(); });
-}, { rootMargin: '60px 0px' }).observe(stage);
-document.addEventListener('visibilitychange', () => { if (document.hidden) vids.forEach((v) => v.pause()); else if (S.visible && S.active >= 0 && !reduced) vids[FI(S.active)].play().catch(() => {}); });
+  else {
+    cancelAnimationFrame(raf); raf = 0;
+    vids.forEach((v) => { if (!v.paused) v.pause(); });
+  }
+}
+new IntersectionObserver(([en]) => { near = en.isIntersecting; syncStage(); }, { rootMargin: '60px 0px' }).observe(stage);
+document.addEventListener('visibilitychange', syncStage);
+document.addEventListener('vz:menu', syncStage);
 
 // the coin itself: a click rolls it on to the next use (after Book travel, round to Rewards), by scrolling to its chapter
 function overCoin(e) {

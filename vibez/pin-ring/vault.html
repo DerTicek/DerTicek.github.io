@@ -884,6 +884,13 @@ html.pt-on::view-transition-old(pt-pin), html.pt-on::view-transition-new(pt-pin)
   .pt-dot, .pt-ripple, .pt-rim { display: none !important; }
 }
 
+
+@media (orientation: landscape) and (pointer: coarse) {
+  :root {
+    --gut: max(clamp(16px, 4.4vw, 64px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  }
+}
+
 </style>
 <style data-href="css/vault.css">
 
@@ -1483,11 +1490,11 @@ ol.vl-list li::before { counter-increment: n; content: counter(n); width: auto; 
 
 
 
-.vl-stats { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(0, 1fr)); gap: 22px clamp(18px, 3vw, 36px); }
+.vl-stats { display: grid; grid-template-columns: repeat(var(--n, 3), minmax(min-content, 1fr)); gap: 22px clamp(18px, 3vw, 36px); }
 .vl-stats > figcaption { grid-column: 1 / -1; margin-top: 0; }
 .vl-stat { border-top: 1px solid var(--rule-2); padding-top: 14px; }
 .vl-stat .v, .vl-fact .v { margin: 0; font: 300 clamp(40px, 4.6vw, 60px)/1 var(--display); letter-spacing: -.04em; color: var(--ink); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.vl-stats[style*="--n:4"] .vl-stat .v { font-size: clamp(28px, 3vw, 40px); }
+.vl-stats:has(> .vl-stat:nth-child(4)) .vl-stat .v { font-size: clamp(28px, 3vw, 40px); }
 .vl-stat .l { margin: 10px 0 0; font-size: 15px; line-height: 1.45; color: var(--q); }
 .vl-facts dl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px clamp(18px, 3vw, 40px); margin: 0; }
 .vl-fact { border-top: 1px solid var(--rule-2); padding-top: 14px; }
@@ -1843,11 +1850,10 @@ ol.vl-list li::before { counter-increment: n; content: counter(n); width: auto; 
   .vl-lede { font-size: 19px; }
   .vl-cols, .vl-grid { grid-template-columns: minmax(0, 1fr); }
   .vl-cells { grid-template-columns: minmax(0, 1fr); gap: 22px; }
-  .vl-cells[style*="--n:3"] { grid-template-columns: minmax(0, 1fr); }
   .vl-stats { grid-template-columns: minmax(0, 1fr); gap: 16px; }
-  .vl-stats[style*="--n:4"] { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .vl-stats:has(> .vl-stat:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .vl-stat .v, .vl-fact .v { font-size: clamp(34px, 10.6vw, 46px); }
-  .vl-stats[style*="--n:4"] .vl-stat .v { font-size: clamp(28px, 8.6vw, 38px); }
+  .vl-stats:has(> .vl-stat:nth-child(4)) .vl-stat .v { font-size: clamp(28px, 8.6vw, 38px); }
   .vl-facts dl { grid-template-columns: minmax(0, 1fr); gap: 18px; }
   .vl-fact .v { font-size: clamp(30px, 10.2vw, 44px); }
   .vl-coins-in { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'read' 'grid' 'table'; gap: 20px; }
@@ -1887,6 +1893,7 @@ ol.vl-list li::before { counter-increment: n; content: counter(n); width: auto; 
   .vl-sev { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .vl-sev li:nth-child(3) { border-right: 0; }
   .vl-sev li:nth-child(4) { padding-left: 0; }
+  .vl-sev li:last-child { grid-column: span 2; }
   .vl-sev li:nth-child(n+4) { border-top: 1px solid var(--rule); }
   .vl-kv { grid-template-columns: minmax(0, 1fr); }
   .vl-kv dt { padding: 12px 0 0; border: 0; }

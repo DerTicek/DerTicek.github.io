@@ -189,6 +189,7 @@ const sc = $('.vr-scroll'), paper = $('.vr-paper'), tocBox = $('.vr-toc'), tocOl
 const where = $('.vr-where'), sn = $('.vr-sn'), st = $('.vr-st'), sname = $('.vr-sname'), prog = $('.vr-prog i'), hint = $('.vr-hint');
 let doc = null, art = null, live = null, ac = null, secs = [], links = [], cur = -2;
 let fromEl = null, pushed = false, busy = false, lastFocus = null;
+let revision = 0;  // Ignore a late fetch or animation after the reader has been closed or replaced.
 
 const dress = (d) => {
   $('#vr-type').textContent = d.type;
@@ -202,16 +203,16 @@ const dress = (d) => {
 
 const FAIL = `<article class="vl vl--err"><section class="vl-sec"><h3 class="vl-h">This paper did not load<span class="stop">.</span></h3>
   <p>Check your connection, then try again.</p><p><button type="button" class="vl-retry">Try again</button></p></section></article>`;
-const mount = async (d) => {
+const mount = async (d, turn = revision) => {
   let html;
   try { html = await load(d.id); } catch (_) { html = FAIL; }
-  if (doc !== d) return false;
+  if (turn !== revision || doc !== d) return false;
   paper.innerHTML = html;
   art = paper.querySelector('.vl');
   secs = [...art.querySelectorAll('.vl-sec[data-sec]')];
   ac = new AbortController();
   live = enhance(art, { root: sc, reduced, signal: ac.signal });
-  art.querySelector('.vl-retry')?.addEventListener('click', async () => { teardown(); await mount(d); live.start(); spy(); }, { signal: ac.signal });
+  art.querySelector('.vl-retry')?.addEventListener('click', async () => { teardown(); if (await mount(d)) { live.start(); spy(); } }, { signal: ac.signal });
   return true;
 };
 const teardown = () => {
@@ -342,24 +343,28 @@ const open = async (id, { sec = '', from = null, push = true } = {}) => {
   if (window.VZ?.menu?.isOpen) window.VZ.menu.close(false);
   if (doc && doc.id === id) { goSec(sec); return; }
   if (doc) { swap(d, sec); return; }
+  const turn = ++revision;
   busy = true;
   doc = d; cur = -2; lastFocus = document.activeElement;
   dress(d);
   vr.hidden = false;
   lock(true);
+  sc.focus({ preventScroll: true });
   if (push) { history.pushState({ vault: id }, '', `#${id}${sec ? `/${sec}` : ''}`); pushed = true; }
   vr.classList.remove('is-closing', 'is-fading', 'is-in-doc');
   vr.classList.add('is-opening');
   const book = !reduced && from && !sec ? from : null;
   fromEl = from || coverOf(id);
-  if (!(await mount(d))) { busy = false; return; }
+  if (!(await mount(d, turn))) return;
   sc.scrollTop = 0;
   if (sec) goSec(sec, false);
   const cov = art.querySelector('.vl-cover');
   if (book && cov) {
     vr.classList.add('is-flying');
     const f = await fly(book, cov.getBoundingClientRect(), false);
+    if (turn !== revision) return;
     await ready(cov.querySelector('img'));
+    if (turn !== revision) return;
     // the paper comes up under the landed cover (the same cover, so nothing blinks), then the flown one goes
     vr.classList.remove('is-flying');
     setTimeout(() => f.remove(), reduced ? 0 : 460);
@@ -367,7 +372,7 @@ const open = async (id, { sec = '', from = null, push = true } = {}) => {
   live?.start();
   busy = false;
   spy();
-  setTimeout(() => vr.classList.remove('is-opening', 'is-fading'), 900);
+  setTimeout(() => { if (turn === revision) vr.classList.remove('is-opening', 'is-fading'); }, 900);
   if (!sec) sc.focus({ preventScroll: true });
   if (fine && hint && !sessionStorage.getItem('vz-vault-hint2')) {
     hint.textContent = '← → move between sections · Esc closes';
@@ -378,15 +383,17 @@ const open = async (id, { sec = '', from = null, push = true } = {}) => {
 
 // a link in one paper to another: the reader turns to it (the address is replaced, so Back still closes the reader)
 const swap = async (d, sec) => {
+  const turn = ++revision;
   busy = true;
   closeToc();
   if (!reduced) await paper.animate([{ opacity: 1 }, { opacity: 0, transform: 'translateY(-8px)' }], { duration: 200, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {});
+  if (turn !== revision) return;
   teardown();
   paper.getAnimations().forEach((a) => a.cancel());
   doc = d; cur = -2;
   dress(d);
   history.replaceState(history.state, '', `#${d.id}${sec ? `/${sec}` : ''}`);
-  if (!(await mount(d))) { busy = false; return; }
+  if (!(await mount(d, turn))) return;
   sc.scrollTop = 0;
   if (sec) goSec(sec, false);
   if (!reduced) paper.animate([{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }], { duration: 460, easing: 'cubic-bezier(.2,.8,.2,1)' });
@@ -399,8 +406,11 @@ const swap = async (d, sec) => {
 
 // close without ceremony (the page is leaving)
 const shut = (keepLock = false) => {
+  revision++;
+  busy = false;
   vr.hidden = true;
-  vr.classList.remove('is-opening', 'is-closing', 'is-fading', 'is-in-doc', 'toc-open');
+  vr.classList.remove('is-opening', 'is-closing', 'is-fading', 'is-flying', 'is-in-doc', 'toc-open');
+  document.querySelectorAll('.vr-fly').forEach(f => f.remove());
   document.querySelectorAll('.vt-book.is-away').forEach((b) => b.classList.remove('is-away'));
   teardown();
   tocOl.innerHTML = ''; links = [];
@@ -409,7 +419,9 @@ const shut = (keepLock = false) => {
 };
 
 const close = async ({ fromHistory = false } = {}) => {
-  if (!doc || busy) return;
+  if (!doc || vr.classList.contains('is-closing')) return;
+  const interrupted = busy;
+  const turn = ++revision;
   busy = true;
   const id = doc.id;
   const wasPushed = pushed; pushed = false;
@@ -424,7 +436,14 @@ const close = async ({ fromHistory = false } = {}) => {
   const book = reduced ? null : (fromEl && document.contains(fromEl) ? fromEl : coverOf(id));
   const vis = book && (() => { const r = book.getBoundingClientRect(); return !book.closest('[inert]') && r.bottom > 0 && r.top < innerHeight && r.width > 0; })();
   vr.classList.add('is-closing');
-  if (vis && art) {
+  // A tap on Close or browser Back can arrive before the cover lands.
+  // Reverse the running flight from its current position, without jumping to the end first.
+  const flight = vr.classList.contains('is-flying') && document.querySelector('.vr-fly')?.getAnimations()[0];
+  if (flight) {
+    flight.reverse();
+    await flight.finished.catch(() => {});
+  } else if (vis && art && !interrupted) {
+    document.querySelectorAll('.vr-fly').forEach(f => f.remove());
     const cov = art.querySelector('.vl-cover'), sr = sc.getBoundingClientRect();
     let rect = cov?.getBoundingClientRect();
     if (!rect || rect.bottom < sr.top + 60) {
@@ -437,7 +456,7 @@ const close = async ({ fromHistory = false } = {}) => {
     await f.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 160, fill: 'both' }).finished.catch(() => {});
     f.remove();
   } else await wait(reduced ? 200 : 380);
-  busy = false;
+  if (turn !== revision) return;
   shut(true);
   // focus goes back where it was, unless that was the cover itself (a mouse target, hidden from the keyboard): then the paper's title
   const ok = lastFocus && document.contains(lastFocus) && lastFocus !== document.body && !lastFocus.closest('[aria-hidden="true"]');
@@ -487,7 +506,7 @@ document.addEventListener('click', (e) => {
 }, true);
 addEventListener('popstate', () => {
   const t = parse(location.hash);
-  if (!t) { if (doc && !busy) close({ fromHistory: true }); return; }
+  if (!t) { if (doc) close({ fromHistory: true }); return; }
   if (!doc) { pushed = false; open(t.id, { sec: t.sec, from: coverOf(t.id), push: false }); }
   else if (doc.id !== t.id) { pushed = false; swap(DOCS.get(t.id), t.sec); }
   else goSec(t.sec);

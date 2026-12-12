@@ -345,7 +345,7 @@ function init() {
   // sending keeps the keyboard up: the send button never takes the focus from the field
   send.addEventListener('mousedown', (e) => { if (document.activeElement === input) e.preventDefault(); });
   // he rests while he is out of sight: under the keyboard, or under the film player (assets/js/player.js)
-  const rest = () => man?.pause(kb || !!document.querySelector('body > .vzp'));
+  const rest = () => man?.pause(kb || root.inert || !!document.querySelector('body > .vzp'));
 
   // ------------------------------------------------------------------ the launcher
   const canvasPoint = (x, y) => { const r = canvas.getBoundingClientRect(); return { x: x - r.left, y: y - r.top }; };
@@ -658,6 +658,7 @@ function init() {
         wait(15000).then(() => { throw new Error('mascot timeout'); }),
       ]);
       man.layout(layoutBox);
+      rest();
       man.hair.held = holds.held;          // (his hair stays down where the page holds still, see holds)
       holds.start();
       ok = true;
@@ -671,6 +672,7 @@ function init() {
   }
   // the film player (assets/js/player.js) covers the page: he rests under it
   new MutationObserver(rest).observe(document.body, { childList: true });
+  document.addEventListener('vz:menu', rest);
 
   root.hidden = true;
   start();

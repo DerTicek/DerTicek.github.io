@@ -1023,7 +1023,7 @@ export function initRing(opts) {
       const [lx, ly] = toScreen(corner);
       const gx = lx + Math.max(24, W * 0.018), room = W - Math.max(16, W * 0.044) - gx;
       label.style.width = Math.max(150, Math.min(240, room)) + 'px';
-      label.style.transform = `translate3d(${Math.round(gx)}px, ${Math.round(ly - label.offsetHeight)}px, 0)`;
+      label.style.transform = `translate3d(${Math.round(gx)}px, calc(${Math.round(ly)}px - 100%), 0)`;
     }
   }
 
@@ -1373,7 +1373,7 @@ export function initRing(opts) {
   compiled.then(() => { glReady = true; if (wantRun) { wantRun = false; start(); } });
   function start() {
     if (!glReady) { wantRun = true; return; }
-    if (running || held) return; running = true; last = performance.now();
+    if (running || held || hero.closest('[inert]')) return; running = true; last = performance.now();
     atlasVideo?.play().catch(() => {});
     if (shot) shot.pl.v.play().catch(() => {});
     renderer.setAnimationLoop(tick);
@@ -1405,6 +1405,10 @@ export function initRing(opts) {
   }
   const io = new IntersectionObserver(([en]) => { (en.isIntersecting && !document.hidden) ? start() : stop(); }, { threshold: 0.01 });
   io.observe(hero);
+  document.addEventListener('vz:menu', ({ detail: open }) => {
+    if (open) stop();
+    else if (!document.hidden && hero.getBoundingClientRect().bottom > 0) start();
+  });
   document.addEventListener('visibilitychange', () => { if (document.hidden) stop(); else if (hero.getBoundingClientRect().bottom > 0) start(); });
   if (reduced) { start(); }
 

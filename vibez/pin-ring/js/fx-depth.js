@@ -153,7 +153,11 @@ const start = () => {
   document.head.appendChild(link);
 
   let raf = 0, tPrev = 0, dead = false;
-  const kick = () => { if (!raf && !dead) raf = requestAnimationFrame(frame); };
+  const kick = () => {
+    if (!raf && !dead && !document.hidden && !document.body.classList.contains('ms-open')) raf = requestAnimationFrame(frame);
+  };
+  document.addEventListener('visibilitychange', kick);
+  document.addEventListener('vz:menu', kick);
 
   // -------------------------------------------------------------------------------------------- the depth's bytes
   // decoded once (in the worker), one byte a pixel, kept while there is room (direct: a canvas that moves to another
@@ -161,13 +165,14 @@ const start = () => {
   const bytes = new Map();   // url -> { w, h, px, at } | { pending } | { failed }
   let worker = null, wid = 0, held = 0;
   const waiting = new Map();
-  try {
-    if (window.OffscreenCanvas && window.createImageBitmap) {
+  function startWorker() {
+    if (!window.OffscreenCanvas || !window.createImageBitmap) return;
+    try {
       worker = new Worker(new URL('./fx-depth-worker.js', import.meta.url));
       worker.onmessage = (e) => { const b = waiting.get(e.data.id); waiting.delete(e.data.id); if (b) got(b, e.data); };
       worker.onerror = () => { worker = null; };
-    }
-  } catch (e) { worker = null; }
+    } catch (e) { worker = null; }
+  }
   const got = (b, d) => {
     b.pending = false;
     if (d.error || !d.px) { b.failed = true; return; }
@@ -339,11 +344,11 @@ const start = () => {
   if (!DIRECT) settled.then(() => {
     gate = true; kick();
     // warm: made in a quiet moment even with no print near yet, so the first one scrolled to does not wait for it
-    setTimeout(() => (window.requestIdleCallback || ((f) => setTimeout(f, 1)))(() => { if (!dead && makeShared()) kick(); }, { timeout: 4000 }), 2500);
+    setTimeout(() => (window.requestIdleCallback || ((f) => setTimeout(f, 1)))(() => { if (!dead && prints.size && makeShared()) kick(); }, { timeout: 4000 }), 2500);
   });
   const newCanvas = () => { const c = document.createElement('canvas'); c.className = 'fxd'; c.setAttribute('aria-hidden', 'true'); return c; };
   const pool = () => contexts.filter((X) => !X.lost && X !== shared);
-  if (DIRECT) (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => { while (pool().length < Math.min(2, ACTIVE)) if (!makeCtx(newCanvas())) break; });
+  if (DIRECT) (window.requestIdleCallback || ((f) => setTimeout(f, 300)))(() => { while (pool().length < Math.min(2, ACTIVE, prints.size)) if (!makeCtx(newCanvas())) break; });
 
   // -------------------------------------------------------------------------------------------- the prints
   const prints = new Map();   // video -> print
@@ -375,6 +380,7 @@ const start = () => {
       if (!P.ctx) { P.c.remove(); return; }
       P.X = shared;   // (null until the shared context is made: makeShared() hands it to every print)
     }
+    if (!prints.size) startWorker();
     prints.set(v, P);
     v.__fxd = P;                                       // (fx-echo reads the eye, phone drift included)
     stats.prints = prints.size;
@@ -694,7 +700,11 @@ const start = () => {
   document.querySelectorAll('video').forEach(add);
   addEventListener('resize', () => { prints.forEach((P) => { P.boxDirty = true; }); kick(); });
   // layout can move a video without resizing it (a section reflows): its box is read again now and then
-  setInterval(() => { prints.forEach((P) => { if (P.near) P.boxDirty = true; }); kick(); }, 1000);
+  setInterval(() => {
+    if (!prints.size) return;
+    prints.forEach((P) => { if (P.near) P.boxDirty = true; });
+    kick();
+  }, 1000);
   kick();
 };
 

@@ -67,9 +67,20 @@ export default function mount(el) {
     if (!e.isIntersecting) farT = setTimeout(release, 6000);
   }, { rootMargin: '400% 0px 400% 0px' });
   ioNear.observe(film); ioFar.observe(film);
+  document.addEventListener('visibilitychange', syncLoop);
+  document.addEventListener('vz:menu', syncLoop);
+  addEventListener('scroll', syncLoop, { passive: true });
+  const shifted = () => { lastSY = NaN; syncLoop(); };
+  const boxes = new ResizeObserver(shifted);
+  boxes.observe(film);
+  boxes.observe(document.body);
+  // A child fading or rising does not move the measured container.
+  const moved = e => { if (e.target === film) shifted(); };
+  film.addEventListener('transitionend', moved);
+  film.addEventListener('animationend', moved);
   RM.addEventListener?.('change', () => { if (RM.matches) release(); else if (near) load(); });
   let rz = 0;
-  addEventListener('resize', () => { clearTimeout(rz); rz = setTimeout(onResize, 200); });
+  addEventListener('resize', () => { shifted(); clearTimeout(rz); rz = setTimeout(onResize, 200); });
 }
 
 // ------------------------------------------------------------------------------------------------ loading
@@ -104,7 +115,7 @@ async function load() {
     // (the setup is spread over a few animation frames, so it never costs a dropped frame while the page scrolls)
     const nextFrame = () => new Promise((r) => requestAnimationFrame(r));
     await nextFrame();
-    if (gen !== loadGen) { sheets.forEach((b) => b.close?.()); sheets = null; return; }
+    if (gen !== loadGen) { bms[1].close?.(); return; }
     // the canvas: the still's box at this tier, laid over the still (css/fx-laptop.css)
     cv = document.createElement('canvas');
     cv.className = 'fxl-cv'; cv.width = T.w; cv.height = T.h; cv.setAttribute('aria-hidden', 'true');
@@ -242,10 +253,14 @@ function tick(now) {
     const r = film.getBoundingClientRect(), off = r.bottom < 0 || r.top > innerHeight;
     if (!film.classList.contains('is-in') || off || t >= T.n - 0.001) { dDisp = t; draw(dDisp); film.classList.add('fxl-on'); }
   } else draw(dDisp);
-  raf = requestAnimationFrame(tick);
+  // Sleep on the exact whole frame. Scrolling or a reflow wakes the same
+  // interpolator; while the entrance is playing we still track its motion.
+  if (dDisp !== dTarget || now - movedAt <= IDLE * 1000 || (!film.classList.contains('fxl-on') && film.getAnimations().length)) {
+    raf = requestAnimationFrame(tick);
+  }
 }
 function syncLoop() {
-  const run = state === 'ready' && near;
+  const run = state === 'ready' && near && !document.hidden && !film.closest('[inert]');
   if (run && !raf) { lastT = performance.now(); raf = requestAnimationFrame(tick); }
   else if (!run && raf) { cancelAnimationFrame(raf); raf = 0; }
 }

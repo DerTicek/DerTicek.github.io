@@ -884,6 +884,13 @@ html.pt-on::view-transition-old(pt-pin), html.pt-on::view-transition-new(pt-pin)
   .pt-dot, .pt-ripple, .pt-rim { display: none !important; }
 }
 
+
+@media (orientation: landscape) and (pointer: coarse) {
+  :root {
+    --gut: max(clamp(16px, 4.4vw, 64px), env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  }
+}
+
 </style>
 <style data-href="css/token.css">
 
