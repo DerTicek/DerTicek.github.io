@@ -10,6 +10,7 @@
 // until they are on screen, then play (they are the content).
 
 import './edge-tint.js';   // Safari's bars (status bar, address bar) take the colour of the page's edges
+import { PHONE } from './phone-gate.js';
 
 const Q = new URLSearchParams(location.search);
 const R = document.documentElement;
@@ -765,3 +766,75 @@ window.VZ = Object.assign(window.VZ || {}, {
   get lenis() { return window.__lenis || null; },
   scrollTo: scrollToEl, land, needGsap, film: { loop: (id) => filmSrc(id), full: (id) => filmSrc(id, 'full'), poster: (id) => `${FILM}posters/${id}.jpg` },
 });
+
+// ------------------------------------------------------------------------------------------------ far sections, phones
+// (13 Dec, Adrian on his iPhone: "when i scroll down quickly on my iphone on the app page it crashes and says A problem
+// repeatedly occurred". The phone's own log: Safari's page was ended for memory, 1554 MB; measured on his phone, the app
+// page rose from 270 MB to over 2 GB in four seconds of a fast scroll and was ended twice.) Most of that is pictures the
+// phone keeps for the page's layers, three times the CSS size: every section passed keeps its own. On phones a section
+// more than a screen and a half away is not drawn (visibility: hidden: its layout, size and scroll positions stay as
+// they are, it just paints nothing, so the phone keeps no pictures for it); it is drawn again well before it comes on
+// the screen. Off until the phone test passes (FAR_ON); ?farhide=1 turns it on, ?farhide=<percent of the screen> also
+// moves the reach, ?farhide=0 keeps it off (tests).
+const FAR_ON = false;
+if (PHONE && !embed) {
+  const FAR = new URLSearchParams(location.search).get('farhide');
+  if (FAR ? FAR !== '0' : FAR_ON) {
+    const reach = (+FAR > 0 ? +FAR : 150) + '%';
+    const st = document.createElement('style');
+    st.textContent = '[data-vz-far] { visibility: hidden !important; }';
+    document.head.append(st);
+    const io = new IntersectionObserver((es) => es.forEach((e) => {
+      if (e.isIntersecting) e.target.removeAttribute('data-vz-far'); else e.target.setAttribute('data-vz-far', '');
+    }), { rootMargin: `${reach} 0px` });
+    document.querySelectorAll('main > *').forEach((el) => io.observe(el));
+  }
+}
+
+// ------------------------------------------------------------------------------------------------ the band behind the masthead, phones
+// (13 Dec, Adrian on his iPhone, a screenshot of the home page scrolled a little: "here i still see a thin strip of
+// unblurred website". On phones the pinned masthead floats 8 px under the screen's top and 8 px in from its sides, so a
+// band of bare page showed between Safari's bar and the pill. In the six problems he liked it the other way: "the navbar
+// bg also is blurred in this section so there's not like a thin unblurred strip": the story bar's frosted surface runs up
+// behind the masthead.) The same surface now stands behind the pinned masthead everywhere on phones: the paper under
+// the masthead (--m-bg, as the pill has it) at 82 %, frosted, from the screen's top to 26 px under the pill, fading out;
+// it comes down and goes up with the pill. Where a bar already carries that surface behind the masthead (the story bar,
+// the FAQ's index, the Utility coin's wrap), it gives way, so the two never stack.
+if (mast) {
+  const band = document.createElement('div');
+  band.className = 'mast-band';
+  band.setAttribute('aria-hidden', 'true');
+  mast.after(band);
+  const st = document.createElement('style');
+  st.textContent = `
+.mast-band { display: none; }
+@media (max-width: 760px) {
+  .mast.is-pinned + .mast-band {
+    display: block; position: fixed; z-index: 39; left: 0; right: 0; top: 0; pointer-events: none;
+    height: calc(var(--mp-top) + var(--mp-h) + 26px);
+    background: linear-gradient(var(--m-bg, var(--bone)) calc(100% - 30px), transparent);
+    transform: translate3d(0, calc(-100% - 28px), 0);
+    transition: transform .46s cubic-bezier(.55, 0, .8, .25), opacity .5s var(--ease-out);
+  }
+  @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .mast.is-pinned + .mast-band {
+      background: color-mix(in srgb, var(--m-bg, var(--bone)) 82%, transparent);
+      -webkit-backdrop-filter: blur(12px); backdrop-filter: blur(12px);
+      -webkit-mask-image: linear-gradient(#000 calc(100% - 30px), transparent);
+      mask-image: linear-gradient(#000 calc(100% - 30px), transparent);
+    }
+  }
+  .mast.is-pinned.is-shown + .mast-band { transform: none; transition: transform .95s var(--land), opacity .5s var(--ease-out); }
+  .mast.no-tr + .mast-band { transition: none !important; }
+  .mast.is-menu + .mast-band,
+  html:has(.story.is-on) .mast-band, html:has(.fq-index.is-stuck) .mast-band, html:has(.ut-stage-wrap.is-stuck) .mast-band { opacity: 0; }
+}`;
+  document.head.append(st);
+  // the pill's paper colour, as js/site.js paints it on the masthead (--m-bg), for the band too
+  const sync = () => {
+    const c = mast.style.getPropertyValue('--m-bg');
+    if (c) band.style.setProperty('--m-bg', c); else band.style.removeProperty('--m-bg');
+  };
+  new MutationObserver(sync).observe(mast, { attributes: true, attributeFilter: ['style'] });
+  sync();
+}
