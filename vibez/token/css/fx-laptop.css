@@ -1,0 +1,12 @@
+/* fx-laptop (8 Dec): the footer's laptop opens as the footer comes up (js/fx-laptop.js, injected by it). A canvas
+   lies exactly over the end card's still (.sf-film img), the same size, and rises in with it the way the still does
+   (css/site.css .sf-film); once it has drawn its first frame the still steps back (it stays in the layout, so nothing
+   moves). Without the canvas (reduced motion, no AVIF, frames not yet in) the still is all there is. */
+.sf-film .fxl-cv {
+  position: absolute; left: 0; top: 0; width: 100%; height: 100%; display: block; pointer-events: none;
+  transform-origin: 50% 85%;
+}
+.sf-film:not(.fxl-on) .fxl-cv { visibility: hidden; }
+.sf-film.fxl-on img { visibility: hidden; }
+.js .sf-film:not(.is-in) .fxl-cv { opacity: 0; transform: translate3d(0, 22px, 0) scale(.98); }
+.js .sf-film.is-in .fxl-cv { transition: opacity 1.1s var(--ease-out), transform 1.6s cubic-bezier(.16, 1, .3, 1); }

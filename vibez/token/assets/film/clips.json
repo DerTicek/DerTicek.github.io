@@ -1,0 +1,207 @@
+{
+ "clips": {
+  "box": {
+   "label": "All in one place",
+   "ground": "bone",
+   "loop": "assets/film/loops/box.mp4",
+   "full": "assets/film/full/box.mp4",
+   "poster": "assets/film/posters/box.jpg",
+   "fullFrames": 142
+  },
+  "trip": {
+   "label": "Planning a trip",
+   "ground": "bone",
+   "loop": "assets/film/loops/trip.mp4",
+   "full": "assets/film/full/trip.mp4",
+   "poster": "assets/film/posters/trip.jpg",
+   "fullFrames": 75
+  },
+  "flight": {
+   "label": "Book your flight",
+   "ground": "bone",
+   "loop": "assets/film/loops/flight.mp4",
+   "full": "assets/film/full/flight.mp4",
+   "poster": "assets/film/posters/flight.jpg",
+   "fullFrames": 90
+  },
+  "stay": {
+   "label": "And your stay",
+   "ground": "bone",
+   "loop": "assets/film/loops/stay.mp4",
+   "full": "assets/film/full/stay.mp4",
+   "poster": "assets/film/posters/stay.jpg",
+   "fullFrames": 75
+  },
+  "table": {
+   "label": "Book a table",
+   "ground": "bone",
+   "loop": "assets/film/loops/table.mp4",
+   "full": "assets/film/full/table.mp4",
+   "poster": "assets/film/posters/table.jpg",
+   "fullFrames": 90
+  },
+  "favourites": {
+   "label": "Find new favourites",
+   "ground": "bone",
+   "loop": "assets/film/loops/favourites.mp4",
+   "full": "assets/film/full/favourites.mp4",
+   "poster": "assets/film/posters/favourites.jpg",
+   "fullFrames": 165
+  },
+  "venues": {
+   "label": "Reserve in real time",
+   "ground": "bone",
+   "loop": "assets/film/loops/venues.mp4",
+   "full": "assets/film/full/venues.mp4",
+   "poster": "assets/film/posters/venues.jpg",
+   "fullFrames": 105
+  },
+  "offers": {
+   "label": "Catch the best offers",
+   "ground": "bone",
+   "loop": "assets/film/loops/offers.mp4",
+   "full": "assets/film/full/offers.mp4",
+   "poster": "assets/film/posters/offers.jpg",
+   "fullFrames": 90
+  },
+  "nearby": {
+   "label": "What's on near you",
+   "ground": "bone",
+   "loop": "assets/film/loops/nearby.mp4",
+   "full": "assets/film/full/nearby.mp4",
+   "poster": "assets/film/posters/nearby.jpg",
+   "fullFrames": 90
+  },
+  "friends": {
+   "label": "See who's out",
+   "ground": "bone",
+   "loop": "assets/film/loops/friends.mp4",
+   "full": "assets/film/full/friends.mp4",
+   "poster": "assets/film/posters/friends.jpg",
+   "fullFrames": 120
+  },
+  "plans": {
+   "label": "Any plan's a good one",
+   "ground": "bone",
+   "loop": "assets/film/loops/plans.mp4",
+   "full": "assets/film/full/plans.mp4",
+   "poster": "assets/film/posters/plans.jpg",
+   "fullFrames": 90
+  },
+  "ticket": {
+   "label": "Your phone is your ticket",
+   "ground": "bone",
+   "loop": "assets/film/loops/ticket.mp4",
+   "full": "assets/film/full/ticket.mp4",
+   "poster": "assets/film/posters/ticket.jpg",
+   "fullFrames": 135
+  },
+  "moments": {
+   "label": "Share the moments",
+   "ground": "bone",
+   "loop": "assets/film/loops/moments.mp4",
+   "full": "assets/film/full/moments.mp4",
+   "poster": "assets/film/posters/moments.jpg",
+   "fullFrames": 90
+  },
+  "points": {
+   "label": "Earn points and cashback",
+   "ground": "rose",
+   "loop": "assets/film/loops/points.mp4",
+   "full": "assets/film/full/points.mp4",
+   "poster": "assets/film/posters/points.jpg",
+   "fullFrames": 90
+  },
+  "spend": {
+   "label": "Spend them",
+   "ground": "rose",
+   "loop": "assets/film/loops/spend.mp4",
+   "full": "assets/film/full/spend.mp4",
+   "poster": "assets/film/posters/spend.jpg",
+   "fullFrames": 131
+  },
+  "shop": {
+   "label": "All in one app",
+   "ground": "teal",
+   "loop": "assets/film/loops/shop.mp4",
+   "full": "assets/film/full/shop.mp4",
+   "poster": "assets/film/posters/shop.jpg",
+   "fullFrames": 199
+  },
+  "invite": {
+   "label": "Join VIBEZ today",
+   "ground": "teal",
+   "loop": "assets/film/loops/invite.mp4",
+   "full": "assets/film/full/invite.mp4",
+   "poster": "assets/film/posters/invite.jpg",
+   "fullFrames": 105
+  },
+  "endcard": {
+   "label": "Available on iOS and Android",
+   "ground": "teal",
+   "loop": "assets/film/loops/endcard.mp4",
+   "full": "assets/film/full/endcard.mp4",
+   "poster": "assets/film/posters/endcard.jpg",
+   "fullFrames": 179
+  },
+  "night": {
+   "label": "So... what's the plan tonight?",
+   "ground": "night",
+   "loop": "assets/film/loops/night.mp4",
+   "full": "assets/film/full/night.mp4",
+   "poster": "assets/film/posters/night.jpg",
+   "fullFrames": 139
+  },
+  "sofa": {
+   "label": "Hours of searching, app after app",
+   "ground": "night",
+   "loop": "assets/film/loops/sofa.mp4",
+   "full": "assets/film/full/sofa.mp4",
+   "poster": "assets/film/posters/sofa.jpg",
+   "fullFrames": 146
+  },
+  "window": {
+   "label": "Same old places",
+   "ground": "night",
+   "loop": "assets/film/loops/window.mp4",
+   "full": "assets/film/full/window.mp4",
+   "poster": "assets/film/posters/window.jpg",
+   "fullFrames": 105
+  },
+  "lightson": {
+   "label": "The pin lands, the lights come on",
+   "ground": "night>bone",
+   "loop": "assets/film/loops/lightson.mp4",
+   "full": "assets/film/full/lightson.mp4",
+   "poster": "assets/film/posters/lightson.jpg",
+   "fullFrames": 130
+  }
+ },
+ "ring": [
+  "flight",
+  "stay",
+  "table",
+  "venues",
+  "favourites",
+  "friends",
+  "ticket",
+  "points"
+ ],
+ "atlas": {
+  "src": "assets/film/atlas.mp4",
+  "poster": "assets/film/atlas.jpg",
+  "cols": 4,
+  "rows": 2,
+  "tile": [
+   360,
+   640
+  ],
+  "seconds": 3.0
+ },
+ "scrub": {
+  "src": "assets/film/scrub-chapter.mp4",
+  "fps": 30,
+  "frames": 832,
+  "note": "film frames 668-1500: box, trip, flight, stay, table, favourites, venues, offers"
+ }
+}

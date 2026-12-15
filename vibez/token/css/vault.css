@@ -1,0 +1,423 @@
+/* VIBEZ · Paper Studio · the Vault (vault.html): the token site's papers, as paper.
+   The token's rose room (where the film's coins are), the papers lying on it as the objects they are: covers that are
+   their real first pages, the stack of pages under each, the window's light from the upper left and warm shadows to the
+   lower right. A paper opens out of its cover into the reader (js/vault.js), which dims the room to the film's night and
+   reads as a live document (css/vault-live.css: the covers, the paper and its figures).
+   Mint is the pin only: the headline's stop. The markup between the vault:
+   markers is written by tools/vault/build.py from docs/manifest.toml. */
+
+body.vt-body {
+  --ground: #F0E7D7; background: var(--ground);
+  --fg: #0b3f44; --fg-2: #446766; --body: #304d4c; --rule: #123e4036;
+  --lab: #345655; --sh: 86, 51, 30; --ink-2: #103e41;
+  color: var(--body);
+}
+.vt-body .label { color: var(--lab); }
+.vt-body :focus-visible { outline-color: #FFF8F1; }
+.vt-body .lo { color: var(--fg-2); }
+.vt-body .t-lede, .vt-body .t-body { color: var(--body); }
+.sr { position: absolute !important; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+
+/* the Sample mark, wherever a paper is named */
+.vt-tag {
+  display: inline-flex; align-items: center; gap: 6px; height: 22px; padding: 0 9px 0 8px; border-radius: 6px; vertical-align: middle;
+  font: 600 10px/1 var(--mono); letter-spacing: .14em; text-transform: uppercase; color: var(--ink-2);
+  box-shadow: inset 0 0 0 1px rgba(52, 24, 16, .45); white-space: nowrap;
+}
+.vt-tag::before { content: ''; width: 5px; height: 5px; border-radius: 50%; box-shadow: inset 0 0 0 1px currentColor; }
+
+/* ---------------------------------------------------------------------------------------------------- the lead */
+.vt-lead {
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center;
+  min-height: min(100svh, 1000px); padding-top: calc(var(--mast-h) + clamp(28px, 6vh, 90px)); padding-bottom: clamp(48px, 8vh, 110px);
+}
+.vt-copy { grid-column: 1 / span 6; position: relative; z-index: 2; }
+.vt-kicker { display: flex; align-items: center; gap: 14px; margin: 0 0 clamp(20px, 2.4vw, 32px); }
+.vt-kicker .label { margin: 0; }
+.vt-kicker .bar { width: 28px; height: 1px; background: var(--rule); }
+/* the token site's page headline size (as Utility, Tokenomics, How to buy, Roadmap) */
+.vt-lead h1.vt-h1 { font-size: clamp(40px, 4.75vw, 88px); line-height: .98; letter-spacing: -.036em; }
+.vt-lede { margin-top: clamp(22px, 2.4vw, 34px); max-width: 27em; }
+.vt-act { display: flex; flex-wrap: wrap; gap: 12px; margin-top: clamp(26px, 3vw, 40px); }
+.vt-body .btn { box-shadow: 0 1px 0 rgba(255, 255, 255, .2) inset, 0 8px 16px -10px rgba(var(--sh), .8); }
+.vt-body .btn.ghost { --c: #FFF8F1; background: transparent; box-shadow: inset 0 0 0 1px rgba(255, 248, 241, .55); }
+.vt-body .btn.ghost:hover { background: rgba(255, 248, 241, .1); box-shadow: inset 0 0 0 1px rgba(255, 248, 241, .9); }
+.vt-note { display: flex; align-items: baseline; gap: 12px; max-width: 30em; margin: clamp(26px, 3vw, 38px) 0 0; font-size: 14px; line-height: 1.5; color: var(--body); }
+.vt-note .vt-tag { flex: none; transform: translateY(-2px); }
+
+/* the still life: three papers on the rose paper, the first on top */
+.vt-still { grid-column: 7 / span 6; margin: 0; position: relative; }
+.vs-stack { position: relative; width: min(100%, 640px, 52vw); margin: 0 0 0 auto; aspect-ratio: 1 / .96; }
+.vs-doc { position: absolute; display: block; width: 47%; text-decoration: none; color: inherit; transform: rotate(var(--rot)); transform-origin: 50% 60%; -webkit-tap-highlight-color: transparent; }
+.vs-0 { --rot: -3.5deg; left: 22%; top: 12%; width: 50%; z-index: 3; }
+.vs-1 { --rot: 7deg; left: 49%; top: 3%; z-index: 2; }
+.vs-2 { --rot: -11deg; left: 0%; top: 15%; z-index: 1; }
+.vt-cap { position: absolute; right: 0; bottom: 0; color: var(--lab); margin: 0; letter-spacing: .04em; }
+
+/* ---------- a paper, as an object: the stack of pages, the page under the cover, the cover (shared by the lead and the desk) */
+.vt-book {
+  position: relative; display: block; aspect-ratio: 600 / 848; border-radius: 3px;
+  /* flat, with its own perspective (6 Dec): in a preserve-3d context the shut cover and the page under it were coplanar
+     and the browser could draw page 2 over the cover after a hover. Flat, z-index decides: the cover is always on top */
+  perspective: 1600px;
+  box-shadow: 0 1px 2px rgba(var(--sh), .3), calc(var(--depth, 4px) + 4px) calc(var(--depth, 4px) + 12px) 26px -6px rgba(var(--sh), .42),
+    calc(var(--depth, 4px) + 26px) calc(var(--depth, 4px) + 46px) 60px -18px rgba(var(--sh), .34);
+  transition: transform .7s var(--land), box-shadow .7s var(--ease-out);
+}
+/* the pages under the cover: their edges to the lower right (the light is upper left), as many as the paper is thick
+   (--depth, 2-9 px from its page count, tools/vault/build.py) */
+.vt-edge {
+  position: absolute; inset: 0; border-radius: 3px; background: #F4EEE3;
+  --e1: #DDD4C3; --e2: #F6F1E8; --d: var(--depth, 4px);
+  box-shadow: calc(var(--d) * .25) calc(var(--d) * .25) 0 var(--e2), calc(var(--d) * .25 + .5px) calc(var(--d) * .25 + .5px) 0 var(--e1),
+    calc(var(--d) * .5) calc(var(--d) * .5) 0 var(--e2), calc(var(--d) * .5 + .5px) calc(var(--d) * .5 + .5px) 0 var(--e1),
+    calc(var(--d) * .75) calc(var(--d) * .75) 0 var(--e2), calc(var(--d) * .75 + .5px) calc(var(--d) * .75 + .5px) 0 var(--e1),
+    var(--d) var(--d) 0 var(--e2), calc(var(--d) + .6px) calc(var(--d) + .6px) 0 rgba(var(--sh), .35);
+}
+.vt-p2, .vt-front { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 3px; }
+.vt-p2 { filter: brightness(.97); }
+.vt-front {
+  display: block; overflow: hidden; transform-origin: 0 50%; backface-visibility: hidden;
+  transition: transform .8s var(--land), box-shadow .8s var(--ease-out);
+  box-shadow: 0 0 0 .5px rgba(var(--sh), .18);
+}
+/* the window's light across the cover; it moves as the cover turns */
+.vt-sheen {
+  position: absolute; inset: 0; pointer-events: none; mix-blend-mode: soft-light; opacity: .55;
+  background: linear-gradient(118deg, rgba(255, 255, 255, .9) 0%, rgba(255, 255, 255, 0) 38%, rgba(0, 0, 0, 0) 70%, rgba(0, 0, 0, .25) 100%);
+  transition: opacity .8s var(--ease-out), transform .8s var(--ease-out);
+}
+/* the cover's shade on the page under it, while it is open */
+.vt-book::after {
+  content: ''; position: absolute; inset: 0; border-radius: 3px; pointer-events: none; z-index: 0; opacity: 0;
+  background: linear-gradient(90deg, rgba(var(--sh), .38), rgba(var(--sh), 0) 40%);
+  transition: opacity .8s var(--ease-out);
+}
+.vt-p2 { z-index: 0; } .vt-front { z-index: 1; }
+
+/* the Sample tab: a slip tucked under the cover, its end standing out of the top */
+.vt-stamp {
+  position: absolute; z-index: 0; top: -15px; right: 11%; height: 28px; padding: 0 10px 10px; display: flex; align-items: flex-start; padding-top: 5px;
+  border-radius: 4px 4px 0 0; background: #F7F2E9; color: #0B3F44;
+  font: 600 9.5px/1 var(--mono); letter-spacing: .16em; text-transform: uppercase;
+  box-shadow: inset 0 1px 0 #fff, 2px -1px 6px -2px rgba(var(--sh), .3);
+  transform: rotate(2deg); transition: transform .7s var(--land);
+}
+.vt-cover .vt-book, .vs-doc .vt-book { z-index: 1; }
+
+/* pointing at a paper: it lifts off the desk, straightens towards you and its cover opens a little on the page under it */
+@media (hover: hover) and (pointer: fine) {
+  .vs-doc { transition: transform .7s var(--land); }
+  /* the lead's papers overlap: the lift moves the book inside the link, not the link, so the place you point at stays
+     put (6 Dec: lifting the link itself slid it out from under the pointer and the papers flicked over each other) */
+  .vs-doc:hover, .vs-doc:focus-visible { z-index: 5; }
+  .vs-doc:hover .vt-book, .vs-doc:focus-visible .vt-book { transform: rotate(calc(var(--rot) * -.6)) translateY(-10px); }
+  .vs-doc:hover .vt-front, .vs-doc:focus-visible .vt-front,
+  .vt-doc.is-hover .vt-front { transform: rotateY(-24deg); box-shadow: 10px 0 24px -8px rgba(var(--sh), .35); }
+  .vs-doc:hover .vt-book::after, .vt-doc.is-hover .vt-book::after { opacity: 1; }
+  .vs-doc:hover .vt-sheen, .vt-doc.is-hover .vt-sheen { opacity: .9; transform: translateX(-6%); }
+  .vs-doc:hover .vt-book, .vt-doc.is-hover .vt-book {
+    box-shadow: 0 2px 4px rgba(var(--sh), .22), calc(var(--depth, 4px) + 14px) calc(var(--depth, 4px) + 30px) 40px -10px rgba(var(--sh), .4),
+      calc(var(--depth, 4px) + 44px) calc(var(--depth, 4px) + 80px) 90px -26px rgba(var(--sh), .3);
+  }
+  .vs-doc:hover .vt-stamp, .vt-doc.is-hover .vt-stamp { transform: translateY(-5px) rotate(1deg); }
+}
+/* the cover that has flown into the reader is away from its place (js/vault.js) */
+.vt-book.is-away .vt-front { visibility: hidden; }
+.vt-book.is-away::after { opacity: 1; }
+
+/* dealt onto the paper (js/vault.js adds .is-dealt): each paper falls a short way and settles
+   (6 Dec: the film's pin no longer drops on top: half off the paper's edge, with a shadow lit for another place, it read
+   as random) */
+.js .vt-still:not(.is-still) .vs-doc { opacity: 0; transform: translate3d(0, -36px, 0) rotate(calc(var(--rot) + 6deg)) scale(1.03); }
+.vt-still.is-dealt .vs-doc { animation: vsDeal .95s var(--land) both; }
+.vt-still.is-dealt .vs-2 { animation-delay: .1s; } .vt-still.is-dealt .vs-1 { animation-delay: .26s; } .vt-still.is-dealt .vs-0 { animation-delay: .44s; }
+@keyframes vsDeal {
+  0% { opacity: 0; transform: translate3d(0, -36px, 0) rotate(calc(var(--rot) + 6deg)) scale(1.03); }
+  30% { opacity: 1; }
+  100% { opacity: 1; transform: rotate(var(--rot)); }
+}
+
+/* ---------------------------------------------------------------------------------------------------- the desk */
+.vt-desk { padding-top: clamp(80px, 12vh, 160px); padding-bottom: clamp(100px, 14vh, 180px); }
+.vt-head { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); margin-bottom: clamp(56px, 7vw, 104px); }
+.vt-head .label { grid-column: 1 / span 3; margin: .9em 0 0; }
+.vt-head h2 { grid-column: 4 / span 9; }
+.vt-docs {
+  list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: clamp(28px, 3.4vw, 60px); row-gap: clamp(72px, 8vw, 128px); align-items: start;
+}
+.vt-doc { position: relative; }
+.vt-doc:nth-child(4n+2), .vt-doc:nth-child(4n+4) { margin-top: clamp(40px, 5vw, 88px); }
+.vt-cover { position: relative; display: block; width: 88%; margin: 18px 0 0 3%; transform: rotate(var(--tilt, 0deg)); transition: transform .7s var(--land); -webkit-tap-highlight-color: transparent; cursor: pointer; }
+.vt-doc.is-hover .vt-cover { transform: rotate(calc(var(--tilt) * .3)) translateY(-10px); }
+.vt-cast { display: none; }
+.vt-meta { margin-top: clamp(30px, 3vw, 44px); max-width: 26em; }
+.vt-type { display: flex; align-items: center; gap: 10px; margin: 0 0 12px; color: var(--lab); font-size: 11.5px; letter-spacing: .1em; text-transform: uppercase; }
+.vt-type .n { color: var(--lab); opacity: .75; }
+.vt-title { font: 500 var(--t-3)/1.12 var(--display); letter-spacing: -.024em; color: var(--fg); margin: 0; }
+.vt-title a { color: inherit; text-decoration: none; background: linear-gradient(currentColor, currentColor) 0 100% / 0 1px no-repeat; transition: background-size .5s var(--ease-out); }
+.vt-title a:hover, .vt-doc.is-hover .vt-title a { background-size: 100% 1px; }
+.vt-title .vt-tag { margin-left: 8px; transform: translateY(-3px); }
+.vt-about { margin: 12px 0 0; font-size: 15px; line-height: 1.5; color: var(--body); }
+.vt-facts { display: flex; flex-wrap: wrap; gap: 4px 16px; margin: 16px 0 0; color: var(--lab); font-size: 12px; }
+.vt-facts span + span::before { content: ''; display: inline-block; width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: .5; margin: 0 16px 0 -16px; transform: translate(-6.5px, -3px); }
+.vt-acts { display: flex; align-items: center; flex-wrap: wrap; gap: 8px 18px; margin: 18px 0 0; }
+.vt-read {
+  display: inline-flex; align-items: center; height: 38px; padding: 0 16px; border-radius: 999px; text-decoration: none;
+  background: #FFF8F1; color: var(--ink-2); font: 500 14px/1 var(--text); box-shadow: 0 6px 14px -8px rgba(var(--sh), .7);
+  transition: transform .5s var(--land), box-shadow .5s var(--ease-out);
+}
+.vt-read::after { content: '→'; margin-left: 8px; transition: transform .5s var(--ease-out); }
+.vt-read:hover, .vt-doc.is-hover .vt-read { transform: translateY(-2px); box-shadow: 0 10px 18px -8px rgba(var(--sh), .7); }
+.vt-read:hover::after, .vt-doc.is-hover .vt-read::after { transform: translateX(3px); }
+/* (8 Dec) no PDF link: in its place, what moves in the paper */
+.vt-live { font: 400 12px/1.4 var(--mono); letter-spacing: .02em; color: var(--lab); max-width: 17em; }
+
+/* ---------------------------------------------------------------------------------------------------- the register */
+.vt-reg { padding-bottom: clamp(100px, 14vh, 180px); }
+.vt-sheet {
+  --fg: var(--teal-ink); --fg-2: rgba(11, 63, 68, .52); --body: rgba(40, 40, 40, .8); --rule: rgba(11, 63, 68, .14); --lab: var(--q-ink, #416768); --ink-2: var(--teal-ink); --sh: 92, 38, 24;
+  position: relative; background: var(--bone-lt); color: var(--body); border-radius: 22px;
+  padding: clamp(32px, 5vw, 80px) clamp(20px, 5vw, 80px) clamp(32px, 4vw, 64px);
+  box-shadow: 0 1px 2px rgba(var(--sh), .22), 14px 30px 60px -24px rgba(var(--sh), .5), 40px 90px 120px -50px rgba(var(--sh), .35);
+}
+.vt-sheet::before { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: url(../img/grain.png) 0 0 / 256px 256px; opacity: .22; }
+.vt-sheet .label { color: var(--lab); }
+.vt-sheet .lo { color: var(--fg-2); }
+.vt-sheet :focus-visible { outline-color: var(--teal); }
+.vt-reg-head { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); row-gap: 18px; margin-bottom: clamp(36px, 4vw, 64px); position: relative; }
+.vt-reg-head .label { grid-column: 1 / span 3; margin: .9em 0 0; }
+.vt-reg-head h2 { grid-column: 4 / span 9; }
+.vt-reg-head .t-body { grid-column: 4 / span 6; color: var(--body); }
+.vt-table-wrap { position: relative; }
+.vt-table { width: 100%; border-collapse: collapse; font-size: 15px; }
+.vt-table th, .vt-table td { text-align: left; padding: 16px 16px 16px 0; border-bottom: 1px solid var(--rule); vertical-align: middle; font-weight: 400; }
+.vt-table thead th { font: 500 11px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--lab); padding-top: 0; padding-bottom: 14px; }
+.vt-table .r { text-align: right; }
+.vt-table td:last-child, .vt-table th:last-child { padding-right: 0; }
+.vt-table .mono { font-size: 13px; color: var(--body); white-space: nowrap; }
+.vt-table .vr-n { color: var(--lab); width: 4em; }
+.vt-table tbody th a { font: 500 18px/1.25 var(--display); letter-spacing: -.012em; color: var(--fg); text-decoration: none; }
+.vt-table tbody th a:hover { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.vt-table tbody th .vt-tag { --c: var(--teal-ink); color: var(--teal-ink); box-shadow: inset 0 0 0 1px rgba(11, 63, 68, .35); margin-left: 10px; height: 20px; font-size: 9px; }
+.vt-table tbody tr { transition: background-color .4s; }
+.vt-table tbody tr:hover { background: rgba(0, 121, 129, .04); }
+.vt-risk { margin: clamp(28px, 3vw, 44px) 0 0; font: 400 12.5px/1.55 var(--mono); color: var(--lab); max-width: 60em; position: relative; }
+.vt-risk b { font-weight: 600; color: var(--teal-ink); }
+
+/* ---------------------------------------------------------------------------------------------------- the way on */
+.vt-on { padding-bottom: clamp(56px, 8vh, 96px); }
+.vt-next {
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: end;
+  text-decoration: none; color: var(--fg); padding: 0 0 clamp(28px, 3vw, 40px); border-bottom: 1px solid var(--rule);
+}
+.vt-next .label { grid-column: 1 / -1; margin: 0 0 18px; }
+.vt-next .nx-title { grid-column: 1 / span 9; font: 500 clamp(44px, 7.4vw, 132px)/.92 var(--display); letter-spacing: -.045em; display: inline-flex; align-items: baseline; gap: .18em; }
+.vt-next .nx-arrow { display: inline-block; font-weight: 400; transition: transform .6s var(--ease-out); }
+.vt-next:hover .nx-arrow, .vt-next:focus-visible .nx-arrow { transform: translateX(.16em); }
+.vt-next .nx-line { grid-column: 10 / span 3; margin: 0 0 .7em; font-size: 15px; line-height: 1.45; color: var(--body); }
+.vt-pages { display: flex; flex-wrap: wrap; gap: 8px 26px; list-style: none; margin: 30px 0 0; padding: 0; }
+.vt-pages a { font: 500 13px/1 var(--mono); letter-spacing: .02em; color: var(--lab); text-decoration: none; padding: 10px 0; display: inline-block; }
+.vt-pages a:hover { color: var(--ink-2); }
+
+/* ---------------------------------------------------------------------------------------------------- responsive */
+@media (max-width: 1100px) {
+  .vt-lead { grid-template-columns: 1fr; min-height: 0; row-gap: clamp(40px, 7vw, 64px); }
+  .vt-copy, .vt-still { grid-column: 1 / -1; }
+  .vs-stack { width: min(100%, 600px); margin: 0 auto; }
+  .vt-cap { right: auto; left: 50%; transform: translateX(-50%); bottom: -28px; white-space: nowrap; }
+  .vt-docs { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .vt-doc:nth-child(n) { margin-top: 0; }
+  .vt-doc:nth-child(3n+2) { margin-top: clamp(40px, 6vw, 72px); }
+  .vt-head .label, .vt-reg-head .label { grid-column: 1 / -1; margin: 0; }
+  .vt-head h2, .vt-reg-head h2 { grid-column: 1 / -1; }
+  .vt-reg-head .t-body { grid-column: 1 / span 9; }
+  .vt-next .nx-title { grid-column: 1 / -1; }
+  .vt-next .nx-line { grid-column: 1 / span 8; margin: 18px 0 0; }
+}
+@media (max-width: 760px) {
+  .vt-lead { padding-top: calc(var(--mast-h) + 26px); padding-bottom: 72px; }
+  .vt-lead h1 { max-width: none; }
+  .vt-act .btn { flex: 1 1 auto; justify-content: center; }
+  /* (Adrian, 8 Dec: "the 3 hero documents visible on a phone without scrolling") the papers come up under the headline,
+     the lede, the buttons and the sample note follow them; the stack is sized to fit the first screen and shifted right
+     so the tilted papers keep the same margin on both sides */
+  .vt-lead { row-gap: 0; }
+  .vt-copy { display: contents; }
+  .vt-still { order: 1; margin-top: 22px; }
+  .vt-lede, .vt-act, .vt-note { order: 2; }
+  .vt-lede { margin-top: 60px; }
+  .vs-stack { width: min(90%, 420px, max(250px, calc((100svh - 290px) * 1.04))); left: 3.4%; }
+  .vt-desk { padding-top: 56px; padding-bottom: 96px; }
+  .vt-head { margin-bottom: 40px; }
+  /* phones: the papers as a list, each cover beside its words */
+  .vt-docs { grid-template-columns: 1fr; row-gap: 0; }
+  .vt-doc:nth-child(n) { margin-top: 0; }
+  .vt-doc { display: grid; grid-template-columns: 38% 1fr; column-gap: 20px; align-items: start; padding: 28px 0 30px; border-top: 1px solid var(--rule); }
+  .vt-doc:last-child { border-bottom: 1px solid var(--rule); }
+  .vt-cover { width: 92%; margin: 14px 0 0 2%; transform: rotate(calc(var(--tilt) * .6)); }
+  .vt-meta { margin-top: 0; }
+  .vt-type { font-size: 10.5px; margin-bottom: 8px; gap: 8px; }
+  .vt-title { font-size: 21px; }
+  .vt-title .vt-tag { display: none; }
+  .vt-about { font-size: 14px; margin-top: 8px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+  .vt-facts { font-size: 11px; gap: 2px 14px; margin-top: 10px; }
+  .vt-facts span + span::before { margin-right: 14px; margin-left: -14px; transform: translate(-5.5px, -3px); }
+  .vt-acts { gap: 4px 14px; margin-top: 12px; }
+  .vt-read { height: 40px; padding: 0 14px; font-size: 13.5px; }
+  .vt-live { font-size: 11.5px; }
+  .vt-reg { padding-bottom: 96px; }
+  .vt-sheet { border-radius: 16px; margin: 0 -6px; }
+  /* the register as rows of two lines */
+  .vt-table thead { display: none; }
+  .vt-table, .vt-table tbody { display: block; }
+  .vt-table tr { display: grid; grid-template-columns: 2.2em max-content max-content minmax(0, 1fr); column-gap: 12px; row-gap: 5px; padding: 16px 0; border-bottom: 1px solid var(--rule); align-items: baseline; }
+  .vt-table th, .vt-table td { padding: 0; border: 0; }
+  .vt-table td.mono.vr-n { grid-column: 1; grid-row: 1; font-size: 11.5px; }
+  .vt-table tbody th { grid-column: 2 / -1; grid-row: 1; }
+  .vt-table tbody th a { font-size: 17px; }
+  .vt-table tbody th .vt-tag { display: none; }
+  .vt-table .vr-ty, .vt-table .vr-s { display: none; }
+  .vt-table td.mono { grid-row: 2; font-size: 11.5px; color: var(--lab); }
+  .vt-table td.vr-v { grid-column: 2; }
+  .vt-table td.vr-v::before { content: 'v'; }
+  .vt-table td.vr-d { grid-column: 3; }
+  .vt-table td.vr-m { grid-column: 4; text-align: left; }
+  .vt-next .nx-line { grid-column: 1 / -1; }
+}
+
+/* ---------------------------------------------------------------------------------------------------- the reader
+   (8 Dec: live documents) The room at night: the bar, the contents (a rail on desktops, a sheet from the bar below
+   1100 px), and the paper, one sheet of bone paper to scroll (css/vault-live.css) */
+html.vr-lock, html.vr-lock body { overflow: hidden; }
+.vr {
+  position: fixed; inset: 0; z-index: 90; display: grid; color: #F7F3EB;
+  grid-template-columns: 272px minmax(0, 1fr); grid-template-rows: 66px minmax(0, 1fr);
+  grid-template-areas: 'bar bar' 'toc doc';
+  --vr-ink: #F7F3EB; --vr-q: rgba(247, 243, 235, .62); --vr-line: rgba(247, 243, 235, .16);
+}
+.vr[hidden] { display: none; }
+/* the room at night: the film's night teal, a lamp's pool of light where the paper lies */
+.vr-veil {
+  position: absolute; inset: 0; z-index: 0;
+  background: radial-gradient(70% 60% at 56% 34%, #0E4A50 0%, #073337 45%, #03222600 100%), #032226;
+}
+.vr-veil::after { content: ''; position: absolute; inset: 0; background: url(../img/grain.png) 0 0 / 256px 256px; opacity: .1; mix-blend-mode: soft-light; }
+.vr-bar, .vr-toc, .vr-scroll { position: relative; z-index: 1; }
+
+.vr-bar { grid-area: bar; display: flex; align-items: center; gap: 20px; padding: 0 20px 0 28px; border-bottom: 1px solid var(--vr-line); }
+.vr-id { display: flex; align-items: baseline; gap: 14px; min-width: 0; flex: 1; }
+.vr-type { margin: 0; color: var(--vr-q); text-transform: uppercase; letter-spacing: .12em; font-size: 11px; white-space: nowrap; }
+.vr-title { margin: 0; font: 500 20px/1.1 var(--display); letter-spacing: -.02em; color: var(--vr-ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.vr-tag { color: var(--vr-ink); box-shadow: inset 0 0 0 1px rgba(247, 243, 235, .4); transform: translateY(-2px); }
+.vr-tools { display: flex; align-items: center; gap: 10px; flex: none; }
+.vr-where { display: none; }
+.vr-x { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 50%; cursor: pointer; color: var(--vr-ink); background: rgba(247, 243, 235, .08); box-shadow: inset 0 0 0 1px var(--vr-line); transition: background-color .3s, transform .5s var(--land); }
+.vr-x:hover { background: rgba(247, 243, 235, .16); transform: rotate(90deg); }
+.vr-x svg { width: 14px; height: 14px; }
+/* how far through the paper you are */
+.vr-prog { position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; pointer-events: none; }
+.vr-prog i { display: block; height: 100%; background: var(--vr-ink); opacity: .72; transform-origin: 0 50%; transform: scaleX(0); }
+.vr :focus-visible { outline: 2px solid var(--vr-ink); outline-offset: 2px; }
+.vr .vr-scroll:focus, .vr .vr-scroll:focus-visible { outline: none; }
+
+/* the contents: the paper's sections; the one you are reading is lit and marked, the ones you have read stay brighter */
+.vr-toc { grid-area: toc; display: flex; flex-direction: column; min-height: 0; padding: 32px 0 0 28px; border-right: 1px solid var(--vr-line); }
+.vr-toc-k { margin: 0 0 14px; font-size: 11px; letter-spacing: .14em; text-transform: uppercase; color: var(--vr-q); }
+.vr-toc-in { position: relative; flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding: 0 18px 40px 0; }
+.vr-toc-in::-webkit-scrollbar { display: none; }
+.vr-toc ol { position: relative; list-style: none; margin: 0; padding: 0; border-left: 1px solid var(--vr-line); }
+.vr-toc a {
+  display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 4px; padding: 9px 10px 9px 14px; border-radius: 0 8px 8px 0;
+  color: var(--vr-q); text-decoration: none; font: 400 14.5px/1.35 var(--text); transition: color .3s, background-color .3s;
+}
+.vr-toc a .n { padding-top: 2px; font-size: 11px; letter-spacing: .04em; }
+.vr-toc a:hover { color: var(--vr-ink); background: rgba(247, 243, 235, .06); }
+.vr-toc a.is-read { color: rgba(247, 243, 235, .8); }
+.vr-toc a[aria-current="true"] { color: var(--vr-ink); }
+.vr-toc-mark { position: absolute; left: -.5px; top: 0; z-index: 1; width: 2px; height: 0; background: var(--vr-ink); opacity: 0; transition: transform .55s var(--ease-out), height .55s var(--ease-out), opacity .3s; }
+.vr-toc-mark.is-on { opacity: 1; }
+.vr-toc-veil { display: none; }
+
+/* the paper: one sheet to scroll, in the lamp's light */
+.vr-scroll { grid-area: doc; overflow-x: hidden; overflow-y: auto; overscroll-behavior: contain; outline: none; scrollbar-color: rgba(247, 243, 235, .25) transparent; }
+.vr-paper { width: min(880px, calc(100% - 80px)); margin: 36px auto 120px; transition: opacity .42s var(--ease-out); }
+/* while the cover is in the air the paper waits; it comes up under the cover as it lands */
+.vr.is-flying .vr-paper { opacity: 0; transition: none; }
+.vr-hint { position: fixed; left: 50%; bottom: 26px; transform: translate(-50%, 8px); margin: 0; z-index: 2; padding: 10px 16px; border-radius: 999px; background: rgba(3, 34, 38, .82); color: var(--vr-q); font-size: 12px; opacity: 0; transition: opacity .5s, transform .5s var(--ease-out); pointer-events: none; white-space: nowrap; }
+.vr-hint.is-on { opacity: 1; transform: translate(-50%, 0); }
+
+/* the cover on its way in or out (js/vault.js): the desk's own cover, drawn at the size it lands at */
+.vr-fly { position: fixed; z-index: 95; left: 0; top: 0; pointer-events: none; border-radius: 3px; overflow: hidden; transform-origin: 0 0; box-shadow: 0 30px 70px -20px rgba(0, 0, 0, .55); background: #E6DFD1; }
+
+/* opening and closing: the room dims, the bar and the contents come in */
+.vr.is-opening .vr-veil { animation: vrFade .55s var(--ease-out) both; }
+.vr.is-opening .vr-bar { animation: vrBar .7s var(--ease-out) .12s both; }
+.vr.is-opening .vr-toc { animation: vrRail .8s var(--ease-out) .2s both; }
+.vr.is-closing .vr-veil { animation: vrFade .45s var(--ease-io) reverse both; }
+.vr.is-closing .vr-bar, .vr.is-closing .vr-toc, .vr.is-closing .vr-scroll { animation: vrFade .25s var(--ease-out) reverse both; }
+.vr.is-fading .vr-scroll { animation: vrPages .55s var(--ease-out) both; }
+@keyframes vrFade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes vrBar { from { opacity: 0; transform: translateY(-10px); } to { opacity: 1; transform: none; } }
+@keyframes vrRail { from { opacity: 0; transform: translateX(-12px); } to { opacity: 1; transform: none; } }
+@keyframes vrPages { from { opacity: 0; transform: translateY(18px) scale(.985); } to { opacity: 1; transform: none; } }
+
+/* below 1100 px: the contents come up from the bar as a sheet */
+@media (max-width: 1099.98px) {
+  .vr { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'bar' 'doc'; }
+  .vr-where {
+    display: inline-flex; align-items: center; gap: 8px; height: 44px; max-width: 44vw; padding: 0 14px 0 16px; border: 0; border-radius: 999px; cursor: pointer;
+    background: rgba(247, 243, 235, .08); box-shadow: inset 0 0 0 1px var(--vr-line); color: var(--vr-ink); font: 500 14px/1 var(--text);
+  }
+  .vr-where .vr-sn { font-size: 13px; }
+  .vr-where .vr-of { font-size: 13px; color: var(--vr-q); margin-left: -4px; }
+  .vr-where .vr-sname { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .vr-where svg { flex: none; width: 12px; height: 8px; transition: transform .45s var(--land); }
+  .vr:not(.is-in-doc) .vr-where .vr-sn, .vr:not(.is-in-doc) .vr-where .vr-of { display: none; }
+  .vr.toc-open .vr-where svg { transform: rotate(180deg); }
+  .vr-toc {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 3; max-height: min(80svh, 640px); padding: 22px 0 0 22px; border: 0; border-radius: 20px 20px 0 0;
+    background: #04383D; box-shadow: 0 -24px 60px -12px rgba(0, 0, 0, .6); transform: translateY(104%); visibility: hidden;
+    transition: transform .5s cubic-bezier(.2, .8, .2, 1), visibility 0s linear .5s;
+  }
+  .vr-toc-in { padding-bottom: max(24px, env(safe-area-inset-bottom)); }
+  .vr.toc-open .vr-toc { transform: none; visibility: visible; transition: transform .5s cubic-bezier(.2, .8, .2, 1), visibility 0s; }
+  .vr-toc-veil { display: block; position: fixed; inset: 0; z-index: 2; background: rgba(1, 20, 22, .55); opacity: 0; pointer-events: none; transition: opacity .4s; }
+  .vr.toc-open .vr-toc-veil { opacity: 1; pointer-events: auto; }
+  .vr-toc a { padding-top: 12px; padding-bottom: 12px; font-size: 16px; }
+  .vr.is-opening .vr-toc { animation: none; }
+  .vr-paper { width: min(880px, calc(100% - 48px)); margin-top: 24px; }
+}
+@media (max-width: 760px) {
+  .vr { grid-template-rows: auto minmax(0, 1fr); }
+  .vr-bar { gap: 10px; padding: max(8px, env(safe-area-inset-top)) 10px 8px 16px; }
+  .vr-id { flex-direction: column; gap: 3px; align-items: flex-start; }
+  .vr-type { font-size: 10px; }
+  .vr-title { font-size: 17px; max-width: 100%; }
+  .vr-tag { display: none; }
+  .vr-where { padding: 0 12px 0 14px; }
+  .vr.is-in-doc .vr-where .vr-sname { display: none; }
+  .vr-paper { width: calc(100% - 12px); margin: 6px auto 28px; }
+  .vr-hint { display: none; }
+}
+
+/* ---------------------------------------------------------------------------------------------------- reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  .js .vt-still:not(.is-still) .vs-doc { opacity: 1; transform: rotate(var(--rot)); }
+  .vt-still.is-dealt .vs-doc { animation: none; }
+  .vt-book, .vt-front, .vt-cover, .vs-doc, .vt-sheen, .vt-stamp { transition: none !important; }
+  .vs-doc:hover .vt-front, .vt-doc.is-hover .vt-front { transform: none !important; }
+  .vr.is-opening *, .vr.is-closing *, .vr.is-fading * { animation-duration: .2s !important; animation-delay: 0s !important; }
+  .vr.is-opening .vr-bar, .vr.is-opening .vr-toc { animation-name: vrFade !important; }
+  .vr-toc, .vr-toc-mark, .vr-toc-veil, .vr-where svg { transition-duration: .01s !important; }
+  .vr.is-fading .vr-scroll { animation-name: vrFade !important; }
+}
+
+/* the place kept for the next paper (desktops, when the last row has room) */
+.vt-slot .vt-cover { cursor: default; }
+.vt-slot .vt-book { box-shadow: none; background: none; border: 1.5px dashed rgba(52, 24, 16, .32); border-radius: 4px; }
+.vt-slot .vt-title { color: var(--fg-2); }
+.vt-slot .vt-about { color: var(--lab); }
+@media (max-width: 1100px) { .vt-slot { display: none; } }
+@media (min-width: 1500px) { .vs-stack { width: min(100%, 820px); margin-right: auto; margin-left: auto; } }

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="116" viewBox="0 0 144 116">
+<defs><pattern id="engrave" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 1h4" stroke="#fff1d4" stroke-opacity=".28" stroke-width=".8"/></pattern></defs>
+<path d="M5 5h134v106H5z" fill="#fff6e3" stroke="#fff6e3" stroke-width="7" stroke-dasharray=".55 7.45" stroke-linecap="round"/>
+<path d="M10 10h124v96H10z" fill="#075a59"/><path d="M10 10h124v96H10z" fill="url(#engrave)"/>
+<g fill="none" stroke="#ffefcd" stroke-width="1.45" stroke-linejoin="round"><path d="M14 14h116v88H14z" stroke-width=".85"/>
+<path d="M19 19h8m-4-4v8m94 74h8m-4-4v8M19 69v19m3-19v19m100-42V27m3 19V27" stroke-width="1"/>
+<g transform="rotate(-7 71 59)"><path d="M37 34Q56 28 72 39Q91 32 107 34V85Q88 81 72 89Q56 80 37 85Z" fill="#075a59" stroke-width="2"/><path d="M72 40V88M33 39V90Q49 86 72 93Q92 86 111 90V39"/>
+<path d="M45 42Q55 40 65 45V58Q55 54 45 55Z" fill="#ffefcd"/><path d="M45 61Q56 59 65 63"/><path d="M45 66Q56 64 65 68"/><path d="M45 71Q56 69 65 73"/><path d="M45 76Q56 74 65 78"/><path d="M79 46Q88 41 100 43"/><path d="M79 51Q88 46 100 48"/><path d="M79 56Q88 51 100 53"/><path d="M79 61Q88 56 100 58"/><path d="M79 66Q88 61 100 63"/><path d="M79 71Q88 66 100 68"/><path d="M79 76Q88 71 100 73"/><path d="M87 35V21L92 26L97 21V34" fill="#ffefcd"/></g></g><g font-family="monospace" font-size="10" fill="#ffefcd"><text x="18" y="99">V</text><text x="114" y="24">VZ</text></g></svg>

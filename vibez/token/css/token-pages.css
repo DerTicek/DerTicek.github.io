@@ -1,0 +1,500 @@
+/* VIBEZ · Paper Studio · the token site's four pages (token-utility, token-tokenomics, token-buy, token-roadmap).
+   The original scene names remain in the markup. Each page specifies its opening
+   stock and uses dark teal type throughout the transition to unprinted paper. */
+
+body.tp { --ground: var(--rose); background: var(--rose); }
+
+/* the three tones a section can stand on: type colours for each ground */
+.tone-rose {
+  --fg: #093e43; --fg-2: #426968; --body: #304d4c; --rule: #133f432e;
+  --lab: #345656; --sh: 86, 51, 30; --ink-2: #103e41; --pencil: #164b4b73;
+  --pc-ink: #0b3f44; --pc-rule: #0b3f445c; --pc-q: #325655; --pc-on: #fffaf0;
+  color: var(--body);
+}
+.tone-bone {
+  --fg: var(--teal-ink); --fg-2: #486867; --body: rgba(40, 40, 40, .8); --rule: rgba(11, 63, 68, .14);
+  --lab: var(--q-ink, #416768); --sh: 96, 76, 56; --ink-2: var(--teal-ink); --pencil: rgba(11, 63, 68, .4);
+  color: var(--body);
+}
+.tone-teal {
+  --fg: #F7F3EB; --fg-2: rgba(247, 243, 235, .6); --body: rgba(247, 243, 235, .84); --rule: rgba(247, 243, 235, .2);
+  --lab: rgba(247, 243, 235, .78); --sh: 0, 28, 30; --ink-2: #F7F3EB; --pencil: rgba(247, 243, 235, .45);
+  color: var(--body);
+}
+.tp .label { color: var(--lab); }
+.tp :focus-visible { outline-color: currentColor; }
+.tone-rose .lo, .tone-teal .lo { color: var(--fg-2); }
+
+/* ---------- page head ---------- */
+.tp-head { position: relative; padding-top: clamp(112px, 15vh, 168px); }
+.tp-kicker { display: flex; align-items: center; gap: 14px; margin: 0 0 clamp(22px, 2.6vw, 34px); }
+.tp-kicker .label { margin: 0; }
+.tp-kicker .n { font: 500 11.5px/1 var(--mono); letter-spacing: .1em; color: var(--lab); }
+.tp-kicker .bar { width: 28px; height: 1px; background: var(--rule); }
+.tp-h1 {
+  font-size: clamp(40px, 4.75vw, 88px); line-height: .98; letter-spacing: -.036em; margin: 0;
+}
+.tp-h1 .line { display: block; white-space: nowrap; overflow: hidden; overflow: visible clip; padding: 0 .12em .12em 0; margin-bottom: -.12em; }   /* (the audit: masks the rise top and bottom only; "Quarter by quarter." was cut at the column's edge until it had risen) */
+.tp-h1 .line > span { display: inline-block; }
+.tp-h1.is-set .line { overflow: visible; }
+.tp-lede { margin: clamp(22px, 2.4vw, 32px) 0 0; max-width: 27em; font-size: clamp(16px, 1.2vw, 19px); line-height: 1.52; }
+
+.tp h2.tp-h2 { font-size: clamp(32px, 3.6vw, 62px); line-height: 1.02; letter-spacing: -.032em; }
+.tp h2.tp-h2 .lo { display: block; }
+.tp .reveal .rl { display: block; overflow: hidden; padding-bottom: .12em; margin-bottom: -.12em; }
+.js .tp .reveal .stop::after { opacity: 0; }
+.js .tp .reveal.is-set .stop::after { opacity: 1; animation: stopLand .62s cubic-bezier(.3, 0, .2, 1) both; }
+
+.tp-section { position: relative; }
+.tp-chips { margin: 22px 0 0; }
+.tk-copy .tp-chips { margin-top: 26px; }
+.by-head .tp-chips { margin-top: 26px; }
+.tp-rule { height: 1px; background: var(--rule); border: 0; margin: 0; }
+
+/* buttons on rose and teal grounds */
+.tone-rose .btn.ghost, .tone-teal .btn.ghost { --c: #FFF8F1; box-shadow: inset 0 0 0 1px rgba(255, 248, 241, .5); }
+.tone-rose .btn.ghost:hover, .tone-teal .btn.ghost:hover { background: rgba(255, 248, 241, .1); box-shadow: inset 0 0 0 1px rgba(255, 248, 241, .85); }
+.tone-teal .btn:not(.ghost) { --b: var(--paper); --c: var(--teal-ink); }
+.tone-teal .btn:not(.ghost):hover { background: #fff; }
+.tone-rose .btn { box-shadow: 0 1px 0 rgba(255, 255, 255, .2) inset, 0 8px 16px -10px rgba(var(--sh), .8); }
+
+/* ---------- the way on: the next token page, on the teal ground ---------- */
+.tp-on { padding-top: clamp(140px, 20vh, 240px); padding-bottom: clamp(56px, 8vh, 96px); }
+.tp-next {
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: end;
+  text-decoration: none; color: var(--fg); padding: 0 0 clamp(28px, 3vw, 40px); border-bottom: 1px solid var(--rule);
+}
+.tp-next .label { grid-column: 1 / -1; margin: 0 0 18px; }
+.tp-next .nx-title {
+  grid-column: 1 / span 10; font: 500 clamp(44px, 7.4vw, 132px)/.92 var(--display); letter-spacing: -.045em;
+  display: inline-flex; align-items: baseline; gap: .18em;
+}
+.tp-next .nx-arrow { display: inline-block; font-weight: 400; transition: transform .6s var(--ease-out); }
+.tp-next:hover .nx-arrow, .tp-next:focus-visible .nx-arrow { transform: translateX(.16em); }
+.tp-next .nx-line { grid-column: 11 / span 2; margin: 0 0 .7em; font-size: 15px; line-height: 1.45; color: var(--body); }
+.tp-pages { display: flex; flex-wrap: wrap; gap: 8px 26px; list-style: none; margin: 30px 0 0; padding: 0; }
+.tp-pages a { font: 500 13px/1 var(--mono); letter-spacing: .02em; color: var(--lab); text-decoration: none; padding: 10px 0; display: inline-block; }
+.tp-pages a:hover { color: var(--fg); }
+.tp-pages a[aria-current="page"] { color: var(--fg); }
+.tp-pages a[aria-current="page"]::before { content: ''; display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: currentColor; margin: 0 8px 1px 0; vertical-align: middle; }
+.tp-cta-row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: clamp(36px, 4vw, 52px); }
+.tp-risk { margin: clamp(32px, 4vw, 48px) 0 0; max-width: 46em; font-size: 13.5px; line-height: 1.5; color: var(--lab); }
+
+/* ---------- the coins' canvases ---------- */
+.coin-layer { position: absolute; inset: 0; width: 100%; height: 100%; display: block; pointer-events: none; }
+.coin-layer.is-shade { mix-blend-mode: multiply; }
+
+@media (max-width: 760px) {
+  .tp-head { padding-top: 104px; }
+  .tp-h1 { font-size: clamp(34px, 11vw, 56px); }
+  .tp h2.tp-h2 { font-size: clamp(30px, 8.4vw, 44px); }
+  .tp-next { grid-template-columns: 1fr; }
+  .tp-next .nx-title { grid-column: 1; font-size: clamp(40px, 13vw, 64px); }
+  .tp-next .nx-line { grid-column: 1; margin: 18px 0 0; }
+}
+
+/* =====================================================================================================================
+   token-tokenomics.html: one coin for every 1% of the supply, stacked on the rose paper
+   ================================================================================================================== */
+.tk-lead {
+  position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap);
+  min-height: max(100svh, 720px); padding-bottom: clamp(40px, 6vh, 72px); align-items: end;
+}
+.tk-copy { grid-column: 1 / span 6; grid-row: 1; align-self: stretch; position: relative; z-index: 2; display: flex; flex-direction: column; align-items: flex-start; }
+.tk-copy .tk-supply { margin-top: auto; padding-top: 40px; margin-bottom: 58px; }
+.tk-supply { margin: clamp(30px, 3.6vw, 48px) 0 0; display: grid; grid-template-columns: auto 1fr; column-gap: 22px; row-gap: 10px; align-items: baseline; }
+.tk-supply dt { margin: 0; }
+.tk-supply dd { margin: 0; color: var(--ink-2); }
+.tk-num { font-size: clamp(28px, 2.6vw, 44px); font-weight: 300; letter-spacing: -.05em; line-height: 1; color: var(--fg); }
+.tk-unit { font: 500 13px/1 var(--mono); letter-spacing: .06em; color: var(--fg); margin-left: .5em; }
+.tk-one { font-size: 13px; }
+
+.tk-stage {
+  --sky: 46vh; grid-column: 7 / span 6; grid-row: 1; position: relative; margin: 0;
+  height: clamp(460px, 64svh, 660px); align-self: end;
+}
+.tk-stage .coin-layer { top: auto; bottom: 0; height: calc(100% + var(--sky)); }
+.tk-stacks {
+  position: absolute; left: 0; right: 0; bottom: 40px; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  column-gap: var(--col-gap); list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--rule);
+}
+.tk-stacks li { position: relative; }
+.tk-lab {
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; width: 100%; min-height: 64px;
+  padding: 16px 0 0; border: 0; background: none; text-align: left; cursor: pointer; color: var(--ink-2);
+}
+.tk-lab .pct { font-size: clamp(22px, 1.9vw, 32px); font-weight: 300; letter-spacing: -.05em; line-height: 1; color: var(--fg); }
+.tk-lab .nm { font: 500 14px/1.25 var(--text); letter-spacing: -.005em; max-width: 14ch; }
+.tk-lab:hover .nm, .tk-lab:focus-visible .nm, li.is-measured .tk-lab .nm { text-decoration: underline; text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.is-ghost .tk-lab .pct { color: var(--fg-2); }
+.tk-cap { position: absolute; left: 0; right: 0; bottom: 0; display: flex; justify-content: space-between; gap: 16px; color: var(--lab); }
+.tk-count b { font-weight: 500; color: var(--ink-2); }
+
+/* the allocations, to be read */
+.tk-read { padding-top: clamp(150px, 22vh, 260px); }
+.tk-read-label { grid-column: 1 / span 2; margin: .9em 0 0; }
+.tk-read-head h2 { grid-column: 3 / span 9; }
+.tk-read-body { margin-top: clamp(56px, 7vw, 100px); align-items: start; }
+.tk-tray { grid-column: 1 / span 5; position: relative; margin: 0; aspect-ratio: 2.6 / 1; }
+@media (min-width: 1101px) { .tk-tray { position: sticky; top: 132px; } }
+.tk-tray-cap { position: absolute; left: 0; top: calc(100% + 18px); color: var(--lab); }
+.tk-table-wrap { grid-column: 7 / span 6; }
+.tk-table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+.tk-table th, .tk-table td { text-align: left; vertical-align: baseline; padding: 20px 0 22px; border-top: 1px solid var(--rule); font-weight: 400; }
+.tk-table thead th { padding: 0 0 14px; border-top: 0; font: 500 11.5px/1 var(--mono); letter-spacing: .1em; text-transform: uppercase; color: var(--lab); }
+.tk-table .r { text-align: right; padding-left: 18px; white-space: nowrap; }
+.tk-table tbody th .nm { display: block; font: 500 clamp(18px, 1.45vw, 22px)/1.15 var(--display); letter-spacing: -.02em; color: var(--fg); }
+.tk-table tbody th .ds { display: block; margin-top: 6px; font-size: 14.5px; line-height: 1.45; color: var(--body); max-width: 34ch; }
+.tk-table td.mono { font-size: 15px; color: var(--fg); }
+.tk-table tbody tr { transition: opacity .35s; }
+.tk-table.is-pick tbody tr:not(.is-on) { opacity: .42; }
+.tk-table .is-ghost .nm, .tk-table .is-ghost td.mono { color: var(--fg-2); }
+.tk-table tfoot th, .tk-table tfoot td { border-top: 1px solid var(--fg); font: 500 15px/1.2 var(--display); color: var(--fg); padding-top: 18px; }
+.tk-table tfoot td.mono { font-family: var(--mono); font-weight: 500; }
+.tk-note { margin: 26px 0 0; font-size: 14.5px; line-height: 1.5; color: var(--body); max-width: 44ch; }
+
+@media (max-width: 1100px) {
+  .tk-copy { grid-column: 1 / span 6; }
+  .tk-stage { grid-column: 7 / span 6; }
+  .tk-tray { grid-column: 1 / span 12; max-width: 640px; }
+  .tk-table-wrap { grid-column: 1 / span 12; margin-top: 80px; }
+  .tk-read-head h2 { grid-column: 1 / span 12; margin-top: 24px; }
+  .tk-read-label { grid-column: 1 / span 12; }
+}
+@media (max-width: 900px) {
+  .tk-lead { display: flex; flex-direction: column; align-items: stretch; min-height: 0; padding-top: clamp(104px, 14vw, 140px); padding-bottom: 36px; }
+  .tk-stage { align-self: stretch; }
+  .tk-copy { display: contents; }
+  .tk-copy .tp-kicker { order: 1; } .tk-copy .tp-h1 { order: 2; } .tk-stage { order: 3; }
+  .tk-copy .tp-lede { order: 4; margin-top: 34px; } .tk-copy .tk-supply { order: 6; margin: 30px 0 0; padding-top: 0; } .tk-copy .tp-chips { order: 5; }
+  .tk-stage { width: 100%; height: min(560px, 54svh); margin-top: 8px; --sky: 40vh; }
+}
+@media (max-width: 760px) {
+  .tk-lead { display: flex; flex-direction: column; min-height: 0; padding-top: 104px; padding-bottom: 36px; }
+  .tk-copy { display: contents; }
+  .tk-copy .tp-kicker { order: 1; } .tk-copy .tp-h1 { order: 2; } .tk-stage { order: 3; }
+  .tk-copy .tp-lede { order: 4; margin-top: 34px; } .tk-copy .tk-supply { order: 5; margin: 30px 0 0; padding-top: 0; }
+  .tk-stage { width: 100%; height: 400px; margin-top: 8px; --sky: 40vh; }
+  .tk-stacks { bottom: 34px; }
+  .tk-lab { min-height: 58px; padding-top: 12px; gap: 5px; }
+  .tk-lab .nm { font-size: 12px; max-width: 10ch; }
+  .tk-cap { font-size: 11px; }
+  .tk-hint { display: none; }
+  .tk-table .r { padding-left: 10px; }
+  .tk-table td.mono { font-size: 13px; }
+  .tk-table tbody th .ds { font-size: 13.5px; }
+  .tk-table thead th:nth-child(3) { font-size: 10.5px; }
+}
+.sr { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.tk-measure {
+  position: absolute; top: 0; right: 0; height: 0; border-top: 1px dashed var(--pencil); opacity: 0; pointer-events: none;
+  transition: opacity .3s;
+}
+.tk-measure.is-on { opacity: 1; }
+.tk-measure span { position: absolute; right: 0; bottom: 6px; white-space: nowrap; color: var(--ink-2); font-size: 11.5px; }
+
+/* =====================================================================================================================
+   token-utility.html: the token rolls. The film's rose-gold coin stands on the rose paper with the four uses raised round
+   its rim; each chapter rolls it a quarter turn along the paper, the next use rolls up to the top and its film plays in
+   the coin's field (js/token-utility.js, one WebGL2 canvas). The stage stays while the chapters scroll beside it.
+   ================================================================================================================== */
+.ut { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); }
+.ut-head {
+  grid-column: 1 / span 5; grid-row: 1; min-height: 100svh; box-sizing: border-box;
+  display: flex; flex-direction: column; align-items: flex-start;
+  /* the row of uses stands low in the first screen; the coin is placed so the paper's line under it meets this row */
+  padding-bottom: clamp(96px, 21svh, 230px);
+}
+.ut-stage-wrap { grid-column: 6 / span 7; grid-row: 1 / span 2; position: relative; margin-right: calc(-1 * var(--gut)); }
+.ut-stage { position: sticky; top: 0; height: 100svh; max-height: 1100px; min-height: 560px; }
+.ut-chapters { grid-column: 1 / span 5; grid-row: 2; }
+
+.ut-uses { margin-top: auto; padding-top: 40px; }
+.ut-uses .label { margin: 0 0 14px; }
+.ut-index { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 28px; }
+.ut-index a {
+  display: inline-flex; align-items: baseline; gap: 8px; padding: 6px 0 8px; text-decoration: none; color: var(--ink-2);
+  font: 500 clamp(17px, 1.3vw, 20px)/1 var(--display); letter-spacing: -.015em; position: relative;
+}
+.ut-index a .mono { color: var(--lab); font-size: 11px; letter-spacing: .04em; font-family: var(--mono); font-weight: 500; }
+.ut-index a::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: 0 50%; transition: transform .5s var(--ease-out); }
+.ut-index a:hover::after, .ut-index a.is-on::after { transform: scaleX(1); }
+
+/* the stage */
+.ut-gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.js .ut-stage.is-gl .ut-gl { opacity: 0; transition: opacity .6s var(--ease-out); }
+.js .ut-stage.is-gl.is-ready .ut-gl { opacity: 1; }
+.ut-track {
+  position: absolute; left: 0; top: 78%; width: 100%; height: 0; border-top: 1px dashed var(--pencil); opacity: .55; pointer-events: none;
+  transform-origin: 0 0;
+}
+.ut-marks {
+  position: absolute; inset: 0; pointer-events: none; overflow: hidden;
+  /* the paper's marks fade out towards the stage's edges (the left one meets the text column) */
+  -webkit-mask-image: linear-gradient(to right, transparent 0, #000 16%, #000 90%, transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0, #000 16%, #000 90%, transparent 100%);
+}
+.ut-stage.is-gl .ut-gl { cursor: default; }
+.ut-stage.is-gl.is-over .ut-gl { cursor: pointer; }
+.ut-mark {
+  position: absolute; left: 0; top: 0; width: 0; height: 0; text-decoration: none; color: var(--lab); pointer-events: auto;
+  transition: color .4s;
+}
+.ut-mark i { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; }
+.ut-mark i::before, .ut-mark i::after { content: ''; position: absolute; background: var(--pencil); }
+.ut-mark i::before { left: 0; right: 0; top: 50%; height: 1px; transform: rotate(45deg); }
+.ut-mark i::after { left: 0; right: 0; top: 50%; height: 1px; transform: rotate(-45deg); }
+.ut-mark span { position: absolute; left: 0; top: 16px; transform: translateX(-50%); white-space: nowrap; font-size: 11.5px; letter-spacing: .02em; padding: 4px 6px; }
+.ut-mark b { font-weight: 500; opacity: .7; margin-right: 6px; }
+.ut-mark.is-on, .ut-mark:hover { color: var(--ink-2); }
+.ut-mark.is-on i::before, .ut-mark.is-on i::after { background: currentColor; }
+.js .ut-stage:not(.is-gl) .ut-marks, .js .ut-stage:not(.is-gl) .ut-track { display: none; }
+html:not(.js) .ut-marks, html:not(.js) .ut-track, html:not(.js) .ut-gl { display: none; }
+
+/* without WebGL or script: the four films as round stills, the one being read the largest */
+.ut-still { display: none; }
+html:not(.js) .ut-still, .js .ut-stage:not(.is-gl) .ut-still {
+  display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; list-style: none; margin: 0; padding: 18vh 8% 0;
+}
+.ut-still li { display: flex; flex-direction: column; align-items: center; gap: 12px; color: var(--lab); font-size: 11.5px; transition: opacity .4s; }
+.ut-still img { width: min(100%, 220px); height: auto; aspect-ratio: 1; object-fit: cover; object-position: 50% 52%; border-radius: 50%; box-shadow: 0 0 0 10px #D99A80, 0 0 0 11px rgba(92, 38, 24, .18), 14px 18px 30px -12px rgba(92, 38, 24, .5); }
+.js .ut-stage:not(.is-gl) .ut-still li:not(.is-on) { opacity: .55; }
+
+.ut-ch { padding: 16vh 0 14vh; min-height: 100svh; box-sizing: border-box; }
+.ut-ch:first-child { padding-top: 4vh; }
+.ut-n { color: var(--lab); margin: 0 0 18px; font-size: 13px; }
+.ut-items { list-style: none; margin: clamp(36px, 4vw, 56px) 0 0; padding: 0; }
+.ut-items li { padding: 24px 0 28px; border-top: 1px solid var(--rule); }
+.ut-items .label { margin: 0 0 12px; }
+.ut-items h3 { font-size: clamp(21px, 1.65vw, 27px); line-height: 1.12; letter-spacing: -.022em; color: var(--fg); }
+.ut-items p:not(.label) { margin: 10px 0 0; font-size: 16px; line-height: 1.55; max-width: 40ch; }
+.ut-pass { display: inline-flex; gap: 8px; margin-top: 10px; padding: 12px 0; color: var(--ink-2); text-decoration: none; font-size: 12.5px; border-bottom: 1px solid var(--rule); }
+.ut-pass:hover { border-bottom-color: currentColor; }
+.ut-figs { display: flex; flex-wrap: wrap; gap: 18px clamp(24px, 3vw, 48px); margin: clamp(30px, 3.4vw, 44px) 0 0; }
+.ut-figs div { display: flex; flex-direction: column-reverse; gap: 8px; }
+.ut-figs dt { margin: 0; }
+.ut-figs dd { margin: 0; font-size: clamp(30px, 2.8vw, 46px); font-weight: 300; letter-spacing: -.05em; line-height: 1; color: var(--fg); }
+
+.ut-sum { padding-top: clamp(140px, 20vh, 220px); }
+.ut-sum-label { grid-column: 1 / span 2; margin: .9em 0 0; }
+.ut-sum-h { grid-column: 3 / span 9; }
+.ut-loop { list-style: none; margin: clamp(48px, 6vw, 80px) 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: var(--col-gap); counter-reset: none; }
+.ut-loop li { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 22px 28px 0 0; border-top: 1px solid var(--rule); }
+.ut-loop li::after { content: '→'; position: absolute; right: 4px; top: 18px; color: var(--fg-2); font: 400 18px/1 var(--text); }
+.ut-loop li:last-child::after { content: '↺'; }
+.ut-loop .mono { color: var(--lab); }
+.ut-loop b { font: 500 22px/1.1 var(--display); letter-spacing: -.02em; color: var(--fg); }
+.ut-loop li > span:last-child { font-size: 15px; line-height: 1.45; }
+
+@media (max-width: 1100px) {
+  .ut-head { grid-column: 1 / span 6; }
+  .ut-stage-wrap { grid-column: 7 / span 6; }
+  .ut-chapters { grid-column: 1 / span 6; }
+  .ut-sum-h { grid-column: 1 / span 12; margin-top: 24px; }
+  .ut-sum-label { grid-column: 1 / span 12; }
+  .ut-loop { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 30px; }
+}
+/* tablets and phones: the coin rides at the top of the screen (under the masthead) while the chapters pass under it */
+@media (max-width: 900px) {
+  .ut { display: block; }
+  .ut-head { min-height: 0; padding-bottom: 6px; }
+  .ut-uses { margin-top: 30px; padding-top: 0; }
+  .ut-stage-wrap { position: sticky; top: var(--mast-y, 0px); transition: top .5s var(--ease-out); z-index: 5; height: clamp(240px, 40svh, 420px); margin: 14px calc(-1 * var(--gut)) 0; }
+  .ut-stage-wrap::before {
+    content: ''; position: absolute; inset: 0 0 -30px; background: var(--rose); pointer-events: none;
+    -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 46px), transparent);
+    mask-image: linear-gradient(to bottom, #000 calc(100% - 46px), transparent);
+    transition: top .3s var(--ease-out);
+  }
+  /* (12 Dec, Adrian: no "thin unblurred strip" round the masthead, as on the home page's story bar) once the coin's
+     window sticks (js/token-utility.js: .is-stuck) its rose paper runs on up behind the masthead to the top of the screen */
+  .ut-stage-wrap.is-stuck::before { top: calc(0px - var(--mp-top) - var(--mp-h)); }
+  .ut-stage { position: relative; height: 100%; min-height: 0; }
+  html:not(.js) .ut-stage-wrap, .js .ut-stage-wrap:has(.ut-stage:not(.is-gl)) { position: relative; height: auto; }
+  html:not(.js) .ut-still, .js .ut-stage:not(.is-gl) .ut-still { padding: 16px var(--gut) 0; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+  .ut-still img { box-shadow: 0 0 0 5px #D99A80, 0 0 0 6px rgba(92, 38, 24, .18), 6px 9px 16px -8px rgba(92, 38, 24, .5); }
+  .ut-ch { min-height: 0; padding: 72px 0 40px; max-width: 620px; }
+  .ut-ch:first-child { padding-top: 40px; }
+}
+@media (max-width: 760px) {
+  .ut-marks { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%); mask-image: linear-gradient(to right, transparent 0, #000 8%, #000 92%, transparent 100%); }
+  .ut-index { gap: 2px 20px; }
+  .ut-index a { font-size: 16px; }
+  .ut-mark span { font-size: 10px; top: 12px; }
+  .ut-mark i { transform: scale(.8); }
+  .ut-items p:not(.label) { font-size: 15.5px; }
+  .ut-loop { grid-template-columns: 1fr; }
+}
+
+/* =====================================================================================================================
+   token-buy.html: the route. The pin (you) lands at the start and walks a dashed route on the rose paper through the
+   four steps, one film print standing beside each stop; at the last, the coins land in a stack by the print
+   ================================================================================================================== */
+.by { position: relative; padding-bottom: clamp(60px, 10vh, 120px); }
+.by-route { position: absolute; left: 0; top: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none; z-index: 1; }
+.by-path { fill: none; stroke: var(--pencil); stroke-width: 1.2; stroke-dasharray: 2 7; stroke-linecap: round; }
+.by-walked { fill: none; stroke: var(--teal-ink); stroke-width: 1.7; stroke-linecap: round; opacity: .7; }
+.by-pin, .by-pin-sh { position: absolute; left: 0; top: 0; pointer-events: none; will-change: transform; }
+.by-pin { z-index: 6; }
+.by-pin-sh { z-index: 1; mix-blend-mode: multiply; }
+.by-head { position: relative; z-index: 2; max-width: 52rem; padding-bottom: 6vh; }
+.by-index { list-style: none; margin: clamp(30px, 3.6vw, 46px) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 26px; }
+.by-index a { display: inline-flex; align-items: baseline; gap: 8px; padding: 10px 0; text-decoration: none; color: var(--ink-2); font: 500 15px/1 var(--text); border-bottom: 1px solid transparent; transition: border-color .3s; }
+.by-index a .mono { color: var(--lab); font-size: 11.5px; }
+.by-index a:hover, .by-index a.is-on { border-bottom-color: currentColor; }
+
+.by-steps { list-style: none; margin: 0; padding: 0; position: relative; z-index: 2; }
+.by-step {
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center;
+  min-height: 76svh; padding: 6vh 0;
+}
+.by-text { grid-column: 1 / span 5; grid-row: 1; }
+.by-n { color: var(--lab); margin: 0 0 16px; font-size: 12.5px; }
+.by-text h2.tp-h2 { font-size: clamp(30px, 3.2vw, 54px); }
+.by-text > p:not(.by-n) { margin: 20px 0 0; font-size: clamp(16px, 1.2vw, 18.5px); line-height: 1.55; max-width: 34ch; }
+.by-print { grid-row: 1; margin: 0; position: relative; }
+.by-step:nth-child(1) .by-print { grid-column: 9 / span 2; }
+.by-step:nth-child(2) .by-print { grid-column: 7 / span 2; }
+.by-step:nth-child(3) .by-print { grid-column: 10 / span 2; }
+.by-step:nth-child(4) .by-print { grid-column: 8 / span 2; }
+.by-print figcaption { margin-top: 18px; color: var(--lab); }
+@media (min-width: 761px) {
+  .by-step:first-child { min-height: 0; padding-top: 0; }
+  .by-step:first-child .by-print { align-self: start; margin-top: min(-34vh, -200px); }
+}
+.by-print .paper-ripple { border-radius: 50%; }
+.by-coins { left: 100%; top: auto; bottom: -26px; width: 90%; height: 70%; z-index: 3; }
+.by-tags { list-style: none; display: flex; flex-wrap: wrap; gap: 8px; margin: 24px 0 0; padding: 0; }
+.by-tags li {
+  font: 500 12.5px/1 var(--mono); letter-spacing: .04em; color: var(--ink-2); padding: 9px 14px 9px 22px; border-radius: 3px 999px 999px 3px;
+  box-shadow: inset 0 0 0 1px var(--rule); position: relative; background: rgba(255, 248, 241, .14);
+}
+.by-tags li::before { content: ''; position: absolute; left: 9px; top: 50%; width: 5px; height: 5px; margin-top: -2.5px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--pencil); }
+
+.by-facts { padding-top: clamp(140px, 20vh, 220px); }
+.by-facts-label { grid-column: 1 / span 2; margin: .9em 0 0; }
+.by-facts-h { grid-column: 3 / span 9; }
+.by-list { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: var(--col-gap); margin: clamp(44px, 5vw, 72px) 0 0; }
+.by-list div { border-top: 1px solid var(--rule); padding-top: 20px; }
+.by-list dt { font: 500 19px/1.2 var(--display); letter-spacing: -.015em; color: var(--fg); }
+.by-list dd { margin: 10px 0 0; font-size: 15.5px; line-height: 1.5; max-width: 30ch; }
+.by-act { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 22px; margin-top: clamp(44px, 5vw, 64px); }
+
+@media (max-width: 1100px) {
+  .by-step:nth-child(n) .by-print { grid-column: 9 / span 3; }
+  .by-step:nth-child(even) .by-print { grid-column: 8 / span 3; }
+  .by-text { grid-column: 1 / span 6; }
+  .by-list { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: 30px; }
+  .by-facts-h { grid-column: 1 / span 12; margin-top: 24px; }
+  .by-facts-label { grid-column: 1 / span 12; }
+}
+@media (max-width: 760px) {
+  .by-index { display: none; }
+  .by-head { padding-bottom: 40px; }
+  .by-step { grid-template-columns: minmax(0, 1fr) 32%; column-gap: 20px; min-height: 0; padding: 48px 0; align-items: end; }
+  .by-text { grid-column: 1; }
+  .by-step:nth-child(n) .by-print { grid-column: 2; margin-bottom: 6px; }
+  .by-step:nth-child(even) .by-print { margin-right: 14px; }
+  .by-text h2.tp-h2 { font-size: clamp(26px, 7.4vw, 34px); }
+  .by-text > p:not(.by-n) { font-size: 15.5px; }
+  .by-print figcaption { display: none; }
+  .by-coins { left: 50%; right: auto; width: 90%; height: 50%; bottom: -56px; }
+  .by-pin { z-index: 1; }
+  .by-step { padding-bottom: 78px; }
+  .by-list { grid-template-columns: 1fr; }
+}
+
+/* =====================================================================================================================
+   token-roadmap.html: the film's desk calendar (S16: ivory sheets on a teal board, a teal wire coil, dates ringed in
+   teal pen), one sheet a quarter. With script and motion (.is-gl) it is drawn live in one canvas (js/token-roadmap-cal.js)
+   standing on the rose paper, and the list below stays the content (visually hidden, read by screen readers).
+   Without script, with reduced motion or without WebGL2 (.is-still) the five sheets lie side by side, every ring drawn.
+   ================================================================================================================== */
+.rm { position: relative; }
+.rm-in { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); }
+.rm-head { grid-column: 1 / span 5; }
+.rm-index { list-style: none; margin: clamp(30px, 3.6vw, 46px) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px 22px; }
+.rm-index a { display: inline-flex; gap: 6px; align-items: baseline; padding: 10px 0; text-decoration: none; font: 500 12.5px/1 var(--mono); color: var(--lab); border-bottom: 1px solid transparent; transition: color .3s, border-color .3s; }
+.rm-index a .q { font: 500 16px/1 var(--display); color: var(--ink-2); letter-spacing: -.01em; }
+.rm-index a:hover, .rm-index a.is-on { border-bottom-color: var(--ink-2); color: var(--ink-2); }
+
+.rm-stage { grid-column: 1 / -1; position: relative; margin-top: clamp(50px, 6vw, 90px); }
+.rm-film { display: none; }
+.rm-note { margin: 28px 0 0; color: var(--lab); }
+
+/* the sheets, laid out (no script, reduced motion, no WebGL2): calendar pages on the desk, coil holes at the top */
+.rm-sheets { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 40px var(--col-gap); }
+.rm-sheet {
+  position: relative; background: var(--ivory); color: var(--teal-ink); border-radius: 3px 3px 5px 5px;
+  padding: clamp(50px, 4.4vw, 62px) clamp(34px, 3.2vw, 46px) clamp(26px, 2.4vw, 34px);
+  box-shadow: 0 0 0 .5px rgba(92, 38, 24, .2), 0 1px 1px rgba(92, 38, 24, .12), 0 22px 34px -22px rgba(92, 38, 24, .5);
+  transform: rotate(var(--r, 0deg));
+}
+.rm-sheet:nth-child(odd) { --r: -.5deg; }
+.rm-sheet:nth-child(3n + 2) { --r: .6deg; }
+.rm-rings {
+  position: absolute; left: 22px; right: 22px; top: -11px; height: 30px;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='22' height='30'%3E%3Cellipse cx='11' cy='22' rx='3.2' ry='2.4' fill='%23B9AE9B'/%3E%3Crect x='8.6' y='2' width='4.8' height='20' rx='2.4' fill='none' stroke='%230B4F55' stroke-width='2.2'/%3E%3C/svg%3E") repeat-x center top / 22px 30px;
+}
+.rm-top { display: flex; flex-direction: column; gap: 12px; padding-bottom: clamp(18px, 2vw, 26px); border-bottom: 1px solid rgba(11, 63, 68, .14); }
+.rm-q { display: flex; align-items: baseline; gap: .48em; margin: 0 0 .2em .08em; font: 500 clamp(64px, 6.4vw, 112px)/.86 var(--display); letter-spacing: -.05em; color: var(--teal); }
+.rm-qq { position: relative; display: inline-block; }
+.rm-y { font-size: 15px; letter-spacing: .04em; color: var(--teal-ink); }
+.rm-m { margin: 0; color: rgba(11, 63, 68, .55); font-size: 11.5px; letter-spacing: .08em; text-transform: uppercase; }
+/* the pen ring round the quarter. The bug was here: paper.css caps every svg at max-width 100% of its container, so the
+   ring's 130% was cut back to the label's own width while it still sat 15% to the left: it ringed the Q alone and the
+   number stood outside. Now max-width: none, and the ring's box circumscribes the label's ink instead of being
+   inscribed in it: across by the label's width (%, so Q1 and Q4 each get their own) and down by the type (em; the
+   label's box is only its line height). The ink of these labels runs 3-101% across and .07-.89em down, in Red Hat
+   Display and in the fallback alike (measured, tools/token_roadmap/check.py checks it on pixels). */
+.rm-ring {
+  position: absolute; left: calc(-25.6% - .11em); top: -.26em; width: calc(155.3% + .22em); height: 1.54em;
+  max-width: none; overflow: visible; pointer-events: none;
+}
+.rm-ring path { fill: none; stroke: var(--teal); stroke-width: 2.6; stroke-linecap: round; opacity: .88; vector-effect: non-scaling-stroke; }
+.rm-items { list-style: none; margin: 0; padding: 0; }
+.rm-items li {
+  display: flex; align-items: center; gap: 14px; padding: 13px 0; border-bottom: 1px solid rgba(11, 63, 68, .1);
+  font: 500 clamp(16px, 1.36vw, 21px)/1.25 var(--display); letter-spacing: -.012em;
+}
+.rm-items li::before { content: ''; flex: none; width: 9px; height: 9px; border-radius: 50%; box-shadow: inset 0 0 0 1.4px var(--teal); }
+.rm-pg { position: absolute; right: 22px; bottom: 14px; color: rgba(11, 63, 68, .4); font-size: 11px; }
+
+/* the calendar, live (.is-gl, set by an inline script before the first paint so the stage never jumps): the section
+   holds while the sheets turn; the canvas covers the calendar's column, full height (a turning sheet rises well above
+   the calendar), and the box .rm-cal is where the calendar stands (.is-ready: printed and coming in; a hook) */
+.rm.is-gl .rm-in { position: relative; min-height: 100svh; align-content: start; padding-top: clamp(112px, 15vh, 168px); box-sizing: border-box; }
+.rm.is-gl .rm-head { padding-top: 0; position: relative; z-index: 1; }
+.rm.is-gl .rm-stage {
+  grid-column: 7 / span 6; grid-row: 1; margin: 0; align-self: stretch; position: relative;
+  min-height: calc(100svh - clamp(112px, 15vh, 168px)); display: flex; flex-direction: column; justify-content: flex-end; align-items: center;
+  padding-bottom: 10svh; box-sizing: border-box; --cal-w: min(100%, 600px, 55svh); --print-w: clamp(92px, 8.6vw, 136px);
+}
+.rm.is-gl .rm-cal { position: relative; width: var(--cal-w); aspect-ratio: 1.08; }
+.rm.is-gl .rm-sheets {
+  position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; display: block;
+}
+.rm.is-gl .rm-gl { position: absolute; top: 0; z-index: 2; pointer-events: none; display: block; max-width: none; }
+.rm.is-gl .rm-in.rm-hover { cursor: pointer; }
+.rm.is-gl .rm-film {
+  display: block; position: absolute; z-index: 4; bottom: calc(10svh - 30px); margin: 0; width: var(--print-w);
+  left: max(-64px, calc(50% - var(--cal-w) / 2 - var(--print-w) * .62));       /* standing at the calendar's front left foot */
+}
+.rm.is-gl .rm-note { position: absolute; left: 0; right: 0; bottom: max(14px, 3.6svh); margin: 0; text-align: center; }
+
+@media (max-width: 1100px) {
+  .rm-head { grid-column: 1 / span 6; }
+  .rm-sheets { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .rm.is-gl .rm-stage { grid-column: 7 / span 6; }
+}
+@media (max-width: 760px) {
+  .rm-in { display: block; }
+  .rm-sheets { grid-template-columns: 1fr; gap: 40px; }
+  .rm-q { font-size: clamp(56px, 17vw, 76px); }
+  .rm.is-gl .rm-in { display: flex; flex-direction: column; padding-top: 92px; }
+  .rm.is-gl .rm-head .tp-lede, .rm.is-gl .rm-index { display: none; }
+  .rm.is-gl .rm-stage { flex: 1; min-height: 0; padding-bottom: 8svh; }
+  .rm.is-gl .rm-stage { --cal-w: min(94vw, 440px, 52svh); }
+  .rm.is-gl .rm-film { display: none; }
+  .rm.is-gl .rm-note { font-size: 11px; bottom: max(12px, 3svh); }
+}

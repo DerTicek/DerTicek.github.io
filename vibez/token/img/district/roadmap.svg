@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="144" height="116" viewBox="0 0 144 116">
+<defs><pattern id="engrave" width="4" height="4" patternUnits="userSpaceOnUse"><path d="M0 1h4" stroke="#fff1d4" stroke-opacity=".28" stroke-width=".8"/></pattern></defs>
+<path d="M5 5h134v106H5z" fill="#fff6e3" stroke="#fff6e3" stroke-width="7" stroke-dasharray=".55 7.45" stroke-linecap="round"/>
+<path d="M10 10h124v96H10z" fill="#96562c"/><path d="M10 10h124v96H10z" fill="url(#engrave)"/>
+<g fill="none" stroke="#ffefcd" stroke-width="1.45" stroke-linejoin="round"><path d="M14 14h116v88H14z" stroke-width=".85"/>
+<path d="M19 19h8m-4-4v8m94 74h8m-4-4v8M19 69v19m3-19v19m100-42V27m3 19V27" stroke-width="1"/>
+<circle cx="72" cy="58" r="37"/>
+<clipPath id="globe"><circle cx="72" cy="58" r="37"/></clipPath><g clip-path="url(#globe)"><ellipse cx="72" cy="58" rx="19" ry="37"/><ellipse cx="72" cy="58" rx="32" ry="37"/>
+<path d="M72 21v74M32 58h80M32 40q40 13 80 0M32 75q40-13 80 0M33 25q39 20 78 0M33 90q39-20 78 0"/></g>
+<path d="M37 54C-14 112 121 60 118 39q0-7-15-2" stroke-width="6" stroke="#96562c"/><path d="M37 54C-14 112 121 60 118 39q0-7-15-2" stroke-width="2.4"/><circle cx="106" cy="56" r="4" fill="#ffefcd"/></g><g font-family="monospace" font-size="10" fill="#ffefcd"><text x="18" y="99">04</text><text x="114" y="24">VZ</text></g></svg>

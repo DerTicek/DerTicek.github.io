@@ -1,0 +1,408 @@
+/* VIBEZ · Paper Studio · For venues (business.html, js/business.js)
+   The guest's films, seen from the venue's side. Bone paper, the film's light; the warm note is the red carpet. The
+   lead is the venue's own door: at 19:30 its carpet rolls out of the film on to the page, the rope line springs up
+   along it, and when the film's rope opens, the page's does too. Then each benefit's print turns round: on its back,
+   the venue's side. */
+
+.bz-body { --rope: #0E6E73; }
+
+/* ---------------------------------------------------------------- 00 · the lead */
+.bz-lead { position: relative; height: 100svh; min-height: 680px; max-height: 1180px; overflow: hidden; }
+.bz-lead-in {
+  position: relative; height: 100%;
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap);
+  padding-top: calc(var(--mast-h) + 10px); padding-bottom: 40px;
+}
+.bz-lead-copy { grid-column: 1 / span 6; grid-row: 1; align-self: center; position: relative; z-index: 3; margin-top: -2vh; }
+.bz-kicker { margin: 0 0 clamp(22px, 3.2vh, 34px); }
+.bz-h1 { font-size: clamp(44px, 5.4vw, 100px); }
+.bz-h1 .line { display: block; overflow: hidden; padding: 0 .1em .11em 0; margin-bottom: -.11em; white-space: nowrap; }
+.bz-h1 .line > span { display: inline-block; }
+.bz-h1 .line:first-child { margin-left: -.05em; }
+.bz-h1.is-set .line { overflow: visible; }
+.bz-lede { margin-top: clamp(24px, 3.4vh, 36px); max-width: 27em; }
+.bz-act { display: flex; align-items: center; gap: 14px 28px; flex-wrap: wrap; margin-top: clamp(28px, 4vh, 40px); }
+.bz-lead-film {
+  grid-column: 8 / span 4; grid-row: 1; align-self: start; justify-self: center; position: relative; z-index: 1; margin: 0;
+  margin-top: clamp(10px, 3vh, 40px);
+  width: min(100%, calc((100svh - var(--mast-h)) * .54 * 9 / 16), 380px);
+}
+.bz-lead-plate .print { border-radius: 14px; padding: 3.5px; }
+.bz-lead-plate .print video { border-radius: 11px; background: #EEE8DC; }
+/* the film's split-flap clock, read out on the page in mono: it turns with the film's */
+.bz-clock {
+  position: absolute; right: calc(100% + 18px); top: 14%; margin: 0; display: grid; gap: 6px; justify-items: end; text-align: right;
+  color: var(--q-ink); white-space: nowrap;
+}
+.bz-clock-t { display: inline-flex; gap: 2px; font: 500 15px/1 var(--mono); letter-spacing: .02em; color: var(--teal-ink); }
+.bz-clock-t i { display: inline-block; min-width: .62em; padding: 4px 2px 3px; border-radius: 2px; background: #22302F; color: #F2ECE0; font-style: normal; text-align: center; box-shadow: inset 0 -1px 0 rgba(255, 255, 255, .08), 0 1px 0 rgba(0, 0, 0, .06); }
+.bz-clock-t i.c { background: none; color: var(--teal-ink); min-width: .3em; padding: 4px 0 3px; box-shadow: none; }
+.bz-clock-t i.flip { animation: bzFlip .22s cubic-bezier(.5, 0, .5, 1); }
+@keyframes bzFlip { 0% { transform: scaleY(1); } 50% { transform: scaleY(.08); filter: brightness(.6); } 100% { transform: scaleY(1); } }
+.bz-clock-l { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; transition: color .4s; }
+.bz-clock-l.is-open { color: var(--teal); }
+.bz-set { position: absolute; inset: 0; width: 100%; height: 100%; display: block; z-index: 2; pointer-events: none; }
+/* (lead, 7 Dec, Adrian: "make the video go further to the part where the door fully opens and our POV goes through and
+   nothing is visible except BG" + "make the background color change animation seamlessly with the video bg change")
+   the room's warm light behind the doors: as the camera goes through them and the film turns all warm, the same warm
+   (the film's last frame, measured: 249, 224, 186) spreads out of the print across the paper, on from where the film's
+   doorway stops, soft at its edge; its grain is the paper's. Under the print, the copy, the carpet and the rope line;
+   it fades out towards the section's foot, into the bone page below. js/business.js scales it with the film's clock. */
+.bz-warm {
+  position: absolute; inset: 0; z-index: 0; pointer-events: none; overflow: hidden;
+  -webkit-mask-image: linear-gradient(#000 calc(100% - 26%), transparent); mask-image: linear-gradient(#000 calc(100% - 26%), transparent);
+}
+.bz-warm > i {
+  position: absolute; left: var(--wx, 70%); top: var(--wy, 40%); width: var(--wd, 3000px); height: var(--wd, 3000px);
+  margin: calc(var(--wd, 3000px) / -2) 0 0 calc(var(--wd, 3000px) / -2); border-radius: 50%;
+  background: #F9E0BA;
+  -webkit-mask-image: radial-gradient(closest-side, #000 84%, transparent); mask-image: radial-gradient(closest-side, #000 84%, transparent);
+  transform: scale(0); will-change: transform, opacity; opacity: 1;
+}
+.bz-warm > i::after { content: ''; position: absolute; inset: 0; border-radius: 50%; background: url(../img/grain.png) repeat center / 256px 256px; opacity: .32; }   /* (the paper's grain, as .ground has it) */
+.bz-warm.is-off > i { opacity: 0; transition: opacity .5s cubic-bezier(.3, 0, .2, 1); }
+
+/* ---------------------------------------------------------------- 01 · seen from your side */
+.bz-side { padding-top: clamp(120px, 18vh, 220px); }
+.bz-rows { list-style: none; margin: clamp(60px, 9vh, 120px) 0 0; padding: 0; }
+.bz-row {
+  display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center;
+  min-height: 76svh; padding: 4vh 0;   /* (88svh read as a screen of empty paper per benefit, 6 Dec) */
+}
+.bz-card { grid-column: 2 / span 3; grid-row: 1; position: relative; perspective: 1500px; cursor: pointer; border-radius: 14px; outline-offset: 6px; }
+.bz-copy { grid-column: 7 / span 5; grid-row: 1; position: relative; z-index: 1; }
+.bz-row .bz-card { z-index: 2; }   /* (the offer tags are dealt out from behind the print, 6 Dec) */
+.bz-row:nth-child(even) .bz-card { grid-column: 9 / span 3; }
+.bz-row:nth-child(even) .bz-copy { grid-column: 2 / span 5; }
+.bz-card-in { position: relative; z-index: 1; aspect-ratio: 9 / 16; transform-style: preserve-3d; will-change: transform; }
+.bz-face {
+  position: absolute; inset: 0; border-radius: 13px; overflow: hidden; padding: 3.5px; background: var(--paper);
+  backface-visibility: hidden; -webkit-backface-visibility: hidden; box-shadow: 0 0 0 .5px rgba(var(--sh), .16);
+}
+.bz-face video { width: 100%; height: 100%; object-fit: cover; border-radius: 10px; background: #E9E3D5; display: block; }
+/* (13 Dec, Adrian on his iPhone: "as the cards turn i just see a frame of the video not the card back side design")
+   iPhone Safari draws a video through backface-visibility: hidden (the video is a layer of its own, which does not
+   take it), so the front's film covered the back. The face turned away is hidden outright: js/business.js sets
+   .is-turned on the card as it passes edge on, where neither face shows */
+.bz-card.is-turned .bz-face.is-front, .bz-card:not(.is-turned) .bz-face.is-back { visibility: hidden; }
+/* the back: the film's world as a ground, a medallion with the pin and the ring's line, the venue's side in ivory */
+.bz-face.is-back {
+  --bk: #0B3F44; --bk2: #07494F;
+  transform: rotateY(180deg); padding: 0; color: #FBF8F2; background: radial-gradient(120% 80% at 18% 0%, var(--bk2), var(--bk) 70%);
+  display: flex; flex-direction: column; justify-content: space-between;
+}
+.bz-face.is-back::before { content: ''; position: absolute; inset: 9px; border-radius: 8px; box-shadow: inset 0 0 0 1px rgba(251, 248, 242, .18); pointer-events: none; }
+.bz-face.is-back::after { content: ''; position: absolute; inset: 0; background: url(../img/grain.png) repeat; background-size: 256px; opacity: .22; mix-blend-mode: overlay; pointer-events: none; }
+.bz-row[data-tone="night"] .bz-face.is-back { --bk: #04383D; --bk2: #0A4A50; }
+.bz-row[data-tone="rose"] .bz-face.is-back { --bk: #7A3B2C; --bk2: #9C5240; }
+.bz-row[data-tone="dusk"] .bz-face.is-back { --bk: #22343A; --bk2: #34484C; }
+.bz-row[data-tone="table"] .bz-face.is-back { --bk: #075C61; --bk2: #0B6E73; }
+.bz-back-n { position: relative; z-index: 1; padding: 22px 0 0 22px; color: rgba(251, 248, 242, .72); }
+.bz-medal { position: absolute; left: 50%; top: 44%; width: 62%; aspect-ratio: 1; transform: translate(-50%, -50%); display: grid; place-items: center; }
+.bz-medal svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; animation: bzRing 40s linear infinite; }
+.bz-medal text { font: 500 11.4px/1 var(--mono); letter-spacing: .26em; fill: rgba(251, 248, 242, .62); }
+.bz-medal img { position: relative; width: 26%; height: auto; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .3)); }
+.bz-medal::before { content: ''; position: absolute; inset: 21%; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(251, 248, 242, .22); }
+@keyframes bzRing { to { transform: rotate(360deg); } }
+.bz-back-t { position: relative; z-index: 1; padding: 0 22px 24px; font: 500 clamp(18px, 1.55vw, 24px)/1.08 var(--display); letter-spacing: -.024em; }
+/* (the back above is the page's own, shown until the Pin Ring's back is painted over it, or if it cannot be) */
+/* the Pin Ring's back (js/backs.js, painted by js/business.js at the screen's density). backs.js draws it turned half
+   round, as the hero sees it from the print's top edge; here the print turns about its upright, so it is turned back */
+.bz-face.is-back.has-art { background: #0B3F44; }
+.bz-face.is-back.has-art > :not(.bz-art), .bz-face.is-back.has-art::before, .bz-face.is-back.has-art::after { display: none; }
+.bz-art { position: absolute; inset: 0; border-radius: inherit; overflow: hidden; transform: rotate(180deg); animation: bzArt .5s ease-out both; }
+@keyframes bzArt { from { opacity: 0; } }
+.bz-art-c { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+/* its foil (the pin, the rules, the wordmark: backs.js's foil map as a mask) catches the window's light as it turns */
+.bz-foil {
+  position: absolute; inset: 0; opacity: 0; pointer-events: none; mix-blend-mode: screen;
+  -webkit-mask: var(--foil, linear-gradient(transparent, transparent)) 0 0 / 100% 100% no-repeat;
+  mask: var(--foil, linear-gradient(transparent, transparent)) 0 0 / 100% 100% no-repeat;
+  background: linear-gradient(104deg, rgba(255, 248, 236, 0) 36%, rgba(255, 248, 236, .9) 50%, rgba(255, 248, 236, 0) 64%) var(--sx, -40%) 0 / 250% 100% no-repeat;
+}
+.bz-card-cast {   /* its shadow on the paper: falls right and back; narrows as the print turns edge on */
+  position: absolute; z-index: 0; left: 10%; right: -6%; bottom: 0; height: 44%; pointer-events: none;
+  background: linear-gradient(to top, rgba(var(--sh), .34), rgba(var(--sh), .1) 55%, rgba(var(--sh), 0) 95%);
+  transform-origin: 50% 100%; transform: skewX(-46deg) scaleY(.9); filter: blur(12px); border-radius: 40% 40% 6px 6px; mix-blend-mode: multiply;
+}
+.bz-card::after {   /* contact */
+  content: ''; position: absolute; z-index: 0; left: 1%; right: -4%; bottom: -7px; height: 14px; pointer-events: none;
+  background: radial-gradient(closest-side, rgba(var(--sh), .5), rgba(var(--sh), 0)); filter: blur(1.5px); mix-blend-mode: multiply;
+}
+.bz-guest { margin: 0; display: grid; gap: 12px; }
+.bz-guest .mono { color: var(--q-ink); }
+.bz-guest q { quotes: none; font: 500 clamp(26px, 2.5vw, 38px)/1.06 var(--display); letter-spacing: -.03em; color: var(--fg); }
+.bz-guest q .lo { color: var(--fg-2); }
+.bz-title {
+  position: relative; margin: clamp(30px, 4vh, 44px) 0 0; padding-top: clamp(26px, 3.4vh, 36px); border-top: 1px solid var(--rule);
+  font: 500 var(--t-3)/1.12 var(--display); letter-spacing: -.026em; color: var(--teal-ink); display: flex; gap: 14px; align-items: baseline;
+}
+.bz-title::before {   /* the turn: a short arrow from the guest's line down to yours */
+  content: ''; position: absolute; left: 0; top: -1px; width: 56px; height: 1px; background: var(--teal); transform-origin: 0 50%;
+  transform: scaleX(var(--turn, 0)); transition: transform .6s var(--ease-out);
+}
+.bz-n { color: var(--teal); font-size: 12px; }
+.bz-copy .t-body { margin-top: 16px; }
+.bz-copy .link { margin-top: 22px; }
+
+/* the offers you promote: the film's offer tags (film/tex/s10-tag-*.html), set live, fallen into a row */
+.bz-offers { list-style: none; margin: 34px 0 0; padding: 0; display: flex; gap: clamp(10px, 1.4vw, 20px); align-items: flex-end; min-height: 200px; }
+.bz-tag {
+  position: relative; width: clamp(92px, 7.4vw, 118px); aspect-ratio: 360 / 640; border-radius: 6px; background: #F7F3EB; color: #0B3F44; overflow: visible;
+  box-shadow: 0 0 0 .5px rgba(var(--sh), .14), 4px 10px 16px -10px rgba(var(--sh), .55); container-type: inline-size; transform-origin: 50% 100%;
+}
+.bz-tag:nth-child(1) { transform: rotate(-7deg); }
+.bz-tag:nth-child(2) { transform: rotate(3deg) translateY(-6px); }
+.bz-tag:nth-child(3) { transform: rotate(9deg); }
+.bz-tag-band { position: absolute; left: 0; right: 0; top: 0; height: 32%; background: #007981; border-radius: 6px 6px 0 0; }
+.bz-tag-band i { position: absolute; left: 50%; top: 52%; width: 15cqw; height: 15cqw; margin: -7.5cqw 0 0 -7.5cqw; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #E9CF97, #B8925A 55%, #7E6236); box-shadow: inset 0 0 0 4cqw rgba(0, 0, 0, 0), 0 1px 1px rgba(0, 0, 0, .25); }
+.bz-tag-band i::after { content: ''; position: absolute; inset: 30%; border-radius: 50%; background: #0A585D; box-shadow: inset 0 1px 2px rgba(0, 0, 0, .5); }
+.bz-tag-band::after {   /* the clay string */
+  content: ''; position: absolute; left: 50%; bottom: 52%; width: 1.5px; height: 46px; margin-left: -.75px; background: #B16B53; transform-origin: 50% 100%; transform: rotate(8deg);
+}
+.bz-tag-k { position: absolute; left: 9.4cqw; top: 37%; font: 600 7.4cqw/1 var(--text); letter-spacing: .24em; text-transform: uppercase; color: #007981; }
+.bz-tag-n { position: absolute; left: 8.9cqw; right: 6cqw; top: 45%; font: 500 15.5cqw/1.02 var(--display); letter-spacing: -.022em; }
+.bz-tag-n::after { content: ''; position: absolute; left: 0; right: 4cqw; top: calc(100% + 9cqw); border-top: 1px solid rgba(11, 63, 68, .16); }
+
+/* the film's Reserved tent card (film/tex/s07-reserved.html), set live */
+.bz-resv {
+  position: relative; margin-top: 34px; width: clamp(210px, 17vw, 270px); aspect-ratio: 1080 / 640; border-radius: 6px; background: #007981; color: #F2EEE6;
+  container-type: inline-size; transform: perspective(900px) rotateX(10deg) rotateZ(-2deg); transform-origin: 50% 100%;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .14) inset, 6px 14px 20px -12px rgba(var(--sh), .7);
+}
+.bz-resv-pin { position: absolute; left: 5.6cqw; top: 5cqw; width: 7.8cqw; height: auto; color: #F2EEE6; }
+.bz-resv-l { position: absolute; right: 5.8cqw; top: 6.5cqw; font: 600 2.8cqw/1 var(--text); letter-spacing: .18em; text-transform: uppercase; opacity: .8; }
+.bz-resv-n { position: absolute; left: 5cqw; bottom: 14.8cqw; font: 500 13.9cqw/1 var(--display); letter-spacing: -.026em; white-space: nowrap; }
+.bz-resv-d { position: absolute; left: 5.6cqw; bottom: 5.7cqw; font: 500 7.2cqw/1 var(--display); letter-spacing: -.016em; opacity: .78; white-space: nowrap; }
+
+/* ---------------------------------------------------------------- 02 · who we work with */
+.bz-who { padding-top: clamp(120px, 16vh, 200px); }
+/* the five kinds: going-out's accordion (css/fx-accordion.css), set in this section instead of under its own head */
+.bz-who .fxa { padding-top: 0; margin-top: clamp(48px, 7vh, 80px); }
+.bz-where { display: flex; align-items: baseline; gap: 14px 28px; flex-wrap: wrap; margin-top: clamp(40px, 6vh, 64px); }
+.bz-where-k { margin: 0; color: var(--q-ink); }
+.bz-where-list { display: flex; gap: 10px 30px; flex-wrap: wrap; list-style: none; margin: 0; padding: 0; flex: 1; }
+.bz-where-list li { display: flex; align-items: baseline; gap: 10px; }
+.bz-where-list b { font: 500 19px/1.2 var(--display); letter-spacing: -.016em; color: var(--teal-ink); }
+.bz-where-list .mono { color: var(--q-ink); }
+.bz-where-list .is-soon b { color: var(--q-ink); }
+.bz-logos { margin-top: clamp(40px, 6vh, 64px); min-height: 120px; display: grid; place-items: center; padding: 24px; }
+
+/* ---------------------------------------------------------------- 03 · get in touch */
+.bz-contact { padding-top: clamp(140px, 20vh, 240px); padding-bottom: clamp(120px, 16vh, 200px); }
+.bz-contact-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--col-gap); align-items: center; }
+.bz-tent { grid-column: 1 / span 5; position: relative; perspective: 1400px; display: grid; place-items: center; padding: 40px 0 60px; }
+.bz-tent-in { position: relative; width: min(100%, 460px); transform-style: preserve-3d; transform: rotateX(var(--rx, 14deg)) rotateY(var(--ry, -10deg)); transition: transform .9s var(--ease-out); }
+.bz-tent-card {
+  position: relative; aspect-ratio: 1080 / 640; border-radius: 8px; background: #007981; color: #F2EEE6; container-type: inline-size; overflow: hidden;
+  box-shadow: 0 1px 0 rgba(255, 255, 255, .16) inset, 0 -1px 0 rgba(0, 0, 0, .12) inset;
+}
+.bz-tent-card::after {   /* the window's light across the card, following the tilt */
+  content: ''; position: absolute; inset: -20%; pointer-events: none; mix-blend-mode: soft-light;
+  background: linear-gradient(115deg, rgba(255, 255, 255, 0) 30%, rgba(255, 255, 255, .55) 46%, rgba(255, 255, 255, 0) 60%);
+  transform: translateX(var(--gx, -10%)); transition: transform .9s var(--ease-out);
+}
+.bz-tent-pin { position: absolute; left: 5.6cqw; top: 5cqw; width: 7.8cqw; height: auto; color: #F2EEE6; }
+.bz-tent-l { position: absolute; right: 5.8cqw; top: 6.5cqw; font: 600 2.8cqw/1 var(--text); letter-spacing: .18em; text-transform: uppercase; opacity: .8; }
+.bz-tent-n { position: absolute; left: 5cqw; bottom: 14.8cqw; font: 500 13.9cqw/1 var(--display); letter-spacing: -.026em; white-space: nowrap; }
+.bz-tent-d { position: absolute; left: 5.6cqw; bottom: 5.7cqw; font: 500 7.2cqw/1 var(--display); letter-spacing: -.016em; opacity: .78; white-space: nowrap; }
+.bz-tent-sh { position: absolute; left: 18%; right: 0; bottom: 34px; height: 46px; border-radius: 50%; background: rgba(var(--sh), .32); filter: blur(16px); mix-blend-mode: multiply; transform: skewX(-30deg); }
+.bz-contact-copy { grid-column: 7 / span 6; }
+.bz-contact-copy h2 { margin: 24px 0 24px; }
+.bz-slots { margin: 34px 0 0; padding: 0; display: grid; gap: 12px; max-width: 34em; }
+.bz-slots .slot { display: grid; grid-template-columns: 8.5em 1fr; align-items: center; gap: 16px; padding: 18px 20px; }
+.bz-slots dt { color: var(--q-ink); }
+.bz-slots dd { margin: 0; }
+
+/* ---------------------------------------------------------------- tablet */
+@media (max-width: 1100px) {
+  .bz-lead-copy { grid-column: 1 / span 7; }
+  .bz-lead-film { grid-column: 8 / span 5; }
+  .bz-h1 { font-size: clamp(40px, 6vw, 66px); }
+  .bz-clock { display: none; }
+  .bz-card { grid-column: 1 / span 4; }
+  .bz-copy { grid-column: 6 / span 7; }
+  .bz-row:nth-child(even) .bz-card { grid-column: 9 / span 4; }
+  .bz-row:nth-child(even) .bz-copy { grid-column: 1 / span 7; }
+  .bz-tent { grid-column: 1 / span 6; }
+  .bz-contact-copy { grid-column: 7 / span 6; }
+  .bz-slots .slot { grid-template-columns: 1fr; gap: 10px; }
+  .bz-slots .slot-tag { white-space: normal; line-height: 1.4; }
+}
+@media (max-width: 900px) and (orientation: portrait) {
+  .bz-lead { height: auto; min-height: 0; max-height: none; }
+  .bz-lead-in { display: flex; flex-direction: column; padding-bottom: 56px; }
+  .bz-lead-copy { display: contents; }
+  .bz-kicker { order: 1; margin-top: clamp(20px, 5vh, 56px); }
+  .bz-h1 { order: 2; }
+  .bz-lead-film { order: 3; align-self: center; width: min(50%, 300px); margin: clamp(30px, 5vh, 56px) 0 0; }
+  .bz-lede { order: 4; margin-top: clamp(150px, 30vw, 260px); }
+  .bz-act { order: 5; }
+}
+
+/* ---------------------------------------------------------------- phone */
+@media (max-width: 760px) {
+  .bz-h1 { font-size: clamp(34px, 9.6vw, 46px); }
+  .bz-lead-film { width: 54%; }
+  .bz-lede { margin-top: 44vw; font-size: 17px; }
+
+  .bz-side { padding-top: 110px; }
+  .bz-rows { margin-top: 48px; }
+  .bz-row { display: flex; flex-direction: column; align-items: stretch; min-height: 0; padding: 56px 0 30px; }
+  .bz-card, .bz-row:nth-child(even) .bz-card { width: 58%; align-self: flex-start; margin-left: 4%; }
+  .bz-row:nth-child(even) .bz-card { align-self: flex-end; margin: 0 4% 0 0; }
+  .bz-copy { margin-top: 40px; }
+  .bz-guest q { font-size: 27px; }
+  .bz-offers { min-height: 0; justify-content: center; padding-inline: 8px; }   /* (the audit) the first tag hangs at an angle: its corner was cut by the screen's left edge */
+  .bz-tag { width: 30%; }
+  .bz-resv { width: 64%; }
+
+  .bz-who { padding-top: 120px; }
+  .bz-who .fxa { margin-top: 36px; }
+  .bz-where { flex-direction: column; gap: 12px; }
+  .bz-where-list { flex-direction: column; gap: 8px; }
+
+  .bz-contact { padding-top: 120px; }
+  .bz-contact-grid { display: flex; flex-direction: column; align-items: stretch; }
+  .bz-tent { padding: 10px 0 44px; }
+  .bz-tent-in { width: 86%; }
+  .bz-slots .slot { grid-template-columns: 1fr; gap: 10px; padding: 16px; }
+  .bz-slots .slot-tag { white-space: normal; line-height: 1.4; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bz-medal svg { animation: none; }
+  .bz-art { animation: none; }
+  .bz-foil { display: none; }
+}
+
+/* ---------------------------------------------------------------- 03 · for events: the roll of tickets
+   (15 Dec: from the organisers page, which this page now takes in. The owner: For venues, "a wider version")
+   Four tickets, one for each part of the guest's trip round the event; js/business.js unrolls them. */
+.bz-run { --card: #FBF6EA; --coral: #C9694D; }
+.bz-run .stop { white-space: nowrap; }
+.bz-run { padding-top: clamp(110px, 16vh, 200px); padding-bottom: clamp(90px, 12vh, 150px); }
+.bz-roll { position: relative; width: min(100%, 1180px); margin: clamp(56px, 8vh, 96px) auto 0; --notch: 12px; }
+/* Scrolling it costs nothing to draw (15 Dec, "a bit laggy"): the strip is painted once and only ever moved. It lies in a
+   window as long as itself; the window is drawn up by what is still rolled, and the strip in it down by as much, so the
+   strip stays where it is and shows as far as the window's foot. Nothing here may be clipped, masked or filtered from
+   frame to frame, and no film may sit under a filter or a mask: that was the lag. */
+.bz-win { --spill: min(60px, var(--gut)); margin: 0 calc(var(--spill) * -1); padding: 0 var(--spill); overflow: hidden; overflow: clip; pointer-events: none; }
+.bz-strip { list-style: none; margin: 0; padding: 0; position: relative; z-index: 0; pointer-events: auto; }
+/* (the window, drawn up by what is still rolled, lies over whatever is above the roll; it shows nothing there, and it
+   must not take the taps either: it held the strips above it, Parties and Attractions, on phones. Only the strip, as
+   far as it shows, is touched) */
+.is-rolling .bz-win, .is-rolling .bz-strip, .bz-ride { will-change: transform; }
+/* a ticket: its card is drawn with the punched corners in it (no mask), the stub's colour down its left side */
+.bz-tk {
+  --c: #06777D; --on: #FBF6EA; --stub: clamp(150px, 17%, 200px);
+  --bite: transparent var(--notch); --edge: calc(var(--notch) + .5px);
+  position: relative; display: grid; grid-template-columns: var(--stub) auto minmax(0, 1fr); align-items: center;
+  min-height: clamp(300px, 25vw, 350px); color: var(--teal-ink);
+  background:
+    radial-gradient(circle at 0 0, var(--bite), var(--c) var(--edge)) 0 0 / calc(var(--stub) - 2px) 51% no-repeat,
+    radial-gradient(circle at 0 100%, var(--bite), var(--c) var(--edge)) 0 100% / calc(var(--stub) - 2px) 51% no-repeat,
+    radial-gradient(circle at 100% 0, var(--bite), var(--card) var(--edge)) 100% 0 / calc(100% - var(--stub) + 4px) 51% no-repeat,
+    radial-gradient(circle at 100% 100%, var(--bite), var(--card) var(--edge)) 100% 100% / calc(100% - var(--stub) + 4px) 51% no-repeat;
+}
+/* its shadow, and the light on its lower edge: the same card again, under all of them */
+.bz-tk::after {
+  content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+  background:
+    radial-gradient(circle at 0 0, var(--bite), var(--card) var(--edge)) 0 0 / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 0, var(--bite), var(--card) var(--edge)) 100% 0 / 51% 51% no-repeat,
+    radial-gradient(circle at 0 100%, var(--bite), var(--card) var(--edge)) 0 100% / 51% 51% no-repeat,
+    radial-gradient(circle at 100% 100%, var(--bite), var(--card) var(--edge)) 100% 100% / 51% 51% no-repeat;
+  filter: drop-shadow(0 1px 0 rgba(255, 255, 255, .7)) drop-shadow(5px 12px 14px rgba(var(--sh), .22));
+}
+.bz-tk:first-child::after { clip-path: inset(0 -60px -60px -60px); }
+.bz-tk[data-tone="coral"] { --c: var(--coral); }
+.bz-tk[data-tone="night"] { --c: #0B3F44; }
+/* the perforation between two tickets */
+.bz-tk + .bz-tk::before {
+  content: ''; position: absolute; z-index: 2; top: 0; left: calc(var(--notch) + 8px); right: calc(var(--notch) + 8px); height: 1px;
+  background: repeating-linear-gradient(90deg, rgba(var(--sh), .5) 0 7px, transparent 7px 15px);
+}
+.bz-stub {
+  align-self: stretch; display: flex; flex-direction: column; gap: 10px; padding: 34px 20px 30px 30px; color: var(--on);
+  border-right: 2px dashed rgba(251, 246, 234, .55); position: relative;
+}
+.bz-stub .mono { opacity: .8; }
+.bz-when { font: 500 clamp(21px, 1.75vw, 27px)/1.08 var(--display); letter-spacing: -.024em; text-wrap: balance; }
+.bz-bars {
+  display: block; margin-top: auto; height: 46px; width: 100%; opacity: .92;
+  background: repeating-linear-gradient(90deg, currentColor 0 2px, transparent 2px 5px, currentColor 5px 9px, transparent 9px 11px, currentColor 11px 12px, transparent 12px 17px);
+}
+/* a window die-cut in the card: the film lies a little under it */
+.bz-die { padding: 26px 0 26px clamp(26px, 4vw, 60px); }
+.bz-die .print {
+  position: relative; width: clamp(132px, 11.4vw, 166px); aspect-ratio: 9 / 16; border-radius: 10px; overflow: hidden; background: #E9E3D5;
+}
+.bz-die .print::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 2px 4px 9px rgba(var(--sh), .5), inset 0 0 0 1px rgba(var(--sh), .16); pointer-events: none; }
+.bz-die video { width: 100%; height: 100%; object-fit: cover; }
+.bz-say { padding: 30px clamp(84px, 10vw, 150px) 30px clamp(28px, 4vw, 64px); }
+.bz-say h3 { font: 500 clamp(30px, 3.1vw, 48px)/1.02 var(--display); letter-spacing: -.034em; color: var(--teal-ink); margin: 0; }
+.bz-say dl { margin: clamp(20px, 2vw, 30px) 0 0; display: grid; grid-template-columns: 1fr 1fr; gap: 14px clamp(20px, 2.4vw, 40px); }
+.bz-say dl > div { border-top: 1px solid rgba(11, 63, 68, .2); padding-top: 12px; }
+.bz-say dt { color: var(--q-ink); margin: 0 0 6px; }
+.bz-say dd { margin: 0; font-size: clamp(16px, 1.16vw, 18px); line-height: 1.45; color: rgba(40, 40, 40, .84); text-wrap: pretty; }
+/* the punch: the pin, cut out of the card once the ticket has been read; the paper shows through */
+.bz-punch {
+  position: absolute; right: clamp(26px, 3.4vw, 52px); top: 34px; width: 34px; height: 50px; overflow: visible;
+  color: #DCD3C2; filter: drop-shadow(0 -1.5px .5px rgba(70, 50, 34, .5)) drop-shadow(0 1px 0 #fff);
+}
+.js .bz-punch { opacity: 0; transform: scale(1.5) rotate(-9deg); transition: opacity .12s linear, transform .34s cubic-bezier(.3, 0, .2, 1); }
+.js .bz-tk.is-punched .bz-punch { opacity: 1; transform: none; }
+
+/* the roll itself: what is still to come, rolled up; it gets thinner as it goes (js/business.js: the ride down the strip,
+   the reel's height, the turns). Its shadow is painted once too, and drawn out as the roll gets thinner. */
+.bz-ride { position: absolute; inset: 0; z-index: 3; pointer-events: none; display: none; }
+.is-rolling .bz-ride { display: block; }
+.bz-reel { --big: 56px; position: absolute; left: 0; right: 0; top: 0; height: calc(var(--big) * 2); contain: layout style; }
+.bz-under { /* on the paper below */
+  position: absolute; left: 1%; right: -1%; top: 0; height: calc(var(--big) * 2 + 18px); border-radius: 12px; transform-origin: 0 0; will-change: transform;
+  background: linear-gradient(rgba(var(--sh), .5), rgba(var(--sh), 0)); filter: blur(9px);
+}
+.bz-axle { position: absolute; left: -15px; right: -15px; top: 50%; height: 16px; margin-top: -8px; border-radius: 8px; background: linear-gradient(#f5d6a6, #b98a4e 46%, #7d5729 78%, #a67a42); }
+.bz-drum {
+  position: absolute; inset: 0; border-radius: 5px / 12px; overflow: hidden; contain: strict;
+  background: linear-gradient(90deg, #06777D 0 clamp(150px, 17%, 200px), #FBF6EA 0);
+}
+.bz-drum::after { /* the light across the roll, as on the film's own objects: from above */
+  content: ''; position: absolute; inset: 0;
+  background: linear-gradient(rgba(92, 66, 42, .34), rgba(255, 255, 255, .5) 22%, rgba(255, 255, 255, .08) 42%, rgba(92, 66, 42, .2) 70%, rgba(62, 40, 22, .58));
+}
+.bz-drum i { position: absolute; left: 20px; right: 20px; top: 0; height: 2px; background: repeating-linear-gradient(90deg, rgba(var(--sh), .6) 0 7px, transparent 7px 15px); }
+@media (max-width: 1100px) {
+  .bz-tk { --stub: 138px; }
+  .bz-stub { padding: 28px 14px 24px 24px; }
+  .bz-say dl { grid-template-columns: 1fr; gap: 12px; }
+  .bz-say { padding-right: 76px; }
+  .bz-drum { background: linear-gradient(90deg, #06777D 0 138px, #FBF6EA 0); }
+}
+@media (max-width: 760px) {
+  .bz-run { padding-top: 90px; }
+  .bz-roll { --notch: 9px; margin-top: 44px; }
+  .bz-tk { display: grid; grid-template-columns: 112px minmax(0, 1fr); grid-template-rows: auto 1fr; min-height: 0; align-items: start; padding-bottom: 22px;
+    background:   /* (the stub is the band across its top, with the top corners) */
+      radial-gradient(circle at 0 100%, var(--bite), var(--card) var(--edge)) 0 100% / 51% calc(100% - 24px) no-repeat,
+      radial-gradient(circle at 100% 100%, var(--bite), var(--card) var(--edge)) 100% 100% / 51% calc(100% - 24px) no-repeat; }
+  .bz-stub { grid-column: 1 / -1; flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; padding: 13px 22px 12px; border-right: 0;
+    background: radial-gradient(circle at 0 0, var(--bite), var(--c) var(--edge)) 0 0 / 51% 100% no-repeat, radial-gradient(circle at 100% 0, var(--bite), var(--c) var(--edge)) 100% 0 / 51% 100% no-repeat; }
+  .bz-stub .mono { order: 2; }
+  .bz-stub .bz-bars { display: none; }
+  .bz-when { font-size: 18px; }
+  .bz-die { padding: 20px 0 0 20px; }
+  .bz-die .print { width: 92px; border-radius: 8px; }
+  .bz-say { padding: 19px 20px 0 18px; }
+  .bz-say h3 { font-size: 27px; padding-right: 34px; }
+  .bz-say dl { margin-top: 14px; gap: 10px; }
+  .bz-say dl > div { padding-top: 9px; }
+  .bz-say dd { font-size: 15.5px; line-height: 1.4; }
+  .bz-say dt { margin-bottom: 3px; }
+  .bz-punch { right: 20px; top: 62px; width: 23px; height: 34px; }
+  .bz-reel { --big: 34px; }
+  .bz-axle { left: -8px; right: -8px; height: 12px; margin-top: -6px; }
+  .bz-drum { background: #FBF6EA; }
+}
+@media (prefers-reduced-motion: reduce) { .bz-punch { opacity: 1 !important; transform: none !important; } }

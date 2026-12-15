@@ -1,0 +1,5 @@
+/* fx-depth (7 Dec 2026): a film print's 3D layer (js/fx-depth.js). The canvas lies exactly over its video (same box,
+   corners and transform, set by the script); the video stays underneath, so with no script, no WebGL2 or reduced
+   motion the print is the plain film. */
+canvas.fxd { position: absolute; display: block; margin: 0; padding: 0; pointer-events: none; visibility: hidden; }
+@media (prefers-reduced-motion: reduce) { canvas.fxd { display: none; } }
