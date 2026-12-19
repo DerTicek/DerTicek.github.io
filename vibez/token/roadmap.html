@@ -1580,6 +1580,16 @@ html:not(.js) .ut-still, .js .ut-stage:not(.is-gl) .ut-still {
   .ut:has(.ut-stage.is-gl) .ut-ch { scroll-margin-top: calc(34svh - 28px); }
 }
 
+
+.site-foot--token .sf-col.sf-brand { grid-column: span 6; }
+@media (max-width:1100px) {
+  .site-foot--token .sf-col { grid-column: span 4; }
+  .site-foot--token .sf-col.sf-brand { grid-column: 1 / -1; }
+}
+@media (max-width:760px) {
+  .site-foot--token .sf-col:not(.sf-brand) { grid-column: span 6; }
+}
+
 </style>
 <style data-href="css/token-chapters.css">
 
@@ -2305,14 +2315,6 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
           <li><a href="company.html#team">Team</a></li>
           <li><a href="company.html#contact">Contact</a></li>
           <li><a href="faq.html" data-nav="token-faq">FAQ</a></li>
-        </ul>
-      </div>
-      <div class="sf-col">
-        <p class="label">The app</p>
-        <ul>
-          <li><a href="https://adros.me/vibez/app/">The VIBEZ app<span class="ne" aria-hidden="true">↗</span></a></li>
-          <li><a href="https://adros.me/vibez/app/rewards.html">App rewards<span class="ne" aria-hidden="true">↗</span></a></li>
-          <li><a href="https://adros.me/vibez/app/business.html">For venues &amp; events<span class="ne" aria-hidden="true">↗</span></a></li>
         </ul>
       </div>
     </nav>

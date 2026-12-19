@@ -1973,6 +1973,16 @@ html:not(.js) .ut-still, .js .ut-stage:not(.is-gl) .ut-still {
   .ut:has(.ut-stage.is-gl) .ut-ch { scroll-margin-top: calc(34svh - 28px); }
 }
 
+
+.site-foot--token .sf-col.sf-brand { grid-column: span 6; }
+@media (max-width:1100px) {
+  .site-foot--token .sf-col { grid-column: span 4; }
+  .site-foot--token .sf-col.sf-brand { grid-column: 1 / -1; }
+}
+@media (max-width:760px) {
+  .site-foot--token .sf-col:not(.sf-brand) { grid-column: span 6; }
+}
+
 </style>
 <style data-href="css/token-site.css">
 
@@ -2181,14 +2191,14 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
         </details>
         <details class="qa" id="q3">
           <summary><span class="qa-n mono">03</span><span class="qa-q">Are tokens the same as VIBEZ points?</span><span class="qa-pm" aria-hidden="true"></span></summary>
-          <div class="qa-a"><div><p>No. You earn points on every visit and use them for free drinks, meals and more. You earn tokens as cashback on eligible bookings.</p><a class="link fq-more" href="https://adros.me/vibez/app/rewards.html">Rewards in the app <span aria-hidden="true">↗</span></a></div></div>
+          <div class="qa-a"><div><p>No. You earn points on every visit and use them for free drinks, meals and more. You earn tokens as cashback on eligible bookings.</p></div></div>
         </details>
       </section>
       <section class="fq-sec" id="earning" aria-labelledby="earning-h">
         <h2 class="fq-sec-h" id="earning-h">Earning<span class="stop">.</span></h2>
         <details class="qa" id="q4">
           <summary><span class="qa-n mono">04</span><span class="qa-q">How do I earn tokens?</span><span class="qa-pm" aria-hidden="true"></span></summary>
-          <div class="qa-a"><div><p>Book eligible hotel stays, cruises and activities in the VIBEZ app. Members can earn up to 10% back in tokens.</p><a class="link fq-more" href="https://adros.me/vibez/app/rewards.html#cashback">Cashback in the app <span aria-hidden="true">↗</span></a></div></div>
+          <div class="qa-a"><div><p>Book eligible hotel stays, cruises and activities in the VIBEZ app. Members can earn up to 10% back in tokens.</p></div></div>
         </details>
         <details class="qa" id="q5">
           <summary><span class="qa-n mono">05</span><span class="qa-q">How is my cashback worked out?</span><span class="qa-pm" aria-hidden="true"></span></summary>
@@ -2282,14 +2292,6 @@ setTimeout(() => { if (!window.VZ) document.documentElement.classList.remove('js
           <li><a href="company.html#team">Team</a></li>
           <li><a href="company.html#contact">Contact</a></li>
           <li><a href="faq.html" data-nav="token-faq" aria-current="page">FAQ</a></li>
-        </ul>
-      </div>
-      <div class="sf-col">
-        <p class="label">The app</p>
-        <ul>
-          <li><a href="https://adros.me/vibez/app/">The VIBEZ app<span class="ne" aria-hidden="true">↗</span></a></li>
-          <li><a href="https://adros.me/vibez/app/rewards.html">App rewards<span class="ne" aria-hidden="true">↗</span></a></li>
-          <li><a href="https://adros.me/vibez/app/business.html">For venues &amp; events<span class="ne" aria-hidden="true">↗</span></a></li>
         </ul>
       </div>
     </nav>

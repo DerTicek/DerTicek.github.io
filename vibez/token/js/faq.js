@@ -109,7 +109,7 @@ const help = () => document.getElementById('vz-help');
 document.querySelectorAll('.fq-ask').forEach((b) => b.addEventListener('click', () => {
   const go = () => { if (window.__helper?.open && !help()?.hidden) { window.__helper.open(); return true; } return false; };
   if (go()) return;
-  if (!help()) { location.href = 'https://adros.me/vibez/app/about.html#contact'; return; }
+  if (!help()) { location.href = document.querySelector('.mast--token') ? 'company.html#contact' : 'https://adros.me/vibez/app/about.html#contact'; return; }
   b.setAttribute('aria-busy', 'true');
   const t0 = Date.now();
   const iv = setInterval(() => { if (go() || Date.now() - t0 > 8000) { clearInterval(iv); b.removeAttribute('aria-busy'); } }, 150);
